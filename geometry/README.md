@@ -14,7 +14,7 @@ Kliknutím na druh útvaru se zapne náhled na myši. Kliknutí do plochy jej vl
 
 Před vložením lze zapnout „Zadat rozměry v cm“. Rovnostranný trojúhelník a čtverec vyžadují jednu stranu, obdélník dvě, obecný trojúhelník tři, pravoúhlý dvě odvěsny; rovnoramenný základnu a rameno. Další útvary nabízejí nezbytné strany, výšku či úhel. Neplatné nebo neslučitelné rozměry blokují vložení a mají konkrétní vysvětlení. Přesné rozměry neovlivňuje posuvník náhodné počáteční velikosti ani přichytávání jednotlivých vrcholů.
 
-Natočení před vložením se nastavuje u plochy posuvníkem, tlačítky ±15° nebo klávesami R a Shift+R. Po vložení se útvar otáčí tažením úchytu ⟳ nad útvarem (zobrazí se úhel ve stupních, úchyt se přichytává k dílům otáčky; Shift zaokrouhluje po 15° a Alt dočasně vypíná přichycení) nebo tlačítky ve vlastnostech. Otáčení ani podobnostní změna velikosti nenaruší navázané konstrukce. Obojí podporuje vracení změn a kroky konstrukce.
+Natočení před vložením se nastavuje u plochy posuvníkem, tlačítky ±15° nebo klávesami R a Shift+R. Po vložení se útvar otáčí tažením úchytu ⟳ nad útvarem (pod útvarem se při zapnutých pomůckách zobrazí kruhový úhloměr 360° s nulou ve směru, kde tažení začalo; přichytává po 1°, na násobky 5° a 10° silněji; Shift zaokrouhluje po 15° a Alt dočasně vypíná přichycení) nebo tlačítky ve vlastnostech. Otáčení ani podobnostní změna velikosti nenaruší navázané konstrukce. Obojí podporuje vracení změn a kroky konstrukce.
 
 ## Rýsování v centimetrech
 

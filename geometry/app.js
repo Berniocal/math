@@ -207,13 +207,62 @@ function commitShape(){
 function rotatePlacement(degrees){if(!placing)return;const value=((degrees+180)%360+360)%360-180;placing.rotation=value*Math.PI/180;$('placementRotation').value=value;$('rotationValue').textContent=value+'°';requestRender();}
 function rotationHandle(o){const p=o.vertices.map(id=>point(id)),center=polyCenter(o);return center&&p.every(Boolean)?{x:center.x,y:Math.min(...p.map(q=>q.y))-px(38)}:null;}
 function drawRotationHandle(){const o=oBy(selected);if(tool!=='select'||o?.type!=='polygon'||o.hidden)return;const q=rotationHandle(o),center=polyCenter(o);if(!q)return;const s=toScreen(q),c=toScreen(center);const g=el('g',{'data-rotate':o.id,role:'button','aria-label':'Otočit útvar'});el('path',{d:`M${c.x} ${s.y+14}V${Math.min(...o.vertices.map(id=>toScreen(point(id)).y))}`,stroke:'#8b99ae','stroke-dasharray':'3 3','pointer-events':'none'},g);el('circle',{cx:s.x,cy:s.y,r:14,fill:'white',stroke:'#607899','stroke-width':1.5},g);const t=el('text',{x:s.x,y:s.y+1,'text-anchor':'middle','dominant-baseline':'central',fill:'#243c5e','font-size':20,'pointer-events':'none'},g);t.textContent='⟳';}
+const rotationDegree=Math.PI/180;
 function snapRotation(raw,radius,step=false,free=false){
  if(free)return raw;
- const amount=Math.abs(raw),sign=Math.sign(raw)||1,turns=Math.floor(amount/G.TAU),rest=amount-turns*G.TAU;
- const tolerance=px(10),fraction=G.arcFraction(rest,radius,tolerance);
- if(fraction)return sign*(turns*G.TAU+Math.abs(fraction.angle));
- if(turns&&rest<Math.min(Math.PI/36,tolerance/radius))return sign*turns*G.TAU;
- return step?Math.round(raw/(Math.PI/12))*Math.PI/12:raw;
+ const degrees=raw/rotationDegree;
+ if(step)return Math.round(degrees/15)*15*rotationDegree;
+ // Wider magnetic zones at major divisions, without losing the one-degree scale.
+ const strength=Math.max(.65,Math.min(1,px(130)/radius));
+ // Preserve the familiar fractions of a revolution as additional landmarks.
+ const amount=Math.abs(raw),turns=Math.floor(amount/G.TAU);
+ const cardinal=Math.round(degrees/90)*90;
+ if(Math.abs(degrees-cardinal)<=3.2*strength)return cardinal*rotationDegree||0;
+ const fraction=G.arcFraction(amount-turns*G.TAU,radius,radius*2.15*rotationDegree*strength);
+ if(fraction)return Math.sign(raw)*(turns*G.TAU+Math.abs(fraction.angle));
+ for(const [interval,range] of [[10,1.8],[5,1.1]]){
+  const nearest=Math.round(degrees/interval)*interval;
+  if(Math.abs(degrees-nearest)<=range*strength)return nearest*rotationDegree;
+ }
+ const whole=Math.round(degrees)*rotationDegree;
+ return whole===0?0:whole;
+}
+function rotationScale(r){
+ const ticks=['','',''],labels=[];
+ const interval=r>=218?10:r>=150?20:30;
+ for(let d=0;d<360;d++){
+  const kind=d%10===0?2:d%5===0?1:0,angle=d*rotationDegree;
+  const x=Math.cos(angle),y=Math.sin(angle),inside=r-[4,8,13][kind];
+  ticks[kind]+=`M${(x*inside).toFixed(2)} ${(y*inside).toFixed(2)}L${(x*r).toFixed(2)} ${(y*r).toFixed(2)}`;
+  if(d%interval===0||d%90===0)labels.push({d,angle});
+ }
+ return {ticks,labels};
+}
+function drawRotationProtractor(){
+ if(drag?.type!=='rotate'||!state.settings.showInstruments)return;
+ const {center,zeroAngle,positions}=drag,c=toScreen(center),angle=objectRotation?.angle||0;
+ const extent=Math.max(...positions.map(p=>G.dist(p,center)))*view.scale;
+ const room=Math.min(c.x,size.w-c.x,c.y,size.h-c.y)-10;
+ const r=Math.max(68,Math.min(Math.max(125,extent+34),Math.max(room,Math.min(size.w,size.h)*.39)));
+ if(drag.scale?.r!==r)drag.scale={r,...rotationScale(r)};
+ const {ticks,labels}=drag.scale;
+ const g=el('g',{transform:`translate(${c.x} ${c.y})`,'data-rotation-protractor':'true','aria-hidden':'true','pointer-events':'none'});
+ el('circle',{r,cx:0,cy:0,fill:'#b0dce8','fill-opacity':.23,stroke:'#6f9fb4','stroke-width':1.2},g);
+ const relative=el('g',{transform:`rotate(${zeroAngle/rotationDegree})`},g);
+ const active=G.radial({x:0,y:0},r,angle),guideR=r*.64;
+ const angleMagnitude=Math.min(G.TAU,Math.abs(angle)),signed=Math.sign(angle)*angleMagnitude;
+ const end=G.radial({x:0,y:0},guideR,signed);
+ if(angleMagnitude>=G.TAU-1e-8)el('circle',{cx:0,cy:0,r:guideR,fill:'none',stroke:'#507bdd','stroke-width':2,'stroke-opacity':.45},relative);
+ else if(angleMagnitude>1e-5)el('path',{d:`M${guideR} 0A${guideR} ${guideR} 0 ${angleMagnitude>Math.PI?1:0} ${angle>0?1:0} ${end.x} ${end.y}`,fill:'none',stroke:'#507bdd','stroke-width':2,'stroke-opacity':.55},relative);
+ ticks.forEach((d,i)=>el('path',{d,fill:'none',stroke:'#426d84','stroke-width':[.65,.85,1.25][i],'stroke-opacity':[.48,.67,.95][i],'data-rotation-ticks':[1,5,10][i]},relative));
+ el('path',{d:`M0 0H${r}M0 0L${active.x} ${active.y}`,fill:'none',stroke:'#416bd1','stroke-width':1.3,'stroke-opacity':.62},relative);
+ el('circle',{cx:active.x,cy:active.y,r:4,fill:'#416bd1',stroke:'#fff','stroke-width':1},relative);
+ el('circle',{cx:0,cy:0,r:2.5,fill:'#426d84'},g);
+ for(const label of labels){
+  const p=G.radial({x:0,y:0},r-22,zeroAngle+label.angle);
+  const t=el('text',{x:p.x,y:p.y,fill:'#32546b','font-size':r<100?9:10,'font-weight':label.d%90===0?700:500,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'#f4fbfe','stroke-width':2,'stroke-linejoin':'round','data-rotation-label':label.d},g);
+  t.textContent=label.d+'°';
+ }
 }
 function showObjectRotation(){
  const output=$('objectRotation'),valid=tool==='select'&&objectRotation?.id===selected;
@@ -367,6 +416,7 @@ function markForPoint(p,q,straightEdges,excluded){
 function render(){
  frame=0;measurementLabels.clear();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${size.w} ${size.h}`);svg.classList.toggle('select',tool==='select');svg.classList.toggle('placing-text',tool==='text');svg.classList.toggle('pan',space||drag?.type==='pan');
  if(state.settings.showGrid){let step=state.settings.gridStep*view.scale;while(step<12)step*=2;while(step>180)step/=2;const origin=toScreen({x:0,y:0});const defs=el('defs'),pattern=el('pattern',{id:'grid',width:step,height:step,patternUnits:'userSpaceOnUse',x:G.mod(origin.x,step),y:G.mod(origin.y,step)},defs);el('path',{d:`M${step} 0H0V${step}`,fill:'none',stroke:'#e6ecf5','stroke-width':1},pattern);el('rect',{width:size.w,height:size.h,fill:'url(#grid)','pointer-events':'none'});}
+ drawRotationProtractor();
  const objectsLayer=el('g'),marks=el('g',{'pointer-events':'none'}),pointLayer=el('g'),labels=el('g');
  for(const o of state.objects){
   if(o.hidden)continue;
@@ -650,7 +700,7 @@ svg.addEventListener('pointerdown',e=>{
    svg.setPointerCapture(e.pointerId);return;
   }
   multiSelection.clear();
-  const rotateId=e.target.closest('[data-rotate]')?.dataset.rotate;if(rotateId){const o=oBy(rotateId),center=polyCenter(o);flashSelection([o.id]);selected=o.id;objectRotation={id:o.id,angle:0};drag={type:'rotate',object:clone(o),center,positions:o.vertices.map(id=>point(id)),lastAngle:Math.atan2(raw.y-center.y,raw.x-center.x),rawSweep:0,moved:false};svg.setPointerCapture(e.pointerId);render();return;}
+  const rotateId=e.target.closest('[data-rotate]')?.dataset.rotate;if(rotateId){const o=oBy(rotateId),center=polyCenter(o);flashSelection([o.id]);selected=o.id;objectRotation={id:o.id,angle:0};const zeroAngle=Math.atan2(raw.y-center.y,raw.x-center.x);drag={type:'rotate',object:clone(o),center,positions:o.vertices.map(id=>point(id)),zeroAngle,lastAngle:zeroAngle,rawSweep:0,moved:false};svg.setPointerCapture(e.pointerId);render();return;}
   const key=e.target.closest('[data-label]')?.dataset.label;
   if(key){const d=labelDescriptor(key);flashSelection([d.target.id]);selected=d.target.id;drag={type:'label',key,start:raw,offset:{...d.offset},client:{x:e.clientX,y:e.clientY},moved:false};svg.setPointerCapture(e.pointerId);refreshUI();return;}
   const pid=e.target.closest('[data-point]')?.dataset.point||pointHit(raw),id=pid||e.target.closest('[data-object]')?.dataset.object||objectHit(raw);if(id)flashSelection([pickRoot(id)]);selected=id;refreshUI();
@@ -772,6 +822,7 @@ function finishArc(raw){
 }
 function release(e){
  if(!drag)return;const d=drag;drag=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+ if(d.type==='rotate'&&!d.moved){objectRotation=null;render();return;}
  if(d.type==='note'&&!d.moved){if(!d.edge&&d.wasSelected){const n=noteBy(d.id);if(n)openNote(n);}else status('Táhni za okraj pro změnu velikosti. Dalším kliknutím upravíš text.');return;}
  if(d.groupClick&&!d.moved){applySelection([d.groupClick]);return;}
  if(d.type==='box'){if(d.moved)applySelection([...d.previous,...elementsInBox(d.start,eventPoint(e))]);else render();return;}
