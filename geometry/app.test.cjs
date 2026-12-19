@@ -348,3 +348,24 @@ test('a perpendicular has an anonymous anchor unless it goes through a separatel
  assert.equal(migrated.construction.steps[1].text,'q; q ⟂ p');
  assert.ok(a.validConstruction(migrated.construction,migrated));
 });
+test('a circle creates a separate, replayable midpoint or division step before using it',()=>{
+ for(const [x,text] of [[0,'C; střed úsečky AB'],[-.6,'C; 2/5 úsečky AB od A'],[-1.5,'C; 1/4 úsečky AB od A'],[-1,'C; 1/3 úsečky AB od A']]){
+  const a=app(),s=a.initial();a.setState(s);
+  a.transact(()=>a.makeTwoPoint('segment',{x:-3,y:0},{x:3,y:0}));
+  a.setTool('circle');mouse(a,'pointerdown',x,0);mouse(a,'pointerdown',x,-3);
+  assert.deepEqual(Array.from(s.construction.steps.map(step=>step.text)),['AB; |AB| = 6 cm',text,'k_1; (C; 3 cm)']);
+  const c=s.objects.at(-1),center=c.center,steps=s.construction.steps;
+  assert.ok(a.validConstruction(s.construction,s));
+  a.showReplay(2);assert.ok(a.pointIsShown(a.getState().points.find(p=>p.id===center)));assert.equal(a.getState().objects.length,1);a.leaveReplay();
+  a.undo();assert.equal(a.getState().objects.length,1);a.redo();assert.equal(a.getState().construction.steps.length,3);
+  if(x===0){
+   // A version-25 drawing had the midpoint in the same patch as the circle.
+   const legacy=a.getState(),old=legacy.construction.steps;
+   old.splice(1,2,{text:steps[2].text,patch:{p:[...old[1].patch.p,...old[2].patch.p],o:old[2].patch.o,r:[]}});
+   legacy.constructionPolicyVersion=7;a.setState(a.normalize(legacy));a.recordConstruction();
+   assert.equal(a.getState().construction.steps[1].text,text);
+   a.setTool('circle');mouse(a,'pointerdown',x,0);mouse(a,'pointerdown',x,-4);
+   assert.equal(a.getState().construction.steps.filter(step=>step.text===text).length,1);
+  }
+ }
+});
