@@ -1,0 +1,27 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const N=require('./notes.js'),A=require('./advanced.js');
+test('note formatting applies to the selected characters only, preserves emoji and allows literal markup',()=>{
+ let runs=N.updateText([],'x2 + y3\n<strong>🙂</strong>');
+ runs=N.format(runs,1,2,{script:'sup',color:'#123456',bold:true});
+ runs=N.format(runs,6,7,{script:'sub',size:24});
+ assert.equal(runs.map(r=>r.text).join(''),'x2 + y3\n<strong>🙂</strong>');
+ assert.equal(runs[1].text,'2');assert.equal(runs[1].script,'sup');assert.equal(runs[1].color,'#123456');assert.ok(runs[1].bold);
+ assert.equal(runs[3].text,'3');assert.equal(runs[3].script,'sub');assert.equal(runs[3].size,24);
+ runs=N.updateText(runs,'x2 + y3\n<strong>🙂</strong>!');
+ assert.equal(runs[1].script,'sup');assert.equal(runs[3].script,'sub');
+ assert.ok(runs.map(r=>r.text).join('').endsWith('>!'));
+});
+test('notes round-trip through shared links; indices sit above and below baseline',async()=>{
+ const runs=N.format(N.format(N.updateText([],'x2+y3'),1,2,{script:'sup'}),4,5,{script:'sub'});
+ const note={id:'n1',left:false,x:1,y:2,runs,...N.box({width:200,height:84,background:'#faebcc',borderWidth:3,borderColor:'#333333'})};
+ const state={points:[],objects:[],notes:[note],defaults:{},settings:{}};
+ assert.ok(N.valid(state.notes));
+ const {state:restored}=await A.decode(await A.encode(state,{x:0,y:0,scale:44}));
+ assert.deepEqual(restored.notes,[note]);
+ assert.ok(!N.valid([{...note,x:Infinity}]));
+ const f=N.layout(note,120,(text,size)=>text.length*size*.5).fragments;
+ assert.ok(f.find(r=>r.text==='2').y<f[0].y);
+ assert.ok(f.find(r=>r.text==='3').y>f[0].y);
+ const folded=N.layout({...note,runs:N.updateText([],'Abc def ghi\nJkl')},39,s=>s.length*8);
+ assert.deepEqual(folded.fragments.map(r=>r.text),['Abc','def','ghi','Jkl']);
+});

@@ -32,9 +32,13 @@ Přímka a úsečka se zadávají dvěma body. Kolmice a rovnoběžka bodem a p�
 
 Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři body v pořadí A, vrchol, B) a obsah (mnohoúhelník/kružnice). Ve vlastnostech zapneš délky, úhly a obsah přímo na nákresu. Hodnoty se průběžně přepočítávají v cm, stupních a cm².
 
-Body se zobrazují křížkem. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
+Křížek označuje samostatný bod, i když leží na přímce. Vrcholy útvaru a průsečíky mají popisky, ale nepotřebují křížek. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
 
 Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka má název podle krajních bodů (např. AB); pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Body a vrcholy jsou po vložení ve výchozím stavu pojmenované. Zobrazení bodů a vrcholů je nezávislé na názvech čar a stran. Výchozí volby pro celý výkres jsou v ☰ → Zobrazení a přichytávání → Popisky celého výkresu. Po výběru prvku můžeš obě volby změnit samostatně nebo v Dalších vlastnostech vrátit na Podle výkresu. Bod sdílený více prvky se kreslí jen jednou. Název čáry je kurzívou, body jsou stojatým bezpatkovým písmem. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_a`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
+
+## Text a zadání ve výkrese
+
+Horním tlačítkem **A** zapneš vkládání textu a kliknutím určíš místo. V editoru napíšeš klidně celé zadání. Označený text lze ztučnit, nastavit mu horní či dolní index, velikost a barvu. Bez výběru se formátování použije na celý text. V části **Textové pole** nastavíš rozměry, podbarvení a tloušťku nebo barvu okraje (0 okraj schová). Kliknutím na vložený text ho znovu otevřeš, tažením přesuneš a rohovým úchytem změníš velikost. Text se ukládá s výkresem a je součástí sdíleného odkazu, JSON i PNG.
 
 ## Postup a sdílení
 

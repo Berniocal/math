@@ -148,3 +148,19 @@
 }
 
 #compassRadius{width:105px}
+
+.note-tool span{display:inline-grid;place-items:center;width:22px;height:22px;border:1.4px solid currentColor;border-radius:50%;font-weight:750;line-height:1}
+#plot.placing-text{cursor:crosshair}
+#plot.select [data-note]{cursor:move}
+#plot.select [data-note-resize]{cursor:nwse-resize}
+#noteDialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#noteText{width:100%;min-height:84px;resize:vertical;font:inherit;padding:8px;white-space:pre-wrap}
+.note-format,.note-box-controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.note-format label,.note-box-controls label{display:flex;align-items:center;gap:4px;font-size:13px}
+.note-format input[type=color],.note-box-controls input[type=color]{width:32px;height:30px;padding:2px}
+.note-box-controls input[type=number]{width:59px}
+.note-preview-shell{overflow:auto;max-height:155px;margin:10px 0;padding:4px;background:#eef2f8;border-radius:5px}
+#notePreview{white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;padding:6px;font-family:Arial,sans-serif}
+
+#plot [data-note-grip]{opacity:0}
+#plot [data-note]:hover [data-note-grip],#plot [data-note]:focus [data-note-grip]{opacity:1}
