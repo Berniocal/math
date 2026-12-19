@@ -655,7 +655,7 @@ function refreshUI(){
  if(document.activeElement!==$('compassRadius'))$('compassRadius').value=String(state.settings.compassRadius);
  const obj=selection(),group=selectedIds(),sample=multiSelection.size?(oBy(group[0])||pBy(group[0])):obj,isPoint=!!pBy(selected),styleObj=sample?.style||sample||state.defaults;
  $('selectionTitle').textContent=multiSelection.size?'Vybráno: '+multiSelection.size:obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
- $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('delete').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
+ $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('selectionActions').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
  $('colorButton').disabled=!!replaySource;if(replaySource)setColorPalette(false);
  $('colorPreview').style.backgroundColor=$('color').value;
  for(const b of $('colorPalette').querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===$('color').value));
@@ -671,6 +671,12 @@ function refreshUI(){
  nameToggle.indeterminate=nameValues.includes(true)&&nameValues.includes(false);
  $('labelOverrides').hidden=!group.length;
  const vis=$('elementVisible'),visibility=group.map(id=>!(oBy(id)||pBy(id))?.hidden);
+ const quick=$('toggleSelectedVisibility');
+ quick.disabled=!!replaySource||!group.length;
+ const verb=visibility.every(v=>!v)?'Zobrazit':'Skrýt';
+ quick.textContent=verb+(group.length>1?' vybrané':' prvek');
+ quick.title=verb+(group.length>1?' celé vybrané prvky':' celý vybraný prvek');
+ quick.setAttribute('aria-label',quick.title);
  vis.checked=visibility.every(Boolean);vis.indeterminate=visibility.includes(true)&&visibility.includes(false);vis.disabled=!!replaySource||!group.length;
  $('resetMeasureLabels').hidden=!obj?.measureLabels||!Object.keys(obj.measureLabels).length;
  $('resetMeasureLabels').disabled=!!replaySource;
@@ -688,16 +694,16 @@ function refreshUI(){
  if(obj?.semantic)$('selectionInfo').textContent=obj.semantic;
  $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;
  const count=state.objects.length;$('objectCount').textContent=`${count} ${count===1?'útvar':'útvarů'} · ${state.points.filter(p=>!p.helper).length} bodů`;
- const list=$('objectList'),offset=list.scrollLeft||0,focused=document.activeElement?.dataset?.elementId;
+ const list=$('objectList'),offset=list.scrollLeft||0,listTop=list.scrollTop||0,focused=document.activeElement?.dataset?.elementId;
  const entries=[...state.objects,...state.points.filter(p=>!p.helper&&(!p.owner||p.hidden))];
  const names={line:'Přímka',parallel:'Rovnoběžka',perp:'Kolmice',circle:'Kružnice',arc:'Oblouk',angle:'Úhel',measure:'Měření'};
- $('objectShelf').hidden=!entries.length;
+ $('objectShelf').hidden=!entries.length;if(!entries.length)setObjectShelfExpanded(false);
  list.replaceChildren();
  let focusTarget=null;
  for(const entry of entries){
   const b=document.createElement('button'),active=isSelected(entry.id);
   b.type='button';b.dataset.elementId=entry.id;b.className='object-chip'+(active?' active':'')+(entry.hidden?' is-hidden':'');
-  b.setAttribute('aria-pressed',active);b.setAttribute('title',entry.hidden?'Skrytý prvek. Vyber ho a otevři Další vlastnosti.':'Vybrat prvek');
+  b.setAttribute('aria-pressed',active);b.setAttribute('title',entry.hidden?'Skrytý prvek. Vyber ho a použij Zobrazit prvek.':'Vybrat prvek');
   b.textContent=entry.type==='polygon'?shapeTitle(entry)+' '+entry.vertices.slice(0,8).map(id=>pBy(id)?.label||'').join('')+(entry.vertices.length>8?'…':''):entry.label||(entry.type==='segment'?'Úsečka '+(pBy(entry.a)?.label||'')+(pBy(entry.b)?.label||''):names[entry.type])||'Bod';
   if(entry.hidden){b.setAttribute('aria-label',b.textContent+' (skrytý prvek)');}
   b.style.borderLeftColor=entry.color||entry.style?.color||'#000000';
@@ -705,26 +711,58 @@ function refreshUI(){
   if(entry.id===focused)focusTarget=b;
   list.appendChild(b);
  }
- list.scrollLeft=offset;updateObjectScroll();
+ if(objectShelfExpanded)list.scrollTop=listTop;else list.scrollLeft=offset;
+ positionObjectShelf();updateObjectScroll();
  focusTarget?.focus({preventScroll:true});
  refreshAdvancedUI();
  pointToggle.disabled=!!replaySource||group.length>0&&!targets.length;nameToggle.disabled=!!replaySource||group.length>0&&!namesToShow.length;
  for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).checked=state.settings[key];$('gridStep').value=state.settings.gridStep;
 }
+let objectShelfExpanded=false,objectShelfOffset=0;
+function positionObjectShelf(){
+ if(!objectShelfExpanded)return;
+ const list=$('objectList'),bounds=$('objectShelf').getBoundingClientRect();
+ const panelWidth=Math.max(0,Math.min(innerWidth-16,Math.max(300,bounds.width)));
+ const bottom=Math.max(8,innerHeight-bounds.top+5);
+ list.style.setProperty('--shelf-width',panelWidth+'px');
+ list.style.setProperty('--shelf-left',Math.max(8,Math.min(innerWidth-panelWidth-8,bounds.right-panelWidth))+'px');
+ list.style.setProperty('--shelf-bottom',bottom+'px');
+ list.style.setProperty('--shelf-max-height',Math.max(50,Math.min(innerHeight*.6,bounds.top-13))+'px');
+}
+function setObjectShelfExpanded(open){
+ const list=$('objectList'),shelf=$('objectShelf'),button=$('objectsExpand');
+ if(open===objectShelfExpanded)return;
+ if(open)objectShelfOffset=list.scrollLeft;
+ objectShelfExpanded=open;
+ shelf.classList.toggle('is-expanded',open);
+ button.setAttribute('aria-expanded',String(open));
+ button.textContent=open?'⌄':'⌃';
+ button.title=open?'Sbalit seznam prvků':'Rozbalit všechny prvky';
+ button.setAttribute('aria-label',button.title);
+ if(open){positionObjectShelf();list.scrollTop=0;}else list.scrollLeft=objectShelfOffset;
+ updateObjectScroll();
+}
+$('objectsExpand').addEventListener('click',()=>setObjectShelfExpanded(!objectShelfExpanded));
+document.addEventListener('pointerdown',e=>{if(objectShelfExpanded&&!$('objectShelf').contains(e.target))setObjectShelfExpanded(false);},true);
+$('toggleSelectedVisibility').addEventListener('click',()=>{
+ const ids=selectedIds();if(replaySource||!ids.length)return;
+ setElementVisibility(ids.every(id=>(oBy(id)||pBy(id))?.hidden));
+});
 function updateObjectScroll(){
  const list=$('objectList'),start=$('objectsPrevious'),end=$('objectsNext');
- const overflow=list.scrollWidth>list.clientWidth+2;
+ const overflow=!objectShelfExpanded&&list.scrollWidth>list.clientWidth+2;
  start.disabled=!overflow||list.scrollLeft<2;
  end.disabled=!overflow||list.scrollLeft+list.clientWidth>=list.scrollWidth-2;
 }
 $('elementVisible').addEventListener('change',()=>setElementVisibility($('elementVisible').checked));
 $('objectList').addEventListener('scroll',updateObjectScroll,{passive:true});
 $('objectList').addEventListener('wheel',e=>{
- const list=$('objectList');if(list.scrollWidth<=list.clientWidth||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+ const list=$('objectList');if(objectShelfExpanded||list.scrollWidth<=list.clientWidth||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
  e.preventDefault();list.scrollLeft+=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?list.clientWidth:1);
 },{passive:false});
 for(const [id,direction] of [['objectsPrevious',-1],['objectsNext',1]])$(id).addEventListener('click',()=>{const list=$('objectList');list.scrollBy({left:direction*Math.max(90,list.clientWidth*.7),behavior:'smooth'});});
-window.addEventListener('resize',updateObjectScroll);
+window.addEventListener('resize',()=>{positionObjectShelf();updateObjectScroll();});
+window.addEventListener('scroll',positionObjectShelf,{passive:true});
 function editProperty(key,value){const ids=selectedIds();transact(()=>{if(ids.length){for(const id of ids){const obj=oBy(id)||pBy(id);if(!obj)continue;if(pBy(id)&&['color','width','dash'].includes(key))obj.style[key]=value;else obj[key]=key==='label'?uniqueLabel(value, obj.type?state.objects:state.points,obj.id):value;if(key==='label')obj.customLabel=true;}}else state.defaults[key]=value;});}
 $('resetMeasureLabels').addEventListener('click',()=>{const obj=oBy(selected);if(obj)transact(()=>{delete obj.measureLabels;});});
 $('defaultPointLabels').addEventListener('change',()=>transact(()=>{applyGlobalLabels('points',$('defaultPointLabels').checked);}));
@@ -941,7 +979,7 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  e.preventDefault();e.stopImmediatePropagation();
  finishEdit(true);
- setColorPalette(false);
+ setColorPalette(false);setObjectShelfExpanded(false);
  for(const id of ['clearDialog','shareDialog','browserDrawingsDialog','browserDrawingSaveDialog'])if($(id)?.open)$(id).close();
  abortDrag();
  setDrawer('tools',false);setDrawer('properties',false);selected=null;setTool('select');svg.focus({preventScroll:true});
