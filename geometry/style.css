@@ -119,3 +119,6 @@
 .workbar .object-chip.is-hidden{border-style:dashed;color:#637289}
 .workbar .object-chip.is-hidden::after{content:'skrytý';font-size:.82em;font-weight:400}
 .label-overrides .element-visibility{grid-column:1/-1}
+
+#toolDrawer[data-quick-family=display]>#displaySection,#toolDrawer[data-quick-family=measure]>#measureSection,#toolDrawer[data-quick-family=construction]>#constructionSection{display:block!important}
+#plot.select text[data-label-kind=measurement]{cursor:move}
