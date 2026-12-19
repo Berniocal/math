@@ -14,7 +14,7 @@ Kliknutím na druh útvaru se zapne náhled na myši. Kliknutí do plochy jej vl
 
 Před vložením lze zapnout „Zadat rozměry v cm“. Rovnostranný trojúhelník a čtverec vyžadují jednu stranu, obdélník dvě, obecný trojúhelník tři, pravoúhlý dvě odvěsny; rovnoramenný základnu a rameno. Další útvary nabízejí nezbytné strany, výšku či úhel. Neplatné nebo neslučitelné rozměry blokují vložení a mají konkrétní vysvětlení. Přesné rozměry neovlivňuje posuvník náhodné počáteční velikosti ani přichytávání jednotlivých vrcholů.
 
-Natočení před vložením se nastavuje u plochy posuvníkem, tlačítky ±15° nebo klávesami R a Shift+R. Po vložení se útvar otáčí tažením úchytu ⟳ nad útvarem (Shift zaokrouhluje po 15°) nebo tlačítky ve vlastnostech. Otáčení ani podobnostní změna velikosti nenaruší navázané konstrukce. Obojí podporuje vracení změn a kroky konstrukce.
+Natočení před vložením se nastavuje u plochy posuvníkem, tlačítky ±15° nebo klávesami R a Shift+R. Po vložení se útvar otáčí tažením úchytu ⟳ nad útvarem (zobrazí se úhel ve stupních, úchyt se přichytává k dílům otáčky; Shift zaokrouhluje po 15° a Alt dočasně vypíná přichycení) nebo tlačítky ve vlastnostech. Otáčení ani podobnostní změna velikosti nenaruší navázané konstrukce. Obojí podporuje vracení změn a kroky konstrukce.
 
 ## Rýsování v centimetrech
 
@@ -34,7 +34,7 @@ Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři b
 
 Body se zobrazují křížkem. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
 
-Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka nemá automatický popisek AB; pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_a`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
+Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka má název podle krajních bodů (např. AB); pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Body a vrcholy jsou po vložení ve výchozím stavu pojmenované. Zobrazení bodů a vrcholů je nezávislé na názvech čar a stran. Název čáry je kurzívou, body jsou stojatým bezpatkovým písmem. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_a`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
 
 ## Postup a sdílení
 

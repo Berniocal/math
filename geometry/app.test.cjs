@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -89,11 +89,11 @@ test('construction playback preserves complete final state and appearance change
 function shapeApp(kind='square'){
  const a=app();a.node('quadType').value=kind;a.node('triangleAngle').value='any';a.node('isosceles').checked=false;a.node('equilateral').checked=false;a.node('vertexCount').value='5';a.node('shapeScale').value='1';a.node('placementRotation').value='0';a.node('exactSizes').checked=true;return a;
 }
-test('new drawing defaults are black and unfilled, and old automatic labels stay off the canvas',()=>{
+test('new drawings are black and unfilled, with segment names but no extra polygon name',()=>{
  const a=shapeApp();assert.equal(a.initial().defaults.color,'#000000');assert.equal(a.initial().defaults.fill,false);
  const old=a.initial();delete old.appearanceVersion;old.defaults.color='#355fe0';old.defaults.fill=true;assert.equal(a.normalize(old).defaults.color,'#000000');assert.equal(old.defaults.fill,false);
  const chosen=a.initial();chosen.defaults.color='#355fe0';assert.equal(a.normalize(chosen).defaults.color,'#355fe0');
- const s=triangle(a);assert.equal(a.labelDescriptor('o4'),null);const segment=a.makeTwoPoint('segment',{x:8,y:8},{x:10,y:9});assert.equal(segment.label,'');segment.label=s.points.find(p=>p.id===segment.a).label+s.points.find(p=>p.id===segment.b).label;assert.equal(a.labelDescriptor(segment.id),null);segment.customLabel=true;assert.ok(a.labelDescriptor(segment.id));
+ const s=triangle(a);assert.equal(a.labelDescriptor('o4'),null);const segment=a.makeTwoPoint('segment',{x:8,y:8},{x:10,y:9});assert.equal(segment.label,'');segment.label=s.points.find(p=>p.id===segment.a).label+s.points.find(p=>p.id===segment.b).label;assert.equal(a.labelDescriptor(segment.id).text,segment.label);segment.customLabel=true;assert.ok(a.labelDescriptor(segment.id));
 });
 test('exact rectangle placement follows the mouse, preserves dimensions and supports repeated colour',()=>{
  const a=shapeApp('rectangle');a.getState().defaults.color='#c00000';a.beginShape('quad');a.rotatePlacement(30);mouse(a,'pointermove',2,1);assert.equal(a.getState().objects.length,0);mouse(a,'pointerdown',2,1);const s=a.getState(),o=s.objects[0],p=o.vertices.map(id=>a.point(id));assert.equal(o.label,'');assert.equal(o.fill,false);assert.equal(o.color,'#c00000');p.forEach((_,i)=>assert.equal(s.points.find(v=>v.id===o.vertices[i]).style.color,'#c00000'));assert.ok(Math.abs(G.dist(p[0],p[1])-5)<1e-7);assert.ok(Math.abs(G.dist(p[1],p[2])-3)<1e-7);
@@ -125,4 +125,23 @@ test('a shared 2.5 cm fixed compass radius places circles in one click and arcs 
  const o=s.objects.at(-1),v=a.curve(o.id);
  assert.equal(o.type,'arc');assert.equal(v.r,2.5);assert.ok(Math.abs(v.sweep-Math.PI/2)<1e-8);
  assert.ok(a.validData(s));
+});
+test('point and line labels are initially on and can be changed independently for an object',()=>{
+ const a=app(),s=triangle(a),t=s.objects[0];assert.equal(a.initial().defaults.pointLabelsVisible,true);assert.equal(a.initial().defaults.labelVisible,true);
+ a.select(t.id);a.setCurveLabels(false);
+ assert.ok(a.labelVisible(a.labelDescriptor(t.vertices[0])));
+ assert.ok(!a.labelVisible(a.labelDescriptor(t.id+':side:0')));
+ a.setPointLabels(false);assert.ok(!a.labelVisible(a.labelDescriptor(t.vertices[0])));
+ a.setCurveLabels(true);assert.ok(a.labelVisible(a.labelDescriptor(t.id+':side:0')));assert.ok(!a.labelVisible(a.labelDescriptor(t.vertices[0])));
+ const seg=a.makeTwoPoint('segment',{x:7,y:0},{x:9,y:0});
+ assert.equal(a.labelDescriptor(seg.id).text,a.labelDescriptor(seg.a).text+a.labelDescriptor(seg.b).text);
+ a.select(seg.id);a.setPointLabels(false);assert.ok(a.labelVisible(a.labelDescriptor(seg.id)));
+ assert.ok(!a.labelVisible(a.labelDescriptor(seg.a)));assert.ok(!a.labelVisible(a.labelDescriptor(seg.b)));
+ const old=a.initial();old.appearanceVersion=3;old.defaults.labelVisible=false;
+ assert.equal(a.normalize(old).defaults.labelVisible,true);assert.equal(old.defaults.pointLabelsVisible,true);
+});
+test('rotation snaps to signed quarters, thirds and fifths but keeps the original angle with Alt',()=>{
+ const a=app(),deg=n=>n*Math.PI/180,check=(n,out,shift=false,alt=false)=>assert.ok(Math.abs(a.snapRotation(deg(n),2,shift,alt)-deg(out))<1e-8);
+ check(88,90);check(-92,-90);check(118,120);check(146,144);check(358,360);
+ check(447,450);check(83,83);check(88,88,false,true);check(44,45,true);
 });
