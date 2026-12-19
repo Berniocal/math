@@ -6,7 +6,7 @@ class Node {
 }
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
- const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryNotes:require('./notes.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
+ const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryNotes:require('./notes.js'),GeometryPictures:require('./pictures.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
  let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing,setElementVisibility,pointIsShown,curves,applyGlobalLabels,roundedMeasurement,fractionDigits,markForPoint};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
@@ -444,4 +444,50 @@ test('rotation snaps to each degree, pulling towards five and ten degree ticks a
  assert.equal(f(38,false,true),38);
  assert.equal(f(38,true),45);
  assert.equal(f(-27.4,true,true),-27.4);
+});
+test('free angle uses the chosen arm first and mirrors across it in either half',()=>{
+ for(const side of [-1,1]){
+  const a=app();const arm=a.createPoint({x:3,y:0}),v=a.createPoint({x:0,y:0});
+  a.setTool('angle');mouse(a,'pointerdown',3,0);mouse(a,'pointerdown',0,0);
+  assert.equal(a.getState().points.length,2);
+  assert.equal(a.getState().objects.length,0);
+  mouse(a,'pointermove',2,side*-2);mouse(a,'pointermove',2,side*2);
+  mouse(a,'pointerdown',2,side*2);
+  const o=a.getState().objects[0];
+  assert.equal(o.arm,arm);assert.equal(o.vertex,v);
+  assert.ok(Math.abs(o.angle-side*Math.PI/4)<1e-8);
+  assert.ok(a.validData(a.getState()));
+ }
+});
+test('fixed decimal degree angles require only one side click after the arm and vertex',()=>{
+ for(const side of [-1,1]){
+  const a=app();a.setTool('angle');a.node('angleFixed').events.click[0]();
+  a.node('angleValue').value='123,5';
+  mouse(a,'pointerdown',4,0);mouse(a,'pointerdown',0,0);
+  mouse(a,'pointerdown',1,0);assert.equal(a.getState().objects.length,0);
+  mouse(a,'pointerdown',1,side*2);
+  assert.equal(a.getState().objects.length,1);
+  assert.ok(Math.abs(a.getState().objects[0].angle-side*123.5*Math.PI/180)<1e-8);
+ }
+});
+test('sketch remains in the geometry and in the replay without a construction step',()=>{
+ const a=app();let s,one,two;
+ a.transact(()=>{one=a.makeTwoPoint('segment',{x:0,y:0},{x:2,y:0});});
+ a.transact(()=>{two=a.makeTwoPoint('segment',{x:0,y:2},{x:2,y:2});});
+ a.select(one.id);a.node('markSketch').events.click[0]();
+ s=a.getState();assert.ok(s.objects[0].sketch);assert.equal(s.construction.steps.length,1);
+ assert.equal(s.construction.base.objects[0].id,one.id);assert.ok(a.validConstruction(s.construction,s));
+ a.showReplay(0);assert.equal(a.getState().objects[0].id,one.id);a.leaveReplay();
+ a.select(one.id);a.node('markSketch').events.click[0]();
+ s=a.getState();assert.equal(s.construction.steps.length,2);assert.ok(!s.objects[0].sketch);assert.ok(a.validConstruction(s.construction,s));
+ a.undo();assert.ok(a.getState().objects[0].sketch);assert.equal(a.getState().construction.steps.length,1);
+});
+test('a passive sketch waits for a shared construction dependency without creating an extra step',()=>{
+ const a=app();let base,sketch;
+ a.transact(()=>{base=a.makeTwoPoint('segment',{x:0,y:0},{x:2,y:0});});
+ a.transact(()=>{sketch=a.makeConstraint('parallel',base.id,{x:2,y:2});});
+ a.select(sketch.id);a.node('markSketch').events.click[0]();
+ const s=a.getState();assert.equal(s.construction.steps.length,1);assert.equal(s.construction.base.objects.length,0);
+ assert.equal(s.construction.steps[0].patch.o.length,2);assert.doesNotMatch(s.construction.steps[0].text,/∥/);
+ assert.ok(a.validConstruction(s.construction,s));
 });

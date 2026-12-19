@@ -168,3 +168,8 @@
 .note-color-button[aria-expanded=true],.note-format [aria-pressed=true]{background:#dae6ff;color:#163d93;border-color:#7391dd}
 .note-preview-shell{overflow:auto;max-height:155px;margin:10px 0;padding:4px;background:#eef2f8;border-radius:5px}
 #notePreview{white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;padding:6px;font-family:Arial,sans-serif}
+
+#angleValue{width:63px;text-align:right}
+
+#plot.select [data-picture]{cursor:move}
+#plot.select [data-picture-resize]{cursor:nwse-resize}
