@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="app">
@@ -107,7 +107,7 @@
         <label class="property-pill">Popisek <input id="label" placeholder="Vlastní popisek" maxlength="80" title="Dolní index zapíšeš podtržítkem, například t_a nebo S_a."></label>
         <label class="property-pill"><input id="pointLabelsVisible" type="checkbox" checked> <span id="pointLabelsText">Body a vrcholy</span></label><label class="property-pill"><input id="labelVisible" type="checkbox" checked> <span id="curveLabelsText">Názvy čar</span></label>
         <button type="button" class="property-pill" id="toggleSelectedVisibility" hidden>Skrýt prvek</button>
-        <button class="property-pill more-properties" id="showProperties" aria-controls="propertiesDrawer" aria-expanded="false">Další vlastnosti</button>
+        <label id="lengthVisibility" class="property-pill" hidden><input id="showLengths" type="checkbox"> <span id="lengthVisibilityText">Zobrazit délku úsečky</span></label>
         <button type="button" class="property-pill danger" id="delete" title="Smazat vybrané" aria-label="Smazat vybrané" hidden>×</button>
       </section>
       <section id="objectShelf" class="workbar-objects" aria-label="Prvky nákresu" hidden>
@@ -115,8 +115,7 @@
         <button type="button" class="object-scroll" id="objectsPrevious" aria-controls="objectList" aria-label="Posunout seznam prvků doleva">‹</button><div class="object-list" id="objectList" aria-label="Objekty na ploše"></div><button type="button" class="object-scroll" id="objectsNext" aria-controls="objectList" aria-label="Posunout seznam prvků doprava">›</button><button type="button" class="object-scroll" id="objectsExpand" aria-controls="objectList" aria-expanded="false" aria-label="Rozbalit všechny prvky" title="Rozbalit všechny prvky">⌃</button>
       </section>
     </div>
-    <div class="bottom-splitter" id="bottomSplitter" role="separator" aria-label="Výška vlastností" aria-orientation="horizontal" tabindex="0"></div>
-    <div class="bottom" id="propertiesDrawer" hidden>
+    <div class="bottom" id="propertiesDrawer" hidden inert>
       <section class="properties"><div class="section-heading"><h2 id="selectionTitle">Vlastnosti nové kresby</h2><button class="btn small" id="closeProperties" aria-label="Zavřít vlastnosti">×</button></div>
         <p id="selectionInfo" class="hint">Nastavení se použije pro další kreslení.</p>
         <div class="label-overrides" id="labelOverrides" hidden>
@@ -125,8 +124,7 @@
           <label class="field" id="curveVisibilitySetting"><span id="curveLabelOverrideText">Názvy čar a stran</span><select id="curveLabelOverride"><option value="inherit">Podle výkresu</option><option value="show">Zobrazit</option><option value="hide">Skrýt</option></select></label>
         </div>
         <label class="check" hidden><input id="fill" type="checkbox"> Jemná výplň útvaru</label>
-        <div class="dimension-settings"><label class="check"><input id="showLengths" type="checkbox"> Zobrazit délky stran / úsečky</label><label class="check"><input id="showAngles" type="checkbox"> Zobrazit úhly</label><label class="check"><input id="showArea" type="checkbox"> Zobrazit obsah</label><span class="hint" id="measurementSummary"></span><button type="button" class="btn small" id="resetMeasureLabels" hidden>Obnovit popisky měření</button></div>
-        <div class="fixed-length-settings" id="fixedLengthSettings" hidden><label class="check"><input type="checkbox" id="lockLength"> Pevná délka</label><label class="field inline">Délka (cm)<input type="number" id="objectLength" min="0.1" max="1000" step="0.1"></label></div>
+        <div class="dimension-settings"><span class="hint" id="measurementSummary"></span><button type="button" class="btn small" id="resetMeasureLabels" hidden>Obnovit popisky měření</button></div>
         <div class="transform-settings" id="transformSettings" hidden><label class="check"><input id="uniformResize" type="checkbox" checked> Při tažení vrcholu zachovat poměr stran</label><button class="btn small" id="rotateLeft">Otočit −15°</button><button class="btn small" id="rotateRight">Otočit +15°</button><span class="hint">Otáčej také úchytem ⟳ nad útvarem.</span></div>
       </section>
       <aside class="help"><strong id="helpTitle">Jak začít</strong><p id="helpText">Vlevo vlož útvar nebo vyber nástroj. V režimu výběru přetáhneš útvar i samostatný bod. Popisek přepíšeš kliknutím a přesuneš tažením.</p><p class="keys">Kolečko: zoom · Mezerník + tažení: posun plochy · Esc: zrušit krok · Delete: smazat · Ctrl+Z: zpět</p></aside>
@@ -138,6 +136,6 @@
 <dialog id="newTaskDialog" aria-labelledby="newTaskTitle"><h3 id="newTaskTitle">Nová úloha</h3><p>Chceš před otevřením nové úlohy uložit současný nákres?</p><div class="actions"><button type="button" class="btn primary" id="newTaskPC">Uložit do PC</button><button type="button" class="btn primary" id="newTaskBrowser">Uložit do prohlížeče</button><button type="button" class="btn danger" id="newTaskDiscard">Pokračovat bez uložení</button><button type="button" class="btn" id="newTaskCancel" autofocus>Zrušit</button></div></dialog>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymaže se nákres i celý postup konstrukce. Obojí můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3><p>Odkaz obsahuje celý nákres i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p><textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea><p class="hint" id="shareInfo"></p><div class="actions"><button class="btn primary" id="copyShare">Zkopírovat odkaz</button><button class="btn" id="closeShare">Zavřít</button></div></dialog>
-<script src="core.js?v=18"></script><script src="advanced.js?v=18"></script><script src="shapes.js?v=18"></script><script src="drawings.js?v=18"></script><script src="app.js?v=18"></script>
+<script src="core.js?v=19"></script><script src="advanced.js?v=19"></script><script src="shapes.js?v=19"></script><script src="drawings.js?v=19"></script><script src="app.js?v=19"></script>
 </body>
 </html>
