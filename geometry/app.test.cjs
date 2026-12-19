@@ -243,13 +243,13 @@ test('a blank fixed radius is measured and kept only until the compass tool is r
  mouse(a,'pointermove',-8,3);mouse(a,'pointerdown',-12,5);
  assert.equal(s.objects.at(-1).type,'arc');assert.equal(a.curve(s.objects.at(-1).id).r,5);
 });
-test('Shift locks a new straightedge to the initial y without attaching to an off-axis snap',()=>{
+test('Shift chooses the nearer straightedge axis without attaching to an off-axis snap',()=>{
  const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapLength=false;a.setState(s);
  a.createPoint({x:4,y:3});
  a.setTool('line');mouse(a,'pointerdown',0,1);mouse(a,'pointermove',4,3,{shiftKey:true});mouse(a,'pointerdown',4,3,{shiftKey:true});
  const line=s.objects.at(-1);assert.equal(a.point(line.a).y,a.point(line.b).y);assert.notEqual(line.b,s.points[0].id);
  a.setTool('segment');mouse(a,'pointerdown',0,-2);mouse(a,'pointerdown',4,3,{shiftKey:true});
- const seg=s.objects.at(-1);assert.equal(a.point(seg.a).y,a.point(seg.b).y);
+ const seg=s.objects.at(-1);assert.equal(a.point(seg.a).x,a.point(seg.b).x);assert.notEqual(a.point(seg.a).y,a.point(seg.b).y);
  a.setTool('segment');mouse(a,'pointerdown',-4,-3);mouse(a,'pointerdown',-2,-1);
  const free=s.objects.at(-1);assert.notEqual(a.point(free.a).y,a.point(free.b).y);
 });
@@ -416,9 +416,24 @@ test('points on lines and segments have perpendicular ticks and intersections ha
  const a=app(),p={},h={type:'segment',a:{x:0,y:0},b:{x:4,y:0}},d={type:'line',a:{x:0,y:0},b:{x:3,y:4}},v={type:'line',a:{x:2,y:-1},b:{x:2,y:2}},none=new Set();
  const middle={x:2,y:0};
  near(a.markForPoint(p,middle,[h],none),{x:0,y:1});
+ for(const end of [h.a,h.b])near(a.markForPoint(p,end,[h],none),{x:0,y:1});
  near(a.markForPoint(p,{x:1.5,y:2},[d],none),{x:-.8,y:.6});
  assert.equal(a.markForPoint(p,middle,[h,v],none),null);
  assert.equal(a.markForPoint({dep:{kind:'intersection'}},middle,[h],none),null);
  assert.equal(a.markForPoint({owner:'o1'},middle,[h],none),null);
  assert.equal(a.markForPoint(p,{x:5,y:0},[h],none),'cross');
+});
+
+test('Shift uses the actual 45-degree boundary even near offset snaps and preserves vertical fixed lengths',()=>{
+ for(const [dx,dy,vertical] of [[4,3.98,false],[4,4,false],[4,4.02,true],[-2,-3,true],[-5,2,false]]){
+  const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapLength=false;a.setState(s);
+  a.setTool('line');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',dx,dy,{shiftKey:true});
+  const l=s.objects.at(-1),start=a.point(l.a),end=a.point(l.b);
+  assert.equal(vertical?start.x===end.x:start.y===end.y,true);
+ }
+ const a=app(),s=a.initial();s.settings.snapGrid=false;a.setState(s);
+ const real=a.createPoint({x:1,y:-4});
+ a.setTool('segment');a.node('segmentMode').value='fixed';a.node('segmentLength').value='5';
+ mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',1,-4,{shiftKey:true});
+ const seg=s.objects.at(-1);assert.notEqual(seg.b,real);near(a.point(seg.b),{x:0,y:-5});
 });
