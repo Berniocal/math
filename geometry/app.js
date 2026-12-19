@@ -651,7 +651,19 @@ $('compassRadius').addEventListener('change',()=>{
 for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).addEventListener('change',()=>{transact(()=>{state.settings[key]=$(key).checked;});});
 $('gridStep').addEventListener('change',()=>{const step=Number($('gridStep').value);if(step>=.1&&step<=10){transact(()=>{state.settings.gridStep=step;});}else refreshUI();});$('fractions').addEventListener('change',()=>{transact(()=>{state.settings.parts=Array.from($('fractions').querySelectorAll('input:checked'),c=>Number(c.value));});});
 $('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);$('zoomIn').addEventListener('click',()=>zoom(1.2));$('zoomOut').addEventListener('click',()=>zoom(1/1.2));$('fit').addEventListener('click',fit);$('cancel').addEventListener('click',()=>cancel());$('delete').addEventListener('click',deleteSelection);
-$('clear').addEventListener('click',()=>$('clearDialog').showModal());$('clearCancel').addEventListener('click',()=>$('clearDialog').close());$('clearConfirm').addEventListener('click',()=>{cancel(false);transact(()=>{state.points=[];state.objects=[];state.nextId=1;state.construction={base:{points:[],objects:[]},steps:[]};recordedScene=A.scene(state);selected=null;});$('clearDialog').close();});
+function clearDrawing(){
+ // In playback, restore the editable drawing before taking the undo snapshot.
+ leaveReplay();setTool('select');
+ transact(()=>{
+  state.points=[];state.objects=[];state.nextId=1;
+  state.construction={base:{points:[],objects:[]},steps:[]};
+  replayCursor=0;recordedScene=A.scene(state);selected=null;
+ });
+ status('Nákres i postup konstrukce jsou vymazané.');
+}
+$('clear').addEventListener('click',()=>$('clearDialog').showModal());
+$('clearCancel').addEventListener('click',()=>$('clearDialog').close());
+$('clearConfirm').addEventListener('click',()=>{$('clearDialog').close();clearDrawing();});
 function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('save').addEventListener('click',()=>download(new Blob([JSON.stringify({format:'bernio-geometry',version:1,state,view},null,2)],{type:'application/json'}),'geometry.json'));
 $('load').addEventListener('click',()=>$('fileInput').click());
@@ -710,7 +722,7 @@ function refreshAdvancedUI(){const obj=selection(),isPoint=!!pBy(selected),type=
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=step.text;b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?'Procházení postupu. Pro změny zvol Upravit celý nákres.':'Kroky se ukládají automaticky při rýsování.';
- for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#clear,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
+ for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 async function loadShared(){const code=new URLSearchParams(location.hash.slice(1)).get('g2');if(!code)return;try{const result=await A.decode(code),data=result.state;if(!validData(data))throw Error('Neplatný nákres v odkazu.');const next=normalize(data);if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');state=next;replaySource=null;recordedScene=A.scene(state);undoStack=[];redoStack=[];if(result.view&&Number.isFinite(result.view.x)&&Number.isFinite(result.view.y)&&result.view.scale>=10&&result.view.scale<=220)view=result.view;saveLocal();$('constructionSection').open=true;if(state.construction.steps.length)showReplay(0);else{refreshUI();render();}status('Nákres z odkazu je načtený. Postup procházíš tlačítkem ▶.');}catch(e){status('Odkaz se nepodařilo otevřít: '+e.message);}}
@@ -790,7 +802,7 @@ function setDrawer(which,open,shapeMenu=''){
   const menu=open?shapeMenu:'';
   panel.dataset.quickFamily=menu;
   panel.setAttribute('aria-label',shapeMenuTitles[menu]||'Další nástroje a nastavení');
-  if(menu&&menu!=='regular'){const details=$(shapeMenuSections[menu]);openShapeDetails={element:details,before:details.open};details.open=true;}
+  if(menu){const details=$(shapeMenuSections[menu]);openShapeDetails={element:details,before:details.open};details.open=true;}
   if(open)panel.scrollTop=0;
   for(const b of document.querySelectorAll('.tool-dock [data-shape-menu]'))b.setAttribute('aria-expanded',menu===b.dataset.shapeMenu);
   button.setAttribute('aria-expanded',open&&!menu);

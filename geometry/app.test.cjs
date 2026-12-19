@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -165,4 +165,19 @@ test('drawing defaults and individual overrides are independent and history rest
  a.setCurveLabels(null);assert.equal(shown(edge.id),false);
  a.undo();a.setCurveLabels(true);a.redo();assert.equal(shown(edge.id),false,'no-op leaves redo available');
  a.select('o4');a.setPointLabels(null);assert.equal(shown('p1'),false);
+});
+test('clear from playback starts a blank construction and undo restores the entire drawing',()=>{
+ const a=app();const drawing=a.getState();
+ a.transact(()=>a.makeTwoPoint('segment',{x:0,y:0},{x:2,y:0}));
+ a.transact(()=>a.makeTwoPoint('segment',{x:0,y:1},{x:2,y:1}));
+ const original=JSON.stringify(drawing);
+ assert.equal(drawing.construction.steps.length,2);
+ a.showReplay(0);assert.equal(a.getState().objects.length,0);
+ a.clearDrawing();const blank=a.getState();
+ assert.equal(blank.construction.steps.length,0);assert.equal(blank.construction.base.objects.length,0);assert.equal(blank.objects.length,0);
+ a.undo();assert.equal(JSON.stringify(a.getState()),original);
+ a.redo();assert.equal(JSON.stringify(a.getState()),JSON.stringify(blank));
+ a.transact(()=>a.makeTwoPoint('segment',{x:0,y:0},{x:1,y:0}));
+ assert.equal(a.getState().construction.steps.length,1);
+ assert.ok(a.validConstruction(a.getState().construction,a.getState()));
 });
