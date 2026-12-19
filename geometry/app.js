@@ -1135,7 +1135,14 @@ function segmentDivision(p){
  }
  return null;
 }
+function constructionIntersection(p){
+ const d=p.dep;
+ if(p.helper||d?.kind!=='intersection'||!curve(d.a)||!curve(d.b))return null;
+ return [constructionBaseName(d.a),constructionBaseName(d.b)];
+}
 function describeConstructionPoint(p){
+ const intersection=constructionIntersection(p);
+ if(intersection)return p.label+'; průsečík '+intersection.join(' a ');
  const division=segmentDivision(p);
  if(division){const {name,start,numerator,denominator}=division;
   return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
@@ -1143,12 +1150,74 @@ function describeConstructionPoint(p){
  return p.label+'; bod'+(p.dep?.kind==='ratio'?' na '+constructionBaseName(p.dep.edge):'');
 }
 function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(describeConstructionPoint).join(' · ').slice(0,1000);}
+// Recognize the perimeter in the construction log; don't replace the drawn segments by a new object.
+function groupClosedOutlines(c){
+ const graph=new Map(),output=[],finishedQuads=[],outlineSteps=new WeakSet();
+ const link=(a,b)=>{if(!graph.has(a))graph.set(a,new Set());graph.get(a).add(b);};
+ const add=e=>{if(e.type==='segment'){link(e.a,e.b);link(e.b,e.a);}};
+ const edge=(a,b)=>[a,b].sort().join(':');
+ const perimeter=ids=>new Set(ids.map((a,i)=>edge(a,ids[(i+1)%ids.length])));
+ const simple=ids=>{
+  const ps=ids.map(id=>point(id));if(ps.some(p=>!p))return false;
+  const vectors=ps.map((a,i)=>G.sub(ps[(i+1)%ps.length],a));
+  if(vectors.some((v,i)=>{const u=vectors[(i+1)%vectors.length];return G.len(v)<G.EPS||Math.abs(G.cross(v,u))<=G.EPS*G.len(v)*G.len(u);}))return false;
+  if(ps.length!==4)return true;
+  const side=i=>({type:'segment',a:ps[i],b:ps[(i+1)%4]});
+  return !G.intersections(side(0),side(2)).length&&!G.intersections(side(1),side(3)).length;
+ };
+ const find=e=>{
+  if(graph.get(e.a)?.has(e.b)||finishedQuads.some(q=>q.ids.includes(e.a)&&q.ids.includes(e.b)&&!q.edges.has(edge(e.a,e.b))))return null;
+  const triangles=[],quads=[];
+  for(const x of graph.get(e.a)||[]){
+   if(x===e.b)continue;
+   if(graph.get(x)?.has(e.b)&&simple([e.a,x,e.b]))triangles.push([e.a,x,e.b]);
+   for(const y of graph.get(x)||[]){
+    if(y===e.a||y===e.b||!graph.get(y)?.has(e.b))continue;
+    if(simple([e.a,x,y,e.b]))quads.push([e.a,x,y,e.b]);
+    if(quads.length>1)return null; // Ambiguous boundary: preserve individual drawing steps.
+   }
+  }
+  if(quads.length===1&&triangles.every(triangle=>triangle.every(id=>quads[0].includes(id))))return quads[0];
+  return !quads.length&&triangles.length===1?triangles[0]:null;
+ };
+ const title=ids=>{
+  const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
+  const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
+  const ordered=[...labels.slice(first),...labels.slice(0,first)];
+  if(compare(ordered[1],ordered.at(-1))>0)ordered.splice(1,ordered.length-1,...ordered.slice(1).reverse());
+  return (ids.length===3?'△':'Čtyřúhelník ')+ordered.join('');
+ };
+ const isConnection=p=>!p.p.length&&!p.r.length&&p.o.length===1&&p.o[0].type==='segment';
+ c.base.objects.forEach(add);
+ for(const step of c.steps){
+  const {patch}=step;
+  if(patch.p.length||patch.r.length||!patch.o.length||!patch.o.every(o=>o.type==='segment')){
+   output.push(step);patch.o.forEach(add);continue;
+  }
+  for(const o of patch.o){
+   const outline=find(o),single={p:[],o:[o],r:[]};
+   add(o);
+   if(!outline){output.push({text:describeStep(single),patch:single});continue;}
+   const sides=perimeter(outline);
+   if(outline.length===4)finishedQuads.push({ids:outline,edges:sides});
+   // Keep the original basis and every intervening construction. Only coalesce consecutive
+   // plain side connections immediately before closure, without hiding prerequisite objects.
+   while(output.length&&!outlineSteps.has(output.at(-1))&&isConnection(output.at(-1).patch)){
+    const prev=output.at(-1).patch.o[0];
+    if(!sides.has(edge(prev.a,prev.b)))break;
+    single.o.unshift(prev);output.pop();
+   }
+   const completed={text:title(outline),patch:single};output.push(completed);outlineSteps.add(completed);
+  }
+ }
+ return {...c,steps:output};
+}
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==8||patch.p.length||patch.o.length||patch.r.length){
-  state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000),segmentDivision);
-  state.constructionPolicyVersion=8;
+ if(state.constructionPolicyVersion!==9||patch.p.length||patch.o.length||patch.r.length){
+  state.construction=groupClosedOutlines(A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000),p=>segmentDivision(p)||constructionIntersection(p)));
+  state.constructionPolicyVersion=9;
  }
  recordedScene=now;
 }
@@ -1161,6 +1230,8 @@ function appendStepLabel(node,step){
   for(const label of [o.label,o.base&&constructionBaseName(o.base),o.type==='parallel'&&parallelDistanceName(o)])
    if(label&&/^[a-z]/.test(label))names.add(printedIndices(label));
  }
+ for(const p of step.patch?.p||[])for(const label of constructionIntersection(p)||[])
+  if(/^[a-z]/.test(label))names.add(printedIndices(label));
  if(!names.size){node.textContent=text;return;}
  let cursor=0;
  for(const m of text.matchAll(/[\p{L}][\p{L}\p{N}_]*/gu)){

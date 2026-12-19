@@ -369,3 +369,45 @@ test('a circle creates a separate, replayable midpoint or division step before u
   }
  }
 });
+test('constructed triangle keeps midpoint, circle, parallel and an actual intersection before one finish step',()=>{
+ const a=app(),s=a.initial();a.setState(s);
+ a.transact(()=>a.makeTwoPoint('segment',{x:-3,y:0},{x:3,y:0}));
+ a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',-3,0);
+ a.setTool('parallel');mouse(a,'pointerdown',-2,0);mouse(a,'pointerdown',0,-2);
+ a.setTool('segment');mouse(a,'pointerdown',-3,0);mouse(a,'pointerdown',Math.sqrt(5),-2);
+ const vertex=s.points.find(x=>x.dep?.kind==='intersection');
+ assert.ok(vertex);
+ mouse(a,'pointerdown',3,0);mouse(a,'pointerdown',Math.sqrt(5),-2);
+ const steps=s.construction.steps;
+ // The midpoint used by the circle has already taken C, so the intersection is D.
+ assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','C; střed úsečky AB','k_1; (C; 3 cm)','p; p ∥ AB; |AB, p| = 2 cm','D; průsečík k_1 a p','△ABD']);
+ assert.equal(steps.at(-1).patch.o.length,2);
+ assert.ok(a.validConstruction(s.construction,s));
+ a.showReplay(steps.length-1);assert.equal(a.getState().objects.length,3);assert.ok(a.pointIsShown(a.getState().points.find(x=>x.id===vertex.id)));
+ a.showReplay(steps.length);assert.equal(a.getState().objects.length,5);a.leaveReplay();
+ a.undo();assert.ok(!a.getState().construction.steps.some(x=>x.text==='△ABD'));
+ a.redo();assert.equal(a.getState().construction.steps.at(-1).text,'△ABD');
+ a.setTool('point');mouse(a,'pointerdown',0,4);assert.equal(a.getState().construction.steps.at(-2).text,'△ABD');
+});
+test('four perimeter edges close a quadrilateral, not two triangles or a crossed loop',()=>{
+ for(const [coords,expected] of [
+   [[[0,0],[4,0],[4,3],[0,3]],'Čtyřúhelník ABCD'],
+   [[[0,0],[4,3],[4,0],[0,3]],null],
+   [[[0,0],[4,0],[3,1],[4,3]],'Čtyřúhelník ABCD']
+ ]){
+  const a=app(),s=a.initial();a.setState(s);const v=[];
+  for(const [x,y] of coords)a.transact(()=>v.push(a.createPoint({x,y})));
+  const side=(i,j)=>a.transact(()=>a.makeTwoPoint('segment',{existing:v[i],...a.point(v[i])},{existing:v[j],...a.point(v[j])}));
+  for(const [i,j] of [[0,1],[1,2],[2,3],[3,0]])side(i,j);
+  if(expected){
+   assert.equal(s.construction.steps.at(-1).text,expected);assert.equal(s.construction.steps.at(-1).patch.o.length,4);
+   side(0,2);assert.ok(!s.construction.steps.at(-1).text.startsWith('△'));assert.equal(s.construction.steps.at(-2).text,expected);
+  }else assert.ok(s.construction.steps.every(x=>!x.text.startsWith('Čtyřúhelník')));
+  assert.ok(a.validConstruction(s.construction,s));
+ }
+});
+test('a collinear three-edge cycle is not a triangle',()=>{
+ const a=app(),s=a.initial();a.setState(s);const v=[0,2,4].map(x=>a.createPoint({x,y:0}));
+ for(const [i,j] of [[0,1],[1,2],[2,0]])a.transact(()=>a.makeTwoPoint('segment',{existing:v[i],...a.point(v[i])},{existing:v[j],...a.point(v[j])}));
+ assert.ok(s.construction.steps.every(x=>!x.text.startsWith('△')));
+});
