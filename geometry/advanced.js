@@ -39,7 +39,7 @@ function diff(before,after){const old=new Map([...before.points,...before.object
 function apply(base,patch){const removed=new Set(patch.r||[]);for(const [key,list]of [['points',patch.p||[]],['objects',patch.o||[]]]){const updates=new Map(list.map(o=>[o.id,copy(o)])),result=base[key].filter(o=>!removed.has(o.id)).map(o=>{const v=updates.get(o.id)||o;updates.delete(o.id);return v;});result.push(...updates.values());base[key]=result;}return base;}
 function at(construction,index){const result=copy(construction.base);for(const step of construction.steps.slice(0,index))apply(result,step.patch);return result;}
 // A construction is a list of surviving creation steps, not an edit log.
-function reconcileConstruction(construction,current,describe){
+function reconcileConstruction(construction,current,describe,splitPoint=()=>false){
  const entries=[...current.points,...current.objects],ids=new Set(entries.map(e=>e.id)),birth=new Map();
  const take=(items,index)=>{for(const e of items||[])if(ids.has(e.id)&&!birth.has(e.id))birth.set(e.id,index);};
  const steps=construction?.steps||[];
@@ -66,7 +66,21 @@ function reconcileConstruction(construction,current,describe){
   stages.get(n)[kind].push(copy(e));
  }
  const zero=stages.get(0);
- return {base:{points:zero.p,objects:zero.o},steps:[...stages].filter(([n])=>n>0).sort(([a],[b])=>a-b).map(([,patch])=>({text:describe(patch),patch}))};
+ const ordered=[...stages].filter(([n])=>n>0).sort(([a],[b])=>a-b),output=[];
+ let availableSplits=Math.max(0,2000-ordered.length);
+ for(const [n,patch] of ordered){
+  if(patch.o.length&&availableSplits){
+   // A selected division point may be born with a circle, but its supporting edge must already exist.
+   patch.p=patch.p.filter(point=>{
+    if(!availableSplits||!splitPoint(point)||refs(point).some(id=>birth.get(id)>=n))return true;
+    const pointPatch={p:[point],o:[],r:[]};
+    output.push({text:describe(pointPatch),patch:pointPatch});availableSplits--;
+    return false;
+   });
+  }
+  output.push({text:describe(patch),patch});
+ }
+ return {base:{points:zero.p,objects:zero.o},steps:output};
 }
 function compact(state,view){const c=state.construction||{base:scene(state),steps:[]};return {v:2,av:state.appearanceVersion,b:[c.base.points,c.base.objects],s:c.steps.map(s=>[s.text,s.patch.p||[],s.patch.o||[],s.patch.r||[]]),d:state.defaults,t:state.settings,w:view};}
 function expand(data){if(data?.v!==2||!Array.isArray(data.b)||data.b.length!==2||!Array.isArray(data.s)||data.s.length>2000)throw Error('Neplatný odkaz Geometry.');const construction={base:{points:data.b[0],objects:data.b[1]},steps:data.s.map(s=>{if(!Array.isArray(s)||s.length!==4||typeof s[0]!=='string'||s[0].length>1000||!s.slice(1).every(Array.isArray))throw Error('Neplatný krok konstrukce.');return {text:s[0],patch:{p:s[1],o:s[2],r:s[3]}};})};const result=at(construction,construction.steps.length);return {state:{version:1,appearanceVersion:data.av,nextId:1,...result,defaults:data.d,settings:data.t,construction},view:data.w};}

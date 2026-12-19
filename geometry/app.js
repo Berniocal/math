@@ -1122,13 +1122,33 @@ function describePerpendicular(o){
  return o.label+'; '+o.label+' ⟂ '+constructionBaseName(o.base)
   +(through&&!through.helper&&through.label?'; '+through.label+' ∈ '+o.label:'');
 }
-function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
+function segmentDivision(p){
+ const dep=p.dep;
+ if(p.helper||dep?.kind!=='ratio'||curve(dep.edge)?.type!=='segment')return null;
+ const [id,index]=dep.edge.split(':'),base=oBy(id);
+ const start=pBy(base.type==='polygon'?base.vertices[Number(index)]:base.a)?.label;
+ const name=constructionBaseName(dep.edge);
+ if(!start||!name)return null;
+ for(const denominator of segmentFractions){
+  const numerator=Math.round(dep.t*denominator);
+  if(numerator>0&&numerator<denominator&&Math.abs(dep.t-numerator/denominator)<1e-8)return {name,start,numerator,denominator};
+ }
+ return null;
+}
+function describeConstructionPoint(p){
+ const division=segmentDivision(p);
+ if(division){const {name,start,numerator,denominator}=division;
+  return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
+ }
+ return p.label+'; bod'+(p.dep?.kind==='ratio'?' na '+constructionBaseName(p.dep.edge):'');
+}
+function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(describeConstructionPoint).join(' · ').slice(0,1000);}
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==7||patch.p.length||patch.o.length||patch.r.length){
-  state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000));
-  state.constructionPolicyVersion=7;
+ if(state.constructionPolicyVersion!==8||patch.p.length||patch.o.length||patch.r.length){
+  state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000),segmentDivision);
+  state.constructionPolicyVersion=8;
  }
  recordedScene=now;
 }
