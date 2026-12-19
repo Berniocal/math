@@ -25,3 +25,17 @@ test('notes round-trip through shared links; indices sit above and below baselin
  const folded=N.layout({...note,runs:N.updateText([],'Abc def ghi\nJkl')},39,s=>s.length*8);
  assert.deepEqual(folded.fragments.map(r=>r.text),['Abc','def','ghi','Jkl']);
 });
+test('typing an index leaves the base letter and following text on the baseline',()=>{
+ let runs=N.updateText([],'S');
+ runs=N.updateText(runs,'SAB',{start:1,end:1,style:{script:'sub'}});
+ runs=N.updateText(runs,'SAB = 2',{start:3,end:3,style:{script:''}});
+ assert.deepEqual(runs.map(({text,script})=>[text,script]),[['S',''],['AB','sub'],[' = 2','']]);
+ assert.equal(N.format(runs,1,1,{bold:true}),runs);
+});
+test('editing repeated letters preserves the formatting on the intended positions',()=>{
+ let runs=N.format(N.updateText([],'AAA'),1,2,{script:'sup'});
+ runs=N.updateText(runs,'AAAA',{start:1,end:1,style:{script:'sub'}});
+ assert.deepEqual(runs.map(({text,script})=>[text,script]),[['A',''],['A','sub'],['A','sup'],['A','']]);
+ runs=N.updateText(runs,'AAA',{start:2,end:2,type:'deleteContentBackward'});
+ assert.deepEqual(runs.map(({text,script})=>[text,script]),[['A',''],['A','sup'],['A','']]);
+});

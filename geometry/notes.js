@@ -19,17 +19,40 @@ function runsFrom(chars){
  for(const {char,key,...s} of chars){if(key===prior)rows.at(-1).text+=char;else{rows.push({text:char,...s});prior=key;}}
  return rows;
 }
-function updateText(runs,text){
+function formatAt(runs,start,end=start){
+ const chars=tokens(runs),lo=Math.min(start,end),hi=Math.max(start,end);
+ let offset=0,previous=null;
+ for(const c of chars){
+  const next=offset+c.char.length;
+  if(lo===hi?next>lo:offset<hi&&next>lo)return style(lo===hi?previous||c:c);
+  previous=c;offset=next;
+ }
+ return style(previous||undefined);
+}
+function updateText(runs,text,edit){
  const next=[...clean(text)],old=tokens(runs);let first=0,tail=0;
- while(first<old.length&&first<next.length&&old[first].char===next[first])first++;
- while(tail<old.length-first&&tail<next.length-first&&old[old.length-1-tail].char===next[next.length-1-tail])tail++;
- const s=style(old[first-1]||old[first]),key=JSON.stringify(s);
+ const prior=old.map(c=>c.char).join(''),after=next.join('');
+ if(prior===after)return runs;
+ // A beforeinput selection disambiguates edits beside repeated characters
+ // with different styles. Fall back for IME corrections or native undo.
+ if(edit&&edit.start===edit.end&&prior.length>after.length&&edit.type?.startsWith('delete')){
+  const count=prior.length-after.length;
+  edit=edit.type.endsWith('Backward')?{...edit,start:Math.max(0,edit.start-count)}:{...edit,end:Math.min(prior.length,edit.end+count)};
+ }
+ if(edit&&after.startsWith(prior.slice(0,edit.start))&&after.endsWith(prior.slice(edit.end))&&after.length>=prior.length-(edit.end-edit.start)){
+  first=[...prior.slice(0,edit.start)].length;tail=[...prior.slice(edit.end)].length;
+ }else{
+  while(first<old.length&&first<next.length&&old[first].char===next[first])first++;
+  while(tail<old.length-first&&tail<next.length-first&&old[old.length-1-tail].char===next[next.length-1-tail])tail++;
+ }
+ const s=style(edit?.style||old[first-1]||old[first]),key=JSON.stringify(s);
  return runsFrom([...old.slice(0,first),...next.slice(first,next.length-tail).map(char=>({char,...s,key})),...old.slice(old.length-tail)]);
 }
 function format(runs,start,end,change){
  const chars=tokens(runs),lo=Math.min(start,end),hi=Math.max(start,end);
+ if(lo===hi)return runs;
  let offset=0;
- const selected=chars.filter(c=>{const left=offset;offset+=c.char.length;return lo===hi||left<hi&&offset>lo;});
+ const selected=chars.filter(c=>{const left=offset;offset+=c.char.length;return left<hi&&offset>lo;});
  if(!selected.length)return runs;
  const patch=typeof change==='function'?change(selected):change;
  for(const c of selected){const next=style({...c,...patch});Object.assign(c,next,{key:JSON.stringify(next)});}
@@ -76,5 +99,5 @@ function layout(note,width,measure){
  }
  return {fragments,height:y};
 }
-return {maxText,maxNotes,clean,style,updateText,format,box,valid,normalize,layout};
+return {maxText,maxNotes,clean,style,formatAt,updateText,format,box,valid,normalize,layout};
 });

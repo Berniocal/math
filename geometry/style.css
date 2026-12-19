@@ -152,15 +152,19 @@
 .note-tool span{display:inline-grid;place-items:center;width:22px;height:22px;border:1.4px solid currentColor;border-radius:50%;font-weight:750;line-height:1}
 #plot.placing-text{cursor:crosshair}
 #plot.select [data-note]{cursor:move}
-#plot.select [data-note-resize]{cursor:nwse-resize}
+#plot.select [data-note-resize="e"],#plot.select [data-note-resize="w"]{cursor:ew-resize}
+#plot.select [data-note-resize="n"],#plot.select [data-note-resize="s"]{cursor:ns-resize}
+#plot.select [data-note-resize="nw"],#plot.select [data-note-resize="se"]{cursor:nwse-resize}
+#plot.select [data-note-resize="ne"],#plot.select [data-note-resize="sw"]{cursor:nesw-resize}
 #noteDialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 #noteText{width:100%;min-height:84px;resize:vertical;font:inherit;padding:8px;white-space:pre-wrap}
-.note-format,.note-box-controls>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.note-format label,.note-box-controls label{display:flex;align-items:center;gap:4px;font-size:13px}
-.note-format input[type=color],.note-box-controls input[type=color]{width:32px;height:30px;padding:2px}
-.note-box-controls input[type=number]{width:59px}
+.note-format,.note-palette{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.note-format label,.note-palette label{display:flex;align-items:center;gap:4px;font-size:13px}
+.note-palette{gap:10px;padding:8px;background:#eef2f8;border-radius:6px}
+.note-palette .color-swatches{display:flex;flex-wrap:wrap;gap:5px}
+.note-palette .color-swatch{width:26px;height:26px}
+.note-format input[type=number]{width:49px}
+.note-color-button i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border:1px solid #637592;border-radius:3px;background:var(--note-color,transparent)}
+.note-color-button[aria-expanded=true],.note-format [aria-pressed=true]{background:#dae6ff;color:#163d93;border-color:#7391dd}
 .note-preview-shell{overflow:auto;max-height:155px;margin:10px 0;padding:4px;background:#eef2f8;border-radius:5px}
 #notePreview{white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;padding:6px;font-family:Arial,sans-serif}
-
-#plot [data-note-grip]{opacity:0}
-#plot [data-note]:hover [data-note-grip],#plot [data-note]:focus [data-note-grip]{opacity:1}

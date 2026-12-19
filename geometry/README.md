@@ -38,7 +38,7 @@ Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se vol
 
 ## Text a zadání ve výkrese
 
-Horním tlačítkem **A** zapneš vkládání textu a kliknutím určíš místo. V editoru napíšeš klidně celé zadání. Označený text lze ztučnit, nastavit mu horní či dolní index, velikost a barvu. Bez výběru se formátování použije na celý text. V části **Textové pole** nastavíš rozměry, podbarvení a tloušťku nebo barvu okraje (0 okraj schová). Kliknutím na vložený text ho znovu otevřeš, tažením přesuneš a rohovým úchytem změníš velikost. Text se ukládá s výkresem a je součástí sdíleného odkazu, JSON i PNG.
+Horním tlačítkem **A** zapneš vkládání textu a kliknutím určíš místo. Označený text lze ztučnit, nastavit mu index, velikost a barvu. Bez označení se formát týká jen dalšího psaní: napiš S, zapni dolní index, napiš AB a index vypni. Barva písma, podbarvení i okraj jsou na stejné liště, každý s devíti základními a vlastní barvou. Podbarvení a okraj můžeš vypnout. Kliknutím na vložený text zobrazíš pomocný rámeček i bez tiskového okraje. Táhni za stranu či roh pro změnu velikosti, za vnitřek pro posun nebo klikni dovnitř ještě jednou pro editaci. Pomocný rámeček se do PNG neexportuje. Text se ukládá s výkresem a je součástí sdíleného odkazu, JSON i PNG.
 
 ## Postup a sdílení
 
