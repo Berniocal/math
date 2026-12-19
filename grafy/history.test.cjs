@@ -90,3 +90,24 @@ test('colored filled endpoint markers use actual limits rather than the defining
  const broken={...c,type:'polyline',pts:[{x:3,y:1},{x:2,y:3},{x:-1,y:2}]};
  same(curveEndpoints(broken,{}),[{x:3,y:1},{x:-1,y:2}]);assert.equal(isEndpointControl(broken,1),false);
 });
+test('dragging a calibrated axis is relative to the grabbed limit and not snapped to the label cadence',()=>{
+ const s=html.slice(html.indexOf('function dragAxisLimit'),html.indexOf('function polynomialFocus'));
+ const drag=vm.runInNewContext(s+'\ndragAxisLimit',{niceGridStep:()=>.1,clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),sNum:n=>+n.toPrecision(11)});
+ assert.equal(drag(9,0,3/47,1),9);assert.equal(drag(9,16,3/47,1),10);
+ assert.equal(drag(-9,16,3/47,-1),-10);
+ assert.equal(drag(1,-100,3/47,1),.05);
+});
+test('autofocus samples actual limits and finds a shifted parabola landmark without using control points',()=>{
+ const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b));
+ const script=extract('function solve','function polynomial(pts')+extract('function polynomialFocus','function autoFocusGraph');
+ const {polynomialFocus,graphFocusSamples}=vm.runInNewContext(script+'\n({polynomialFocus,graphFocusSamples})',{validRange:r=>!!r});
+ const shifted={f:x=>(x-30)**2+7};
+ same(polynomialFocus(shifted),{x:30,y:7});
+ assert.equal(polynomialFocus({f:x=>Math.sin(x)}),null);
+ const limited=graphFocusSamples({type:'quadratic',pts:[{x:1,y:1}],range:{from:29,to:33}},shifted,1,1);
+ same(limited[0],{x:29,y:8});same(limited.at(-1),{x:33,y:16});
+ const centered=graphFocusSamples({type:'formula',pts:[]},{f:x=>x/2},1,1);
+ assert.ok(centered.some(p=>p.x===0&&p.y===0));
+ const elsewhere=graphFocusSamples({type:'formula',pts:[]},{f:x=>Math.sqrt(x-25)},1,1);
+ assert.ok(elsewhere.some(p=>p.x>=25));
+});

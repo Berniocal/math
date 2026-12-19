@@ -213,7 +213,7 @@ h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#64758b;marg
 <main class="workspace"><header class="topbar"><div class="page-title">Grafy <span class="muted" id="saveStatus">• připraveno</span></div><div class="actions">
 <button class="btn icononly" id="undoBtn" type="button" aria-label="Zpět" title="Zpět (Ctrl+Z)">↶</button><button class="btn icononly" id="redoBtn" type="button" aria-label="Dopředu" title="Dopředu (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
 <button class="btn icononly" id="zoomOutTop" type="button" aria-label="Oddálit" title="Oddálit">−</button><button class="btn icononly" id="zoomInTop" type="button" aria-label="Přiblížit" title="Přiblížit">+</button>
-<button class="btn" type="button" id="saveSvg">SVG</button><button class="btn" type="button" id="savePng">PNG</button>
+<button class="btn" id="autoFocus" type="button" title="Přizpůsobit pohled vybrané funkci nebo všem viditelným" aria-label="Přizpůsobit graf">◎ Přizpůsobit</button><button class="btn" type="button" id="saveSvg">SVG</button><button class="btn" type="button" id="savePng">PNG</button>
 <button class="btn" type="button" id="saveJson">Uložit do PC</button><button class="btn" type="button" id="loadJson">Otevřít z PC</button>
 <button class="btn" type="button" id="saveGraphLocal">Uložit do prohlížeče</button><button class="btn" type="button" id="myGraphs">Moje úlohy</button>
 <button class="btn danger" id="clearBtn">Vymazat</button></div></header>
@@ -293,7 +293,7 @@ function polynomialExpr(coef){
  return parts.join('')||'0';
 }
 function solve(A,b){A=A.map((r,i)=>[...r,b[i]]);let n=b.length;for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;const tmp=A[i];A[i]=A[p];A[p]=tmp;if(Math.abs(A[i][i])<1e-10)throw Error('Body musejí mít různé hodnoty x.');let d=A[i][i];for(let k=i;k<=n;k++)A[i][k]/=d;for(let j=0;j<n;j++)if(j!==i){let q=A[j][i];for(let k=i;k<=n;k++)A[j][k]-=q*A[i][k]}}return A.map(r=>r[n])}
-function polynomial(pts,degree){const xs=pts.map(p=>p.x);for(let i=0;i<xs.length;i++)for(let j=i+1;j<xs.length;j++)if(Math.abs(xs[i]-xs[j])<1e-8)throw Error('Zvol body s různými hodnotami x.');const coef=solve(pts.map(p=>Array.from({length:degree+1},(_,i)=>p.x**i)),pts.map(p=>p.y));return {f:x=>coef.reduceRight((a,c)=>a*x+c,0),formula:poly(coef),expr:polynomialExpr(coef)}}
+function polynomial(pts,degree){const xs=pts.map(p=>p.x);for(let i=0;i<xs.length;i++)for(let j=i+1;j<xs.length;j++)if(Math.abs(xs[i]-xs[j])<1e-8)throw Error('Zvol body s různými hodnotami x.');const coef=solve(pts.map(p=>Array.from({length:degree+1},(_,i)=>p.x**i)),pts.map(p=>p.y));return {f:x=>coef.reduceRight((a,c)=>a*x+c,0),formula:poly(coef),expr:polynomialExpr(coef),coefficients:coef}}
 function fit(type,coords){const p=coords, [v,w]=p;const diff=()=>{if(Math.abs(v.x-w.x)<1e-10)throw Error('Tyto dva body mají stejné x. Vyber jiné body.')};let a,b,k;
  switch(type){
  case 'line':if(Math.abs(v.x-w.x)<1e-9)return {vertical:v.x,formula:'x = '+fmt(v.x),expr:exprNumber(v.x)};a=(w.y-v.y)/(w.x-v.x);b=v.y-a*v.x;return {f:x=>a*x+b,formula:poly([b,a]),expr:polynomialExpr([b,a])};
@@ -302,7 +302,7 @@ function fit(type,coords){const p=coords, [v,w]=p;const diff=()=>{if(Math.abs(v.
  case 'exp':diff();if(v.y*w.y<=0)throw Error('Exponenciála vyžaduje obě y nenulová a stejného znaménka.');k=Math.log(w.y/v.y)/(w.x-v.x);a=v.y*Math.exp(-k*v.x);b=Math.exp(k);if(!Number.isFinite(a)||!Number.isFinite(b)||b<=0)throw Error('Z těchto bodů nelze exponenciálu určit.');return {f:x=>a*Math.exp(k*x),formula:'y = '+fmt(a)+'·'+fmt(b)+'ˣ',expr:exprNumber(a)+'*exp(('+exprNumber(k)+')*x)'};
  case 'log':diff();if(v.x<=0||w.x<=0)throw Error('U logaritmu musejí být obě x větší než nula.');a=(w.y-v.y)/(Math.log(w.x)-Math.log(v.x));b=v.y-a*Math.log(v.x);return {f:x=>x>0?a*Math.log(x)+b:NaN,formula:'y = '+fmt(a)+'·ln(x)'+(b<0?' − '+fmt(-b):' + '+fmt(b)),expr:exprNumber(a)+'*ln(x)'+(b<0?'-':'+')+exprNumber(Math.abs(b))};
  case 'power':diff();if(v.x<=0||w.x<=0)throw Error('U obecné mocninné funkce zvol obě x kladná.');if(v.y*w.y<=0)throw Error('Souřadnice y musejí být nenulové a stejného znaménka.');k=Math.log(w.y/v.y)/Math.log(w.x/v.x);a=v.y/(v.x**k);if(!Number.isFinite(a)||!Number.isFinite(k))throw Error('Z těchto bodů nelze určit mocninnou funkci.');{const integer=Math.abs(k-Math.round(k))<1e-8;k=integer?Math.round(k):k;return {f:x=>integer?a*x**k:x>0?a*x**k:NaN,formula:'y = '+fmt(a)+'·x'+(k===1?'':(k===2?'²':k===3?'³':k===4?'⁴':'^('+fmt(k)+')')),expr:exprNumber(a)+'*x^('+exprNumber(k)+')'}};
- case 'hyperbola':diff();if(Math.abs(v.x)<1e-9||Math.abs(w.x)<1e-9)throw Error('Hyperbola y = a/x + b není definovaná pro x = 0.');a=(w.y-v.y)/(1/w.x-1/v.x);b=v.y-a/v.x;return {f:x=>Math.abs(x)>1e-12?a/x+b:NaN,formula:'y = '+fmt(a)+'/x'+(b<0?' − '+fmt(-b):' + '+fmt(b)),expr:exprNumber(a)+'/x'+(b<0?'-':'+')+exprNumber(Math.abs(b))};
+ case 'hyperbola':diff();if(Math.abs(v.x)<1e-9||Math.abs(w.x)<1e-9)throw Error('Hyperbola y = a/x + b není definovaná pro x = 0.');a=(w.y-v.y)/(1/w.x-1/v.x);b=v.y-a/v.x;return {f:x=>Math.abs(x)>1e-12?a/x+b:NaN,formula:'y = '+fmt(a)+'/x'+(b<0?' − '+fmt(-b):' + '+fmt(b)),expr:exprNumber(a)+'/x'+(b<0?'-':'+')+exprNumber(Math.abs(b)),focus:{x:0,y:b}};
  case 'sqrt':diff();if(v.x<0||w.x<0)throw Error('Odmocninová funkce vyžaduje x ≥ 0.');a=(w.y-v.y)/(Math.sqrt(w.x)-Math.sqrt(v.x));b=v.y-a*Math.sqrt(v.x);return {f:x=>x>=0?a*Math.sqrt(x)+b:NaN,formula:'y = '+fmt(a)+'·√x'+(b<0?' − '+fmt(-b):' + '+fmt(b)),expr:exprNumber(a)+'*sqrt(x)'+(b<0?'-':'+')+exprNumber(Math.abs(b))};
  default:throw Error('Neznámá funkce.');
  }}
@@ -881,7 +881,7 @@ for(const key of ['gridStepX','gridStepY','numberStepX','numberStepY']){
  document.querySelector(`[data-auto-step="${key}"]`).addEventListener('click',()=>{s[key]=auto;$(key).value='';syncUI();render();save();});
 }
 $('graphFontSize').addEventListener('input',e=>{s.fontSize=clamp(Number(e.target.value)||12,10,28);$('graphFontValue').textContent=s.fontSize+' px';render();save()});$('graphFontBold').addEventListener('change',e=>{s.fontBold=e.target.checked;render();save()});
-for(const id of ['zoomOut','zoomOutTop'])$(id).addEventListener('click',()=>changeZoom(1/1.17));for(const id of ['zoomIn','zoomInTop'])$(id).addEventListener('click',()=>changeZoom(1.17));$('equalGridPitch').addEventListener('click',equalGridPitch);
+for(const id of ['zoomOut','zoomOutTop'])$(id).addEventListener('click',()=>changeZoom(1/1.17));for(const id of ['zoomIn','zoomInTop'])$(id).addEventListener('click',()=>changeZoom(1.17));$('equalGridPitch').addEventListener('click',equalGridPitch);$('autoFocus').addEventListener('click',autoFocusGraph);
 // Nad samotnou kreslicí plochou kolečko mění přiblížení, nikoli posun stránky.
 svg.addEventListener('wheel',e=>{e.preventDefault();const magnitude=e.deltaMode===1?e.deltaY*20:e.deltaMode===2?e.deltaY*600:e.deltaY;const factor=Math.exp(-clamp(magnitude,-400,400)*.0015);if(e.ctrlKey)changeAxisRange(factor);else changeZoom(factor,pixelToWorld(e))},{passive:false});
 $('undoBtn').addEventListener('click',()=>stepGraphHistory());$('redoBtn').addEventListener('click',()=>stepGraphHistory(true));$('clearBtn').addEventListener('click',()=>{if(!s.curves.length&&!pending.length)return;if(confirm('Opravdu smazat všechny nakreslené funkce a rozpracované body?')){s.curves=[];selected.clear();pending=[];render();save();notify('Grafy byly vymazány.')}});
@@ -960,6 +960,88 @@ function changeAxisRange(factor){
  s.cameraBounds=null;s.wholeZoom=false;
  s.zoomX=safeZoom(L.pitchX*factor);s.zoomY=safeZoom(L.pitchY*factor);s.zoom=s.zoomX;
  syncUI();render();save('graph-axis-range');
+}
+function dragAxisLimit(origin,pixels,unitsPerPixel,sign){
+ // Scale is a legacy axis calibration, not a detent. Anchor at the
+ // stored boundary and use fine increments at the current view scale.
+ const delta=pixels*unitsPerPixel;
+ const step=niceGridStep(2*unitsPerPixel);
+ const magnitude=clamp(Math.abs(origin)+Math.round(delta/step)*step,Math.max(1e-8,step*.5),1e7);
+ return sNum(sign*magnitude);
+}
+function polynomialFocus(result){
+ let coefficients=result.coefficients;
+ if(!coefficients&&result.f){
+  // Test the interpolated polynomial at independent noninteger values;
+  // an arbitrary expression is not assumed to be a polynomial.
+  try{
+   coefficients=solve([-1,0,1,2].map(x=>[1,x,x*x,x*x*x]),[-1,0,1,2].map(result.f));
+   if(!coefficients.every(Number.isFinite)||![-3.4,-1.7,-.53,.39,1.4,2.7,4.2].every(x=>{
+    const actual=result.f(x),predicted=coefficients.reduceRight((sum,n)=>sum*x+n,0);
+    return Number.isFinite(actual)&&Math.abs(actual-predicted)<=1e-8*Math.max(1,Math.abs(actual),Math.abs(predicted));
+   }))coefficients=null;
+  }catch{coefficients=null;}
+ }
+ if(!coefficients)return null;
+ const [,,q=0,c=0]=coefficients;
+ const x=Math.abs(c)>1e-12?-q/(3*c):Math.abs(q)>1e-12?-coefficients[1]/(2*q):NaN;
+ const y=result.f(x);
+ return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
+}
+function graphFocusSamples(c,result,sx,sy){
+ if(c.type==='point'||c.type==='polyline')return c.pts;
+ if(validRange(c.range)){
+  const {from,to}=c.range;
+  return Array.from({length:65},(_,i)=>{
+   const v=i===64?to:from+(to-from)*i/64;
+   return result.vertical!==undefined?{x:result.vertical/sx,y:v}:{x:v,y:result.f(v*sx)/sy};
+  });
+ }
+ if(result.vertical!==undefined)return [{x:result.vertical/sx,y:-4},{x:result.vertical/sx,y:4}];
+ const point=result.focus||polynomialFocus(result),anchor=point?{x:point.x/sx,y:point.y/sy}:{x:0,y:0};
+ const radius=Math.max(2,Math.min(1e5,(c.pts.length?Math.max(...c.pts.map(p=>Math.abs(p.x-anchor.x))):5)));
+ for(let pass=0;pass<8;pass++){
+  const span=radius*3**pass;
+  const samples=Array.from({length:49},(_,i)=>{
+   const x=anchor.x+span*(i-24)/24;
+   return {x,y:result.f(x*sx)/sy};
+  }).filter(p=>Number.isFinite(p.y)&&Math.abs(p.y*sy)<=1e7);
+  if(samples.length){
+   // A narrow spike by a pole must not flatten all the other samples.
+   const byY=samples.slice().sort((a,b)=>a.y-b.y),trim=samples.length>=15?Math.floor(samples.length*.08):0;
+   const lo=byY[trim].y,hi=byY[byY.length-1-trim].y;
+   const dy=Math.max(2,Math.abs(anchor.y-lo),Math.abs(hi-anchor.y));
+   return [...samples.filter(p=>Math.abs(p.y-anchor.y)<=dy*1.1),{x:anchor.x,y:anchor.y}];
+  }
+ }
+ return [];
+}
+function autoFocusGraph(){
+ const chosen=getSelected().filter(c=>c.visible!==false),curves=chosen.length?chosen:s.curves.filter(c=>c.visible!==false);
+ const samples=curves.flatMap(c=>{try{return graphFocusSamples(c,fitCurve(c),s.scaleX,s.scaleY)}catch{return []}})
+  .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.x*s.scaleX)<=1e7&&Math.abs(p.y*s.scaleY)<=1e7);
+ if(!samples.length){notify('Není tu viditelná funkce ani bod k přizpůsobení.');return;}
+ // Reopen any quadrant containing the desired drawing, without hiding existing ones.
+ for(const p of samples){
+  if(activeAt(p.x,p.y))continue;
+  const i=p.y>=0?(p.x>=0?0:1):(p.x<0?2:3);s.quads[i]=true;
+ }
+ if(s.quads.filter(Boolean).length>1)s.singleQuadrantMode=false;
+ const limits=axis=>{
+  const values=samples.map(p=>p[axis]),min=Math.min(...values),max=Math.max(...values);
+  const mid=(min+max)/2,half=Math.max(axis==='x'?1.5:1,(max-min)*.61);
+  return {mid,half};
+ };
+ const x=limits('x'),y=limits('y');
+ for(const k of axisLimitKeys)s[k]=null;
+ s.cameraBounds=null;s.panX=0;s.panY=0;s.wholeZoom=true;
+ const L=computeLayout(),w=L.baseR-L.baseL,h=L.baseB-L.baseT;
+ s.zoomX=safeZoom(w/(2*x.half));s.zoomY=safeZoom(h/(2*y.half));s.zoom=s.zoomX;
+ const cx=clamp(x.mid,!L.negX?x.half:-Infinity,!L.posX?-x.half:Infinity);
+ const cy=clamp(y.mid,!L.negY?y.half:-Infinity,!L.posY?-y.half:Infinity);
+ s.panX=clamp((L.baseL+L.baseR)/2-L.x0-cx*s.zoomX,-PAN_LIMIT,PAN_LIMIT);
+ s.panY=clamp((L.baseT+L.baseB)/2-L.y0+cy*s.zoomY,-PAN_LIMIT,PAN_LIMIT);
+ syncUI();render();save();
 }
 function lockVisibleGridBounds(){
  for(const [key,value] of Object.entries(visibleAxisLimits()))if(s[key]===null)s[key]=value;
@@ -1402,7 +1484,12 @@ function onDown(e){
   drag={kind:'grid-edge',pointerId:e.pointerId,key,was,startPitch:key.startsWith('x')?L.pitchX:L.pitchY,startPosition:key.startsWith('x')?pointer.x:pointer.y,divisions,sign};
   svg.setPointerCapture(e.pointerId);e.preventDefault();return
  }
- const axis=e.target.closest('[data-axis-handle]');if(axis){const key=axis.dataset.axisHandle;drag={kind:'axis',pointerId:e.pointerId,key,original:s[key],pitch:key.startsWith('x')?layout.pitchX:layout.pitchY};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+ const axis=e.target.closest('[data-axis-handle]');if(axis){
+  const key=axis.dataset.axisHandle,x=key.startsWith('x'),dir=key.endsWith('Max')?1:-1,start=pixelToWorld(e);
+  const origin=visibleAxisLimits()[key];if(!validAxisLimit(key,origin))return;
+  drag={kind:'axis',pointerId:e.pointerId,key,original:s[key],origin,start:x?start.x:start.y,sgn:x?dir:-dir,dir,unitsPerPixel:x?s.scaleX/layout.pitchX:s.scaleY/layout.pitchY,moved:false};
+  svg.setPointerCapture(e.pointerId);e.preventDefault();return
+ }
  const bound=e.target.closest('[data-range-handle]');if(bound&&s.type==='select'){const c=s.curves.find(c=>String(c.id)===bound.dataset.rangeId);if(!c)return;drag={kind:'range',pointerId:e.pointerId,id:c.id,side:bound.dataset.rangeHandle,old:{...c.range}};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
  const h=e.target.closest('[data-point-id]');if(h){const c=s.curves.find(c=>String(c.id)===h.dataset.pointId);if(!c)return;drag={kind:'point',pointerId:e.pointerId,id:c.id,index:+h.dataset.index,old:{...c.pts[+h.dataset.index]},oldRange:c.range?{...c.range}:null,initial:{x:e.clientX,y:e.clientY},moved:false};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
  const curve=e.target.closest('[data-curve-id]');if(curve&&s.type==='select'){selectCurve(Number(curve.dataset.curveId),e.ctrlKey||e.metaKey||e.shiftKey);e.preventDefault();return}
@@ -1414,7 +1501,12 @@ function onMove(e){const px=pixelToWorld(e);
  const aimed=inPlot(px.x,px.y)?pointSnapAt(px.x,px.y,pointGesture,drag?.kind==='point'?drag.id:null):null;
  intersectionHover=pointGesture&&aimed?.kind!=='free'?aimed:null;
  if(aimed)showCoords(aimed);
- if(drag&&drag.pointerId===e.pointerId){if(drag.kind==='pan'){if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return;drag.moved=true;const k=layout.w/svg.getBoundingClientRect().width;s.panX=clamp(drag.oldX+(e.clientX-drag.startX)*k,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(drag.oldY+(e.clientY-drag.startY)*k,-PAN_LIMIT,PAN_LIMIT);render();return}if(drag.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>4;if(drag.moved){c.labelOffset={x:clamp(drag.old.x+dx,-PAN_LIMIT,PAN_LIMIT),y:clamp(drag.old.y+dy,-PAN_LIMIT,PAN_LIMIT)};render({skipList:true})}return}if(drag.kind==='axis-label'){const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>5;if(drag.moved){s.axisLabelOffsets[drag.axis]={x:clamp(drag.old.x+dx,-1600,1600),y:clamp(drag.old.y+dy,-1600,1600)};render()}return}if(drag.kind==='axis'){const L=layout,key=drag.key,base=key==='xMax'||key==='xMin'?(px.x-L.x0)/drag.pitch*s.scaleX:(L.y0-px.y)/drag.pitch*s.scaleY;const unit=key.startsWith('x')?s.scaleX:s.scaleY;const raw=key.endsWith('Max')?Math.max(unit*.25,base):Math.min(-unit*.25,base);let step=key.startsWith('x')?s.scaleX:s.scaleY;let val=Math.round(raw/step)*step;if(key.endsWith('Max'))val=Math.max(step*.5,val);else val=Math.min(-step*.5,val);s[key]=sNum(val);render();syncUI();return}if(drag.kind==='grid-edge'){
+ if(drag&&drag.pointerId===e.pointerId){if(drag.kind==='pan'){if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return;drag.moved=true;const k=layout.w/svg.getBoundingClientRect().width;s.panX=clamp(drag.oldX+(e.clientX-drag.startX)*k,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(drag.oldY+(e.clientY-drag.startY)*k,-PAN_LIMIT,PAN_LIMIT);render();return}if(drag.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>4;if(drag.moved){c.labelOffset={x:clamp(drag.old.x+dx,-PAN_LIMIT,PAN_LIMIT),y:clamp(drag.old.y+dy,-PAN_LIMIT,PAN_LIMIT)};render({skipList:true})}return}if(drag.kind==='axis-label'){const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>5;if(drag.moved){s.axisLabelOffsets[drag.axis]={x:clamp(drag.old.x+dx,-1600,1600),y:clamp(drag.old.y+dy,-1600,1600)};render()}return}if(drag.kind==='axis'){
+  const pos=drag.key.startsWith('x')?px.x:px.y,delta=pos-drag.start;
+  if(!drag.moved&&Math.abs(delta)<2)return;
+  drag.moved=true;s[drag.key]=dragAxisLimit(drag.origin,delta*drag.sgn,drag.unitsPerPixel,drag.dir);
+  render();syncUI();return
+ }if(drag.kind==='grid-edge'){
   const pos=drag.key.startsWith('x')?px.x:px.y;
   const requested=drag.startPitch+(pos-drag.startPosition)*drag.sign/drag.divisions;
   if(drag.key.startsWith('x'))s.zoomX=safeZoom(requested);else s.zoomY=safeZoom(requested);s.zoom=s.zoomX;
