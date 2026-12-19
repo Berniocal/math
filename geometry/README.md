@@ -1,6 +1,6 @@
 # Geometry
 
-Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Nástroje jsou vlevo v rozbalovacích skupinách, vlastnosti pod plochou. Stav rozbalení panelů se pamatuje v prohlížeči.
+Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, tlačítkem Vlastnosti otevřeš vlastnosti. Oba panely jsou ve výchozím stavu schované a nezmenšují plátno.
 
 ## Útvary a změna rozměrů
 
@@ -24,7 +24,7 @@ Mřížku lze zobrazit i skrýt nezávisle na přichytávání; oka jsou 1 mm, 5
 
 Ve vlastnostech úsečky lze délku dodatečně zadat a uzamknout. Volný koncový bod se pak otáčí kolem druhého bodu při zachování délky; posun počátečního bodu přenese úsečku. U koncového bodu, který už závisí na jiné konstrukci, použij nový nástroj Úsečka s pevnou délkou.
 
-Přímka a úsečka se zadávají dvěma body. Kolmice a rovnoběžka bodem a přímkou nebo stranou útvaru v libovolném pořadí. Při rýsování jsou vidět průhledná pravítka, jejich měřítko odpovídá cm nákresu. Kružnice se určí středem a bodem; oblouk středem, polohou tuhy a dalším stiskem a tažením. Celá otočka vytvoří kružnici. Konec oblouku se přichytí jen k bodu na dané kružnici.
+Přímka a úsečka se zadávají dvěma body. Kolmice a rovnoběžka bodem a přímkou nebo stranou útvaru v libovolném pořadí. Při rýsování jsou vidět průhledná pravítka, jejich měřítko odpovídá cm nákresu. Kružnice se určí středem a bodem. Oblouk: klikni na střed, pak na začátek (tím zvolíš poloměr), otáčej kružítkem bez držení tlačítka a třetím kliknutím potvrď konec. Na dotykovém zařízení lze třetí dotyk přidržet a otáčet do uvolnění. Celá otočka vytvoří kružnici. Konec se za stejným poloměrem přichytává na průsečík se stávajícím objektem. Pokud není poblíž průsečík nebo bod, může se přichytit na poloviny, třetiny, čtvrtiny, pětiny a šestiny kruhu; přesný díl se při rýsování ukáže u tuhy. Přichytávání k objektům a k dílům kruhu lze vypnout samostatně.
 
 Úhel: klikni na vrchol, na bod prvního ramene a potom na úhloměru na požadovanou velikost. Druhé rameno vznikne automaticky jako přímka. Lze vybrat obě strany prvního ramene, krok 1°, 5°, 10°, 15° nebo zadat přesný úhel od 0° do 180°. Úhel zůstává svázaný s prvním ramenem při posouvání bodů.
 
@@ -32,7 +32,7 @@ Přímka a úsečka se zadávají dvěma body. Kolmice a rovnoběžka bodem a p�
 
 Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři body v pořadí A, vrchol, B) a obsah (mnohoúhelník/kružnice). Ve vlastnostech zapneš délky, úhly a obsah přímo na nákresu. Hodnoty se průběžně přepočítávají v cm, stupních a cm².
 
-Body se zobrazují křížkem. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky.
+Body se zobrazují křížkem. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
 
 Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka nemá automatický popisek AB; pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_a`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
 

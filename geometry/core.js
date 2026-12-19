@@ -16,6 +16,27 @@
     else {const c=ac?a:b,l=ac?b:a,d=sub(l.b,l.a),f=sub(l.a,c.c),A=dot(d,d);if(A<EPS)return [];const B=2*dot(d,f),C=dot(f,f)-c.r*c.r,D=B*B-4*A*C;if(D<-EPS)return [];const h=Math.sqrt(Math.max(0,D));for(const t of [(-B-h)/(2*A),(-B+h)/(2*A)])if(inLine(t,l)){const p=add(l.a,mul(d,t));if(!out.some(q=>near(p,q)))out.push(p);}}
     return out.filter(p=>(!ac||onArc(p,a))&&(!bc||onArc(p,b)));
   }
+  const radial=(c,r,a)=>add(c,{x:r*Math.cos(a),y:r*Math.sin(a)});
+  const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+  function closestOnCurve(p,c){
+    if(c.a){if(dist(c.a,c.b)<EPS)return null;const t=project(p,c.a,c.b).t,k=c.type==='segment'?Math.max(0,Math.min(1,t)):t;return {...add(c.a,mul(sub(c.b,c.a),k)),t:k};}
+    if(!c.c||c.r<EPS||dist(p,c.c)<EPS)return null;
+    const a=Math.atan2(p.y-c.c.y,p.x-c.c.x),q=radial(c.c,c.r,a);
+    if(c.type==='circle')return {...q,t:a};
+    if(Math.abs(c.sweep)<EPS)return null;
+    if(onArc(q,c))return {...q,t:mod((a-c.start)*Math.sign(c.sweep),TAU)/Math.abs(c.sweep)};
+    const start=radial(c.c,c.r,c.start),end=radial(c.c,c.r,c.start+c.sweep);
+    return dist(p,start)<=dist(p,end)?{...start,t:0}:{...end,t:1};
+  }
+  function arcFraction(sweep,r,tolerance){
+    if(r<EPS||!Number.isFinite(sweep))return null;
+    let best=null,nearest=Math.min(Math.PI/36,tolerance/r);
+    for(let d=1;d<=6;d++)for(let n=1;n<=d;n++){
+      const target=TAU*n/d,dist=Math.abs(Math.abs(sweep)-target);
+      if(dist<nearest){nearest=dist;best={n,d,angle:Math.sign(sweep)*target};}
+    }
+    return best;
+  }
   function triangle(angle='any',sides='any',rng=Math.random){
     if(sides==='equilateral')return [{x:-2,y:1.1547005383792515},{x:2,y:1.1547005383792515},{x:0,y:-2.309401076758503}];
     if(sides==='isosceles') {const h=angle==='right'?2:angle==='obtuse'?0.7+rng()*.9:angle==='acute'?2.4+rng()*1.4:1+rng()*3;return [{x:-2,y:1},{x:2,y:1},{x:0,y:1-h}];}
@@ -39,5 +60,5 @@
     }
   }
   function transform(points,center,scale,rotation){const c=Math.cos(rotation),s=Math.sin(rotation);return points.map(p=>({x:center.x+scale*(p.x*c-p.y*s),y:center.y+scale*(p.x*s+p.y*c)}));}
-  return {EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,triangle,polygon,transform};
+  return {EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,triangle,polygon,transform};
 });

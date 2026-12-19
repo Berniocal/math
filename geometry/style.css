@@ -9,3 +9,37 @@
 /* Drawing colour stays independent of the selected object. */
 .sidebar .drawing-defaults{display:flex!important;align-items:center;gap:14px;padding:12px 18px}.drawing-defaults .field{min-width:75px}.drawing-defaults input[type=color]{width:75px}.drawing-defaults .hint{margin:0}.sidebar .regular-section{padding:12px 18px}.regular-section .full{margin:0}.shape-tools .tool{min-height:45px;justify-content:center}.shape-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.shape-dimensions .field{margin:0}.shape-dimensions input{max-width:100%}.placement-settings>strong{font-size:13px}.error{font-size:12px;line-height:1.5;color:#a13a45;background:#fff2f3;padding:8px;border-radius:7px}.placement-toolbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#fffffff5;border:1px solid #d5dfea;border-radius:11px;padding:7px 9px;max-width:calc(100% - 16px);box-shadow:0 3px 15px #17263e12;font-size:11px;touch-action:auto}.placement-toolbar input{width:100px;min-width:45px}.placement-toolbar output{min-width:35px;text-align:right;font-variant-numeric:tabular-nums}.placement-toolbar .btn{white-space:nowrap}.transform-settings{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;margin-top:8px;border-top:1px solid #edf1f7;padding-top:4px}.transform-settings .hint{margin:0}#plot [data-rotate]{cursor:grab}#plot [data-rotate]:active{cursor:grabbing}
 @media(max-width:760px){.sidebar .shape-tools{grid-template-columns:1fr 1fr}.sidebar .shape-tools .tool span{font-size:12px}.sidebar .drawing-defaults{padding:8px 14px}.sidebar .drawing-defaults .hint{font-size:11px}.sidebar .regular-section{padding:10px 14px}.regular-section .tool span{font-size:12px}.placement-settings{padding:12px 14px!important}.placement-toolbar{bottom:8px;gap:4px;padding:6px}.placement-toolbar>span{display:none}.placement-toolbar input{width:85px}.shape-dimensions{max-width:450px}}
+
+/* Canvas-first workspace; settings occupy space only as dismissible overlays. */
+#app{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);height:100dvh;min-height:0;overflow:hidden}
+.tool-dock{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0;overflow:auto;scrollbar-width:thin;padding:8px 4px;scroll-padding:4px}
+.dock-btn{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid #dfe7f3;border-radius:50%;background:white;color:#243556;font-size:23px;line-height:1}
+.dock-btn:hover,.dock-btn.active,.dock-btn[aria-expanded=true]{background:#e5edff;color:#2547ae;border-color:#7896ed}
+#app>.sidebar{position:absolute;display:block;inset:8px auto 8px 54px;width:min(330px,calc(100% - 66px))!important;min-width:0;z-index:8;overflow:auto;overscroll-behavior:contain;border:1px solid #dbe5f1;border-radius:13px;box-shadow:0 12px 30px #17263e2c}
+.sidebar .brand{position:sticky;top:0;z-index:1;background:white}
+#app>.splitter,.bottom-splitter,.footer-note{display:none}
+#app>.workspace{position:relative;display:flex;min-width:0;min-height:0;padding:8px 10px 8px 2px;gap:6px;overflow:hidden}
+.workspace .topbar{margin:0;order:0}
+.workspace .plot-card{margin:0;order:0;flex:1;min-height:0;height:auto}
+.workspace .bottom{position:absolute;z-index:7;inset:auto 10px 44px auto;width:min(690px,calc(100% - 19px));min-height:0;max-height:min(350px,60dvh);overflow:auto;display:flex;flex-direction:row;margin:0;padding:8px;border:1px solid #dbe5f1;border-radius:13px;background:#f4f7fb;box-shadow:0 12px 30px #17263e2c}
+#closeProperties{margin-left:auto}
+@media(max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .tool-dock{flex-direction:row;align-items:center;gap:4px;overflow-x:auto;padding:5px 6px}
+ .dock-btn{flex:0 0 36px;width:36px;height:36px;font-size:21px}
+ .dock-btn:first-child{position:sticky;left:0;z-index:1}
+ #app>.sidebar{inset:51px auto 8px 5px;width:min(330px,calc(100% - 10px))!important}
+ #app>.workspace{padding:0 5px 5px}
+ .workspace .topbar{gap:4px}
+ .workspace .topbar>div:first-child{display:none}
+ .workspace .topbar .actions{gap:4px}
+ .workspace .topbar .btn{min-height:28px;padding:4px 7px}
+ .workspace .bottom{inset:auto 5px 44px 5px;width:auto;flex-direction:column}
+ .workspace .bottom .help{display:none}
+}
+
+.plot-status{display:flex;align-items:center;justify-content:space-between;gap:8px}.plot-status #cancel{flex:none;padding:3px 7px;min-height:24px}
+@media(max-width:760px){
+ .workspace .topbar .actions{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;scroll-padding:2px}
+ .workspace .topbar .actions .btn{flex:none}
+}
