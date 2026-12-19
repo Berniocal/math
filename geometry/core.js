@@ -7,7 +7,7 @@
   const near=(a,b,e=EPS)=>dist(a,b)<e,mod=(a,b)=>((a%b)+b)%b;
   function project(p,a,b){const d=sub(b,a),n=dot(d,d);if(n<EPS)return {...a,t:0};const t=dot(sub(p,a),d)/n;return {...add(a,mul(d,t)),t};}
   function onArc(p,c){if(c.type!=='arc'||Math.abs(c.sweep)>=TAU-EPS)return true;const angle=Math.atan2(p.y-c.c.y,p.x-c.c.x);return (c.sweep>=0?mod(angle-c.start,TAU):mod(c.start-angle,TAU))<=Math.abs(c.sweep)+EPS;}
-  function inLine(t,l){return l.type!=='segment'||(t>=-EPS&&t<=1+EPS);}
+  function inLine(t,l){return (l.type!=='segment'&&l.type!=='ray'||t>=-EPS)&&(l.type!=='segment'||t<=1+EPS);}
   function intersections(a,b){
     const ac=a.type==='circle'||a.type==='arc',bc=b.type==='circle'||b.type==='arc';
     let out=[];
@@ -19,7 +19,7 @@
   const radial=(c,r,a)=>add(c,{x:r*Math.cos(a),y:r*Math.sin(a)});
   const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
   function closestOnCurve(p,c){
-    if(c.a){if(dist(c.a,c.b)<EPS)return null;const t=project(p,c.a,c.b).t,k=c.type==='segment'?Math.max(0,Math.min(1,t)):t;return {...add(c.a,mul(sub(c.b,c.a),k)),t:k};}
+    if(c.a){if(dist(c.a,c.b)<EPS)return null;const t=project(p,c.a,c.b).t,k=c.type==='segment'?Math.max(0,Math.min(1,t)):c.type==='ray'?Math.max(0,t):t;return {...add(c.a,mul(sub(c.b,c.a),k)),t:k};}
     if(!c.c||c.r<EPS||dist(p,c.c)<EPS)return null;
     const a=Math.atan2(p.y-c.c.y,p.x-c.c.x),q=radial(c.c,c.r,a);
     if(c.type==='circle')return {...q,t:a};
@@ -51,6 +51,7 @@
       // A mathematical line is infinite; full selection applies to its visible span.
       if(crossing)return box.sides.some(side=>intersections(c,side).length)||box.contains(c.a);
       const ends=viewport.sides.flatMap(side=>intersections(c,side));
+      if(c.type==='ray'&&viewport.contains(c.a))ends.push(c.a);
       return ends.length>0&&ends.every(box.contains);
     }
     const arc=c.type==='arc', candidates=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(a=>radial(c.c,c.r,a)).filter(q=>onArc(q,c));
@@ -80,5 +81,5 @@
     }
   }
   function transform(points,center,scale,rotation){const c=Math.cos(rotation),s=Math.sin(rotation);return points.map(p=>({x:center.x+scale*(p.x*c-p.y*s),y:center.y+scale*(p.x*s+p.y*c)}));}
-  return {EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,rectangle,curveInRectangle,triangle,polygon,transform};
+  return {inLine,EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,rectangle,curveInRectangle,triangle,polygon,transform};
 });
