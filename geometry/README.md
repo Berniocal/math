@@ -38,7 +38,7 @@ Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se vol
 
 ## Postup a sdílení
 
-Rozbalovací Postup konstrukce vzniká automaticky: například `AB; |AB| = 5 cm` nebo `q; q ∥ p; |pq| = 10 cm`. Rovnoběžka při volném umístění nevytváří viditelný bod. Tlačítka přehrávají začátek, předchozí/další krok a konec; kliknout lze i přímo na jednotlivý krok. Změny vzhledu se promítají do příslušného kroku a nevytvářejí zbytečné nové položky. Při procházení je nákres chráněný před změnou; tlačítkem Upravit celý nákres se vrátíš do editace. Vymazání plochy zahájí nový postup, předchozí stav lze vrátit tlačítkem Zpět.
+Rozbalovací Postup konstrukce vzniká automaticky: například `AB; |AB| = 5 cm` nebo `q; q ∥ p; |pq| = 10 cm`. Rovnoběžka ani kolmice při volném umístění nevytváří viditelný bod. Postup kolmice uvádí bod jen tehdy, když konstrukce využila dříve narýsovaný bod: `q; q ⟂ p; A ∈ q`. Tlačítka přehrávají začátek, předchozí/další krok a konec; kliknout lze i přímo na jednotlivý krok. Změny vzhledu se promítají do příslušného kroku a nevytvářejí zbytečné nové položky. Při procházení je nákres chráněný před změnou; tlačítkem Upravit celý nákres se vrátíš do editace. Vymazání plochy zahájí nový postup, předchozí stav lze vrátit tlačítkem Zpět.
 
 Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé scény pro každý krok. Data se komprimují pomocí vestavěného Deflate a zapisují do fragmentu URL jako base64url. V prohlížeči bez komprese se použije nekomprimované UTF-8. Po otevření odkazu se zobrazí začátek postupu. Celý nákres je obsažen v odkazu, není potřeba účet ani serverové ukládání dat. JSON ukládání obsahuje také postup; PNG exportuje aktuální výřez ve dvojnásobném rozlišení.
 
