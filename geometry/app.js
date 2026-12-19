@@ -176,7 +176,8 @@ function recognize(a,b){
 }
 function makeTwoPoint(type,a,b){const locked=type==='segment'&&$('segmentMode').value==='fixed'?Number($('segmentLength').value):null;const anchor=q=>type==='line'?addPoint(q,{helper:true,label:'',labelVisible:false}):createPoint(q);const one=anchor(a),two=locked?addPoint({x:b.x,y:b.y}):anchor(b);const special=type==='segment'?recognize(one,two):null;if(locked){const anchor=point(one),end=point(two);pBy(two).dep={kind:'distance',from:one,length:locked,angle:Math.atan2(end.y-anchor.y,end.x-anchor.x)};}return addObject({type,a:one,b:two,...(locked?{fixedLength:locked}:{}),label:type==='line'?straightLabel():'',...(special||{})});}
 function makeConstraint(type,base,q){
- const through=createPoint(q),t=triangleForEdge(base,through);let special=null,foot=null;
+ const through=type==='parallel'?addPoint(q,{helper:true,label:'',labelVisible:false}):createPoint(q);
+ const t=type==='perp'?triangleForEdge(base,through):null;let special=null,foot=null;
  if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška z vrcholu '+t.name,foot};}
  return addObject({type,base,through,label:straightLabel(),...(special||{})});
 }
@@ -1106,13 +1107,23 @@ function constructionBaseName(key){
  if(o?.type==='angle'){const a=pBy(o.vertex),b=pBy(index==='arm'?o.arm:o.end);if(a&&b)return a.label+b.label;}
  return o?.label||key;
 }
-function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='perp'||o.type==='parallel')return o.label+'; '+o.label+(o.type==='perp'?' ⟂ ':' ∥ ')+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
+function parallelDistanceName(o,baseName=constructionBaseName(o.base)){
+ const base=oBy(o.base.split(':')[0]);
+ return ['line','parallel','perp'].includes(base?.type)?baseName+o.label:baseName+', '+o.label;
+}
+function describeParallel(o){
+ const baseName=constructionBaseName(o.base),base=curve(o.base),through=point(o.through),description=o.label+'; '+o.label+' ∥ '+baseName;
+ if(!base?.a||!through||G.dist(base.a,base.b)<G.EPS)return description;
+ const distance=G.dist(through,G.project(through,base.a,base.b));
+ return description+'; |'+parallelDistanceName(o,baseName)+'| = '+fmtCm(distance)+' cm';
+}
+function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return o.label+'; '+o.label+' ⟂ '+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==5||patch.p.length||patch.o.length||patch.r.length){
+ if(state.constructionPolicyVersion!==6||patch.p.length||patch.o.length||patch.r.length){
   state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000));
-  state.constructionPolicyVersion=5;
+  state.constructionPolicyVersion=6;
  }
  recordedScene=now;
 }
@@ -1122,7 +1133,7 @@ function appendStepLabel(node,step){
  const text=printedIndices(step.text);
  const names=new Set();
  for(const o of step.patch?.o||[]){
-  for(const label of [o.label,o.base&&constructionBaseName(o.base)])
+  for(const label of [o.label,o.base&&constructionBaseName(o.base),o.type==='parallel'&&parallelDistanceName(o)])
    if(label&&/^[a-z]/.test(label))names.add(printedIndices(label));
  }
  if(!names.size){node.textContent=text;return;}
@@ -1183,7 +1194,7 @@ function normalizeConstructionHelpers(data){
  const byId=new Map(data.points.map(p=>[p.id,p])),helpers=new Set();
  for(const o of data.objects){
   const n=births.get(o.id);if(n===undefined)continue;
-  const endpoints=o.type==='line'?[o.a,o.b]:o.type==='arc'?[o.through]:[];
+  const endpoints=o.type==='line'?[o.a,o.b]:['arc','parallel'].includes(o.type)?[o.through]:[];
   for(const id of endpoints){const p=byId.get(id);
    if(p&&!p.helper&&!p.customLabel&&!p.owner&&births.get(id)===n&&occurrences.get(id)===1&&!pointRefs.has(id))helpers.add(id);
   }

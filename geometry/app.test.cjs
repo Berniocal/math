@@ -310,3 +310,22 @@ test('an angle has two rays, no default degree label and consistent BAC notation
  assert.equal(G.intersections(arm,{type:'line',a:{x:5,y:-1},b:{x:5,y:1}}).length,1);
  near(G.closestOnCurve({x:-2,y:0},arm),{x:0,y:0});
 });
+test('parallel construction records the exact perpendicular distance and hides only automatic anchors',()=>{
+ const a=app(),s=a.initial();a.setState(s);let p,q,another;
+ a.transact(()=>{p=a.makeTwoPoint('line',{x:0,y:0},{x:3,y:4});});
+ a.transact(()=>{q=a.makeConstraint('parallel',p.id,{x:-8,y:6});});
+ assert.equal(s.construction.steps.at(-1).text,'q; q ∥ p; |pq| = 10 cm');
+ assert.ok(!a.pointIsShown(s.points.find(x=>x.id===q.through)));
+ const source=s.points.find(x=>x.id===q.through);a.transact(()=>{source.x=-4;source.y=3;});
+ assert.equal(s.construction.steps.at(-1).text,'q; q ∥ p; |pq| = 5 cm');
+ let explicit;a.transact(()=>{explicit=a.createPoint({x:4,y:-3});});
+ a.transact(()=>{another=a.makeConstraint('parallel',p.id,{existing:explicit,...a.point(explicit)});});
+ assert.equal(another.through,explicit);assert.ok(a.pointIsShown(s.points.find(x=>x.id===explicit)));
+ assert.equal(s.construction.steps.at(-1).text,'r; r ∥ p; |pr| = 5 cm');
+ const legacy=a.getState(),automatic=legacy.points.find(x=>x.id===q.through);
+ delete automatic.helper;automatic.label='B';automatic.labelVisible=true;
+ const migrated=a.normalize(legacy);a.setState(migrated);a.recordConstruction();
+ assert.ok(!a.pointIsShown(migrated.points.find(x=>x.id===q.through)));
+ assert.ok(a.pointIsShown(migrated.points.find(x=>x.id===explicit)));
+ assert.ok(a.validConstruction(migrated.construction,migrated));
+});
