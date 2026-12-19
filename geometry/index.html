@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div id="app">
@@ -13,7 +13,7 @@
     <button class="dock-btn" id="showTools" aria-controls="toolDrawer" aria-expanded="false" aria-label="Další nástroje a nastavení" title="Další nástroje a nastavení">☰</button>
     <button class="dock-btn active" data-tool="select" aria-pressed="true" aria-label="Vybrat a upravit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button>
     <button class="dock-btn" data-tool="point" aria-pressed="false" aria-label="Bod">×</button>
-    <button class="dock-btn" data-tool="segment" aria-pressed="false" aria-label="Úsečka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button>
+    <button class="dock-btn" id="dockSegment" data-tool="segment" aria-pressed="false" aria-label="Úsečka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button>
     <button class="dock-btn" data-tool="line" aria-pressed="false" aria-label="Přímka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l17-17"/></svg></button>
     <button class="dock-btn" data-tool="parallel" aria-pressed="false" aria-label="Rovnoběžka">∥</button>
     <button class="dock-btn" data-tool="perp" aria-pressed="false" aria-label="Kolmice">⊥</button>
@@ -45,6 +45,13 @@
     <button type="button" class="btn compass-choice" id="compassFree" aria-pressed="true">Volný poloměr</button>
     <button type="button" class="btn compass-choice" id="compassFixed" aria-pressed="false">Pevný poloměr</button>
     <label class="compass-radius" id="compassRadiusField" hidden>r = <input id="compassRadius" type="number" min="0.1" max="1000" step="any" value="3" aria-label="Pevný poloměr v centimetrech"> cm</label>
+    <button class="btn compass-choice" type="button" id="compassMeasure" aria-pressed="false" hidden>Odměřit ve výkresu</button>
+  </div>
+  <div class="compass-toolbar" id="segmentToolbar" hidden role="group" aria-label="Volba délky úsečky">
+    <select id="segmentMode" hidden aria-label="Režim délky"><option value="free">Volná</option><option value="fixed">Pevná</option></select>
+    <button class="btn compass-choice" type="button" id="segmentFree">Volná délka</button>
+    <button class="btn compass-choice" type="button" id="segmentFixed">Pevná délka</button>
+    <label class="compass-radius" id="segmentLengthField" hidden><span id="segmentLengthName">|AB| =</span><input id="segmentLength" type="number" min="0.1" max="1000" step="any" value="5" aria-label="Pevná délka úsečky v centimetrech"> cm</label>
   </div>
   <aside class="sidebar" id="toolDrawer" aria-label="Další nástroje a nastavení" hidden>
     <div class="brand"><div class="logo">△</div><div><h1>Geometry</h1><p>Geometrie krok za krokem</p></div><a href="../grafy/" title="Otevřít Grafy">Grafy ↗</a><button type="button" class="btn small" id="closeTools" aria-label="Zavřít nástroje">×</button></div>
@@ -55,7 +62,7 @@
       <button class="tool" data-tool="line"><span>↗ Přímka</span><small>Dva body</small></button><button class="tool" data-tool="parallel"><span>∥ Rovnoběžka</span><small>Přímka a bod</small></button>
       <button class="tool" data-tool="perp"><span>⊥ Kolmice</span><small>Přímka a bod</small></button><button class="tool" data-tool="circle"><span>◯ Kružnice</span><small>Střed a poloměr</small></button>
       <button class="tool" data-tool="arc"><span>◠ Oblouk</span><small>Kružítkem</small></button><button class="tool" data-tool="angle"><span>∠ Úhel</span><small>Úhloměrem</small></button>
-    </div><div id="segmentOptions" class="tool-options" hidden><label class="field">Délka úsečky<select id="segmentMode"><option value="free">Volná – délku volím myší</option><option value="fixed">Pevná – zadám počet cm</option></select></label><label class="field" id="segmentLengthField" hidden>Pevná délka (cm)<input id="segmentLength" type="number" min="0.1" max="1000" step="0.1" value="5"></label></div>
+    </div><div id="segmentOptions" hidden></div>
     <div id="angleOptions" class="tool-options" hidden><label class="check"><input type="checkbox" id="angleFixed"> Zadat přesnou velikost úhlu</label><label class="field">Velikost úhlu (°)<input id="angleValue" type="number" min="0" max="180" step="1" value="60"></label><label class="field">Strana úhloměru<select id="angleSide"><option value="-1">Nad prvním ramenem</option><option value="1">Pod prvním ramenem</option></select></label></div></details>
     <details class="section accordion" id="triangleSection"><summary>Trojúhelníky</summary><div class="tools shape-tools">
       <button class="tool" data-triangle="any"><span>△ Obecný</span></button><button class="tool" data-triangle="acute"><span>△ Ostroúhlý</span></button>
@@ -134,6 +141,6 @@
 <dialog id="newTaskDialog" aria-labelledby="newTaskTitle"><h3 id="newTaskTitle">Nová úloha</h3><p>Chceš před otevřením nové úlohy uložit současný nákres?</p><div class="actions"><button type="button" class="btn primary" id="newTaskPC">Uložit do PC</button><button type="button" class="btn primary" id="newTaskBrowser">Uložit do prohlížeče</button><button type="button" class="btn danger" id="newTaskDiscard">Pokračovat bez uložení</button><button type="button" class="btn" id="newTaskCancel" autofocus>Zrušit</button></div></dialog>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymaže se nákres i celý postup konstrukce. Obojí můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3><p>Odkaz obsahuje celý nákres i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p><textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea><p class="hint" id="shareInfo"></p><div class="actions"><button class="btn primary" id="copyShare">Zkopírovat odkaz</button><button class="btn" id="closeShare">Zavřít</button></div></dialog>
-<script src="core.js?v=15"></script><script src="advanced.js?v=15"></script><script src="shapes.js?v=15"></script><script src="drawings.js?v=15"></script><script src="app.js?v=15"></script>
+<script src="core.js?v=16"></script><script src="advanced.js?v=16"></script><script src="shapes.js?v=16"></script><script src="drawings.js?v=16"></script><script src="app.js?v=16"></script>
 </body>
 </html>

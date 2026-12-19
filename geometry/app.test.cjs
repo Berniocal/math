@@ -135,7 +135,7 @@ test('point and line labels are initially on and can be changed independently fo
  a.setCurveLabels(true);assert.ok(a.labelVisible(a.labelDescriptor(t.id+':side:0')));assert.ok(!a.labelVisible(a.labelDescriptor(t.vertices[0])));
  const seg=a.makeTwoPoint('segment',{x:7,y:0},{x:9,y:0});
  assert.equal(a.labelDescriptor(seg.id).text,a.labelDescriptor(seg.a).text+a.labelDescriptor(seg.b).text);
- a.select(seg.id);a.setPointLabels(false);assert.ok(a.labelVisible(a.labelDescriptor(seg.id)));
+ a.select(seg.id);a.setPointLabels(false);assert.equal(a.labelVisible(a.labelDescriptor(seg.id)),false);
  assert.ok(!a.labelVisible(a.labelDescriptor(seg.a)));assert.ok(!a.labelVisible(a.labelDescriptor(seg.b)));
  const old=a.initial();old.appearanceVersion=3;old.defaults.labelVisible=false;
  assert.equal(a.normalize(old).defaults.labelVisible,true);assert.equal(old.defaults.pointLabelsVisible,true);
@@ -194,7 +194,7 @@ test('line, parallels and perps use one namespace; 27th vertex gets a subscript'
 test('hiding complete elements suppresses drawing, labels and snapping but preserves dependent geometry and undo',()=>{
  const a=app(),s=triangle(a);
  const edge=a.makeTwoPoint('segment',{existing:'p1',x:-3,y:1},{x:6,y:1});
- a.select('o4');a.setElementVisibility(false);
+ a.select('o4');a.setCurveLabels(true);a.setElementVisibility(false);
  assert.equal(a.labelVisible(a.labelDescriptor('o4:side:0')),false);
  assert.equal(a.pointIsShown(s.points[0]),true,'shared vertex of visible segment stays');
  assert.equal(a.pointIsShown(s.points[1]),false);
@@ -231,4 +231,15 @@ test('segment divisions include sixths and displayed measurements round from the
  assert.ok(a.parts().some(p=>p.dep.t===1/8&&p.x===1.5));
  assert.equal(a.roundedMeasurement(47.187,2),'47,19');assert.equal(a.roundedMeasurement(47.187,1),'47,2');
  assert.equal(a.roundedMeasurement(47.187,0),'47');assert.equal(a.fractionDigits('47,187'),3);
+});
+test('a radius measured from two clicks remains fixed for the next circle and arc',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapObjects=false;a.setState(s);
+ a.setTool('circle');a.node('compassFixed').events.click[0]();
+ mouse(a,'pointerdown',0,0);assert.equal(s.objects.length,0);
+ mouse(a,'pointerdown',3,4);assert.equal(s.objects.length,1);assert.equal(s.settings.compassRadius,5);
+ mouse(a,'pointerdown',12,0);assert.equal(s.objects.length,2);
+ for(const o of s.objects)assert.ok(Math.abs(a.curve(o.id).r-5)<1e-8);
+ a.setTool('arc');mouse(a,'pointerdown',-12,0);mouse(a,'pointerdown',-7,0);
+ mouse(a,'pointermove',-8,3);mouse(a,'pointerdown',-12,5);
+ assert.equal(s.objects.at(-1).type,'arc');assert.equal(a.curve(s.objects.at(-1).id).r,5);
 });
