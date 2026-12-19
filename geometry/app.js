@@ -1062,7 +1062,16 @@ function recordConstruction(){
 }
 function showReplay(index){finishEdit();cancel(false);if(!replaySource)replaySource=clone(state);const c=replaySource.construction;replayCursor=Math.max(0,Math.min(c.steps.length,index));const scene=A.at(c,replayCursor);state={...clone(replaySource),...scene};selected=null;invalidate();refreshUI();render();status(replayCursor?c.steps[replayCursor-1].text:'Začátek konstrukce. Pokračuj tlačítkem ▶.');}
 function leaveReplay(){if(!replaySource)return;if(location.hash.startsWith('#g2=')&&typeof history!=='undefined')history.replaceState(null,'',location.pathname+location.search);state=replaySource;replaySource=null;recordedScene=A.scene(state);invalidate();refreshUI();render();status('Nákres je připravený k úpravám.');}
-function refreshAdvancedUI(){const obj=selection(),isPoint=!!pBy(selected),type=obj?.type;for(const key of ['showLengths','showAngles','showArea']){$(key).checked=!!obj?.[key];$(key).disabled=!!replaySource||!obj||isPoint||key==='showLengths'&&!['polygon','segment','circle','arc'].includes(type)||key==='showAngles'&&!['polygon','angle','arc'].includes(type)||key==='showArea'&&!['polygon','circle'].includes(type);}if(obj)$('measurementSummary').textContent=measurementSummary(obj);else $('measurementSummary').textContent='Měření v cm, ° a cm²';$('fixedLengthSettings').hidden=type!=='segment';$('lockLength').checked=!!obj?.fixedLength;if(type==='segment'){const c=curve(obj.id);$('objectLength').value=Number((obj.fixedLength||(c?G.dist(c.a,c.b):0)).toFixed(3));}for(const id of ['lockLength','objectLength'])$(id).disabled=!!replaySource;
+function refreshAdvancedUI(){
+ const obj=selection(),isPoint=!!pBy(selected),type=obj?.type;
+ const ids=selectedIds(),lengthTargets=ids.map(oBy),lengthToggle=$('showLengths');
+ const useful=lengthTargets.length>0&&lengthTargets.every(o=>o&&['polygon','segment'].includes(o.type));
+ $('lengthVisibility').hidden=!useful;
+ $('lengthVisibilityText').textContent=lengthTargets.every(o=>o?.type==='segment')?'Zobrazit délku úsečky':lengthTargets.every(o=>o?.type==='polygon')?'Zobrazit délky stran':'Zobrazit délky';
+ const shown=useful?lengthTargets.map(o=>!!o.showLengths):[];
+ lengthToggle.checked=shown.length>0&&shown.every(Boolean);
+ lengthToggle.indeterminate=shown.includes(true)&&shown.includes(false);
+ lengthToggle.disabled=!!replaySource||!useful;
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=step.text;b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?'Procházení postupu. Pro změny zvol Upravit celý nákres.':'Kroky se ukládají automaticky při rýsování.';
@@ -1071,7 +1080,11 @@ function refreshAdvancedUI(){const obj=selection(),isPoint=!!pBy(selected),type=
 async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 async function loadShared(){const code=new URLSearchParams(location.hash.slice(1)).get('g2');if(!code)return;try{const result=await A.decode(code),data=result.state;if(!validData(data))throw Error('Neplatný nákres v odkazu.');const next=normalize(data);if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');state=next;replaySource=null;recordedScene=A.scene(state);recordConstruction();undoStack=[];redoStack=[];if(result.view&&Number.isFinite(result.view.x)&&Number.isFinite(result.view.y)&&result.view.scale>=10&&result.view.scale<=220)view=result.view;saveLocal();$('constructionSection').open=true;if(state.construction.steps.length)showReplay(0);else{refreshUI();render();}status('Nákres z odkazu je načtený. Postup procházíš tlačítkem ▶.');}catch(e){status('Odkaz se nepodařilo otevřít: '+e.message);}}
 function validConstruction(c,finalScene=null){try{if(!c||!c.base||!Array.isArray(c.steps)||c.steps.length>2000)return false;let scene=clone(c.base);const check=scene=>validData({version:1,nextId:1,...scene});if(!check(scene))return false;for(const step of c.steps){if(typeof step.text!=='string'||step.text.length>1000||!step.patch||!['p','o','r'].every(k=>Array.isArray(step.patch[k]||[])))return false;scene=A.apply(scene,step.patch);if(!check(scene))return false;}if(finalScene){const delta=A.diff(scene,A.scene(finalScene));if(delta.p.length||delta.o.length||delta.r.length)return false;}return true;}catch(e){return false;}}
-function setupAdvanced(){for(const key of ['showLengths','showAngles','showArea'])$(key).addEventListener('change',()=>editProperty(key,$(key).checked));$('segmentMode').addEventListener('change',()=>{$('segmentLengthField').hidden=$('segmentMode').value!=='fixed';requestRender();});$('lockLength').addEventListener('change',()=>{const o=oBy(selected);if(!lockSegment(o,Number($('objectLength').value),$('lockLength').checked))refreshUI();});$('objectLength').addEventListener('change',()=>{if(!lockSegment(oBy(selected),Number($('objectLength').value),true))refreshUI();});for(const id of ['angleValue','angleSide','angleFixed','segmentLength'])$(id).addEventListener('input',requestRender);
+function setupAdvanced(){$('showLengths').addEventListener('change',()=>{
+ const ids=selectedIds();
+ if(!ids.length||!ids.every(id=>['polygon','segment'].includes(oBy(id)?.type)))return;
+ editProperty('showLengths',$('showLengths').checked);
+});$('segmentMode').addEventListener('change',()=>{$('segmentLengthField').hidden=$('segmentMode').value!=='fixed';requestRender();});for(const id of ['angleValue','angleSide','angleFixed','segmentLength'])$(id).addEventListener('input',requestRender);
  for(const key of ['snapLength','lengthStep','angleStep'])$(key).addEventListener('change',()=>{state.settings[key]=key==='snapLength'?$(key).checked:Number($(key).value);changed();});$('replayStart').addEventListener('click',()=>showReplay(0));$('replayPrev').addEventListener('click',()=>showReplay((replaySource?replayCursor:state.construction.steps.length)-1));$('replayNext').addEventListener('click',()=>showReplay((replaySource?replayCursor:0)+1));$('replayEnd').addEventListener('click',()=>showReplay((replaySource||state).construction.steps.length));$('replayEdit').addEventListener('click',leaveReplay);$('share').addEventListener('click',shareDrawing);$('shareSteps').addEventListener('click',shareDrawing);$('closeShare').addEventListener('click',()=>$('shareDialog').close());$('copyShare').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareInfo').textContent='Odkaz je zkopírovaný.';}catch(e){$('shareUrl').focus();$('shareUrl').select();$('shareInfo').textContent='Odkaz je označený. Zkopíruj jej klávesami Ctrl+C nebo podržením.';}});
  try{const panels=JSON.parse(localStorage.getItem(STORAGE+'.panels'));if(panels)for(const el of document.querySelectorAll('details[id]'))if(el.id in panels)el.open=panels[el.id];}catch(e){}for(const el of document.querySelectorAll('details[id]'))el.addEventListener('toggle',()=>{try{const panels={};for(const d of document.querySelectorAll('details[id]'))panels[d.id]=d.open;localStorage.setItem(STORAGE+'.panels',JSON.stringify(panels));}catch(e){}});window.addEventListener('hashchange',loadShared);loadShared();}
 
@@ -1167,7 +1180,7 @@ function setDrawer(which,open,shapeMenu=''){
   if(open)panel.scrollTop=0;
   for(const b of document.querySelectorAll('.tool-dock [data-shape-menu]'))b.setAttribute('aria-expanded',menu===b.dataset.shapeMenu);
   button.setAttribute('aria-expanded',open&&!menu);
- }else button.setAttribute('aria-expanded',open);
+ }else button?.setAttribute('aria-expanded',open);
  positionCompassToolbar();
 }
 function closeToolsAndFocus(){
@@ -1177,8 +1190,6 @@ function closeToolsAndFocus(){
 }
 $('showTools').addEventListener('click',()=>setDrawer('tools',$('toolDrawer').hidden||!!$('toolDrawer').dataset.quickFamily));
 $('closeTools').addEventListener('click',closeToolsAndFocus);
-$('showProperties').addEventListener('click',()=>setDrawer('properties',$('propertiesDrawer').hidden));
-$('closeProperties').addEventListener('click',()=>{setDrawer('properties',false);$('showProperties').focus();});
 for(const b of document.querySelectorAll('.tool-dock [data-shape-menu]')){
  b.addEventListener('click',()=>{const panel=$('toolDrawer'),menu=b.dataset.shapeMenu;setDrawer('tools',panel.hidden||panel.dataset.quickFamily!==menu,menu);});
 }
@@ -1186,7 +1197,7 @@ for(const b of document.querySelectorAll('.tool-dock [data-tool]')){
  const [name,help]=helpFor(b.dataset.tool);b.title=name+' – '+help;b.setAttribute('aria-label',name);
 }
 function splitter(node,axis){node.addEventListener('pointerdown',e=>{e.preventDefault();node.setPointerCapture(e.pointerId);const move=ev=>{if(axis==='x')document.documentElement.style.setProperty('--sidebar-width',Math.max(250,Math.min(500,ev.clientX))+'px');else document.documentElement.style.setProperty('--bottom-height',Math.max(145,Math.min(innerHeight*.48,innerHeight-ev.clientY-32))+'px');};const up=()=>{node.removeEventListener('pointermove',move);node.removeEventListener('pointerup',up);};node.addEventListener('pointermove',move);node.addEventListener('pointerup',up);});node.addEventListener('keydown',e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();const key=axis==='x'?'--sidebar-width':'--bottom-height',now=parseInt(getComputedStyle(document.documentElement).getPropertyValue(key))||(axis==='x'?315:205);document.documentElement.style.setProperty(key,Math.max(axis==='x'?250:145,Math.min(axis==='x'?500:innerHeight*.48,now+(e.key==='ArrowRight'||e.key==='ArrowUp'?10:-10)))+'px');});}
-splitter($('sideSplitter'),'x');splitter($('bottomSplitter'),'y');
+splitter($('sideSplitter'),'x');
 try{const data=JSON.parse(localStorage.getItem(STORAGE));if(data&&validData(data.state)){state=normalize(data.state);if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};if(data.view&&Number.isFinite(data.view.x)&&Number.isFinite(data.view.y)&&data.view.scale>=10&&data.view.scale<=220)view=data.view;}}catch(e){storageOK=false;}
 recordedScene=A.scene(state);recordConstruction();saveLocal();setupAdvanced();
 const browserDrawingControls=window.GeometryDrawings?.setup({button:$('browserDrawings'),saveButton:$('saveBrowserDrawing'),notify:status,
