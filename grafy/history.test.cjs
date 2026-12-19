@@ -6,7 +6,7 @@ const html=fs.readFileSync(__dirname+'/index.html','utf8');
 function app(){
  const code=html.slice(html.indexOf('const graphPast='),html.indexOf('function load(){'));
  const nodes=new Map();
- const ctx=vm.createContext({el:id=>{if(!nodes.has(id))nodes.set(id,{setAttribute(){}});return nodes.get(id)},localStorage:{setItem(){}}});
+ const ctx=vm.createContext({el:id=>{if(!nodes.has(id))nodes.set(id,{setAttribute(){}});return nodes.get(id)},document:{querySelector(){return {classList:{toggle(){}}}}},localStorage:{setItem(){}}});
  vm.runInContext(`
  const $=el;
  let s={type:'select',curves:[],drawColor:'#365fdb'},pending=[],selected=new Set(),drag=null,preview=null,intersectionCache=null,intersectionHover=null;
@@ -40,4 +40,20 @@ test('undo erases a pending point before stepping back through the finished draw
  const a=app();a.get().curves.push({id:1});a.save();a.pending.push({x:1,y:2});
  a.undo();assert.equal(a.pending.length,0);assert.equal(a.get().curves.length,1);
  a.undo();assert.equal(a.get().curves.length,0);
+});
+test('manual numbering is in axis units even when the grid uses a different scale or zoom',()=>{
+ const fn=vm.runInNewContext(html.slice(html.indexOf('function axisTickIndices'),html.indexOf('const esc='))+'\naxisTickIndices',{MIN_ZOOM:1e-6});
+ const labels=(pitch,scale)=>JSON.parse(JSON.stringify(fn(pitch,0,1.05,'1',scale,40).map(x=>Number((x*scale).toFixed(8)))));
+ assert.deepEqual(labels(47,5),[0,1,2,3,4,5]);
+ assert.deepEqual(labels(12,5),[0,1,2,3,4,5]);
+ assert.deepEqual(labels(47,2),[0,1,2]);
+});
+test('existing valid point names survive and new or duplicate names get unused capitals',()=>{
+ const code=html.slice(html.indexOf('const pointNamePattern'),html.indexOf('function pointCoordText'));
+ const d={curves:[{pts:[{name:'B'},{name:'B'},{}]}]};
+ const run=vm.runInNewContext(code+'\n({ensurePointNames,pointNameInput})',{s:d});
+ run.ensurePointNames();
+ assert.deepEqual(d.curves[0].pts.map(p=>p.name),['B','A','C']);
+ assert.equal(run.pointNameInput('z'),'Z');assert.throws(()=>run.pointNameInput('A'));
+ assert.equal(run.pointNameInput('A',d.curves[0].pts[1]),'A');
 });
