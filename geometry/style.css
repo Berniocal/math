@@ -122,3 +122,17 @@
 
 #toolDrawer[data-quick-family=display]>#displaySection,#toolDrawer[data-quick-family=measure]>#measureSection,#toolDrawer[data-quick-family=construction]>#constructionSection{display:block!important}
 #plot.select text[data-label-kind=measurement]{cursor:move}
+
+.color-preview{display:block;width:17px;height:17px;border-radius:50%;border:1px solid #728199;background:#000}
+.color-palette{position:fixed;z-index:24;display:grid;gap:8px;width:154px;padding:9px;border:1px solid #d5dfed;border-radius:13px;background:#fff;box-shadow:0 6px 22px #17263e2b}
+.color-swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.color-swatch{height:33px;border:2px solid #fff;border-radius:8px;background:var(--swatch);outline:1px solid #d5dfed}
+.color-swatch[aria-pressed=true],.color-swatch:focus-visible{outline:2px solid #214dae;outline-offset:1px;z-index:1}
+.custom-drawing-color{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.custom-drawing-color input{width:29px;height:24px;padding:1px;border:1px solid #d5dfed;border-radius:4px}
+.drawing-list{list-style:none;padding:0;display:grid;gap:6px;max-height:53dvh;overflow:auto;margin:8px 0}
+.drawing-list li{display:flex;gap:5px}
+.drawing-open{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.drawing-remove{flex:none;min-width:36px;font-size:17px}
+.drawing-dialog-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.drawing-dialog-title h3{margin:0}
