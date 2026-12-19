@@ -116,10 +116,10 @@ test('ruler steps up from 15 to 20, 25 and 30 cm',()=>{
 test('a shared 2.5 cm fixed compass radius places circles in one click and arcs in three',()=>{
  const a=app(),s=a.initial();s.settings.compassMode='fixed';s.settings.compassRadius=2.5;
  s.settings.snapGrid=false;s.settings.snapObjects=false;a.setState(s);
- a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',7,0);
+ a.setTool('circle');a.node('compassRadius').value='2.5';mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',7,0);
  assert.equal(s.objects.length,2);
  for(const o of s.objects){assert.equal(a.curve(o.id).r,2.5);assert.ok(s.points.find(p=>p.id===o.through).helper);}
- a.setTool('arc');mouse(a,'pointerdown',-7,0);
+ a.setTool('arc');assert.equal(a.node('compassRadius').value,'');a.node('compassRadius').value='2.5';mouse(a,'pointerdown',-7,0);
  mouse(a,'pointerdown',-3,0);assert.equal(s.objects.length,2);
  mouse(a,'pointermove',-4,2);mouse(a,'pointerdown',-7,4);
  const o=s.objects.at(-1),v=a.curve(o.id);
@@ -232,14 +232,14 @@ test('segment divisions include sixths and displayed measurements round from the
  assert.equal(a.roundedMeasurement(47.187,2),'47,19');assert.equal(a.roundedMeasurement(47.187,1),'47,2');
  assert.equal(a.roundedMeasurement(47.187,0),'47');assert.equal(a.fractionDigits('47,187'),3);
 });
-test('a radius measured from two clicks remains fixed for the next circle and arc',()=>{
+test('a blank fixed radius is measured and kept only until the compass tool is reselected',()=>{
  const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapObjects=false;a.setState(s);
  a.setTool('circle');a.node('compassFixed').events.click[0]();
  mouse(a,'pointerdown',0,0);assert.equal(s.objects.length,0);
- mouse(a,'pointerdown',3,4);assert.equal(s.objects.length,1);assert.equal(s.settings.compassRadius,5);
+ mouse(a,'pointerdown',3,4);assert.equal(s.objects.length,1);assert.equal(a.node('compassRadius').value,'5');
  mouse(a,'pointerdown',12,0);assert.equal(s.objects.length,2);
  for(const o of s.objects)assert.ok(Math.abs(a.curve(o.id).r-5)<1e-8);
- a.setTool('arc');mouse(a,'pointerdown',-12,0);mouse(a,'pointerdown',-7,0);
+ a.setTool('line');a.setTool('arc');assert.equal(a.node('compassRadius').value,'');mouse(a,'pointerdown',-12,0);mouse(a,'pointerdown',-7,0);
  mouse(a,'pointermove',-8,3);mouse(a,'pointerdown',-12,5);
  assert.equal(s.objects.at(-1).type,'arc');assert.equal(a.curve(s.objects.at(-1).id).r,5);
 });
