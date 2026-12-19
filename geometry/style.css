@@ -136,3 +136,16 @@
 .drawing-remove{flex:none;min-width:36px;font-size:17px}
 .drawing-dialog-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .drawing-dialog-title h3{margin:0}
+
+/* Actions for the selection stay visible even when the property strip scrolls. */
+.selection-actions{display:flex;align-items:center;gap:4px;flex:none}
+.selection-actions[hidden]{display:none}
+.selection-actions #delete{justify-content:center;min-width:31px;padding:0 6px;font-size:23px;background:#fff2f1;color:#b02427;border-color:#efbabc}
+.selection-actions #delete:hover{background:#ffdedc;color:#8f141a}
+#objectsExpand{border-color:#a9bcea;font-size:18px}
+#objectsExpand[aria-expanded=true]{background:#e5edff;color:#2547ae}
+.workbar-objects.is-expanded .object-list{position:fixed;z-index:11;left:var(--shelf-left);bottom:var(--shelf-bottom);width:var(--shelf-width);max-height:var(--shelf-max-height);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:flex-start;align-items:flex-start;flex-wrap:wrap;background:#f9fbff;border:1px solid #c6d5ef;border-radius:12px;padding:9px;box-shadow:0 8px 25px #293e7133}
+@media(max-width:760px){
+ .workbar:has(.selection-actions:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
+ .workbar-objects{grid-column:1/-1}
+}
