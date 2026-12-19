@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div id="app">
@@ -91,7 +91,7 @@
   </aside>
   <div class="splitter" id="sideSplitter" role="separator" aria-label="Šířka panelu" aria-orientation="vertical" tabindex="0"></div>
   <main class="workspace">
-    <header class="topbar"><div><strong>Rýsovací plocha</strong><span class="muted" id="objectCount">Prázdná plocha</span></div><div class="actions"><button class="btn" id="undo" title="Zpět (Ctrl+Z)" aria-label="Zpět">↶</button><button class="btn" id="redo" title="Dopředu (Ctrl+Y nebo Ctrl+Shift+Z)" aria-label="Dopředu">↷</button><button class="btn" id="zoomOut" title="Oddálit">−</button><button class="btn" id="zoomIn" title="Přiblížit">＋</button><button class="btn" id="fit">Celý nákres</button><button class="btn" id="share">Sdílet odkaz</button><button class="btn" id="saveBrowserDrawing" type="button">Uložit do prohlížeče</button><button class="btn" id="browserDrawings" type="button">Moje úlohy</button><button class="btn" id="save" title="Stáhnout nákres do počítače">Uložit do PC</button><button class="btn" id="load" title="Otevřít nákres z počítače">Otevřít z PC</button><button class="btn" id="export">PNG</button><button class="btn danger" id="clear">Vymazat</button></div></header>
+    <header class="topbar"><div><strong>Rýsovací plocha</strong><span class="muted" id="objectCount">Prázdná plocha</span></div><div class="actions"><button class="btn" id="undo" title="Zpět (Ctrl+Z)" aria-label="Zpět">↶</button><button class="btn" id="redo" title="Dopředu (Ctrl+Y nebo Ctrl+Shift+Z)" aria-label="Dopředu">↷</button><button class="btn" id="zoomOut" title="Oddálit">−</button><button class="btn" id="zoomIn" title="Přiblížit">＋</button><button class="btn" id="newTask">Nová úloha</button><button class="btn" id="share">Sdílet odkaz</button><button class="btn" id="saveBrowserDrawing" type="button">Uložit do prohlížeče</button><button class="btn" id="browserDrawings" type="button">Moje úlohy</button><button class="btn" id="save" title="Stáhnout nákres do počítače">Uložit do PC</button><button class="btn" id="load" title="Otevřít nákres z počítače">Otevřít z PC</button><button class="btn" id="export">PNG</button><button class="btn danger" id="clear">Vymazat</button></div></header>
     <div class="plot-card"><div class="plot-shell" id="plotShell"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interaktivní geometrická rýsovací plocha" tabindex="0"></svg><svg id="selectionPulse" class="selection-pulse" aria-hidden="true" focusable="false"></svg><input id="inlineEdit" aria-label="Upravit popisek" hidden autocomplete="off"><div class="plot-coord" id="coords">1 jednotka = 1 cm</div><output id="objectRotation" class="object-rotation" hidden aria-label="Otočení vybraného útvaru"></output><div class="placement-toolbar" id="placementToolbar" hidden><span>Natočení</span><button class="btn small" id="placeRotateLeft" aria-label="Natočit o 15° doleva">−15°</button><input id="placementRotation" type="range" min="-180" max="180" value="0" step="1" aria-label="Natočení nového útvaru"><output id="rotationValue">0°</output><button class="btn small" id="placeRotateRight" aria-label="Natočit o 15° doprava">+15°</button></div></div><div class="plot-status"><span id="status" role="status" aria-live="polite">Vlož útvar nebo vyber rýsovací nástroj.</span><button class="btn small" id="cancel" hidden>Zrušit krok</button></div></div>
     <div class="workbar" aria-label="Vlastnosti a prvky nákresu">
       <div id="selectionActions" class="selection-actions" role="group" aria-label="Akce pro vybrané prvky" hidden>
@@ -131,8 +131,9 @@
   </main>
 </div>
 <input id="fileInput" type="file" accept="application/json,.json" hidden>
+<dialog id="newTaskDialog" aria-labelledby="newTaskTitle"><h3 id="newTaskTitle">Nová úloha</h3><p>Chceš před otevřením nové úlohy uložit současný nákres?</p><div class="actions"><button type="button" class="btn primary" id="newTaskPC">Uložit do PC</button><button type="button" class="btn primary" id="newTaskBrowser">Uložit do prohlížeče</button><button type="button" class="btn danger" id="newTaskDiscard">Pokračovat bez uložení</button><button type="button" class="btn" id="newTaskCancel" autofocus>Zrušit</button></div></dialog>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymaže se nákres i celý postup konstrukce. Obojí můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3><p>Odkaz obsahuje celý nákres i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p><textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea><p class="hint" id="shareInfo"></p><div class="actions"><button class="btn primary" id="copyShare">Zkopírovat odkaz</button><button class="btn" id="closeShare">Zavřít</button></div></dialog>
-<script src="core.js?v=14"></script><script src="advanced.js?v=14"></script><script src="shapes.js?v=14"></script><script src="drawings.js?v=14"></script><script src="app.js?v=14"></script>
+<script src="core.js?v=15"></script><script src="advanced.js?v=15"></script><script src="shapes.js?v=15"></script><script src="drawings.js?v=15"></script><script src="app.js?v=15"></script>
 </body>
 </html>

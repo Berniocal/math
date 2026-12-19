@@ -73,12 +73,23 @@
    if(!pending)return;
    store().remove(pending);refresh();(list.querySelector('.drawing-open')||el('Close')).focus();
   }));
-  saveButton.addEventListener('click',()=>{input.value='';saveStatus.textContent='';saveDialog.showModal();input.focus();});
-  saveDialog.addEventListener('close',()=>saveButton.focus());
+  let afterSaved=null,returnFromSave=null;
+  function openSave(onSaved=null,onClose=null){
+   afterSaved=onSaved;returnFromSave=onClose;
+   input.value='';saveStatus.textContent='';saveDialog.showModal();input.focus();
+  }
+  saveButton.addEventListener('click',()=>openSave());
+  saveDialog.addEventListener('close',()=>{
+   const callback=returnFromSave;afterSaved=returnFromSave=null;
+   if(callback)callback();else saveButton.focus({preventScroll:true});
+  });
   el('SaveCancel').addEventListener('click',()=>saveDialog.close());
   el('Save').addEventListener('submit',e=>{e.preventDefault();action(saveStatus,()=>{
-   const saved=store().save(input.value,capture());saveDialog.close();notify('Úloha „'+saved+'“ je uložená v prohlížeči.');
+   const saved=store().save(input.value,capture()),next=afterSaved;
+   saveDialog.close();
+   if(next)next(saved);else notify('Úloha „'+saved+'“ je uložená v prohlížeči.');
   });});
+  return {openSave};
  }
  return {shelf,setup};
 });

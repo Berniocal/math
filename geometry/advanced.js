@@ -38,10 +38,40 @@ function scene(state){return {points:copy(state.points),objects:copy(state.objec
 function diff(before,after){const old=new Map([...before.points,...before.objects].map(o=>[o.id,JSON.stringify(o)])),now=[...after.points,...after.objects],ids=new Set(now.map(o=>o.id));return {p:after.points.filter(o=>old.get(o.id)!==JSON.stringify(o)),o:after.objects.filter(o=>old.get(o.id)!==JSON.stringify(o)),r:[...old.keys()].filter(id=>!ids.has(id))};}
 function apply(base,patch){const removed=new Set(patch.r||[]);for(const [key,list]of [['points',patch.p||[]],['objects',patch.o||[]]]){const updates=new Map(list.map(o=>[o.id,copy(o)])),result=base[key].filter(o=>!removed.has(o.id)).map(o=>{const v=updates.get(o.id)||o;updates.delete(o.id);return v;});result.push(...updates.values());base[key]=result;}return base;}
 function at(construction,index){const result=copy(construction.base);for(const step of construction.steps.slice(0,index))apply(result,step.patch);return result;}
+// A construction is a list of surviving creation steps, not an edit log.
+function reconcileConstruction(construction,current,describe){
+ const entries=[...current.points,...current.objects],ids=new Set(entries.map(e=>e.id)),birth=new Map();
+ const take=(items,index)=>{for(const e of items||[])if(ids.has(e.id)&&!birth.has(e.id))birth.set(e.id,index);};
+ const steps=construction?.steps||[];
+ take(construction?.base?.points,0);take(construction?.base?.objects,0);
+ for(const [i,s] of steps.entries()){take(s.patch?.p,i+1);take(s.patch?.o,i+1);}
+ take(entries,steps.length+1);
+ const known=key=>typeof key==='string'?key.split(':')[0]:null;
+ const refs=e=>{
+  const d=e.dep;
+  return [e.owner,e.a,e.b,e.center,e.through,e.vertex,e.arm,e.end,e.base,...(e.vertices||[]),...(e.refs||[]),d?.from,d?.vertex,d?.arm,d?.edge,d?.a,d?.b].map(known).filter(id=>id&&ids.has(id));
+ };
+ // An edited dependency can require a later object. Introduce it no sooner than its dependencies.
+ const followers=new Map();
+ for(const e of entries)for(const id of refs(e)){if(!followers.has(id))followers.set(id,[]);followers.get(id).push(e.id);}
+ const queue=entries.map(e=>e.id).sort((a,b)=>birth.get(b)-birth.get(a));
+ for(let i=0;i<queue.length;i++)for(const id of followers.get(queue[i])||[]){
+  const position=birth.get(queue[i]);
+  if(position>birth.get(id)){birth.set(id,position);queue.push(id);}
+ }
+ const stages=new Map([[0,{p:[],o:[],r:[]}]]);
+ for(const [kind,items] of [['p',current.points],['o',current.objects]])for(const e of items){
+  const n=birth.get(e.id);
+  if(!stages.has(n))stages.set(n,{p:[],o:[],r:[]});
+  stages.get(n)[kind].push(copy(e));
+ }
+ const zero=stages.get(0);
+ return {base:{points:zero.p,objects:zero.o},steps:[...stages].filter(([n])=>n>0).sort(([a],[b])=>a-b).map(([,patch])=>({text:describe(patch),patch}))};
+}
 function compact(state,view){const c=state.construction||{base:scene(state),steps:[]};return {v:2,av:state.appearanceVersion,b:[c.base.points,c.base.objects],s:c.steps.map(s=>[s.text,s.patch.p||[],s.patch.o||[],s.patch.r||[]]),d:state.defaults,t:state.settings,w:view};}
 function expand(data){if(data?.v!==2||!Array.isArray(data.b)||data.b.length!==2||!Array.isArray(data.s)||data.s.length>2000)throw Error('Neplatný odkaz Geometry.');const construction={base:{points:data.b[0],objects:data.b[1]},steps:data.s.map(s=>{if(!Array.isArray(s)||s.length!==4||typeof s[0]!=='string'||s[0].length>1000||!s.slice(1).every(Array.isArray))throw Error('Neplatný krok konstrukce.');return {text:s[0],patch:{p:s[1],o:s[2],r:s[3]}};})};const result=at(construction,construction.steps.length);return {state:{version:1,appearanceVersion:data.av,nextId:1,...result,defaults:data.d,settings:data.t,construction},view:data.w};}
 function base64(bytes){let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function encode(state,view){const bytes=new TextEncoder().encode(JSON.stringify(compact(state,view)));if(typeof CompressionStream==='function'){const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));const compressed=new Uint8Array(await new Response(stream).arrayBuffer());return 'z'+base64(compressed);}return 'j'+base64(bytes);}
 async function decode(code){if(typeof code!=='string'||code.length>2000000||!/^[zj][\w-]+$/.test(code))throw Error('Neplatný nebo příliš velký odkaz.');const raw=code.slice(1).replace(/-/g,'+').replace(/_/g,'/');let bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));if(code[0]==='z'){if(typeof DecompressionStream!=='function')throw Error('Tento prohlížeč neumí rozbalit odkaz. Otevři jej v novějším prohlížeči.');const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();const chunks=[];let total=0;while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;if(total>8000000){await reader.cancel();throw Error('Nákres v odkazu je příliš velký.');}chunks.push(value);}bytes=new Uint8Array(total);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}}if(bytes.length>8000000)throw Error('Nákres v odkazu je příliš velký.');return expand(JSON.parse(new TextDecoder().decode(bytes)));}
-return {area,angle,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,compact,expand,encode,decode};
+return {area,angle,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,reconcileConstruction,compact,expand,encode,decode};
 });
