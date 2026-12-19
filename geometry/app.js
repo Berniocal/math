@@ -323,17 +323,13 @@ function drawNotes(){
  }
 }
 function implicitCrosses(){
- const joined=new Map(),skip=new Set();
- const add=id=>{if(id)joined.set(id,(joined.get(id)||0)+1);};
- for(const o of state.objects){
-  if(o.hidden)continue;
-  if(o.type==='segment'){skip.add(o.a);skip.add(o.b);}
-  else if(o.type==='line'){add(o.a);add(o.b);}
-  else if(o.type==='parallel'||o.type==='perp')add(o.through);
-  else if(o.type==='angle'){skip.add(o.vertex);add(o.arm);add(o.end);}
- }
- for(const [id,count] of joined)if(count>=2)skip.add(id);
- return skip;
+ // Object vertices already carry their geometry. An isolated segment end is
+ // different: it is marked by the normal of its own supporting segment.
+ return new Set(state.objects.filter(o=>!o.hidden&&o.type==='angle').map(o=>o.vertex));
+}
+function tickPath(p,normal){
+ const dx=4.5*normal.x,dy=4.5*normal.y;
+ return `M${p.x-dx} ${p.y-dy}L${p.x+dx} ${p.y+dy}`;
 }
 function markForPoint(p,q,straightEdges,excluded){
  if(p.owner||p.dep?.kind==='intersection'||excluded.has(p.id))return null;
@@ -375,8 +371,8 @@ function render(){
  if(snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
  for(const p of state.points){if(!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);const mark=markForPoint(p,q,straightEdges,noCross);
- if(mark){const isCross=mark==='cross',dx=isCross?0:4.5*mark.x,dy=isCross?0:4.5*mark.y;
-  el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:`M${s.x-dx} ${s.y-dy}L${s.x+dx} ${s.y+dy}`,stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
+ if(mark){const isCross=mark==='cross';
+  el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
  }el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-resize':p.owner?true:null},pointLayer);}
  for(const o of state.objects){drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)if(!p.helper)drawLabel(p.id,labels);
  drawMeasurements();drawNotes();drawPreview();drawRotationHandle();showObjectRotation();
@@ -478,7 +474,7 @@ function drawConstruction(c){if(!c)return;const base=curve(c.base);if(!base?.a)r
 function drawPreview(){
  if(tool==='shape'&&placing?.base&&mouse){const points=placementPoints(),coords=points.map(toScreen);const g=el('g',{'pointer-events':'none','data-placement-preview':'true',opacity:.7});el('polygon',{points:coords.map(p=>p.x+','+p.y).join(' '),...style(state.defaults),'stroke-dasharray':'6 4'},g);}
  const q=mouse?(snapHint||mouse):null;
- if(pending.first&&q&&(tool==='line'||tool==='segment')){const end=twoPointEndpoint(q,drawingShift);previewPath({type:tool,a:pending.first,b:end},true);if(tool==='segment')drawLiveLength(pending.first,end);if(state.settings.showInstruments)drawRuler(pending.first,G.sub(end,pending.first));}
+ if(pending.first&&q&&(tool==='line'||tool==='segment')){const end=twoPointEndpoint(q,drawingShift);previewPath({type:tool,a:pending.first,b:end},true);if(tool==='segment')drawLiveLength(pending.first,end,true);if(state.settings.showInstruments)drawRuler(pending.first,G.sub(end,pending.first));}
  if(tool==='parallel'||tool==='perp'){
   const base=pending.base||(!pending.base&&mouse?edgeHit(mouse)?.key:null),p=pending.first||q;
   if(base&&p){
@@ -524,7 +520,7 @@ function pointerSnap(raw){
 function chosenSnap(raw,explicitId=null){const hit=state.settings.snapPoints?(explicitId||pointHit(raw)):null;if(hit){const p=point(hit);return {...p,existing:hit,kind:'point',hint:pBy(hit).label};}return pointerSnap(raw);}
 function keepInstrument(data){lastInstrument={...data,until:Date.now()+1400};setTimeout(()=>{lastInstrument=null;requestRender();},1450);}
 function cancel(show=true){abortDrag();objectRotation=null;clearSelectionPulse();multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
-function helpFor(t){const extra=extraHelp(t);if(extra)return extra;return ({text:['Vložit text','Klikni do výkresu na místo pro zadání nebo popisek.'],shape:['Umístění útvaru','Klikni do plochy nebo na mobilu přidrž a pusť. Natočení nastav posuvníkem u plochy.'],select:['Výběr a úpravy','Klikni na objekt a uprav jeho vlastnosti dole. Vrchol mění rozměry a zachovává vlastnosti útvaru. Vnitřek útvar posouvá, popisek lze přepsat nebo přetáhnout.'],point:['Bod','Klikni do plochy, na průsečík nebo na nabízený díl úsečky. Samostatný bod má křížek, na přímce nebo úsečce krátkou kolmou čárku.'],line:['Přímka dvěma body','Vyber první a druhý bod. Existující body můžeš použít znovu.'],segment:['Úsečka dvěma body','Vyber krajní body. Díly úsečky se nabízejí podle nastavení přichytávání.'],parallel:['Rovnoběžka','Klikni na přímku. Trojúhelník posouvej po pevném pravítku a dalším kliknutím narýsuj rovnoběžku. Můžeš také vybrat bod jako první.'],perp:['Kolmice','Vyber bod a přímku nebo stranu útvaru. Pravítko ukazuje polohu rysky i výslednou kolmici. Pořadí je libovolné.'],circle:['Kružnice','Klikni na střed a pak na bod, kterým kružnice prochází. Kružítko ukazuje zvolený poloměr.'],arc:['Kružnicový oblouk','Klikni na střed a začátek oblouku. Pohybuj myší bez držení tlačítka a třetím kliknutím vyber konec. Úplná otočka vytvoří kružnici.']})[t];}
+function helpFor(t){const extra=extraHelp(t);if(extra)return extra;return ({text:['Vložit text','Klikni do výkresu na místo pro zadání nebo popisek.'],shape:['Umístění útvaru','Klikni do plochy nebo na mobilu přidrž a pusť. Natočení nastav posuvníkem u plochy.'],select:['Výběr a úpravy','Klikni na objekt a uprav jeho vlastnosti dole. Vrchol mění rozměry a zachovává vlastnosti útvaru. Vnitřek útvar posouvá, popisek lze přepsat nebo přetáhnout.'],point:['Bod','Klikni do plochy, na průsečík nebo na nabízený díl úsečky. Samostatný bod má křížek, na přímce nebo úsečce krátkou kolmou čárku.'],line:['Přímka dvěma body','Vyber první a druhý bod. Existující body můžeš použít znovu. Shift zarovná přímku vodorovně nebo svisle.'],segment:['Úsečka dvěma body','Vyber krajní body. Shift zarovná úsečku vodorovně nebo svisle.'],parallel:['Rovnoběžka','Klikni na přímku. Trojúhelník posouvej po pevném pravítku a dalším kliknutím narýsuj rovnoběžku. Můžeš také vybrat bod jako první.'],perp:['Kolmice','Vyber bod a přímku nebo stranu útvaru. Pravítko ukazuje polohu rysky i výslednou kolmici. Pořadí je libovolné.'],circle:['Kružnice','Klikni na střed a pak na bod, kterým kružnice prochází. Kružítko ukazuje zvolený poloměr.'],arc:['Kružnicový oblouk','Klikni na střed a začátek oblouku. Pohybuj myší bez držení tlačítka a třetím kliknutím vyber konec. Úplná otočka vytvoří kružnici.']})[t];}
 function setTool(t,trigger=null){if(replaySource&&t!=='select'){status('Nejprve zvol Upravit celý nákres.');return;}finishEdit();cancel(false);if(compassTool(t)||compassTool(tool))$('compassRadius').value='';tool=t;compassAnchor=trigger;$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();$('segmentOptions').hidden=t!=='segment';$('angleOptions').hidden=t!=='angle';for(const b of document.querySelectorAll('[data-tool]')){const active=b.dataset.tool===t;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}if(t!=='select')selected=null;const [title,text]=helpFor(t);$('helpTitle').textContent=title;$('helpText').textContent=text;updatePendingStatus();refreshUI();render();}
 function updatePendingStatus(){const has=Object.keys(pending).length>0;$('cancel').hidden=!has;if(!has){if(compassTool(tool)&&state.settings.compassMode==='fixed'&&compassMeasuresOnCanvas()){status('Klikni na střed a potom odměř pevný poloměr druhým kliknutím.');return;}status(state.settings.compassMode==='fixed'&&(tool==='circle'||tool==='arc')?'Klikni na střed. Nastavený poloměr zůstává stejný.':helpFor(tool)[1]);return;}if(tool==='angle'&&pending.angleArm){status('Na úhloměru vyber velikost úhlu. Kliknutím vznikne druhé rameno.');return;}if(pending.radius)status('Poloměr je nastaven. Otáčej kružítkem bez držení a klikni na konec oblouku.');else if(pending.center)status(pending.fixedRadius?'Poloměr je pevný. Klikni na začátek oblouku.':'Vyber druhý bod – polohu tuhy a poloměr.');else if(pending.base)status(tool==='parallel'?'Posuň trojúhelník po pevném pravítku a klikni do místa rovnoběžky.':'Přímka je vybraná. Vyber bod, kterým konstrukce projde.');else if(pending.first)status(tool==='parallel'||tool==='perp'?'Bod je vybraný. Klikni na přímku nebo stranu útvaru.':'Vyber druhý bod.');}
 function compassRadius(){
@@ -637,7 +633,7 @@ svg.addEventListener('pointerdown',e=>{
    if(ids.length){drag={type:'move',ids,start:raw,positions:ids.map(p=>({id:p,...point(p)})),moved:false};svg.setPointerCapture(e.pointerId);}else if(p?.dep)status('Tento bod je svázaný s konstrukcí. Posuň jeho výchozí útvar.');
   }render();return;
  }
- let q=chosenSnap(raw,e.target.closest('[data-point]')?.dataset.point);drawingShift=!!e.shiftKey;if(pending.first&&(tool==='segment'||tool==='line'))q=twoPointEndpoint(q,drawingShift);snapHint=q;
+ let q=chosenSnap(raw,e.target.closest('[data-point]')?.dataset.point);drawingShift=!!e.shiftKey;if(pending.first&&(tool==='segment'||tool==='line'))q=twoPointEndpoint(q,drawingShift,raw);snapHint=q;
  if(handleExtraClick(raw,q,e))return;
  if(tool==='segment'&&$('segmentMode').value==='fixed'&&!(Number($('segmentLength').value)>=.1&&Number($('segmentLength').value)<=1000)){status('Zadej pevnou délku od 0,1 do 1000 cm.');$('segmentLength').focus();return;}
  if(tool==='point'){transact(()=>{selected=createPoint(q);});return;}
@@ -1159,20 +1155,33 @@ for(const [id,mode] of [['segmentFree','free'],['segmentFixed','fixed']])$(id).a
 });
 function fmtCm(n){return Number(n.toFixed(3)).toLocaleString('cs-CZ',{maximumFractionDigits:3});}
 function textAt(pos,text,offset={x:0,y:0},parent=svg,color='#000000',attrs={}){const s=toScreen(pos),t=el('text',{x:s.x+offset.x,y:s.y+offset.y,fill:color,'font-size':14,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'#fff','stroke-width':4,'stroke-linejoin':'round','pointer-events':'none',...attrs},parent);t.textContent=text;return t;}
-function twoPointEndpoint(q,horizontal){
- if(horizontal&&pending.first&&q.y!==pending.first.y){
-  // Off-axis snaps cannot become references: their actual positions are not horizontal.
-  q={x:q.x,y:pending.first.y,kind:'free'};
+function twoPointEndpoint(q,shift,raw=mouse||q){
+ if(shift&&pending.first){
+  const first=pending.first,delta=G.sub(raw,first);
+  const horizontal=Math.abs(delta.x)>=Math.abs(delta.y);
+  const along=horizontal?'x':'y',across=horizontal?'y':'x';
+  // Pick the axis using the actual pointer, not a snapped point on the other side of 45°.
+  // Keep a snap reference only when its real location lies on the chosen axis.
+  if(q[across]!==first[across]||q[along]===first[along]&&raw[along]!==first[along]){
+   q={[along]:q[along]===first[along]?raw[along]:q[along],[across]:first[across],kind:'free'};
+  }
  }
  return tool==='segment'?segmentEndpoint(q):q;
 }
 function redrawDrawingAxis(shift){
  drawingShift=shift;
  if(!mouse||!pending.first||!['line','segment'].includes(tool))return;
- snapHint=twoPointEndpoint(snap(mouse),drawingShift);requestRender();
+ snapHint=twoPointEndpoint(pointerSnap(mouse),drawingShift,mouse);requestRender();
 }
 function segmentEndpoint(q){if(!pending.first)return q;const start=pending.first,delta=G.sub(q,start),distance=G.len(delta),fixed=$('segmentMode').value==='fixed',length=fixed?Number($('segmentLength').value):state.settings.snapLength?Math.max(state.settings.lengthStep,Math.round(distance/state.settings.lengthStep)*state.settings.lengthStep):distance;if(!Number.isFinite(length)||length<.001)return q;if(!fixed&&(q.existing||q.dep||q.kind==='grid'))return q;const end=A.fixedEndpoint(start,q,length);return {...end,kind:fixed?'fixed':'length',hint:fmtCm(length)+' cm'};}
-function drawLiveLength(a,b){const mid=G.mul(G.add(a,b),.5);textAt(mid,fmtCm(G.dist(a,b))+' cm',{x:0,y:-19},svg,state.defaults.color,{'font-size':16});const s=toScreen(b);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:state.defaults.color,'stroke-width':2,'pointer-events':'none'});}
+function drawLiveLength(a,b,endTicks=false){const mid=G.mul(G.add(a,b),.5);textAt(mid,fmtCm(G.dist(a,b))+' cm',{x:0,y:-19},svg,state.defaults.color,{'font-size':16});
+ if(endTicks){
+  const v=G.sub(b,a),len=G.len(v);if(len<G.EPS)return;
+  const normal={x:-v.y/len,y:v.x/len};
+  for(const [i,p] of [a,b].entries())el('path',{d:tickPath(toScreen(p),normal),stroke:state.defaults.color,'stroke-width':state.defaults.width,'stroke-linecap':'round','pointer-events':'none','data-segment-preview-tick':i});
+  return;
+ }
+ const s=toScreen(b);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:state.defaults.color,'stroke-width':2,'pointer-events':'none'});}
 function extraHelp(t){return ({angle:['Úhel úhloměrem','Klikni na vrchol a na bod prvního ramene. Pak na úhloměru vyber velikost úhlu; druhá polopřímka se narýsuje sama. Přesnou velikost můžeš zadat vlevo.'],measureLength:['Měření délky','Klikni na úsečku či stranu útvaru, nebo vyber dva body. Údaj v cm lze ponechat zobrazený ve vlastnostech.'],measureAngle:['Měření úhlu','Vyber tři body v pořadí A, vrchol, B. U existujícího úhlu můžeš kliknout na jedno z jeho ramen.'],measureArea:['Měření obsahu','Klikni dovnitř mnohoúhelníku nebo na kružnici. Obsah se zobrazí v cm² a zůstane svázaný s útvarem.']})[t];}
 function protractorRadius(){return Math.min(185,Math.max(100,size.w*.22),Math.max(80,size.h*.38));}
 function angleChoice(q){const v=pending.first,a=pending.angleArm,dir=G.sub(a,v),base=Math.atan2(dir.y,dir.x),side=Number($('angleSide').value)||-1;let degrees=$('angleFixed').checked?Number($('angleValue').value):G.mod(side*(Math.atan2(q.y-v.y,q.x-v.x)-base),G.TAU)*180/Math.PI;if(degrees>180)degrees=360-degrees;degrees=Math.max(0,Math.min(180,Math.round(degrees/(state.settings.angleStep||1))*(state.settings.angleStep||1)));if($('angleFixed').checked)degrees=Math.max(0,Math.min(180,Number.isFinite(Number($('angleValue').value))?Number($('angleValue').value):60));const radius=px(protractorRadius()),angle=side*degrees*Math.PI/180;return {angle,degrees,radius,point:G.add(v,{x:radius*Math.cos(base+angle),y:radius*Math.sin(base+angle)})};}
