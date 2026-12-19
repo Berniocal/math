@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -144,4 +144,25 @@ test('rotation snaps to signed quarters, thirds and fifths but keeps the origina
  const a=app(),deg=n=>n*Math.PI/180,check=(n,out,shift=false,alt=false)=>assert.ok(Math.abs(a.snapRotation(deg(n),2,shift,alt)-deg(out))<1e-8);
  check(88,90);check(-92,-90);check(118,120);check(146,144);check(358,360);
  check(447,450);check(83,83);check(88,88,false,true);check(44,45,true);
+});
+test('parallel guide stays fixed and the set square slides only along its perpendicular axis',()=>{
+ const a=app(),base={a:{x:1,y:2},b:{x:4,y:6}},anchor={x:2,y:4};
+ const f=a.parallelInstrumentGeometry(base,{x:6,y:3},anchor),h=a.parallelInstrumentGeometry(base,{x:-5,y:2},anchor);
+ near(f.origin,G.project(anchor,base.a,base.b));near(f.origin,h.origin);near(f.guide,h.guide);
+ assert.ok(Math.abs(G.dot(f.leg,f.guide))<1e-10);
+ assert.ok(Math.abs(G.dot(G.sub(f.corner,h.corner),f.leg))<1e-10);
+});
+test('drawing defaults and individual overrides are independent and history restores the selection',()=>{
+ const a=app(),s=triangle(a);
+ const edge=a.makeTwoPoint('segment',{x:5,y:5},{x:7,y:5});
+ const shown=id=>a.labelVisible(a.labelDescriptor(id));
+ a.select(null);a.setPointLabels(false);a.setCurveLabels(false);
+ assert.equal(shown('p1'),false);assert.equal(shown(edge.a),false);assert.equal(shown(edge.id),false);
+ a.select('o4');a.setPointLabels(true);assert.equal(shown('p1'),true);assert.equal(shown(edge.a),false);
+ a.undo();assert.equal(shown('p1'),false);assert.equal(a.selectedIds()[0],'o4');
+ a.redo();assert.equal(shown('p1'),true);assert.equal(a.selectedIds()[0],'o4');
+ a.select(edge.id);a.setCurveLabels(true);assert.equal(shown(edge.id),true);assert.equal(shown(edge.a),false);
+ a.setCurveLabels(null);assert.equal(shown(edge.id),false);
+ a.undo();a.setCurveLabels(true);a.redo();assert.equal(shown(edge.id),false,'no-op leaves redo available');
+ a.select('o4');a.setPointLabels(null);assert.equal(shown('p1'),false);
 });

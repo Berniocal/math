@@ -104,3 +104,13 @@
 #plot text[data-label-kind=line]{font-style:italic}
 #plot text[data-label-kind=point]{font-style:normal}
 .object-rotation{position:absolute;left:8px;top:8px;padding:5px 9px;border:1px solid #d5e0fa;border-radius:8px;background:#f5f8ff;color:#203e8d;font-size:12px;pointer-events:none}
+
+#app>.compass-toolbar{z-index:12;display:flex;flex-direction:column;align-items:stretch;min-width:139px;padding:5px;gap:4px;box-shadow:0 6px 20px #17365324}
+.compass-toolbar .compass-choice{border-radius:999px;text-align:left;padding:5px 9px;min-height:28px}
+.compass-toolbar .compass-choice[aria-pressed=true]{border-color:#8ba8ed;background:#e9f0ff;color:#203e8d}
+.compass-toolbar .compass-radius{align-self:center;padding:1px 3px 3px}
+.defaults-labels{padding:9px 0 5px}
+.defaults-labels strong{font-size:12px}
+.defaults-labels .hint{margin:4px 0}
+
+.label-overrides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 8px}
