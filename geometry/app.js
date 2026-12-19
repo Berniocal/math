@@ -9,7 +9,9 @@ let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',fam
 let multiSelection=new Set(),pulseSerial=0,objectRotation=null;
 const selectedIds=()=>multiSelection.size?[...multiSelection]:selected?[selected]:[];
 const isSelected=id=>selected===id||multiSelection.has(id);
-let compassAnchor=null,measureCompassRadius=false;
+let compassAnchor=null;
+const compassTool=t=>t==='circle'||t==='arc';
+const compassMeasuresOnCanvas=()=>{const input=$('compassRadius');return !input.validity?.badInput&&!input.value.trim();};
 let placing=null,shapeValues={},dimensionKey='';
 let replaySource=null,replayCursor=0,recordedScene=A.scene(state);
 let undoStack=[],redoStack=[],lastInstrument=null,intersectionCache=null,pointLabelOwners=null,frame=0,storageOK=true;
@@ -372,7 +374,7 @@ function drawPreview(){
   if(base&&p){if(state.settings.showInstruments)drawConstruction({type:tool,base,p:tool==='parallel'&&!pending.base&&!pending.first?G.project(mouse||p,curve(base).a,curve(base).b):p,baseAnchor:pending.baseAnchor||mouse});else{const b=curve(base);if(b?.a){const v=G.sub(b.b,b.a);previewPath({type:'line',a:p,b:G.add(p,tool==='perp'?{x:-v.y,y:v.x}:v)});}}}
   else if(pending.first&&q&&state.settings.showInstruments)drawSetSquare(pending.first,G.sub(q,pending.first));
  }
- if(q&&state.settings.compassMode==='fixed'&&!measureCompassRadius&&!pending.center&&tool==='circle'){
+ if(q&&state.settings.compassMode==='fixed'&&!compassMeasuresOnCanvas()&&!pending.center&&tool==='circle'){
   const r=compassRadius();if(r){previewPath({type:'circle',c:q,r});if(state.settings.showInstruments)drawCompass(q,G.radial(q,r,0));}
  }
  if(pending.center&&q){
@@ -395,8 +397,8 @@ function chosenSnap(raw,explicitId=null){const hit=state.settings.snapPoints?(ex
 function keepInstrument(data){lastInstrument={...data,until:Date.now()+1400};setTimeout(()=>{lastInstrument=null;requestRender();},1450);}
 function cancel(show=true){abortDrag();objectRotation=null;clearSelectionPulse();multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
 function helpFor(t){const extra=extraHelp(t);if(extra)return extra;return ({shape:['Umístění útvaru','Klikni do plochy nebo na mobilu přidrž a pusť. Natočení nastav posuvníkem u plochy.'],select:['Výběr a úpravy','Klikni na objekt a uprav jeho vlastnosti dole. Vrchol mění rozměry a zachovává vlastnosti útvaru. Vnitřek útvar posouvá, popisek lze přepsat nebo přetáhnout.'],point:['Bod','Klikni do plochy, na průsečík nebo na nabízený díl úsečky. Body se značí křížkem.'],line:['Přímka dvěma body','Vyber první a druhý bod. Existující body můžeš použít znovu.'],segment:['Úsečka dvěma body','Vyber krajní body. Díly úsečky se nabízejí podle nastavení přichytávání.'],parallel:['Rovnoběžka','Klikni na přímku. Trojúhelník posouvej po pevném pravítku a dalším kliknutím narýsuj rovnoběžku. Můžeš také vybrat bod jako první.'],perp:['Kolmice','Vyber bod a přímku nebo stranu útvaru. Pravítko ukazuje polohu rysky i výslednou kolmici. Pořadí je libovolné.'],circle:['Kružnice','Klikni na střed a pak na bod, kterým kružnice prochází. Kružítko ukazuje zvolený poloměr.'],arc:['Kružnicový oblouk','Klikni na střed a začátek oblouku. Pohybuj myší bez držení tlačítka a třetím kliknutím vyber konec. Úplná otočka vytvoří kružnici.']})[t];}
-function setTool(t,trigger=null){if(replaySource&&t!=='select'){status('Nejprve zvol Upravit celý nákres.');return;}finishEdit();cancel(false);tool=t;if(['circle','arc'].includes(t)&&state.settings.compassMode==='fixed'&&!state.settings.compassHasRadius&&state.settings.compassRadius===3)measureCompassRadius=true;compassAnchor=trigger;$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();$('segmentOptions').hidden=t!=='segment';$('angleOptions').hidden=t!=='angle';for(const b of document.querySelectorAll('[data-tool]')){const active=b.dataset.tool===t;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}if(t!=='select')selected=null;const [title,text]=helpFor(t);$('helpTitle').textContent=title;$('helpText').textContent=text;updatePendingStatus();refreshUI();render();}
-function updatePendingStatus(){const has=Object.keys(pending).length>0;$('cancel').hidden=!has;if(!has){if(measureCompassRadius&&['circle','arc'].includes(tool)){status('Klikni na střed a potom odměř pevný poloměr druhým kliknutím.');return;}status(state.settings.compassMode==='fixed'&&(tool==='circle'||tool==='arc')?'Klikni na střed. Nastavený poloměr zůstává stejný.':helpFor(tool)[1]);return;}if(tool==='angle'&&pending.angleArm){status('Na úhloměru vyber velikost úhlu. Kliknutím vznikne druhé rameno.');return;}if(pending.radius)status('Poloměr je nastaven. Otáčej kružítkem bez držení a klikni na konec oblouku.');else if(pending.center)status(pending.fixedRadius?'Poloměr je pevný. Klikni na začátek oblouku.':'Vyber druhý bod – polohu tuhy a poloměr.');else if(pending.base)status(tool==='parallel'?'Posuň trojúhelník po pevném pravítku a klikni do místa rovnoběžky.':'Přímka je vybraná. Vyber bod, kterým konstrukce projde.');else if(pending.first)status(tool==='parallel'||tool==='perp'?'Bod je vybraný. Klikni na přímku nebo stranu útvaru.':'Vyber druhý bod.');}
+function setTool(t,trigger=null){if(replaySource&&t!=='select'){status('Nejprve zvol Upravit celý nákres.');return;}finishEdit();cancel(false);if(compassTool(t)||compassTool(tool))$('compassRadius').value='';tool=t;compassAnchor=trigger;$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();$('segmentOptions').hidden=t!=='segment';$('angleOptions').hidden=t!=='angle';for(const b of document.querySelectorAll('[data-tool]')){const active=b.dataset.tool===t;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}if(t!=='select')selected=null;const [title,text]=helpFor(t);$('helpTitle').textContent=title;$('helpText').textContent=text;updatePendingStatus();refreshUI();render();}
+function updatePendingStatus(){const has=Object.keys(pending).length>0;$('cancel').hidden=!has;if(!has){if(compassTool(tool)&&state.settings.compassMode==='fixed'&&compassMeasuresOnCanvas()){status('Klikni na střed a potom odměř pevný poloměr druhým kliknutím.');return;}status(state.settings.compassMode==='fixed'&&(tool==='circle'||tool==='arc')?'Klikni na střed. Nastavený poloměr zůstává stejný.':helpFor(tool)[1]);return;}if(tool==='angle'&&pending.angleArm){status('Na úhloměru vyber velikost úhlu. Kliknutím vznikne druhé rameno.');return;}if(pending.radius)status('Poloměr je nastaven. Otáčej kružítkem bez držení a klikni na konec oblouku.');else if(pending.center)status(pending.fixedRadius?'Poloměr je pevný. Klikni na začátek oblouku.':'Vyber druhý bod – polohu tuhy a poloměr.');else if(pending.base)status(tool==='parallel'?'Posuň trojúhelník po pevném pravítku a klikni do místa rovnoběžky.':'Přímka je vybraná. Vyber bod, kterým konstrukce projde.');else if(pending.first)status(tool==='parallel'||tool==='perp'?'Bod je vybraný. Klikni na přímku nebo stranu útvaru.':'Vyber druhý bod.');}
 function compassRadius(){
  const input=$('compassRadius'),value=Number(input.value);
  return input.value.trim()&&value>=.1&&value<=1000?value:null;
@@ -515,7 +517,7 @@ svg.addEventListener('pointerdown',e=>{
  }
  if(tool==='circle'||tool==='arc'){
   if(!pending.center){
-   if(state.settings.compassMode==='fixed'&&!measureCompassRadius){
+   if(state.settings.compassMode==='fixed'&&!compassMeasuresOnCanvas()){
     const r=compassRadius();if(!r){status('Zadej pevný poloměr od 0,1 do 1000 cm.');$('compassRadius').focus();return;}
     if(tool==='circle'){finishCircle(q,G.radial(q,r,0),r);return;}
     pending.fixedRadius=r;
@@ -526,7 +528,7 @@ svg.addEventListener('pointerdown',e=>{
    if(pending.fixedRadius)q=fixedArcStart(raw,pending.center,pending.fixedRadius);
    const r=pending.fixedRadius??G.dist(pending.center,q);
    if(!pending.fixedRadius&&r<px(8)){status('Zvol větší poloměr.');return;}
-   const measured=measureCompassRadius&&state.settings.compassMode==='fixed';
+   const measured=compassMeasuresOnCanvas()&&state.settings.compassMode==='fixed';
    if(measured&&(r<.1||r>1000)){status('Pevný poloměr musí být od 0,1 do 1000 cm.');return;}
    if(tool==='circle'){finishCircle(pending.center,q,measured?r:null,measured);return;}
    if(measured){pending.fixedRadius=r;pending.measuredRadius=true;}
@@ -707,13 +709,11 @@ function refreshUI(){
  $('compassFree').setAttribute('aria-pressed',String(!fixed));$('compassFixed').setAttribute('aria-pressed',String(fixed));
  $('compassFree').disabled=$('compassFixed').disabled=$('compassRadius').disabled=!!replaySource;
  $('compassRadiusField').hidden=!fixed;
- $('compassMeasure').hidden=!fixed;$('compassMeasure').setAttribute('aria-pressed',String(measureCompassRadius));
  updateSegmentToolbar();
  positionCompassToolbar();
- if(document.activeElement!==$('compassRadius'))$('compassRadius').value=String(state.settings.compassRadius);
  const obj=selection(),group=selectedIds(),sample=multiSelection.size?(oBy(group[0])||pBy(group[0])):obj,isPoint=!!pBy(selected),styleObj=sample?.style||sample||state.defaults;
  $('selectionTitle').textContent=multiSelection.size?'Vybráno: '+multiSelection.size:obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
- $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('selectionActions').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
+ $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('toggleSelectedVisibility').hidden=$('delete').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
  $('colorButton').disabled=!!replaySource;if(replaySource)setColorPalette(false);
  $('colorPreview').style.backgroundColor=$('color').value;
  for(const b of $('colorPalette').querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===$('color').value));
@@ -864,25 +864,23 @@ $('placementRotation').addEventListener('input',()=>rotatePlacement(Number($('pl
 $('placeRotateLeft').addEventListener('click',()=>rotatePlacement((placing?.rotation||0)*180/Math.PI-15));$('placeRotateRight').addEventListener('click',()=>rotatePlacement((placing?.rotation||0)*180/Math.PI+15));
 $('rotateLeft').addEventListener('click',()=>rotateSelected(-Math.PI/12));$('rotateRight').addEventListener('click',()=>rotateSelected(Math.PI/12));
 function rememberCompassRadius(r){
- state.settings.compassRadius=r;state.settings.compassHasRadius=true;measureCompassRadius=false;
  $('compassRadius').value=String(r);
 }
 function setCompassMode(mode){
  if(replaySource)return;cancel(false);
- measureCompassRadius=mode==='fixed'&&!state.settings.compassHasRadius;
+ $('compassRadius').value='';
  transact(()=>{state.settings.compassMode=mode;});updatePendingStatus();
 }
 $('compassFree').addEventListener('click',()=>setCompassMode('free'));
 $('compassFixed').addEventListener('click',()=>setCompassMode('fixed'));
-$('compassMeasure').addEventListener('click',()=>{
- if(tool!=='circle'&&tool!=='arc'||replaySource)return;
- cancel(false);measureCompassRadius=true;refreshUI();updatePendingStatus();render();
-});
-$('compassRadius').addEventListener('change',()=>{
- if(replaySource)return;const r=compassRadius();
- if(!r){status('Zadej pevný poloměr od 0,1 do 1000 cm.');return;}
- cancel(false);transact(()=>rememberCompassRadius(r));updatePendingStatus();
-});
+function confirmCompassInput(){
+ if(!compassMeasuresOnCanvas()&&!compassRadius()){
+  status('Zadej poloměr od 0,1 do 1000 cm, nebo nech pole prázdné.');return false;
+ }
+ cancel(false);updatePendingStatus();render();return true;
+}
+$('compassRadius').addEventListener('input',confirmCompassInput);
+
 for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).addEventListener('change',()=>{transact(()=>{state.settings[key]=$(key).checked;});});
 $('gridStep').addEventListener('change',()=>{const step=Number($('gridStep').value);if(step>=.1&&step<=10){transact(()=>{state.settings.gridStep=step;});}else refreshUI();});
 $('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);$('zoomIn').addEventListener('click',()=>zoom(1.2));$('zoomOut').addEventListener('click',()=>zoom(1/1.2));$('cancel').addEventListener('click',()=>cancel());$('delete').addEventListener('click',deleteSelection);
@@ -925,7 +923,7 @@ $('newTaskBrowser').addEventListener('click',()=>browserDrawingControls?.openSav
 }));
 $('load').addEventListener('click',()=>$('fileInput').click());
 /* Dimensions, protractor, measurements, construction recorder and sharing. */
-$('compassRadius').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const r=compassRadius();if(r){cancel(false);transact(()=>rememberCompassRadius(r));updatePendingStatus();svg.focus({preventScroll:true});}}});
+$('compassRadius').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(confirmCompassInput())svg.focus({preventScroll:true});}});
 function updateSegmentToolbar(){
  const fixed=$('segmentMode').value==='fixed';
  $('segmentToolbar').hidden=tool!=='segment';$('segmentLengthField').hidden=!fixed;
