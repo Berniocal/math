@@ -552,3 +552,22 @@ test('a segment transferred without its already shared point does not free that 
  const id=a.createPoint({x:-2,y:4});assert.equal(p(id).label,'A');
  assert.equal(p(right.a).label,'B');
 });
+test('removing a stand-alone measurement preserves its points and undo restores its formatting',()=>{
+ const a=app();
+ a.transact(()=>{a.createPoint({x:-2,y:0});a.createPoint({x:2,y:0});});
+ const original=a.getState().points.map(p=>p.id);
+ a.setTool('measureLength');
+ mouse(a,'pointerdown',-2,0);mouse(a,'pointerdown',2,0);
+ const m=a.getState().objects[0];
+ assert.equal(m.type,'measure');assert.equal(m.dash,'dashed');
+ a.select(m.id);a.editProperty('width',4);a.editProperty('dash','dashdot');a.editProperty('color','#c00000');
+ a.deleteSelection();
+ assert.equal(a.getState().objects.length,0);
+ assert.deepEqual(a.getState().points.map(p=>p.id),original);
+ a.undo();
+ assert.deepEqual(Array.from(a.getState().objects[0].refs),Array.from(original));
+ assert.equal(a.getState().objects[0].dash,'dashdot');
+ assert.equal(a.getState().objects[0].width,4);
+ assert.equal(a.getState().objects[0].color,'#c00000');
+ assert.ok(a.validConstruction(a.getState().construction,a.getState()));
+});

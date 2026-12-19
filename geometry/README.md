@@ -30,7 +30,7 @@ Přímka a úsečka se zadávají dvěma body. Shift při druhém kliknutí zaro
 
 ## Měření, názvy a vzhled
 
-Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři body v pořadí A, vrchol, B) a obsah (mnohoúhelník/kružnice). Ve vlastnostech zapneš délky, úhly a obsah přímo na nákresu. Hodnoty se průběžně přepočítávají v cm, stupních a cm².
+Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři body v pořadí A, vrchol, B) a obsah (mnohoúhelník/kružnice). Ve vlastnostech zapneš délky, úhly a obsah přímo na nákresu. Hodnoty se průběžně přepočítávají v cm, stupních a cm². Samostatné měření délky nebo úhlu vybereš kliknutím na jeho hodnotu, značku nebo položku v seznamu. Barva, čára a tloušťka se mění dole. Delete nebo červený křížek smažou jen měření, nikoli jeho výchozí body. Hodnotu lze přepsat dvojklikem.
 
 Křížek označuje samostatný bod mimo čáry. Na přímce nebo úsečce ho vyznačí krátká kolmá čárka; takto se značí i oba volné konce úsečky. Vrcholy útvaru a průsečíky mají popisky bez značky. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
 
