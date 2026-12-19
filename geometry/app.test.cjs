@@ -599,3 +599,16 @@ test('a perpendicular never draws an angle against a missing part of the selecte
  assert.match(a.constructionBaseName(ray.id+':arm'),/^↦[A-Z]+$/);
  assert.equal(a.perpendicularMark(a.makeConstraint('perp',ray.id+':arm',{x:-2,y:3})),null);
 });
+test('shared viewing never writes the regular autosave, and editing a copy uses tab storage',()=>{
+ const source=fs.readFileSync(__dirname+'/app.js','utf8');
+ const def=source.slice(source.indexOf('function saveLocal(){'),source.indexOf('let pendingPicture='));
+ const writes=[],storage=area=>({setItem:(key,val)=>writes.push([area,key,JSON.parse(val)])});
+ const ctx={STORAGE:'draft',COPY_STORAGE:'copy',sharedMode:null,location:{hash:'#g2=test'},localStorage:storage('local'),sessionStorage:storage('session'),state:{test:'shared'},replaySource:null,view:{x:1},storageOK:true,status(){}};
+ const save=vm.runInNewContext(def+'\nsaveLocal',ctx);
+ save();ctx.sharedMode='view';ctx.location.hash='';save();
+ assert.deepEqual(writes,[]);
+ ctx.sharedMode='copy';ctx.location.hash='#kopie';save();
+ assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy']]);
+ ctx.sharedMode=null;ctx.location.hash='';save();
+ assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy'],['local','draft']]);
+});
