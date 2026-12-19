@@ -44,7 +44,7 @@ Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé
 
 **Moje úlohy** ukládají pojmenované kopie nákresů do tohoto prohlížeče. Z roletky je lze kdykoli otevřít nebo smazat. Uložení JSON a otevření souboru JSON zůstává samostatně pro zálohu a přenos.
 
-**Výběr a úpravy:** klikni do plátna a Ctrl+A vybere všechny viditelné prvky. Ctrl+klik (na Macu Cmd+klik) přepíná jeden prvek bez ztráty ostatních. Tažením zleva doprava se vyberou jen celé prvky uvnitř modrého okna; zprava doleva i prvky, kterých se zelený rámeček dotkne. Táhni z prázdného místa; Ctrl+tažení přidává další prvky k výběru.
+**Výběr a úpravy:** nový výběr se na plátně jednou krátce zvýrazní. Klikni do plátna a Ctrl+A vybere všechny viditelné prvky. Ctrl+klik (na Macu Cmd+klik) přepíná jeden prvek bez ztráty ostatních. Tažením zleva doprava se vyberou jen celé prvky uvnitř modrého okna; zprava doleva i prvky, kterých se zelený rámeček dotkne. Táhni z prázdného místa; Ctrl+tažení přidává další prvky k výběru.
 
 Kolečko přibližuje k myši; mezerník + tažení nebo prostřední tlačítko posouvá plochu. Esc ruší rozpracovanou konstrukci, Delete maže výběr a závislé konstrukce. Ctrl+Z / Ctrl+Y vrací a opakuje úpravy. Nákres se ukládá do místního úložiště prohlížeče.
 

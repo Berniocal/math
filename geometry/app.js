@@ -5,7 +5,7 @@ const G=window.Geometry, A=window.GeometryAdvanced, S=window.GeometryShapes, $=i
 const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1';
 const initial=()=>({version:1,appearanceVersion:3,nextId:1,points:[],objects:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,showInstruments:true,autoNames:true,gridStep:1,parts:[2],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
 let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',family='triangle',selected=null,pending={},mouse=null,snapHint=null,drag=null,space=false,editing=null;
-let multiSelection=new Set();
+let multiSelection=new Set(),pulseSerial=0;
 const selectedIds=()=>multiSelection.size?[...multiSelection]:selected?[selected]:[];
 const isSelected=id=>selected===id||multiSelection.has(id);
 let placing=null,shapeValues={},dimensionKey='';
@@ -18,7 +18,7 @@ const eventPoint=e=>{const r=svg.getBoundingClientRect();return fromScreen({x:e.
 const px=n=>n/view.scale,subscript=s=>'_'+String(s).toLowerCase();
 function el(tag,attrs={},parent=svg){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))if(v!==undefined&&v!==null)node.setAttribute(k,String(v));if(parent)parent.appendChild(node);return node;}
 function status(text){$('status').textContent=text;}
-function invalidate(){intersectionCache=null;}
+function invalidate(){intersectionCache=null;clearSelectionPulse();}
 function saveLocal(){try{localStorage.setItem(STORAGE,JSON.stringify({state:replaySource||state,view}));storageOK=true;}catch(e){storageOK=false;$('status').textContent='Nákres se nepodařilo automaticky uložit. Použij tlačítko Uložit.';}}
 function before(){undoStack.push(JSON.stringify(state));if(undoStack.length>80)undoStack.shift();redoStack=[];}
 function changed(){invalidate();recordConstruction();saveLocal();refreshUI();render();}
@@ -206,12 +206,32 @@ function pointHit(raw){let id=null,d=px(10);for(const p of state.points){const q
 function objectHit(raw){const edge=edgeHit(raw);if(edge)return edge.key.split(':')[0];for(const c of curves())if(c.c&&Math.abs(G.dist(raw,c.c)-c.r)<px(12)&&G.onArc(raw,c))return c.key;for(const o of [...state.objects].reverse())if(o.type==='polygon'){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p))continue;let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a.y>raw.y)!==(b.y>raw.y))&&raw.x<(b.x-a.x)*(raw.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}if(inside)return o.id;}return null;}
 function chosenSnap(raw,explicitId=null){const hit=state.settings.snapPoints?(explicitId||pointHit(raw)):null;if(hit){const p=point(hit);return {...p,existing:hit,kind:'point',hint:pBy(hit).label};}return snap(raw);}
 function keepInstrument(data){lastInstrument={...data,until:Date.now()+1400};setTimeout(()=>{lastInstrument=null;requestRender();},1450);}
-function cancel(show=true){multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
+function cancel(show=true){clearSelectionPulse();multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
 function helpFor(t){const extra=extraHelp(t);if(extra)return extra;return ({shape:['Umístění útvaru','Klikni do plochy nebo na mobilu přidrž a pusť. Natočení nastav posuvníkem u plochy.'],select:['Výběr a úpravy','Klikni na objekt a uprav jeho vlastnosti dole. Vrchol mění rozměry a zachovává vlastnosti útvaru. Vnitřek útvar posouvá, popisek lze přepsat nebo přetáhnout.'],point:['Bod','Klikni do plochy, na průsečík nebo na nabízený díl úsečky. Body se značí křížkem.'],line:['Přímka dvěma body','Vyber první a druhý bod. Existující body můžeš použít znovu.'],segment:['Úsečka dvěma body','Vyber krajní body. Díly úsečky se nabízejí podle nastavení přichytávání.'],parallel:['Rovnoběžka','Vyber přímku nebo stranu útvaru a bod, kterým má rovnoběžka procházet. Pořadí můžeš obrátit.'],perp:['Kolmice','Vyber bod a přímku nebo stranu útvaru. Pravítko ukazuje polohu rysky i výslednou kolmici. Pořadí je libovolné.'],circle:['Kružnice','Klikni na střed a pak na bod, kterým kružnice prochází. Kružítko ukazuje zvolený poloměr.'],arc:['Kružnicový oblouk','Klikni na střed a začátek oblouku. Pohybuj myší bez držení tlačítka a třetím kliknutím vyber konec. Úplná otočka vytvoří kružnici.']})[t];}
 function setTool(t){if(replaySource&&t!=='select'){status('Nejprve zvol Upravit celý nákres.');return;}finishEdit();cancel(false);tool=t;$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();$('segmentOptions').hidden=t!=='segment';$('angleOptions').hidden=t!=='angle';for(const b of document.querySelectorAll('[data-tool]')){const active=b.dataset.tool===t;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}if(t!=='select')selected=null;const [title,text]=helpFor(t);$('helpTitle').textContent=title;$('helpText').textContent=text;status(text);refreshUI();render();}
 function updatePendingStatus(){const has=Object.keys(pending).length>0;$('cancel').hidden=!has;if(!has){status(helpFor(tool)[1]);return;}if(tool==='angle'&&pending.angleArm){status('Na úhloměru vyber velikost úhlu. Kliknutím vznikne druhé rameno.');return;}if(pending.radius)status('Poloměr je nastaven. Otáčej kružítkem bez držení a klikni na konec oblouku.');else if(pending.center)status('Vyber druhý bod – polohu tuhy a poloměr.');else if(pending.base)status('Přímka je vybraná. Vyber bod, kterým konstrukce projde.');else if(pending.first)status(tool==='parallel'||tool==='perp'?'Bod je vybraný. Klikni na přímku nebo stranu útvaru.':'Vyber druhý bod.');}
+function clearSelectionPulse(){
+ pulseSerial++;$('selectionPulse').replaceChildren();
+}
+function flashSelection(ids){
+ const was=new Set(selectedIds()),fresh=ids.filter(id=>!was.has(id));
+ if(!fresh.length)return;
+ const overlay=$('selectionPulse');clearSelectionPulse();
+ overlay.setAttribute('viewBox',`0 0 ${size.w} ${size.h}`);
+ const group=el('g',{'data-selection-pulse':'true','class':'selection-pulse-wave'},overlay);
+ const pen={fill:'none',stroke:'#3969ff','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'};
+ for(const id of fresh){
+  if(pBy(id)){const q=point(id);if(q){const d=toScreen(q);el('circle',{cx:d.x,cy:d.y,r:12,...pen,'stroke-width':4},group);}continue;}
+  const o=oBy(id);if(!o)continue;
+  let pieces=o.vertices?o.vertices.map((_,i)=>curve(o.id+':'+i)):o.type==='angle'?[curve(id+':arm'),curve(id)]:[curve(id)];
+  if(o.type==='measure'){const pts=o.refs.map(pid=>point(pid));pieces=pts.slice(1).map((b,i)=>pts[i]&&b?{type:'segment',a:pts[i],b}:null);}
+  for(const c of pieces.filter(Boolean))el('path',{d:pathFor(c),...pen,'stroke-width':Math.max(7,(o.width||2)+5)},group);
+ }
+ const token=pulseSerial;
+ setTimeout(()=>{if(token===pulseSerial)clearSelectionPulse();},window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?320:640);
+}
 function applySelection(ids){
- const values=[...new Set(ids)];multiSelection=new Set(values.length>1?values:[]);selected=values.length===1?values[0]:null;
+ const values=[...new Set(ids)];flashSelection(values);multiSelection=new Set(values.length>1?values:[]);selected=values.length===1?values[0]:null;
  refreshUI();render();if(values.length)status('Vybráno: '+values.length+' · Ctrl+klik přidá nebo odebere prvek.');
 }
 function toggleSelection(id){
@@ -262,10 +282,10 @@ svg.addEventListener('pointerdown',e=>{
    svg.setPointerCapture(e.pointerId);return;
   }
   multiSelection.clear();
-  const rotateId=e.target.closest('[data-rotate]')?.dataset.rotate;if(rotateId){const o=oBy(rotateId),center=polyCenter(o);selected=o.id;drag={type:'rotate',object:clone(o),center,positions:o.vertices.map(id=>point(id)),startAngle:Math.atan2(raw.y-center.y,raw.x-center.x),moved:false};svg.setPointerCapture(e.pointerId);render();return;}
+  const rotateId=e.target.closest('[data-rotate]')?.dataset.rotate;if(rotateId){const o=oBy(rotateId),center=polyCenter(o);flashSelection([o.id]);selected=o.id;drag={type:'rotate',object:clone(o),center,positions:o.vertices.map(id=>point(id)),startAngle:Math.atan2(raw.y-center.y,raw.x-center.x),moved:false};svg.setPointerCapture(e.pointerId);render();return;}
   const key=e.target.closest('[data-label]')?.dataset.label;
-  if(key){const d=labelDescriptor(key);selected=d.target.id;drag={type:'label',key,start:raw,offset:{...d.offset},client:{x:e.clientX,y:e.clientY},moved:false};svg.setPointerCapture(e.pointerId);refreshUI();return;}
-  const pid=e.target.closest('[data-point]')?.dataset.point||pointHit(raw),id=pid||e.target.closest('[data-object]')?.dataset.object||objectHit(raw);selected=id;refreshUI();
+  if(key){const d=labelDescriptor(key);flashSelection([d.target.id]);selected=d.target.id;drag={type:'label',key,start:raw,offset:{...d.offset},client:{x:e.clientX,y:e.clientY},moved:false};svg.setPointerCapture(e.pointerId);refreshUI();return;}
+  const pid=e.target.closest('[data-point]')?.dataset.point||pointHit(raw),id=pid||e.target.closest('[data-object]')?.dataset.object||objectHit(raw);if(id)flashSelection([pickRoot(id)]);selected=id;refreshUI();
   if(id){const p=pBy(id),o=oBy(id);let ids=[];if(p){if(p.owner){const owner=oBy(p.owner);if(owner){selected=owner.id;drag={type:'resize',object:clone(owner),index:owner.vertices.indexOf(id),start:raw,positions:owner.vertices.map(id=>point(id)),moved:false};svg.setPointerCapture(e.pointerId);refreshUI();render();return;}}else if(p.dep?.kind==='distance'||p.dep?.kind==='angle'){drag={type:'dependentPoint',id,start:raw,moved:false};svg.setPointerCapture(e.pointerId);render();return;}else if(!p.dep)ids=[id];}else if(o?.type==='polygon')ids=o.vertices;else if(o&&['line','segment'].includes(o.type))ids=[o.a,o.b].filter(p=>!pBy(p)?.dep&&!pBy(p)?.owner);else if(o&&['circle','arc'].includes(o.type))ids=[o.center,o.through].filter(p=>!pBy(p)?.dep&&!pBy(p)?.owner);else if(o?.through&&!pBy(o.through)?.dep&&!pBy(o.through)?.owner)ids=[o.through];
    if(ids.length){drag={type:'move',ids,start:raw,positions:ids.map(p=>({id:p,...point(p)})),moved:false};svg.setPointerCapture(e.pointerId);}else if(p?.dep)status('Tento bod je svázaný s konstrukcí. Posuň jeho výchozí útvar.');
   }render();return;
@@ -337,8 +357,8 @@ svg.addEventListener('pointerup',release);
 svg.addEventListener('pointercancel',e=>{if(drag?.moved&&(['move','label','resize','rotate','dependentPoint'].includes(drag.type))){state=JSON.parse(undoStack.pop());recordedScene=A.scene(state);changed();}drag=null;pending={};if(tool==='shape'){mouse=null;status('Vložení bylo zrušeno. Vyber místo znovu.');}else updatePendingStatus();render();});
 svg.addEventListener('pointerleave',()=>{if(!drag){mouse=null;snapHint=null;requestRender();}});
 svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),eventPoint(e));},{passive:false});
-function zoom(factor,anchor={x:view.x,y:view.y}){const s=toScreen(anchor);view.scale=Math.max(10,Math.min(220,view.scale*factor));view.x=anchor.x-(s.x-size.w/2)/view.scale;view.y=anchor.y-(s.y-size.h/2)/view.scale;saveLocal();render();}
-function fit(){const pts=state.points.map(p=>point(p.id)).filter(Boolean);for(const c of curves())if(c.c)pts.push({x:c.c.x-c.r,y:c.c.y-c.r},{x:c.c.x+c.r,y:c.c.y+c.r});if(!pts.length){view={x:0,y:0,scale:44};}else{const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);view={x:(minX+maxX)/2,y:(minY+maxY)/2,scale:Math.max(10,Math.min(120,Math.min((size.w-100)/Math.max(2,maxX-minX),(size.h-100)/Math.max(2,maxY-minY))))};}saveLocal();render();}
+function zoom(factor,anchor={x:view.x,y:view.y}){clearSelectionPulse();const s=toScreen(anchor);view.scale=Math.max(10,Math.min(220,view.scale*factor));view.x=anchor.x-(s.x-size.w/2)/view.scale;view.y=anchor.y-(s.y-size.h/2)/view.scale;saveLocal();render();}
+function fit(){clearSelectionPulse();const pts=state.points.map(p=>point(p.id)).filter(Boolean);for(const c of curves())if(c.c)pts.push({x:c.c.x-c.r,y:c.c.y-c.r},{x:c.c.x+c.r,y:c.c.y+c.r});if(!pts.length){view={x:0,y:0,scale:44};}else{const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);view={x:(minX+maxX)/2,y:(minY+maxY)/2,scale:Math.max(10,Math.min(120,Math.min((size.w-100)/Math.max(2,maxX-minX),(size.h-100)/Math.max(2,maxY-minY))))};}saveLocal();render();}
 function openEdit(key){const d=labelDescriptor(key);if(!d)return;editing=key;const screen=toScreen(d.pos);const input=$('inlineEdit');input.value=d.text;input.style.left=Math.max(5,Math.min(size.w-140,screen.x+d.offset.x-35))+'px';input.style.top=Math.max(5,Math.min(size.h-38,screen.y+d.offset.y-17))+'px';input.hidden=false;input.focus();input.select();}
 function finishEdit(cancelEdit=false){if(!editing)return;const key=editing;editing=null;const input=$('inlineEdit'),d=labelDescriptor(key);if(d&&!cancelEdit&&input.value!==d.text){before();if(d.side!==undefined)d.target.sideLabels[d.side]=input.value.trim().slice(0,80);else{d.target.label=input.value.trim().slice(0,80);d.target.customLabel=true;delete d.target.aliases;}changed();}input.hidden=true;}
 $('inlineEdit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')finishEdit();if(e.key==='Escape')finishEdit(true);});$('inlineEdit').addEventListener('blur',()=>finishEdit());
@@ -520,6 +540,6 @@ window.GeometryDrawings?.setup({button:$('browserDrawings'),
   changed();if(!validView)fit();status('Úloha z prohlížeče je otevřená. Tlačítkem Zpět obnovíš předchozí nákres.');
  }
 });
-new ResizeObserver(()=>{const r=shell.getBoundingClientRect();size={w:Math.max(1,r.width),h:Math.max(1,r.height)};render();}).observe(shell);
+new ResizeObserver(()=>{const r=shell.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);if(w!==size.w||h!==size.h)clearSelectionPulse();size={w,h};render();}).observe(shell);
 refreshUI();render();
 })();
