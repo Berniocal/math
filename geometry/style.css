@@ -43,3 +43,32 @@
  .workspace .topbar .actions{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;scroll-padding:2px}
  .workspace .topbar .actions .btn{flex:none}
 }
+
+/* Always-visible compact properties and a separate object picker. */
+.dock-btn svg{width:24px;height:24px;display:block}
+.workbar{display:flex;align-items:center;min-height:0;gap:8px;flex-shrink:0;min-width:0}
+.workbar-properties,.workbar-objects,.workbar-objects .object-list{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap}
+.workbar-properties{flex:1 1 auto;overflow-x:auto;scrollbar-width:thin;padding:3px 3px 4px;scroll-padding:3px}
+.workbar-objects{flex:0 1 36%;justify-content:flex-end;align-self:stretch;border-left:1px solid #dfe7f3;padding-left:8px}
+.workbar-caption{flex:none;color:#617592;font-size:12px}
+.workbar-objects .object-list{overflow-x:auto;scrollbar-width:thin;margin:0;padding:3px;max-height:none;scroll-padding:3px}
+.property-pill,.workbar .object-chip{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;min-height:31px;padding:4px 8px;border:1px solid #dfe7f3;border-radius:999px;background:#fff;color:#2d4161;font-size:12px;line-height:1.15}
+.property-pill input,.property-pill select{font-size:12px;min-height:0;min-width:0;max-width:100%;margin:0;padding:2px 3px;border:0;border-radius:5px;background:#f0f4fa}
+.property-pill input[type=color]{height:22px;width:25px;flex:none;cursor:pointer}
+.property-pill input[type=number]{width:49px}
+.property-pill input[type=text],.property-pill #label{width:85px}
+.property-pill input[type=checkbox]{width:14px;height:14px;accent-color:#426ee8}
+.property-pill:has(:disabled){color:#617592}
+.property-pill.more-properties:hover,.property-pill.more-properties[aria-expanded=true],.workbar .object-chip.active{background:#e5edff;color:#2547ae;border-color:#7896ed}
+.property-pill.danger{color:#8f2f28}
+.workbar .object-chip{border-left:3px solid var(--ink,#243556)}
+#app .workspace .bottom{bottom:83px}
+@media(max-width:760px){
+ .workbar{display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
+ .workbar-properties,.workbar-objects .object-list{scrollbar-width:none}
+ .workbar-objects{justify-content:flex-start;border-left:0;padding-left:5px}
+ .workbar-objects .object-chip{min-height:27px}
+ .property-pill{min-height:30px}
+ #app .workspace .bottom{bottom:80px}
+ #app .workspace:has(.workbar-objects:not([hidden])) .bottom{bottom:109px}
+}

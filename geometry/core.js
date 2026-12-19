@@ -37,6 +37,26 @@
     }
     return best;
   }
+  function rectangle(a,b){
+    const l=Math.min(a.x,b.x),r=Math.max(a.x,b.x),t=Math.min(a.y,b.y),d=Math.max(a.y,b.y);
+    const corners=[{x:l,y:t},{x:r,y:t},{x:r,y:d},{x:l,y:d}];
+    return {corners,contains:q=>q.x>=l-EPS&&q.x<=r+EPS&&q.y>=t-EPS&&q.y<=d+EPS,
+      sides:corners.map((a,i)=>({type:'segment',a,b:corners[(i+1)%4]}))};
+  }
+  function curveInRectangle(c,box,crossing,viewport=box){
+    if(c.a){
+      if(dist(c.a,c.b)<EPS)return box.contains(c.a);
+      if(c.type==='segment')return (crossing?box.contains(c.a)||box.contains(c.b):box.contains(c.a)&&box.contains(c.b))
+        ||crossing&&box.sides.some(side=>intersections(c,side).length);
+      // A mathematical line is infinite; full selection applies to its visible span.
+      if(crossing)return box.sides.some(side=>intersections(c,side).length)||box.contains(c.a);
+      const ends=viewport.sides.flatMap(side=>intersections(c,side));
+      return ends.length>0&&ends.every(box.contains);
+    }
+    const arc=c.type==='arc', candidates=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(a=>radial(c.c,c.r,a)).filter(q=>onArc(q,c));
+    if(arc)candidates.push(radial(c.c,c.r,c.start),radial(c.c,c.r,c.start+c.sweep));
+    return crossing?candidates.some(box.contains)||box.sides.some(side=>intersections(c,side).length):candidates.every(box.contains);
+  }
   function triangle(angle='any',sides='any',rng=Math.random){
     if(sides==='equilateral')return [{x:-2,y:1.1547005383792515},{x:2,y:1.1547005383792515},{x:0,y:-2.309401076758503}];
     if(sides==='isosceles') {const h=angle==='right'?2:angle==='obtuse'?0.7+rng()*.9:angle==='acute'?2.4+rng()*1.4:1+rng()*3;return [{x:-2,y:1},{x:2,y:1},{x:0,y:1-h}];}
@@ -60,5 +80,5 @@
     }
   }
   function transform(points,center,scale,rotation){const c=Math.cos(rotation),s=Math.sin(rotation);return points.map(p=>({x:center.x+scale*(p.x*c-p.y*s),y:center.y+scale*(p.x*s+p.y*c)}));}
-  return {EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,triangle,polygon,transform};
+  return {EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,rectangle,curveInRectangle,triangle,polygon,transform};
 });
