@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -109,4 +109,20 @@ test('invalid exact dimensions cannot be placed and can be corrected without res
 test('proportional vertex resizing and rotation keep all side ratios and attached construction points',()=>{
  const a=shapeApp('rectangle');a.beginShape('quad');mouse(a,'pointerdown',0,0);a.setTool('select');const o=a.getState().objects[0],p=o.vertices.map(id=>a.point(id));a.getState().settings.snapGrid=false;const mid=a.createPoint({x:0,y:0,dep:{kind:'ratio',edge:o.id+':0',t:.5}});
  mouse(a,'pointerdown',p[0].x,p[0].y);mouse(a,'pointermove',p[0].x*1.5,p[0].y*1.5);mouse(a,'pointerup',p[0].x*1.5,p[0].y*1.5);let q=o.vertices.map(id=>a.point(id));assert.ok(Math.abs(G.dist(q[0],q[1])-7.5)<1e-7);assert.ok(Math.abs(G.dist(q[1],q[2])-4.5)<1e-7);a.select(o.id);a.rotateSelected(Math.PI/2);q=o.vertices.map(id=>a.point(id));near(a.point(mid),G.mul(G.add(q[0],q[1]),.5));assert.ok(Math.abs(G.dist(q[0],q[1])-7.5)<1e-7);assert.ok(a.validConstruction(a.getState().construction,a.getState()));a.undo();a.redo();assert.ok(a.validConstruction(a.getState().construction,a.getState()));
+});
+test('ruler steps up from 15 to 20, 25 and 30 cm',()=>{
+ const a=app();assert.deepEqual([.2,15,15.2,20,20.2,25,25.2,30,40].map(a.rulerLength),[15,15,20,20,25,25,30,30,30]);
+});
+test('a shared 2.5 cm fixed compass radius places circles in one click and arcs in three',()=>{
+ const a=app(),s=a.initial();s.settings.compassMode='fixed';s.settings.compassRadius=2.5;
+ s.settings.snapGrid=false;s.settings.snapObjects=false;a.setState(s);
+ a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',7,0);
+ assert.equal(s.objects.length,2);
+ for(const o of s.objects){assert.equal(a.curve(o.id).r,2.5);assert.ok(s.points.find(p=>p.id===o.through).helper);}
+ a.setTool('arc');mouse(a,'pointerdown',-7,0);
+ mouse(a,'pointerdown',-3,0);assert.equal(s.objects.length,2);
+ mouse(a,'pointermove',-4,2);mouse(a,'pointerdown',-7,4);
+ const o=s.objects.at(-1),v=a.curve(o.id);
+ assert.equal(o.type,'arc');assert.equal(v.r,2.5);assert.ok(Math.abs(v.sweep-Math.PI/2)<1e-8);
+ assert.ok(a.validData(s));
 });
