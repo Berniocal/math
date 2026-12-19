@@ -57,3 +57,16 @@ test('existing valid point names survive and new or duplicate names get unused c
  assert.equal(run.pointNameInput('z'),'Z');assert.throws(()=>run.pointNameInput('A'));
  assert.equal(run.pointNameInput('A',d.curves[0].pts[1]),'A');
 });
+test('custom numeric steps accept Czech decimals and explicit Auto without constraining the other layer',()=>{
+ const code=html.slice(html.indexOf('function niceGridStep'),html.indexOf('function normalizeBounds'));
+ const x=vm.runInNewContext(code+'\n({niceGridStep,parseAxisStep,readGridStep})',{
+  s:{scaleX:1,scaleY:2,gridStepX:.5,gridStepY:null},
+  layout:{pitchX:47,pitchY:10},num:t=>Number(t.replace(',','.')),validStep:n=>Number.isFinite(n)&&n>0&&n<=1e7
+ });
+ assert.equal(x.parseAxisStep('1,25','auto'),1.25);
+ assert.equal(x.parseAxisStep('Automaticky',null),null);
+ assert.equal(x.parseAxisStep('','auto'),'auto');
+ assert.equal(x.parseAxisStep('-4','auto'),undefined);
+ assert.equal(x.readGridStep('x'),.5);
+ assert.equal(x.readGridStep('y'),5);
+});
