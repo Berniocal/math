@@ -284,3 +284,29 @@ test('line definitions and arc endpoints are helpers, not visible standalone ver
  assert.match(s.construction.steps.at(-1).text,/l_1; \(B; 3 cm\)/);
  a.select(line.id);a.deleteSelection();assert(!s.points.some(x=>x.id===line.b));assert(s.points.some(x=>x.id===p));
 });
+test('parallel guide has a true zero and equal scales on both sides; committed distances follow the detents',()=>{
+ for(const y of [2.46,-2.46,2.77]){
+  const a=app();const o=a.makeTwoPoint('line',{x:-4,y:0},{x:4,y:0});
+  a.setTool('parallel');mouse(a,'pointerdown',1,0);mouse(a,'pointermove',1,y);mouse(a,'pointerdown',1,y);
+  const c=a.curve(a.getState().objects.at(-1).id);assert.ok(Math.abs(c.a.y-(y===2.77?y:Math.sign(y)*2.5))<1e-8);
+  const f=a.parallelInstrumentGeometry(a.curve(o.id),c.a,{x:1,y:0});
+  near(f.origin,{x:1,y:0});assert.equal(Math.abs(f.offset),Math.abs(c.a.y));
+ }
+});
+test('free and on-paper fixed compass snap near half cm, leave other lengths free, and preserve real targets',()=>{
+ for(const mode of ['compassFree','compassFixed'])for(const x of [2.46,2.77]){
+  const a=app();a.setTool('circle');for(const fn of a.node(mode).events.click)fn();mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',x,0);
+  assert.ok(Math.abs(a.curve(a.getState().objects[0].id).r-(x===2.46?2.5:x))<1e-8);
+ }
+ const a=app();a.createPoint({x:2.46,y:0});a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2.45,0);
+ assert.ok(Math.abs(a.curve(a.getState().objects[0].id).r-2.46)<1e-8);
+});
+test('an angle has two rays, no default degree label and consistent BAC notation in construction',()=>{
+ const a=app(),v=a.createPoint({x:0,y:0}),b=a.createPoint({x:3,y:0}),r=3,angle=-153*Math.PI/180;
+ let o;a.transact(()=>{o=a.makeAngle({existing:v,...a.point(v)},{existing:b,...a.point(b)},{angle,radius:r,point:{x:r*Math.cos(angle),y:r*Math.sin(angle)}});});
+ assert.equal(o.showAngles,false);assert.equal(o.label,'');assert.equal(a.curve(o.id).type,'ray');assert.equal(a.curve(o.id+':arm').type,'ray');
+ assert.equal(a.getState().construction.steps.at(-1).text,'∡BAC; |∡BAC| = 153°');
+ const arm=a.curve(o.id+':arm');assert.equal(G.intersections(arm,{type:'line',a:{x:-2,y:-1},b:{x:-2,y:1}}).length,0);
+ assert.equal(G.intersections(arm,{type:'line',a:{x:5,y:-1},b:{x:5,y:1}}).length,1);
+ near(G.closestOnCurve({x:-2,y:0},arm),{x:0,y:0});
+});
