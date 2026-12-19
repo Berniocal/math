@@ -127,30 +127,35 @@ function snap(raw,{grid=true,circle=null,objects=true}={}){
  return {x:raw.x,y:raw.y,kind:'free',hint:''};
 }
 function labelKey(name){return String(name||'').trim().normalize('NFC');}
-function uniqueLabel(name,entries,id){
- const used=new Set(entries.filter(e=>e.id!==id).map(e=>labelKey(e.label)));
+function labelGroup(entries,sketch=false){return entries.filter(e=>isSketch(e)===sketch);}
+function availableLabel(name,used){
  if(!name||!used.has(labelKey(name)))return name;
  for(let n=1;;n++){const suffix='_'+n,candidate=name.slice(0,80-suffix.length)+suffix;if(!used.has(labelKey(candidate)))return candidate;}
+}
+function uniqueLabel(name,entries,id,sketch=isSketch(entries.find(e=>e.id===id))){
+ const used=new Set(labelGroup(entries,sketch).filter(e=>e.id!==id).map(e=>labelKey(e.label)));
+ return availableLabel(name,used);
 }
 function sequenceLabel(alphabet,entries){
  const used=new Set(entries.map(e=>labelKey(e.label)));
  for(let i=0;;i++){const name=alphabet[i%alphabet.length]+(i<alphabet.length?'':'_'+Math.floor(i/alphabet.length));if(!used.has(name))return name;}
 }
-function circleLabel(entries=state.objects){
- const taken=new Set(entries.map(o=>labelKey(o.label)));
- for(let i=1;;i++)if(!taken.has('k_'+i))return 'k_'+i;
+function indexedCurveLabel(prefix,entries=state.objects,sketch=false){
+ const taken=new Set(labelGroup(entries,sketch).map(o=>labelKey(o.label)));
+ for(let i=1;;i++)if(!taken.has(prefix+'_'+i))return prefix+'_'+i;
 }
+function circleLabel(){return indexedCurveLabel('k');}
 const printedIndices=value=>String(value??'').replace(/_(\d+)/g,(_,digits)=>[...digits].map(d=>'₀₁₂₃₄₅₆₇₈₉'[Number(d)]).join(''));
-function freshLabel(){return sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',state.points);}
-function straightLabel(){return sequenceLabel('pqrstuvwxyz',state.objects);}
+function freshLabel(sketch=false){return sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',labelGroup(state.points,sketch));}
+function straightLabel(){return sequenceLabel('pqrstuvwxyz',labelGroup(state.objects));}
 function addPoint(q,options={}){
  if(q.existing&&pBy(q.existing))return q.existing;
  const p={id:uid('p'),x:q.x,y:q.y,labelOffset:null,labelVisible:state.defaults.pointLabelsVisible,style:clone(state.defaults),...(q.dep?{dep:clone(q.dep)}:{}),...options};
- p.label=options.helper&&!options.label?'':options.label?uniqueLabel(options.label,state.points):freshLabel();state.points.push(p);return p.id;
+ p.label=options.helper&&!options.label?'':options.label?uniqueLabel(options.label,state.points,undefined,isSketch(p)):freshLabel(isSketch(p));state.points.push(p);return p.id;
 }
 function addObject(data){
  const o={id:uid('o'),label:'',labelOffset:{x:10,y:-10},...clone(state.defaults),...data};
- o.label=uniqueLabel(o.label,state.objects);state.objects.push(o);pointLabelOwners=null;return o;
+ o.label=uniqueLabel(o.label,state.objects,o.id,isSketch(o));state.objects.push(o);pointLabelOwners=null;return o;
 }
 function triangleForEdge(key,vertex=null){
  const selectedCurve=curve(key);if(!selectedCurve?.a)return null;
@@ -883,7 +888,7 @@ function updateArc(raw){
 function finishArc(raw){
  if(!updateArc(raw)||Math.abs(pending.sweep)<.025){status('Pohni kružítkem a klikni na konec oblouku.');render();return;}
  const c=clone(pending),full=Math.abs(c.sweep)>=G.TAU-.015,type=full?'circle':'arc';
- transact(()=>{if(c.measuredRadius)rememberCompassRadius(c.fixedRadius);const center=createPoint(c.center),through=c.fixedRadius?compassThrough(center,c.center,c.fixedRadius,c.start,true):addPoint(c.through,{helper:true,label:'',labelVisible:false});selected=addObject({type,center,through,start:c.start,startFromThrough:!full,sweep:full?G.TAU:c.sweep,label:full?circleLabel():'l'+subscript(state.objects.filter(o=>o.type===type).length+1)}).id;});
+ transact(()=>{if(c.measuredRadius)rememberCompassRadius(c.fixedRadius);const center=createPoint(c.center),through=c.fixedRadius?compassThrough(center,c.center,c.fixedRadius,c.start,true):addPoint(c.through,{helper:true,label:'',labelVisible:false});selected=addObject({type,center,through,start:c.start,startFromThrough:!full,sweep:full?G.TAU:c.sweep,label:full?circleLabel():indexedCurveLabel('l')}).id;});
  keepInstrument({type:'circle',center:c.center,tip:G.radial(c.center,c.radius,c.currentAngle)});
  pending={};snapHint=null;updatePendingStatus();status(full?'Dokončena celá kružnice.':'Oblouk je dokončen.');render();
 }
@@ -1049,7 +1054,8 @@ function refreshUI(){
   b.type='button';b.dataset.elementId=entry.id;b.className='object-chip'+(active?' active':'')+(entry.hidden?' is-hidden':'');
   b.setAttribute('aria-pressed',active);b.setAttribute('title',entry.hidden?'Skrytý prvek. Vyber ho a použij Zobrazit prvek.':'Vybrat prvek');
   b.textContent=entry.type==='polygon'?shapeTitle(entry)+' '+entry.vertices.slice(0,8).map(id=>pBy(id)?.label||'').join('')+(entry.vertices.length>8?'…':''):entry.label||(entry.type==='segment'?'Úsečka '+(pBy(entry.a)?.label||'')+(pBy(entry.b)?.label||''):names[entry.type])||'Bod';
-  if(entry.hidden){b.setAttribute('aria-label',b.textContent+' (skrytý prvek)');}
+  if(isSketch(entry)){b.setAttribute('title',(entry.hidden?'Skrytý prvek náčrtku':'Prvek náčrtku'));}
+  if(entry.hidden||isSketch(entry))b.setAttribute('aria-label',b.textContent+(isSketch(entry)?' (náčrtek)':'')+(entry.hidden?' (skrytý prvek)':''));
   b.style.borderLeftColor=entry.color||entry.style?.color||'#000000';
   b.addEventListener('click',e=>{finishEdit();if(tool!=='select')setTool('select');if(e.ctrlKey||e.metaKey)toggleSelection(entry.id);else applySelection([entry.id]);});
   if(entry.id===focused)focusTarget=b;
@@ -1352,7 +1358,7 @@ function updateSegmentToolbar(){
  const fixed=$('segmentMode').value==='fixed';
  $('segmentToolbar').hidden=tool!=='segment';$('segmentLengthField').hidden=!fixed;
  $('segmentFree').setAttribute('aria-pressed',String(!fixed));$('segmentFixed').setAttribute('aria-pressed',String(fixed));
- const reserved=state.points.slice(),a=pending.first?.existing?pBy(pending.first.existing)?.label:null;
+ const reserved=labelGroup(state.points),a=pending.first?.existing?pBy(pending.first.existing)?.label:null;
  const first=a||sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',reserved);if(!a)reserved.push({label:first});
  const second=sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',reserved);
  $('segmentLengthName').textContent='|'+first+second+'| =';
@@ -1578,6 +1584,7 @@ function toggleSketch(ids=selectedIds()){
  const chosen=ids.map(id=>oBy(id)||pBy(id)).filter(Boolean);if(!chosen.length)return;
  const mark=!chosen.every(isSketch),chosenIds=new Set(chosen.map(e=>e.id));
  transact(()=>{
+  const previous=new Map([...state.points,...state.objects].map(e=>[e.id,isSketch(e)]));
   for(const entry of chosen){
    if(mark){entry.sketch=true;delete entry.sketchAuto;}
    else{delete entry.sketch;delete entry.sketchAuto;}
@@ -1588,6 +1595,26 @@ function toggleSketch(ids=selectedIds()){
    if(mark&&!state.objects.some(o=>!isSketch(o)&&objectPointIds(o).includes(p.id)))p.sketchAuto=true;
    else if(!mark)delete p.sketchAuto;
   }
+  // Existing labels in the destination group win. Only incoming conflicts change;
+  // reserve the incoming labels that are already free before introducing suffixes.
+  const pointRenames=new Map();
+  for(const entries of [state.points,state.objects])for(const sketch of [false,true]){
+   const group=labelGroup(entries,sketch),used=new Set();
+   const incoming=group.filter(e=>previous.get(e.id)!==sketch&&e.label);
+   const residents=group.filter(e=>previous.get(e.id)===sketch&&e.label);
+   for(const e of residents)used.add(labelKey(e.label));
+   const conflicts=[];
+   for(const e of incoming){const key=labelKey(e.label);if(used.has(key))conflicts.push(e);else used.add(key);}
+   for(const e of conflicts){
+    const old=e.label;e.label=availableLabel(old,used);used.add(labelKey(e.label));
+    if(entries===state.points)pointRenames.set(e.id,old);
+   }
+  }
+  for(const o of state.objects)if(o.type==='polygon'&&o.kind==='triangle')
+   o.vertices.forEach((id,i)=>{
+    const old=pointRenames.get(id),side=(i+1)%3;
+    if(old&&o.sideLabels[side]===old.toLowerCase())o.sideLabels[side]=pBy(id).label.toLowerCase();
+   });
  });
  status(mark?'Výběr je náčrtek. Zůstává ve výkrese, ale neuvádí se v postupu.':'Výběr je znovu součástí postupu konstrukce.');
 }
@@ -1751,7 +1778,8 @@ function normalizeCircleNames(data){
  for(const o of data.objects){
   if(o.type!=='circle'||o.customLabel||!(/^[kl]_?\d+$/i.test(o.label))||/^k_\d+$/.test(o.label))continue;
   const before=o.label,wanted='k_'+before.match(/\d+$/)[0];
-  o.label=data.objects.some(e=>e.id!==o.id&&e.label===wanted)?circleLabel(data.objects):wanted;
+  const group=labelGroup(data.objects,isSketch(o));
+  o.label=group.some(e=>e.id!==o.id&&e.label===wanted)?indexedCurveLabel('k',group,isSketch(o)):wanted;
   repairs.set(o.id,{before,after:o.label});
  }
  if(!repairs.size)return;
@@ -1762,8 +1790,8 @@ function normalizeCircleNames(data){
 }
 function normalizeDuplicateLabels(data){
  const repairs=new Map();
- for(const entries of [data.points,data.objects]){
-  const ordered=[...entries].sort((a,b)=>Number(!!b.customLabel)-Number(!!a.customLabel)),seen=new Set();
+ for(const entries of [data.points,data.objects])for(const sketch of [false,true]){
+  const ordered=labelGroup(entries,sketch).sort((a,b)=>Number(!!b.customLabel)-Number(!!a.customLabel)),seen=new Set();
   for(const e of ordered){
    const key=labelKey(e.label);if(!key)continue;
    if(seen.has(key)){const before=e.label;e.label=uniqueLabel(before,entries,e.id);repairs.set(e.id,{before,after:e.label});}

@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryNotes:require('./notes.js'),GeometryPictures:require('./pictures.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing,setElementVisibility,pointIsShown,curves,applyGlobalLabels,roundedMeasurement,fractionDigits,markForPoint};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing,setElementVisibility,pointIsShown,curves,applyGlobalLabels,roundedMeasurement,fractionDigits,markForPoint,toggleSketch,indexedCurveLabel};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -490,4 +490,65 @@ test('a passive sketch waits for a shared construction dependency without creati
  const s=a.getState();assert.equal(s.construction.steps.length,1);assert.equal(s.construction.base.objects.length,0);
  assert.equal(s.construction.steps[0].patch.o.length,2);assert.doesNotMatch(s.construction.steps[0].text,/∥/);
  assert.ok(a.validConstruction(s.construction,s));
+});
+test('a sketch triangle and a construction triangle both have ABC, including after reload and share',()=>{
+ const A=require('./advanced.js'),a=shapeApp();
+ a.node('exactSizes').checked=false;
+ a.beginShape('triangle');mouse(a,'pointerdown',-4,0);
+ const sketch=a.getState().objects[0];
+ a.toggleSketch([sketch.id]);
+ assert.equal(a.getState().construction.steps.length,0);
+ a.beginShape('triangle');mouse(a,'pointerdown',4,0);
+ const s=a.getState(),drawing=s.objects[1];
+ const labels=(s,o)=>Array.from(o.vertices,id=>s.points.find(p=>p.id===id).label).join('');
+ assert.equal(labels(s,sketch),'ABC');assert.equal(labels(s,drawing),'ABC');
+ assert.deepEqual(Array.from(drawing.sideLabels),['c','a','b']);
+ assert.equal(s.construction.steps.length,1);assert.match(s.construction.steps[0].text,/^ABC;/);
+ assert.equal(s.construction.base.objects[0].id,sketch.id);
+ assert.notDeepEqual(Array.from(sketch.vertices),Array.from(drawing.vertices));
+ for(const saved of [JSON.parse(JSON.stringify(s)),A.expand(A.compact(s,{x:0,y:0,scale:44})).state]){
+  a.normalize(saved);
+  assert.equal(labels(saved,saved.objects.find(o=>o.id===sketch.id)),'ABC');
+  assert.equal(labels(saved,saved.objects.find(o=>o.id===drawing.id)),'ABC');
+  assert.ok(a.validConstruction(saved.construction,saved));
+ }
+ a.select(sketch.vertices[0]);a.editProperty('label','B');
+ assert.equal(a.getState().points.find(p=>p.id===sketch.vertices[0]).label,'B_1');
+ assert.equal(labels(s,drawing),'ABC');
+ a.select(sketch.vertices[0]);a.editProperty('label','A');a.toggleSketch([sketch.id]);
+ assert.equal(labels(s,sketch),'A_1B_1C_1');assert.equal(labels(s,drawing),'ABC');
+ assert.deepEqual(Array.from(sketch.sideLabels),['c_1','a_1','b_1']);
+ assert.ok(a.validConstruction(s.construction,s));
+ a.undo();let restored=a.getState();assert.ok(restored.objects.find(o=>o.id===sketch.id).sketch);
+ assert.equal(labels(restored,sketch),'ABC');a.redo();restored=a.getState();
+ assert.equal(labels(restored,drawing),'ABC');assert.equal(labels(restored,sketch),'A_1B_1C_1');
+});
+test('sketch line and circle names are separate, normal circle indices remain sequential',()=>{
+ const a=app();let s=a.getState();
+ const line=()=>a.makeTwoPoint('line',{x:0,y:0},{x:2,y:0});
+ let p,q;
+ a.transact(()=>{p=line();});a.toggleSketch([p.id]);
+ a.transact(()=>{q=line();});
+ assert.equal(p.label,'p');assert.equal(q.label,'p');
+ a.toggleSketch([q.id]);assert.equal(p.label,'p');assert.equal(q.label,'p_1');
+ a.toggleSketch([q.id]);assert.equal(p.label,'p');assert.equal(q.label,'p_1');
+ assert.equal(a.indexedCurveLabel('k'),'k_1');
+ const circle=(label, x)=>a.addObject({type:'circle',center:a.createPoint({x,y:1}),through:a.createPoint({x:x+2,y:1}),label});
+ let old;
+ a.transact(()=>{old=circle('k_1',0);});a.toggleSketch([old.id]);
+ let current;
+ a.transact(()=>{current=circle(a.indexedCurveLabel('k'),4);});
+ assert.equal(current.label,'k_1');assert.equal(a.indexedCurveLabel('k'),'k_2');
+ assert.equal(a.indexedCurveLabel('k',s.objects,true),'k_2');
+ a.normalize(s);assert.equal(current.label,'k_1');assert.equal(old.label,'k_1');assert.ok(a.validConstruction(s.construction,s));
+});
+test('a segment transferred without its already shared point does not free that point label',()=>{
+ const a=app();let left,right;
+ a.transact(()=>{left=a.makeTwoPoint('segment',{x:0,y:0},{x:2,y:0});});
+ a.transact(()=>{right=a.makeTwoPoint('segment',{x:2,y:0,existing:left.b},{x:3,y:2});});
+ a.toggleSketch([left.id]);
+ const s=a.getState(),p=id=>s.points.find(q=>q.id===id);
+ assert.equal(p(left.a).sketchAuto,true);assert.ok(!p(left.b).sketchAuto);
+ const id=a.createPoint({x:-2,y:4});assert.equal(p(id).label,'A');
+ assert.equal(p(right.a).label,'B');
 });

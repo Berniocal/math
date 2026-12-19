@@ -42,7 +42,7 @@ Horním tlačítkem **A** zapneš vkládání textu a kliknutím určíš místo
 
 **Obrázek** vedle tlačítka A vloží JPG, PNG nebo WebP. Vyber soubor a klikni do výkresu na jeho střed. Obrázek můžeš přetáhnout nebo změnit velikost rohovým úchytem. Do výkresu se vkládá zmenšená místní kopie bez odkazu na původní soubor; obrázek zůstane v JSON, místně uložených úlohách, sdíleném nákresu i v PNG.
 
-Vybrané geometrické prvky označ tlačítkem **Označit jako náčrtek**. Zůstanou vidět ve výkrese a při procházení konstrukce, ale nezískají vlastní krok. Jsou-li svázané s běžnými prvky, objeví se při přehrávání až po dostupnosti potřebné konstrukce. Tlačítko **Vrátit do postupu** příznak zase odebere.
+Vybrané geometrické prvky označ tlačítkem **Označit jako náčrtek**. Zůstanou vidět ve výkrese a při procházení konstrukce, ale nezískají vlastní krok. Jsou-li svázané s běžnými prvky, objeví se při přehrávání až po dostupnosti potřebné konstrukce. Náčrtek a konstrukce mají vlastní označení: po označení trojúhelníku ABC jako náčrtku lze narýsovat další ABC v konstrukci. Tlačítko **Vrátit do postupu** příznak zase odebere; pokud už je tam stejné označení, dostane index jen přesouvaný prvek.
 
 ## Postup a sdílení
 
