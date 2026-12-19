@@ -114,3 +114,8 @@
 .defaults-labels .hint{margin:4px 0}
 
 .label-overrides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 8px}
+
+.object-scroll{flex:none;width:24px;height:26px;padding:0;border:1px solid #dfe7f3;border-radius:8px;background:#fff;color:#2d4161;font-size:18px;line-height:1}
+.workbar .object-chip.is-hidden{border-style:dashed;color:#637289}
+.workbar .object-chip.is-hidden::after{content:'skrytý';font-size:.82em;font-weight:400}
+.label-overrides .element-visibility{grid-column:1/-1}

@@ -65,12 +65,12 @@ function curve(key,seen=new Set()){
  if(o.type==='parallel'||o.type==='perp'){if(seen.has('curve'+id))return null;seen.add('curve'+id);const base=curve(o.base,new Set(seen));a=point(o.through,new Set(seen));if(!a||!base?.a)return null;const v=G.sub(base.b,base.a);b=G.add(a,o.type==='perp'?{x:-v.y,y:v.x}:v);return {type:'line',a,b,key};}
  a=point(o.a,new Set(seen));b=point(o.b,new Set(seen));return a&&b?{type:o.type,a,b,key}:null;
 }
-function curves(){const all=[];for(const o of state.objects){if(o.type==='polygon'){o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i);if(c)all.push(c);});}else{const c=curve(o.id);if(c)all.push(c);if(o.type==='angle'){const arm=curve(o.id+':arm');if(arm)all.push(arm);}}}return all;}
+function curves(){const all=[];for(const o of state.objects){if(o.hidden)continue;if(o.type==='polygon'){o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i);if(c)all.push(c);});}else{const c=curve(o.id);if(c)all.push(c);if(o.type==='angle'){const arm=curve(o.id+':arm');if(arm)all.push(arm);}}}return all;}
 function intersections(){if(intersectionCache)return intersectionCache;const all=curves(),out=[];for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];G.intersections(a,b).forEach((p,k)=>out.push({...p,dep:{kind:'intersection',a:a.key,b:b.key,branch:k},kind:'intersection',hint:'Průsečík'}));}return intersectionCache=out;}
 function parts(){const out=[];if(!state.settings.snapParts)return out;for(const c of curves())if(c.type==='segment')for(const n of state.settings.parts)for(let i=1;i<n;i++)out.push({...G.add(c.a,G.mul(G.sub(c.b,c.a),i/n)),dep:{kind:'ratio',edge:c.key,t:i/n},kind:'part',hint:i+'/'+n+' úsečky'});return out;}
 function snap(raw,{grid=true,circle=null,objects=true}={}){
  const tolerance=px(12),candidates=[];
- if(state.settings.snapPoints){for(const p of state.points){if(p.helper)continue;const q=point(p.id);if(q)candidates.push({...q,existing:p.id,kind:'point',hint:p.label});}candidates.push(...intersections());}
+ if(state.settings.snapPoints){for(const p of state.points){if(!pointIsShown(p))continue;const q=point(p.id);if(q)candidates.push({...q,existing:p.id,kind:'point',hint:p.label});}candidates.push(...intersections());}
  candidates.push(...parts());
  let best=null,bestScore=Infinity;
  for(const c of candidates){if(circle&&Math.abs(G.dist(c,circle.c)-circle.r)>1e-6)continue;const d=G.dist(raw,c);const score=d+(c.kind==='point'?0:px(1.3));if(d<tolerance&&score<bestScore){best=c;bestScore=score;}}
@@ -93,9 +93,27 @@ function snap(raw,{grid=true,circle=null,objects=true}={}){
  if(grid&&state.settings.snapGrid){const step=state.settings.gridStep,q={x:Math.round(raw.x/step)*step,y:Math.round(raw.y/step)*step,kind:'grid',hint:'Mřížka'};if(!circle||Math.abs(G.dist(q,circle.c)-circle.r)<1e-6)return q;}
  return {x:raw.x,y:raw.y,kind:'free',hint:''};
 }
-function freshLabel(){const used=new Set(state.points.map(p=>p.label));for(let i=0;i<10000;i++){const name=String.fromCharCode(65+i%26)+(i<26?'':Math.floor(i/26));if(!used.has(name))return name;}return 'P'+state.nextId;}
-function addPoint(q,options={}){if(q.existing&&pBy(q.existing))return q.existing;const p={id:uid('p'),x:q.x,y:q.y,label:options.label||freshLabel(),labelOffset:null,labelVisible:state.defaults.pointLabelsVisible,style:clone(state.defaults),...(q.dep?{dep:clone(q.dep)}:{}),...options};state.points.push(p);return p.id;}
-function addObject(data){const o={id:uid('o'),label:'',labelOffset:{x:10,y:-10},...clone(state.defaults),...data};state.objects.push(o);pointLabelOwners=null;return o;}
+function labelKey(name){return String(name||'').trim().normalize('NFC');}
+function uniqueLabel(name,entries,id){
+ const used=new Set(entries.filter(e=>e.id!==id).map(e=>labelKey(e.label)));
+ if(!name||!used.has(labelKey(name)))return name;
+ for(let n=1;;n++){const suffix='_'+n,candidate=name.slice(0,80-suffix.length)+suffix;if(!used.has(labelKey(candidate)))return candidate;}
+}
+function sequenceLabel(alphabet,entries){
+ const used=new Set(entries.map(e=>labelKey(e.label)));
+ for(let i=0;;i++){const name=alphabet[i%alphabet.length]+(i<alphabet.length?'':'_'+Math.floor(i/alphabet.length));if(!used.has(name))return name;}
+}
+function freshLabel(){return sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',state.points);}
+function straightLabel(){return sequenceLabel('pqrstuvwxyz',state.objects);}
+function addPoint(q,options={}){
+ if(q.existing&&pBy(q.existing))return q.existing;
+ const p={id:uid('p'),x:q.x,y:q.y,labelOffset:null,labelVisible:state.defaults.pointLabelsVisible,style:clone(state.defaults),...(q.dep?{dep:clone(q.dep)}:{}),...options};
+ p.label=options.helper&&!options.label?'':options.label?uniqueLabel(options.label,state.points):freshLabel();state.points.push(p);return p.id;
+}
+function addObject(data){
+ const o={id:uid('o'),label:'',labelOffset:{x:10,y:-10},...clone(state.defaults),...data};
+ o.label=uniqueLabel(o.label,state.objects);state.objects.push(o);pointLabelOwners=null;return o;
+}
 function triangleForEdge(key,vertex=null){
  const selectedCurve=curve(key);if(!selectedCurve?.a)return null;
  const candidates=state.objects.filter(o=>o.type==='polygon'&&o.vertices.length===3);
@@ -114,17 +132,17 @@ function recognize(a,b){
   if(o.vertices.length===4){if([a,b].includes(o.vertices[0])&&[a,b].includes(o.vertices[2]))return {label:'e',semantic:'Úhlopříčka '+pBy(a).label+pBy(b).label};if([a,b].includes(o.vertices[1])&&[a,b].includes(o.vertices[3]))return {label:'f',semantic:'Úhlopříčka '+pBy(a).label+pBy(b).label};}
   if(o.vertices.length===3)for(let i=0;i<3;i++){
    const vertex=o.vertices[i],v=point(vertex),pa=a===vertex?b:b===vertex?a:null;if(!pa)continue;const p=point(pa),edge=o.id+':'+((i+1)%3),c=curve(edge);if(!p||!v||!c)continue;const mid=G.mul(G.add(c.a,c.b),.5),name=pBy(vertex).label;
-   if(G.near(p,mid,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel)pp.label='S'+subscript(name);return {label:'t'+subscript(name),labelOffset:{x:-18,y:-8},semantic:'Těžnice z vrcholu '+name};}
-   const foot=G.project(v,c.a,c.b);if(G.near(p,foot,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel)pp.label=name+'_0';return {label:'v'+subscript(name),labelOffset:{x:19,y:8},semantic:'Výška z vrcholu '+name};}
+   if(G.near(p,mid,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel)pp.label=uniqueLabel('S'+subscript(name),state.points,pp.id);return {label:'t'+subscript(name),labelOffset:{x:-18,y:-8},semantic:'Těžnice z vrcholu '+name};}
+   const foot=G.project(v,c.a,c.b);if(G.near(p,foot,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel)pp.label=uniqueLabel(name+'_0',state.points,pp.id);return {label:'v'+subscript(name),labelOffset:{x:19,y:8},semantic:'Výška z vrcholu '+name};}
   }
  }
  return null;
 }
-function makeTwoPoint(type,a,b){const locked=type==='segment'&&$('segmentMode').value==='fixed'?Number($('segmentLength').value):null;const one=createPoint(a),two=locked?addPoint({x:b.x,y:b.y}):createPoint(b);const special=recognize(one,two);const count=state.objects.filter(o=>o.type===type).length;if(locked){const anchor=point(one),end=point(two);pBy(two).dep={kind:'distance',from:one,length:locked,angle:Math.atan2(end.y-anchor.y,end.x-anchor.x)};}return addObject({type,a:one,b:two,...(locked?{fixedLength:locked}:{}),label:type==='line'?String.fromCharCode(112+count%10):'',...(special||{})});}
+function makeTwoPoint(type,a,b){const locked=type==='segment'&&$('segmentMode').value==='fixed'?Number($('segmentLength').value):null;const one=createPoint(a),two=locked?addPoint({x:b.x,y:b.y}):createPoint(b);const special=recognize(one,two);if(locked){const anchor=point(one),end=point(two);pBy(two).dep={kind:'distance',from:one,length:locked,angle:Math.atan2(end.y-anchor.y,end.x-anchor.x)};}return addObject({type,a:one,b:two,...(locked?{fixedLength:locked}:{}),label:type==='line'?straightLabel():'',...(special||{})});}
 function makeConstraint(type,base,q){
  const through=createPoint(q),t=triangleForEdge(base,through);let special=null,foot=null;
  if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška z vrcholu '+t.name,foot};}
- const num=state.objects.filter(o=>o.type===type).length+1;return addObject({type,base,through,label:(type==='perp'?'k':'p')+(num===1?'':subscript(num)),...(special||{})});
+ return addObject({type,base,through,label:straightLabel(),...(special||{})});
 }
 const shapeMenuSections={triangle:'triangleSection',quad:'quadSection',regular:'regularSection'};
 const shapeMenuTitles={triangle:'Trojúhelníky',quad:'Čtyřúhelníky',regular:'Pravidelné mnohoúhelníky'};
@@ -150,7 +168,7 @@ function commitShape(){
 }
 function rotatePlacement(degrees){if(!placing)return;const value=((degrees+180)%360+360)%360-180;placing.rotation=value*Math.PI/180;$('placementRotation').value=value;$('rotationValue').textContent=value+'°';requestRender();}
 function rotationHandle(o){const p=o.vertices.map(id=>point(id)),center=polyCenter(o);return center&&p.every(Boolean)?{x:center.x,y:Math.min(...p.map(q=>q.y))-px(38)}:null;}
-function drawRotationHandle(){const o=oBy(selected);if(tool!=='select'||o?.type!=='polygon')return;const q=rotationHandle(o),center=polyCenter(o);if(!q)return;const s=toScreen(q),c=toScreen(center);const g=el('g',{'data-rotate':o.id,role:'button','aria-label':'Otočit útvar'});el('path',{d:`M${c.x} ${s.y+14}V${Math.min(...o.vertices.map(id=>toScreen(point(id)).y))}`,stroke:'#8b99ae','stroke-dasharray':'3 3','pointer-events':'none'},g);el('circle',{cx:s.x,cy:s.y,r:14,fill:'white',stroke:'#607899','stroke-width':1.5},g);const t=el('text',{x:s.x,y:s.y+1,'text-anchor':'middle','dominant-baseline':'central',fill:'#243c5e','font-size':20,'pointer-events':'none'},g);t.textContent='⟳';}
+function drawRotationHandle(){const o=oBy(selected);if(tool!=='select'||o?.type!=='polygon'||o.hidden)return;const q=rotationHandle(o),center=polyCenter(o);if(!q)return;const s=toScreen(q),c=toScreen(center);const g=el('g',{'data-rotate':o.id,role:'button','aria-label':'Otočit útvar'});el('path',{d:`M${c.x} ${s.y+14}V${Math.min(...o.vertices.map(id=>toScreen(point(id)).y))}`,stroke:'#8b99ae','stroke-dasharray':'3 3','pointer-events':'none'},g);el('circle',{cx:s.x,cy:s.y,r:14,fill:'white',stroke:'#607899','stroke-width':1.5},g);const t=el('text',{x:s.x,y:s.y+1,'text-anchor':'middle','dominant-baseline':'central',fill:'#243c5e','font-size':20,'pointer-events':'none'},g);t.textContent='⟳';}
 function snapRotation(raw,radius,step=false,free=false){
  if(free)return raw;
  const amount=Math.abs(raw),sign=Math.sign(raw)||1,turns=Math.floor(amount/G.TAU),rest=amount-turns*G.TAU;
@@ -193,16 +211,24 @@ function labelDescriptor(key){
 }
 const pointRefs=o=>o.vertices||[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,o.foot,...(o.refs||[])];
 const ownLabel=(thing,key,fallback)=>typeof thing?.[key]==='boolean'?thing[key]:fallback;
-function labelVisible(d){
- if(!d.point)return ownLabel(d.target,'labelOverride',state.defaults.labelVisible);
- const p=d.target;
- if(p.helper)return false;
- if(typeof p.labelOverride==='boolean')return p.labelOverride;
+function pointOwners(id){
  if(!pointLabelOwners){
   pointLabelOwners=new Map();
-  for(const o of state.objects)for(const id of pointRefs(o)){if(!id)continue;const list=pointLabelOwners.get(id)||[];list.push(o);pointLabelOwners.set(id,list);}
+  for(const o of state.objects)for(const pid of new Set(pointRefs(o))){if(!pid)continue;const list=pointLabelOwners.get(pid)||[];list.push(o);pointLabelOwners.set(pid,list);}
  }
- const related=pointLabelOwners.get(p.id)||[];
+ return pointLabelOwners.get(id)||[];
+}
+function pointIsShown(p){
+ if(!p||p.helper||p.hidden)return false;
+ const owners=pointOwners(p.id);
+ return !owners.length||owners.some(o=>!o.hidden);
+}
+function labelVisible(d){
+ if(!d.point)return !d.target.hidden&&ownLabel(d.target,'labelOverride',state.defaults.labelVisible);
+ const p=d.target;
+ if(!pointIsShown(p))return false;
+ if(typeof p.labelOverride==='boolean')return p.labelOverride;
+ const related=pointOwners(p.id).filter(o=>!o.hidden);
  if(related.some(o=>o.pointLabelOverride===true))return true;
  if(related.length&&related.every(o=>o.pointLabelOverride===false))return false;
  return ownLabel(p,'legacyLabelOverride',state.defaults.pointLabelsVisible);
@@ -213,6 +239,7 @@ function render(){
  if(state.settings.showGrid){let step=state.settings.gridStep*view.scale;while(step<12)step*=2;while(step>180)step/=2;const origin=toScreen({x:0,y:0});const defs=el('defs'),pattern=el('pattern',{id:'grid',width:step,height:step,patternUnits:'userSpaceOnUse',x:G.mod(origin.x,step),y:G.mod(origin.y,step)},defs);el('path',{d:`M${step} 0H0V${step}`,fill:'none',stroke:'#e6ecf5','stroke-width':1},pattern);el('rect',{width:size.w,height:size.h,fill:'url(#grid)','pointer-events':'none'});}
  const objectsLayer=el('g'),marks=el('g',{'pointer-events':'none'}),pointLayer=el('g'),labels=el('g');
  for(const o of state.objects){
+  if(o.hidden)continue;
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer);continue;}
   if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id},objectsLayer);
@@ -229,7 +256,7 @@ function render(){
  }
  if(state.settings.snapParts&&(tool!=='select'||pending.first||pending.base)){for(const p of parts()){const q=toScreen(p);el('path',{d:`M${q.x-3} ${q.y}h6M${q.x} ${q.y-3}v6`,stroke:'#b5c3d8','stroke-width':1},marks);}}
  if(snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
- for(const p of state.points){if(p.helper)continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-resize':p.owner?true:null},pointLayer);}
+ for(const p of state.points){if(!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-resize':p.owner?true:null},pointLayer);}
  for(const o of state.objects){drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)if(!p.helper)drawLabel(p.id,labels);
  drawMeasurements();drawPreview();drawRotationHandle();showObjectRotation();
  if(drag?.type==='box'&&drag.moved){const a=toScreen(drag.start),b=toScreen(drag.current),cross=b.x<a.x;el('rect',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y),fill:cross?'#35a55a22':'#4169d522',stroke:cross?'#287943':'#426ee8','stroke-width':1.4,'stroke-dasharray':cross?'5 3':null,'data-selection-box':cross?'crossing':'enclosed','pointer-events':'none'});}
@@ -332,8 +359,8 @@ function drawPreview(){
  if(lastInstrument&&state.settings.showInstruments&&Date.now()<lastInstrument.until){if(lastInstrument.type==='circle')drawCompass(lastInstrument.center,lastInstrument.tip);else drawConstruction(lastInstrument);}
 }
 function edgeHit(raw,limit=12){let best=null,d=px(limit);for(const c of curves()){if(!c.a)continue;const q=G.project(raw,c.a,c.b);if(c.type==='segment'&&(q.t<0||q.t>1))continue;const n=G.dist(raw,q);if(n<d){best=c;d=n;}}return best;}
-function pointHit(raw){let id=null,d=px(10);for(const p of state.points){if(p.helper)continue;const q=point(p.id);if(q&&G.dist(raw,q)<d){id=p.id;d=G.dist(raw,q);}}return id;}
-function objectHit(raw){const edge=edgeHit(raw);if(edge)return edge.key.split(':')[0];for(const c of curves())if(c.c&&Math.abs(G.dist(raw,c.c)-c.r)<px(12)&&G.onArc(raw,c))return c.key;for(const o of [...state.objects].reverse())if(o.type==='polygon'){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p))continue;let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a.y>raw.y)!==(b.y>raw.y))&&raw.x<(b.x-a.x)*(raw.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}if(inside)return o.id;}return null;}
+function pointHit(raw){let id=null,d=px(10);for(const p of state.points){if(!pointIsShown(p))continue;const q=point(p.id);if(q&&G.dist(raw,q)<d){id=p.id;d=G.dist(raw,q);}}return id;}
+function objectHit(raw){const edge=edgeHit(raw);if(edge)return edge.key.split(':')[0];for(const c of curves())if(c.c&&Math.abs(G.dist(raw,c.c)-c.r)<px(12)&&G.onArc(raw,c))return c.key;for(const o of [...state.objects].reverse())if(o.type==='polygon'&&!o.hidden){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p))continue;let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a.y>raw.y)!==(b.y>raw.y))&&raw.x<(b.x-a.x)*(raw.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}if(inside)return o.id;}return null;}
 function chosenSnap(raw,explicitId=null){const hit=state.settings.snapPoints?(explicitId||pointHit(raw)):null;if(hit){const p=point(hit);return {...p,existing:hit,kind:'point',hint:pBy(hit).label};}return snap(raw);}
 function keepInstrument(data){lastInstrument={...data,until:Date.now()+1400};setTimeout(()=>{lastInstrument=null;requestRender();},1450);}
 function cancel(show=true){abortDrag();objectRotation=null;clearSelectionPulse();multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
@@ -366,7 +393,7 @@ function clearSelectionPulse(){
  pulseSerial++;$('selectionPulse').replaceChildren();
 }
 function flashSelection(ids){
- const was=new Set(selectedIds()),fresh=ids.filter(id=>!was.has(id));
+ const was=new Set(selectedIds()),fresh=ids.filter(id=>!was.has(id)&&(pBy(id)?pointIsShown(pBy(id)):!oBy(id)?.hidden));
  if(!fresh.length)return;
  const overlay=$('selectionPulse');clearSelectionPulse();
  overlay.setAttribute('viewBox',`0 0 ${size.w} ${size.h}`);
@@ -392,8 +419,9 @@ function toggleSelection(id){
 function pickRoot(id){return pBy(id)?.owner||id;}
 function elementsInBox(a,b){
  const crossing=b.x<a.x,box=G.rectangle(a,b),viewport=G.rectangle(fromScreen({x:0,y:0}),fromScreen({x:size.w,y:size.h}));
- const ids=[];for(const p of state.points){const q=point(p.id);if(!p.helper&&!p.owner&&q&&box.contains(q))ids.push(p.id);}
+ const ids=[];for(const p of state.points){const q=point(p.id);if(pointIsShown(p)&&!p.owner&&q&&box.contains(q))ids.push(p.id);}
  for(const o of state.objects){
+  if(o.hidden)continue;
   let cs;
   if(o.type==='polygon')cs=o.vertices.map((_,i)=>curve(o.id+':'+i));
   else if(o.type==='angle')cs=[curve(o.id+':arm'),curve(o.id)];
@@ -535,9 +563,9 @@ svg.addEventListener('pointercancel',()=>{if(drag?.type==='rotate')objectRotatio
 svg.addEventListener('pointerleave',()=>{if(!drag){mouse=null;snapHint=null;requestRender();}});
 svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),eventPoint(e));},{passive:false});
 function zoom(factor,anchor={x:view.x,y:view.y}){clearSelectionPulse();const s=toScreen(anchor);view.scale=Math.max(10,Math.min(220,view.scale*factor));view.x=anchor.x-(s.x-size.w/2)/view.scale;view.y=anchor.y-(s.y-size.h/2)/view.scale;saveLocal();render();}
-function fit(){clearSelectionPulse();const pts=state.points.map(p=>point(p.id)).filter(Boolean);for(const c of curves())if(c.c)pts.push({x:c.c.x-c.r,y:c.c.y-c.r},{x:c.c.x+c.r,y:c.c.y+c.r});if(!pts.length){view={x:0,y:0,scale:44};}else{const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);view={x:(minX+maxX)/2,y:(minY+maxY)/2,scale:Math.max(10,Math.min(120,Math.min((size.w-100)/Math.max(2,maxX-minX),(size.h-100)/Math.max(2,maxY-minY))))};}saveLocal();render();}
+function fit(){clearSelectionPulse();const pts=state.points.filter(pointIsShown).map(p=>point(p.id)).filter(Boolean);for(const c of curves())if(c.c)pts.push({x:c.c.x-c.r,y:c.c.y-c.r},{x:c.c.x+c.r,y:c.c.y+c.r});if(!pts.length){view={x:0,y:0,scale:44};}else{const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);view={x:(minX+maxX)/2,y:(minY+maxY)/2,scale:Math.max(10,Math.min(120,Math.min((size.w-100)/Math.max(2,maxX-minX),(size.h-100)/Math.max(2,maxY-minY))))};}saveLocal();render();}
 function openEdit(key){const d=labelDescriptor(key);if(!d)return;editing=key;const screen=toScreen(d.pos);const input=$('inlineEdit');input.value=d.text;input.style.left=Math.max(5,Math.min(size.w-140,screen.x+d.offset.x-35))+'px';input.style.top=Math.max(5,Math.min(size.h-38,screen.y+d.offset.y-17))+'px';input.hidden=false;input.focus();input.select();}
-function finishEdit(cancelEdit=false){if(!editing)return;const key=editing;editing=null;const input=$('inlineEdit'),d=labelDescriptor(key);if(d&&!cancelEdit&&input.value!==d.text){before();if(d.side!==undefined)d.target.sideLabels[d.side]=input.value.trim().slice(0,80);else{d.target.label=input.value.trim().slice(0,80);d.target.customLabel=true;delete d.target.aliases;}changed();}input.hidden=true;}
+function finishEdit(cancelEdit=false){if(!editing)return;const key=editing;editing=null;const input=$('inlineEdit'),d=labelDescriptor(key);if(d&&!cancelEdit&&input.value!==d.text){before();if(d.side!==undefined)d.target.sideLabels[d.side]=input.value.trim().slice(0,80);else{d.target.label=uniqueLabel(input.value.trim().slice(0,80),d.point?state.points:state.objects,d.target.id);d.target.customLabel=true;delete d.target.aliases;}changed();}input.hidden=true;}
 $('inlineEdit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')finishEdit();if(e.key==='Escape')finishEdit(true);});$('inlineEdit').addEventListener('blur',()=>finishEdit());
 function selection(){return pBy(selected)||oBy(selected);}
 function pointLabelTargets(ids){
@@ -560,6 +588,14 @@ function setCurveLabels(visible){
  });
 }
 const choiceValue=v=>v===true?'show':v===false?'hide':'inherit';
+function setElementVisibility(shown){
+ const ids=selectedIds();if(!ids.length)return;
+ transact(()=>{for(const id of ids){const e=oBy(id)||pBy(id);if(e){if(shown)delete e.hidden;else e.hidden=true;}}});
+ status(shown?'Vybrané prvky jsou zobrazené.':'Skryté prvky můžeš znovu zobrazit ze seznamu Prvky.');
+}
+function labelKind(o){
+ return o?.type==='polygon'?'Názvy stran':({line:'Název přímky',parallel:'Název přímky',perp:'Název přímky',segment:'Název úsečky',circle:'Název kružnice',arc:'Název oblouku',angle:'Název úhlu',measure:'Název měření'})[o?.type]||'Názvy čar';
+}
 const fromChoice=value=>value==='show'?true:value==='hide'?false:null;
 function refreshUI(){
  const activeCompass=tool==='circle'||tool==='arc',fixed=state.settings.compassMode==='fixed';
@@ -576,46 +612,67 @@ function refreshUI(){
  $('defaultPointLabels').checked=state.defaults.pointLabelsVisible;$('defaultCurveLabels').checked=state.defaults.labelVisible;
  $('defaultPointLabels').disabled=$('defaultCurveLabels').disabled=!!replaySource;
  const pointToggle=$('pointLabelsVisible'),nameToggle=$('labelVisible'),pSelect=$('pointLabelOverride'),cSelect=$('curveLabelOverride');
- const pValues=targets.map(p=>p.type?ownLabel(p,'pointLabelOverride',state.defaults.pointLabelsVisible):labelVisible({target:p,point:true}));
+ const pValues=targets.map(p=>p.type?ownLabel(p,'pointLabelOverride',state.defaults.pointLabelsVisible):ownLabel(p,'labelOverride',ownLabel(p,'legacyLabelOverride',state.defaults.pointLabelsVisible)));
  const nameValues=namesToShow.map(o=>ownLabel(o,'labelOverride',state.defaults.labelVisible));
  pointToggle.checked=group.length?!!pValues.length&&pValues.every(b=>b):state.defaults.pointLabelsVisible;
  pointToggle.indeterminate=pValues.includes(true)&&pValues.includes(false);
  nameToggle.checked=group.length?!!nameValues.length&&nameValues.every(b=>b):state.defaults.labelVisible;
  nameToggle.indeterminate=nameValues.includes(true)&&nameValues.includes(false);
- $('labelOverrides').hidden=!obj;
- $('pointLabelOverrideText').textContent=obj?.type==='polygon'?'Popisky vrcholů':'Popisky bodů';
+ $('labelOverrides').hidden=!group.length;
+ const vis=$('elementVisible'),visibility=group.map(id=>!(oBy(id)||pBy(id))?.hidden);
+ vis.checked=visibility.every(Boolean);vis.indeterminate=visibility.includes(true)&&visibility.includes(false);vis.disabled=!!replaySource||!group.length;
+ $('elementVisibilityText').textContent=group.length>1?'Zobrazit vybrané prvky':isPoint?'Zobrazit bod':'Zobrazit celý prvek';
+ $('pointVisibilitySetting').hidden=!obj;
+ $('curveVisibilitySetting').hidden=!obj?.type;
+ $('curveLabelOverrideText').textContent=labelKind(obj);
+ $('pointLabelOverrideText').textContent=obj?.type==='polygon'?'Popisky vrcholů':isPoint?'Název bodu':'Popisky bodů';
  pSelect.value=choiceValue(obj?.type?obj.pointLabelOverride:obj?.labelOverride??obj?.legacyLabelOverride);
  cSelect.value=choiceValue(obj?.type?obj.labelOverride:undefined);
  pSelect.disabled=!!replaySource||!obj||!targets.length;cSelect.disabled=!!replaySource||!obj?.type;
  $('pointLabelsText').textContent=obj?.type==='polygon'?'Vrcholy':obj?'Body':'Body a vrcholy';
- $('curveLabelsText').textContent=obj?.type==='polygon'?'Názvy stran':obj&&['line','segment','parallel','perp'].includes(obj.type)?'Název čáry':'Názvy čar';$('fill').checked=(obj||state.defaults).fill!==false;$('fill').disabled=!!obj&&obj.type!=='polygon';$('dash').disabled=isPoint;
+ $('curveLabelsText').textContent=labelKind(obj);$('fill').checked=(obj||state.defaults).fill!==false;$('fill').disabled=!!obj&&obj.type!=='polygon';$('dash').disabled=isPoint;
  $('selectionInfo').textContent=obj?(obj.semantic||obj.dep?'Bod nebo přímka zachovává vazbu na původní konstrukci.':isPoint&&obj.owner?'Tažením vrcholu změníš rozměry při zachování vlastností útvaru.':obj.type==='polygon'?'Vrchol mění rozměry, vnitřek posouvá celý útvar.': 'Kliknutím na popisek jej přepíšeš.'):'Nastavení se použije pro další kreslení.';
  if(obj?.semantic)$('selectionInfo').textContent=obj.semantic;
  $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;
  const count=state.objects.length;$('objectCount').textContent=`${count} ${count===1?'útvar':'útvarů'} · ${state.points.filter(p=>!p.helper).length} bodů`;
  const list=$('objectList'),offset=list.scrollLeft||0,focused=document.activeElement?.dataset?.elementId;
- const entries=[...state.objects,...state.points.filter(p=>!p.helper&&!p.owner)];
+ const entries=[...state.objects,...state.points.filter(p=>!p.helper&&(!p.owner||p.hidden))];
  const names={line:'Přímka',parallel:'Rovnoběžka',perp:'Kolmice',circle:'Kružnice',arc:'Oblouk',angle:'Úhel',measure:'Měření'};
  $('objectShelf').hidden=!entries.length;
  list.replaceChildren();
  let focusTarget=null;
  for(const entry of entries){
   const b=document.createElement('button'),active=isSelected(entry.id);
-  b.type='button';b.dataset.elementId=entry.id;b.className='object-chip'+(active?' active':'');
-  b.setAttribute('aria-pressed',active);b.setAttribute('title','Vybrat prvek');
-  b.textContent=entry.type==='polygon'?shapeTitle(entry):entry.label||(entry.type==='segment'?'Úsečka '+(pBy(entry.a)?.label||'')+(pBy(entry.b)?.label||''):names[entry.type])||'Bod';
+  b.type='button';b.dataset.elementId=entry.id;b.className='object-chip'+(active?' active':'')+(entry.hidden?' is-hidden':'');
+  b.setAttribute('aria-pressed',active);b.setAttribute('title',entry.hidden?'Skrytý prvek. Vyber ho a otevři Další vlastnosti.':'Vybrat prvek');
+  b.textContent=entry.type==='polygon'?shapeTitle(entry)+' '+entry.vertices.slice(0,8).map(id=>pBy(id)?.label||'').join('')+(entry.vertices.length>8?'…':''):entry.label||(entry.type==='segment'?'Úsečka '+(pBy(entry.a)?.label||'')+(pBy(entry.b)?.label||''):names[entry.type])||'Bod';
+  if(entry.hidden){b.setAttribute('aria-label',b.textContent+' (skrytý prvek)');}
   b.style.borderLeftColor=entry.color||entry.style?.color||'#000000';
   b.addEventListener('click',e=>{finishEdit();if(tool!=='select')setTool('select');if(e.ctrlKey||e.metaKey)toggleSelection(entry.id);else applySelection([entry.id]);});
   if(entry.id===focused)focusTarget=b;
   list.appendChild(b);
  }
- list.scrollLeft=offset;
+ list.scrollLeft=offset;updateObjectScroll();
  focusTarget?.focus({preventScroll:true});
  refreshAdvancedUI();
  pointToggle.disabled=!!replaySource||group.length>0&&!targets.length;nameToggle.disabled=!!replaySource||group.length>0&&!namesToShow.length;
  for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).checked=state.settings[key];$('gridStep').value=state.settings.gridStep;for(const c of $('fractions').querySelectorAll('input'))c.checked=state.settings.parts.includes(Number(c.value));$('fractions').style.opacity=state.settings.snapParts?'1':'.4';
 }
-function editProperty(key,value){const ids=selectedIds();transact(()=>{if(ids.length){for(const id of ids){const obj=oBy(id)||pBy(id);if(!obj)continue;if(pBy(id)&&['color','width','dash'].includes(key))obj.style[key]=value;else obj[key]=value;if(key==='label')obj.customLabel=true;}}else state.defaults[key]=value;});}
+function updateObjectScroll(){
+ const list=$('objectList'),start=$('objectsPrevious'),end=$('objectsNext');
+ const overflow=list.scrollWidth>list.clientWidth+2;
+ start.disabled=!overflow||list.scrollLeft<2;
+ end.disabled=!overflow||list.scrollLeft+list.clientWidth>=list.scrollWidth-2;
+}
+$('elementVisible').addEventListener('change',()=>setElementVisibility($('elementVisible').checked));
+$('objectList').addEventListener('scroll',updateObjectScroll,{passive:true});
+$('objectList').addEventListener('wheel',e=>{
+ const list=$('objectList');if(list.scrollWidth<=list.clientWidth||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
+ e.preventDefault();list.scrollLeft+=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?list.clientWidth:1);
+},{passive:false});
+for(const [id,direction] of [['objectsPrevious',-1],['objectsNext',1]])$(id).addEventListener('click',()=>{const list=$('objectList');list.scrollBy({left:direction*Math.max(90,list.clientWidth*.7),behavior:'smooth'});});
+window.addEventListener('resize',updateObjectScroll);
+function editProperty(key,value){const ids=selectedIds();transact(()=>{if(ids.length){for(const id of ids){const obj=oBy(id)||pBy(id);if(!obj)continue;if(pBy(id)&&['color','width','dash'].includes(key))obj.style[key]=value;else obj[key]=key==='label'?uniqueLabel(value, obj.type?state.objects:state.points,obj.id):value;if(key==='label')obj.customLabel=true;}}else state.defaults[key]=value;});}
 $('defaultPointLabels').addEventListener('change',()=>transact(()=>{state.defaults.pointLabelsVisible=$('defaultPointLabels').checked;}));
 $('pointLabelOverride').addEventListener('change',()=>setPointLabels(fromChoice($('pointLabelOverride').value)));
 $('curveLabelOverride').addEventListener('change',()=>setCurveLabels(fromChoice($('curveLabelOverride').value)));
@@ -709,13 +766,13 @@ function drawAngleMeasure(a,v,b,parent=svg,color='#000000'){
  textAt(G.radial(v,px(48),mid),fmtCm(Math.abs(delta)*180/Math.PI)+'°',{x:0,y:0},parent,color);
 }
 function drawMeasureObject(o,parent){const p=o.refs.map(id=>point(id));if(p.some(v=>!v))return;if(o.mode==='angle'){drawAngleMeasure(...p,parent,o.color);return;}const d=pathFor({type:'segment',a:p[0],b:p[1]});el('path',{d,stroke:o.color,'stroke-width':1,'stroke-dasharray':'3 4',fill:'none','data-object':o.id},parent);textAt(G.mul(G.add(p[0],p[1]),.5),measurementSummary(o),{x:0,y:-17},parent,o.color);}
-function drawMeasurements(){const layer=el('g',{'pointer-events':'none','data-measurements':'true'});for(const o of state.objects){if(o.type==='polygon'){const p=o.vertices.map(id=>point(id));if(p.some(v=>!v))continue;const center=polyCenter(o);if(o.showArea)textAt(center,'S = '+fmtCm(A.area(p))+' cm²',{x:0,y:29},layer,o.color);p.forEach((v,i)=>{const b=p[(i+1)%p.length];if(o.showLengths){const mid=G.mul(G.add(v,b),.5),d=G.sub(mid,center),n=G.len(d)||1;textAt(mid,fmtCm(G.dist(v,b))+' cm',{x:d.x/n*34,y:d.y/n*34},layer);}if(o.showAngles)drawAngleMeasure(p[(i+p.length-1)%p.length],v,b,layer);});}
+function drawMeasurements(){const layer=el('g',{'pointer-events':'none','data-measurements':'true'});for(const o of state.objects){if(o.hidden)continue;if(o.type==='polygon'){const p=o.vertices.map(id=>point(id));if(p.some(v=>!v))continue;const center=polyCenter(o);if(o.showArea)textAt(center,'S = '+fmtCm(A.area(p))+' cm²',{x:0,y:29},layer,o.color);p.forEach((v,i)=>{const b=p[(i+1)%p.length];if(o.showLengths){const mid=G.mul(G.add(v,b),.5),d=G.sub(mid,center),n=G.len(d)||1;textAt(mid,fmtCm(G.dist(v,b))+' cm',{x:d.x/n*34,y:d.y/n*34},layer);}if(o.showAngles)drawAngleMeasure(p[(i+p.length-1)%p.length],v,b,layer);});}
  else if(o.type==='angle'){if(o.showAngles)drawAngleMeasure(point(o.arm),point(o.vertex),point(o.end),layer,o.color);}
  else if(o.type!=='measure'){const c=curve(o.id);if(!c)continue;if(c.a&&o.showLengths&&o.type==='segment')textAt(G.mul(G.add(c.a,c.b),.5),fmtCm(G.dist(c.a,c.b))+' cm',{x:0,y:19},layer,o.color);if(c.c){if(o.showArea&&o.type==='circle')textAt(c.c,'S = '+fmtCm(Math.PI*c.r*c.r)+' cm²',{x:0,y:25},layer);if(o.showLengths)textAt(G.add(c.c,{x:c.r*.7,y:-c.r*.7}),(o.type==='arc'?'l = '+fmtCm(c.r*Math.abs(c.sweep)):'r = '+fmtCm(c.r))+' cm',{x:0,y:-18},layer);if(o.showAngles&&o.type==='arc')textAt(c.c,fmtCm(Math.abs(c.sweep)*180/Math.PI)+'°',{x:0,y:5},layer);}}
 }}
 function constructionBaseName(key){const [id,index]=key.split(':'),o=oBy(id);if(o?.type==='polygon'&&index!==undefined){const i=Number(index);return pBy(o.vertices[i]).label+pBy(o.vertices[(i+1)%o.vertices.length]).label;}return o?.label||key;}
-function describeStep(patch){const old=new Set(recordedScene.objects.map(o=>o.id)),objects=patch.o.filter(o=>!old.has(o.id));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; '+pBy(o.a).label+', '+pBy(o.b).label+' ∈ '+o.label;if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='perp'||o.type==='parallel')return o.label+'; '+o.label+(o.type==='perp'?' ⟂ ':' ∥ ')+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc')return o.label+'; S = '+pBy(o.center).label+'; r = '+fmtCm(curve(o.id).r)+' cm';if(o.type==='angle')return o.label+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');if(patch.r.length)return 'Smazat vybrané objekty';const oldPoints=new Set(recordedScene.points.map(p=>p.id)),newPoints=patch.p.filter(p=>!oldPoints.has(p.id));if(newPoints.length)return newPoints.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ');const names=patch.o.map(o=>o.label).filter(Boolean);return 'Upravit '+(names.join(', ')||patch.p.map(p=>p.label).join(', '));}
-function recordConstruction(){if(replaySource)return;const now=A.scene(state),patch=A.diff(recordedScene,now);if(patch.p.length||patch.o.length||patch.r.length){state.construction??={base:clone(recordedScene),steps:[]};const old=new Map([...recordedScene.points,...recordedScene.objects].map(o=>[o.id,o]));const keys=['x','y','dep','owner','label','a','b','center','through','base','vertices','vertex','arm','end','angle','fixedLength','refs','type'];const structural=patch.r.length||[...patch.p,...patch.o].some(o=>!old.has(o.id)||keys.some(k=>JSON.stringify(o[k])!==JSON.stringify(old.get(o.id)[k])));if(structural)state.construction.steps.push({text:describeStep(patch),patch:clone(patch)});else for(const [key,entities]of [['p',patch.p],['o',patch.o]])for(const item of entities){let found=false;for(let i=state.construction.steps.length-1;i>=0;i--){const list=state.construction.steps[i].patch[key]||[],index=list.findIndex(o=>o.id===item.id);if(index>=0){list[index]=clone(item);found=true;break;}}if(!found){const list=state.construction.base[key==='p'?'points':'objects'],index=list.findIndex(o=>o.id===item.id);if(index>=0)list[index]=clone(item);}}}recordedScene=now;}
+function describeStep(patch){const old=new Set(recordedScene.objects.map(o=>o.id)),objects=patch.o.filter(o=>!old.has(o.id));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; '+pBy(o.a).label+', '+pBy(o.b).label+' ∈ '+o.label;if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='perp'||o.type==='parallel')return o.label+'; '+o.label+(o.type==='perp'?' ⟂ ':' ∥ ')+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc')return o.label+'; S = '+pBy(o.center).label+'; r = '+fmtCm(curve(o.id).r)+' cm';if(o.type==='angle')return o.label+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');if(patch.r.length)return 'Smazat vybrané objekty';const visibility=[...patch.p,...patch.o].filter(e=>{const before=[...recordedScene.points,...recordedScene.objects].find(o=>o.id===e.id);return before&&!!before.hidden!==!!e.hidden;});if(visibility.length)return (visibility.every(e=>e.hidden)?'Skrýt ':'Zobrazit ')+visibility.map(e=>e.label||'útvar').join(', ');const oldPoints=new Set(recordedScene.points.map(p=>p.id)),newPoints=patch.p.filter(p=>!oldPoints.has(p.id));if(newPoints.length)return newPoints.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ');const names=patch.o.map(o=>o.label).filter(Boolean);return 'Upravit '+(names.join(', ')||patch.p.map(p=>p.label).join(', '));}
+function recordConstruction(){if(replaySource)return;const now=A.scene(state),patch=A.diff(recordedScene,now);if(patch.p.length||patch.o.length||patch.r.length){state.construction??={base:clone(recordedScene),steps:[]};const old=new Map([...recordedScene.points,...recordedScene.objects].map(o=>[o.id,o]));const keys=['x','y','hidden','dep','owner','label','a','b','center','through','base','vertices','vertex','arm','end','angle','fixedLength','refs','type'];const structural=patch.r.length||[...patch.p,...patch.o].some(o=>!old.has(o.id)||keys.some(k=>JSON.stringify(o[k])!==JSON.stringify(old.get(o.id)[k])));if(structural)state.construction.steps.push({text:describeStep(patch),patch:clone(patch)});else for(const [key,entities]of [['p',patch.p],['o',patch.o]])for(const item of entities){let found=false;for(let i=state.construction.steps.length-1;i>=0;i--){const list=state.construction.steps[i].patch[key]||[],index=list.findIndex(o=>o.id===item.id);if(index>=0){list[index]=clone(item);found=true;break;}}if(!found){const list=state.construction.base[key==='p'?'points':'objects'],index=list.findIndex(o=>o.id===item.id);if(index>=0)list[index]=clone(item);}}}recordedScene=now;}
 function showReplay(index){finishEdit();cancel(false);if(!replaySource)replaySource=clone(state);const c=replaySource.construction;replayCursor=Math.max(0,Math.min(c.steps.length,index));const scene=A.at(c,replayCursor);state={...clone(replaySource),...scene};selected=null;invalidate();refreshUI();render();status(replayCursor?c.steps[replayCursor-1].text:'Začátek konstrukce. Pokračuj tlačítkem ▶.');}
 function leaveReplay(){if(!replaySource)return;if(location.hash.startsWith('#g2=')&&typeof history!=='undefined')history.replaceState(null,'',location.pathname+location.search);state=replaySource;replaySource=null;recordedScene=A.scene(state);invalidate();refreshUI();render();status('Nákres je připravený k úpravám.');}
 function refreshAdvancedUI(){const obj=selection(),isPoint=!!pBy(selected),type=obj?.type;for(const key of ['showLengths','showAngles','showArea']){$(key).checked=!!obj?.[key];$(key).disabled=!!replaySource||!obj||isPoint||key==='showLengths'&&!['polygon','segment','circle','arc'].includes(type)||key==='showAngles'&&!['polygon','angle','arc'].includes(type)||key==='showArea'&&!['polygon','circle'].includes(type);}if(obj)$('measurementSummary').textContent=measurementSummary(obj);else $('measurementSummary').textContent='Měření v cm, ° a cm²';$('fixedLengthSettings').hidden=type!=='segment';$('lockLength').checked=!!obj?.fixedLength;if(type==='segment'){const c=curve(obj.id);$('objectLength').value=Number((obj.fixedLength||(c?G.dist(c.a,c.b):0)).toFixed(3));}for(const id of ['lockLength','objectLength'])$(id).disabled=!!replaySource;
@@ -740,6 +797,21 @@ function validData(data){
  for(const o of data.objects){if(!color(o.color)||!finite(o.width)||o.width<.5||o.width>12||!['solid','dashed','dashdot'].includes(o.dash))return false;if(o.type==='polygon'){if(!Array.isArray(o.vertices)||o.vertices.length<3||o.vertices.length>40||!o.vertices.every(ref)||!Array.isArray(o.sideLabels)||!o.sideLabels.every(label))return false;}else if(o.type==='angle'){if(!ref(o.vertex)||!ref(o.arm)||!ref(o.end)||!finite(o.angle))return false;}else if(o.type==='measure'){if(!['distance','angle'].includes(o.mode)||!Array.isArray(o.refs)||o.refs.length!==(o.mode==='distance'?2:3)||!o.refs.every(ref))return false;}else if(['segment','line'].includes(o.type)){if(!ref(o.a)||!ref(o.b)||o.a===o.b)return false;}else if(['perp','parallel'].includes(o.type)){if(!base(o.base)||!ref(o.through))return false;}else if(['arc','circle'].includes(o.type)){if(!ref(o.center)||!ref(o.through)||o.type==='arc'&&(!finite(o.start)||!finite(o.sweep)))return false;}else return false;}
  return Number.isInteger(data.nextId)&&data.nextId>0&&data.nextId<1e7;
 }
+function normalizeDuplicateLabels(data){
+ const repairs=new Map();
+ for(const entries of [data.points,data.objects]){
+  const ordered=[...entries].sort((a,b)=>Number(!!b.customLabel)-Number(!!a.customLabel)),seen=new Set();
+  for(const e of ordered){
+   const key=labelKey(e.label);if(!key)continue;
+   if(seen.has(key)){const before=e.label;e.label=uniqueLabel(before,entries,e.id);repairs.set(e.id,{before,after:e.label});}
+   seen.add(labelKey(e.label));
+  }
+ }
+ if(!repairs.size||!data.construction)return;
+ const patch=entries=>{for(const e of Array.isArray(entries)?entries:[]){const fix=repairs.get(e?.id);if(fix&&e.label===fix.before)e.label=fix.after;}};
+ patch(data.construction.base?.points);patch(data.construction.base?.objects);
+ for(const step of Array.isArray(data.construction.steps)?data.construction.steps:[]){patch(step?.patch?.p);patch(step?.patch?.o);}
+}
 function normalize(data){const fresh=initial();data.settings={...fresh.settings,...data.settings};data.defaults={...fresh.defaults,...data.defaults};if(data.appearanceVersion!==4){if(data.appearanceVersion!==3&&data.defaults.color==='#355fe0')data.defaults.color='#000000';data.defaults.labelVisible=true;data.defaults.pointLabelsVisible=true;data.appearanceVersion=4;}if(data.labelPolicyVersion!==1){
  const migrate=(points,objects)=>{
   for(const point of points||[])if(!point.helper&&typeof point.labelVisible==='boolean'&&point.labelVisible!==data.defaults.pointLabelsVisible)point.legacyLabelOverride=point.labelVisible;
@@ -750,7 +822,7 @@ function normalize(data){const fresh=initial();data.settings={...fresh.settings,
  for(const step of Array.isArray(data.construction?.steps)?data.construction.steps:[])if(step?.patch)migrate(step.patch.p,step.patch.o);
  data.labelPolicyVersion=1;
 }
-data.defaults.fill=false;const s=data.settings;s.gridStep=Number(s.gridStep);if(!Number.isFinite(s.gridStep)||s.gridStep<.1||s.gridStep>10)s.gridStep=1;s.parts=Array.isArray(s.parts)?s.parts.filter(n=>[2,3,4,5,8].includes(n)):[2];for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])s[key]=s[key]!==false;s.compassMode=s.compassMode==='fixed'?'fixed':'free';s.compassRadius=Number(s.compassRadius);if(!(s.compassRadius>=.1&&s.compassRadius<=1000))s.compassRadius=3;s.lengthStep=[.1,.5,1].includes(Number(s.lengthStep))?Number(s.lengthStep):.1;s.angleStep=[1,5,10,15].includes(Number(s.angleStep))?Number(s.angleStep):1;data.nextId=Math.max(data.nextId,...[...data.points,...data.objects].map(o=>Number(o.id.slice(1))+1));if(!data.construction)data.construction={base:A.scene(data),steps:[]};return data;}
+normalizeDuplicateLabels(data);data.defaults.fill=false;const s=data.settings;s.gridStep=Number(s.gridStep);if(!Number.isFinite(s.gridStep)||s.gridStep<.1||s.gridStep>10)s.gridStep=1;s.parts=Array.isArray(s.parts)?s.parts.filter(n=>[2,3,4,5,8].includes(n)):[2];for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])s[key]=s[key]!==false;s.compassMode=s.compassMode==='fixed'?'fixed':'free';s.compassRadius=Number(s.compassRadius);if(!(s.compassRadius>=.1&&s.compassRadius<=1000))s.compassRadius=3;s.lengthStep=[.1,.5,1].includes(Number(s.lengthStep))?Number(s.lengthStep):.1;s.angleStep=[1,5,10,15].includes(Number(s.angleStep))?Number(s.angleStep):1;data.nextId=Math.max(data.nextId,...[...data.points,...data.objects].map(o=>Number(o.id.slice(1))+1));if(!data.construction)data.construction={base:A.scene(data),steps:[]};return data;}
 $('fileInput').addEventListener('change',async()=>{const file=$('fileInput').files[0];if(!file)return;try{if(file.size>8e6)throw Error('Soubor je příliš velký.');const data=JSON.parse(await file.text());if(data.format!=='bernio-geometry'||!validData(data.state))throw Error('Neplatný soubor Geometry.');const next=normalize(data.state);if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce v souboru.');leaveReplay();cancel(false);before();state=next;recordedScene=A.scene(state);selected=null;changed();fit();status('Nákres i postup jsou otevřené.');}catch(e){status(e.message||'Soubor se nepodařilo načíst.');}$('fileInput').value='';});
 $('export').addEventListener('click',()=>{
  finishEdit();cancel(false);render();const copy=svg.cloneNode(true);copy.querySelectorAll('[data-point],[data-rotate]').forEach(e=>e.remove());copy.querySelectorAll('path[stroke="transparent"]').forEach(e=>e.remove());copy.querySelectorAll('[data-label],[data-object],[data-edge]').forEach(e=>{e.removeAttribute('data-label');e.removeAttribute('data-object');e.removeAttribute('data-edge');});const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');copy.insertBefore(bg,copy.firstChild);copy.setAttribute('width',size.w);copy.setAttribute('height',size.h);copy.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=size.w*2;canvas.height=size.h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);canvas.toBlob(b=>{if(b)download(b,'geometry.png');else status('PNG se nepodařilo vytvořit.');});URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);status('PNG se nepodařilo vytvořit.');};img.src=url;
@@ -772,7 +844,7 @@ document.addEventListener('keydown',e=>{
  }
  if(target===svg&&!replaySource&&modifier&&key==='a'){
   e.preventDefault();if(tool!=='select')setTool('select');else cancel(false);
-  applySelection([...state.objects.map(o=>o.id),...state.points.filter(p=>!p.helper&&!p.owner&&point(p.id)).map(p=>p.id)]);return;
+  applySelection([...state.objects.filter(o=>!o.hidden).map(o=>o.id),...state.points.filter(p=>pointIsShown(p)&&!p.owner&&point(p.id)).map(p=>p.id)]);return;
  }
  if(nativeText||target.matches('input,select,button,summary,a'))return;
  if(e.code==='Space'){e.preventDefault();space=true;render();}
