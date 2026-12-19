@@ -10,7 +10,7 @@
 
 Tažení vrcholu standardně mění velikost celého útvaru při zachování poměru stran. Vypnutím volby „Při tažení vrcholu zachovat poměr stran“ lze měnit jednotlivé rozměry při zachování druhu útvaru. Obdélník a kosodélník lze měnit v obou rozměrech, kosočtverec pomocí délek úhlopříček. Čtverec, rovnostranný/pravoúhlý rovnoramenný trojúhelník a pravidelný mnohoúhelník se mění podobností. U ostatních trojúhelníků se hlídá zvolený typ úhlů a rovnost ramen. Tažení vnitřku přesouvá celý útvar. Geometrické vlastnosti mají přednost před zaokrouhlením vrcholů do mřížky.
 
-Kliknutím na druh útvaru se zapne náhled na myši. Kliknutí do plochy jej vloží; na dotykovém zařízení jej lze přidržet, posunout a vložit až uvolněním prstu. Další kliknutí vloží stejný útvar se stejnými rozměry, natočením a barvou. Esc nebo Vybrat a upravit režim opustí. Základní nástroje, trojúhelníky a čtyřúhelníky mají rozbalovací skupiny; pravidelný n-úhelník samostatné tlačítko.
+Kliknutím na druh útvaru se zapne náhled na myši. Kliknutí do plochy jej vloží; na dotykovém zařízení jej lze přidržet, posunout a vložit až uvolněním prstu. Další kliknutí vloží stejný útvar se stejnými rozměry, natočením a barvou. Esc nebo Vybrat a upravit režim opustí. Kulaté ikony trojúhelníku, čtyřúhelníku a pětiúhelníku otevírají příslušnou nabídku. Opakované kliknutí na ikonu nabídku zavře. U pravidelných mnohoúhelníků zvol počet stran (3–40) a pak útvar umísti na plochu.
 
 Před vložením lze zapnout „Zadat rozměry v cm“. Rovnostranný trojúhelník a čtverec vyžadují jednu stranu, obdélník dvě, obecný trojúhelník tři, pravoúhlý dvě odvěsny; rovnoramenný základnu a rameno. Další útvary nabízejí nezbytné strany, výšku či úhel. Neplatné nebo neslučitelné rozměry blokují vložení a mají konkrétní vysvětlení. Přesné rozměry neovlivňuje posuvník náhodné počáteční velikosti ani přichytávání jednotlivých vrcholů.
 
@@ -44,7 +44,7 @@ Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé
 
 **Moje úlohy** ukládají pojmenované kopie nákresů do tohoto prohlížeče. Z roletky je lze kdykoli otevřít nebo smazat. Uložení JSON a otevření souboru JSON zůstává samostatně pro zálohu a přenos.
 
-**Výběr a úpravy:** klikni do plátna a Ctrl+A vybere všechny viditelné prvky. Ctrl+klik (na Macu Cmd+klik) přepíná jeden prvek bez ztráty ostatních. Tažením zleva doprava se vyberou jen celé prvky uvnitř modrého okna; zprava doleva i prvky, kterých se zelený rámeček dotkne. Táhni z prázdného místa; Ctrl+tažení přidává další prvky k výběru.
+**Výběr a úpravy:** nový výběr se na plátně jednou krátce zvýrazní. Klikni do plátna a Ctrl+A vybere všechny viditelné prvky. Ctrl+klik (na Macu Cmd+klik) přepíná jeden prvek bez ztráty ostatních. Tažením zleva doprava se vyberou jen celé prvky uvnitř modrého okna; zprava doleva i prvky, kterých se zelený rámeček dotkne. Táhni z prázdného místa; Ctrl+tažení přidává další prvky k výběru.
 
 Kolečko přibližuje k myši; mezerník + tažení nebo prostřední tlačítko posouvá plochu. Esc ruší rozpracovanou konstrukci, Delete maže výběr a závislé konstrukce. Ctrl+Z / Ctrl+Y vrací a opakuje úpravy. Nákres se ukládá do místního úložiště prohlížeče.
 
