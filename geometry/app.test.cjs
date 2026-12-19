@@ -243,3 +243,13 @@ test('a blank fixed radius is measured and kept only until the compass tool is r
  mouse(a,'pointermove',-8,3);mouse(a,'pointerdown',-12,5);
  assert.equal(s.objects.at(-1).type,'arc');assert.equal(a.curve(s.objects.at(-1).id).r,5);
 });
+test('Shift locks a new straightedge to the initial y without attaching to an off-axis snap',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapLength=false;a.setState(s);
+ a.createPoint({x:4,y:3});
+ a.setTool('line');mouse(a,'pointerdown',0,1);mouse(a,'pointermove',4,3,{shiftKey:true});mouse(a,'pointerdown',4,3,{shiftKey:true});
+ const line=s.objects.at(-1);assert.equal(a.point(line.a).y,a.point(line.b).y);assert.notEqual(line.b,s.points[0].id);
+ a.setTool('segment');mouse(a,'pointerdown',0,-2);mouse(a,'pointerdown',4,3,{shiftKey:true});
+ const seg=s.objects.at(-1);assert.equal(a.point(seg.a).y,a.point(seg.b).y);
+ a.setTool('segment');mouse(a,'pointerdown',-4,-3);mouse(a,'pointerdown',-2,-1);
+ const free=s.objects.at(-1);assert.notEqual(a.point(free.a).y,a.point(free.b).y);
+});

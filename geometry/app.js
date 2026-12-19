@@ -9,7 +9,7 @@ let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',fam
 let multiSelection=new Set(),pulseSerial=0,objectRotation=null;
 const selectedIds=()=>multiSelection.size?[...multiSelection]:selected?[selected]:[];
 const isSelected=id=>selected===id||multiSelection.has(id);
-let compassAnchor=null;
+let compassAnchor=null,drawingShift=false;
 const compassTool=t=>t==='circle'||t==='arc';
 const compassMeasuresOnCanvas=()=>{const input=$('compassRadius');return !input.validity?.badInput&&!input.value.trim();};
 let placing=null,shapeValues={},dimensionKey='';
@@ -223,7 +223,21 @@ function rotateSelected(delta){
  objectRotation={id:o.id,angle:delta};
  transact(()=>{const p=S.rotate(o.vertices.map(id=>point(id)),delta);o.vertices.forEach((id,i)=>Object.assign(pBy(id),p[i]));});
 }
-function style(o){return {stroke:o.color||o.style?.color||'#000000','stroke-width':o.width||o.style?.width||2,'stroke-dasharray':({solid:null,dashed:'9 6',dashdot:'12 5 2 5'})[o.dash||o.style?.dash||'solid'],'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'};}
+function style(o,closedLength=0){
+ const width=o.width||o.style?.width||2,dash=o.dash||o.style?.dash||'solid';
+ const unit=Math.max(1.6,width);
+ let rhythm=dash==='dashed'?[8.5,3.2]:dash==='dashdot'?[9,3.2,.65,3.2]:null;
+ if(rhythm){
+  rhythm=rhythm.map(n=>n*unit);
+  const cycle=rhythm.reduce((a,b)=>a+b,0),loops=Math.round(closedLength/cycle);
+  // Fit a whole number of patterns to a closed contour, but don't shrink them into noise.
+  if(loops>0){const factor=closedLength/(loops*cycle);if(factor>=.75&&factor<=1.35)rhythm=rhythm.map(n=>n*factor);}
+ }
+ return {stroke:o.color||o.style?.color||'#000000','stroke-width':width,
+  'stroke-dasharray':rhythm?.map(n=>Number(n.toFixed(3))).join(' ')||null,
+  'stroke-dashoffset':rhythm&&closedLength?Number((rhythm[0]/2).toFixed(3)):null,
+  'stroke-linecap':'round','stroke-linejoin':'round','shape-rendering':'geometricPrecision',fill:'none'};
+}
 function pathFor(c){if(!c)return '';if(c.a){let a=c.a,b=c.b;if(c.type!=='segment'){const v=G.sub(b,a),n=G.len(v);if(n<G.EPS)return '';const reach=(Math.hypot(size.w,size.h)/view.scale+G.dist(a,view))*2,u=G.mul(v,reach/n);a=G.sub(c.a,u);b=G.add(c.a,u);}a=toScreen(a);b=toScreen(b);return `M${a.x} ${a.y}L${b.x} ${b.y}`;}
  const center=toScreen(c.c),r=c.r*view.scale;if(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01)return `M${center.x+r} ${center.y}A${r} ${r} 0 1 0 ${center.x-r} ${center.y}A${r} ${r} 0 1 0 ${center.x+r} ${center.y}`;
  const a={x:center.x+r*Math.cos(c.start),y:center.y+r*Math.sin(c.start)},b={x:center.x+r*Math.cos(c.start+c.sweep),y:center.y+r*Math.sin(c.start+c.sweep)};
@@ -275,8 +289,11 @@ function render(){
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer);continue;}
   if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id},objectsLayer);
-   o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);});
-  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
+   const length=coords.reduce((sum,p,i)=>sum+G.dist(p,coords[(i+1)%coords.length]),0);
+   if(isSelected(o.id))el('polygon',{points,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'stroke-linejoin':'round','pointer-events':'none'},objectsLayer);
+   el('polygon',{points,...style(o,length),'pointer-events':'none'},objectsLayer);
+   o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);});
+  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o,c.type==='circle'?2*Math.PI*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
    if(o.type==='perp'){
     const base=curve(o.base),p=point(o.through);
     if(base?.a&&p){
@@ -295,7 +312,7 @@ function render(){
 
 }
 function requestRender(){if(!frame)frame=requestAnimationFrame(render);}
-function previewPath(c){el('path',{d:pathFor(c),stroke:state.defaults.color,'stroke-width':state.defaults.width,fill:'none','stroke-dasharray':'6 5',opacity:.7,'pointer-events':'none'});}
+function previewPath(c,drawing=false){return el('path',{d:pathFor(c),...style(state.defaults),...(drawing?{'data-drawing-preview':c.type}:{'stroke-dasharray':'6 5'}),opacity:.7,'pointer-events':'none'});}
 function instrumentFrame(anchor,direction,attrs){
  const start=toScreen(anchor),angle=Math.atan2(direction.y,direction.x)*180/Math.PI;
  return el('g',{transform:`translate(${start.x} ${start.y}) rotate(${angle})`,'pointer-events':'none',...attrs});
@@ -368,7 +385,7 @@ function drawConstruction(c){if(!c)return;const base=curve(c.base);if(!base?.a)r
 function drawPreview(){
  if(tool==='shape'&&placing?.base&&mouse){const points=placementPoints(),coords=points.map(toScreen);const g=el('g',{'pointer-events':'none','data-placement-preview':'true',opacity:.7});el('polygon',{points:coords.map(p=>p.x+','+p.y).join(' '),...style(state.defaults),'stroke-dasharray':'6 4'},g);for(const p of coords)el('path',{d:`M${p.x-4} ${p.y-4}l8 8M${p.x-4} ${p.y+4}l8 -8`,stroke:state.defaults.color,'stroke-width':1.8},g);}
  const q=mouse?(snapHint||mouse):null;
- if(pending.first&&q&&(tool==='line'||tool==='segment')){const end=tool==='segment'?segmentEndpoint(q):q;previewPath({type:tool,a:pending.first,b:end});if(tool==='segment')drawLiveLength(pending.first,end);if(state.settings.showInstruments)drawRuler(pending.first,G.sub(tool==='segment'?segmentEndpoint(q):q,pending.first));}
+ if(pending.first&&q&&(tool==='line'||tool==='segment')){const end=twoPointEndpoint(q,drawingShift);previewPath({type:tool,a:pending.first,b:end},true);if(tool==='segment')drawLiveLength(pending.first,end);if(state.settings.showInstruments)drawRuler(pending.first,G.sub(end,pending.first));}
  if(tool==='parallel'||tool==='perp'){
   const base=pending.base||(!pending.base&&mouse?edgeHit(mouse)?.key:null),p=pending.first||q;
   if(base&&p){if(state.settings.showInstruments)drawConstruction({type:tool,base,p:tool==='parallel'&&!pending.base&&!pending.first?G.project(mouse||p,curve(base).a,curve(base).b):p,baseAnchor:pending.baseAnchor||mouse});else{const b=curve(base);if(b?.a){const v=G.sub(b.b,b.a);previewPath({type:'line',a:p,b:G.add(p,tool==='perp'?{x:-v.y,y:v.x}:v)});}}}
@@ -503,7 +520,7 @@ svg.addEventListener('pointerdown',e=>{
    if(ids.length){drag={type:'move',ids,start:raw,positions:ids.map(p=>({id:p,...point(p)})),moved:false};svg.setPointerCapture(e.pointerId);}else if(p?.dep)status('Tento bod je svázaný s konstrukcí. Posuň jeho výchozí útvar.');
   }render();return;
  }
- let q=chosenSnap(raw,e.target.closest('[data-point]')?.dataset.point);if(tool==='segment'&&pending.first)q=segmentEndpoint(q);snapHint=q;
+ let q=chosenSnap(raw,e.target.closest('[data-point]')?.dataset.point);drawingShift=!!e.shiftKey;if(pending.first&&(tool==='segment'||tool==='line'))q=twoPointEndpoint(q,drawingShift);snapHint=q;
  if(handleExtraClick(raw,q,e))return;
  if(tool==='segment'&&$('segmentMode').value==='fixed'&&!(Number($('segmentLength').value)>=.1&&Number($('segmentLength').value)<=1000)){status('Zadej pevnou délku od 0,1 do 1000 cm.');$('segmentLength').focus();return;}
  if(tool==='point'){transact(()=>{selected=createPoint(q);});return;}
@@ -540,7 +557,7 @@ svg.addEventListener('pointerdown',e=>{
  }
 });
 svg.addEventListener('pointermove',e=>{
- const raw=eventPoint(e);mouse=raw;if(drag?.type==='box'){drag.current=raw;drag.moved||=G.dist(raw,drag.start)>px(4);requestRender();return;}if(tool==='shape'&&placing&&drag?.type!=='pan'){placing.center=snap(raw);requestRender();return;}if(drag?.type==='rotate'){
+ const raw=eventPoint(e);mouse=raw;drawingShift=!!e.shiftKey;if(drag?.type==='box'){drag.current=raw;drag.moved||=G.dist(raw,drag.start)>px(4);requestRender();return;}if(tool==='shape'&&placing&&drag?.type!=='pan'){placing.center=snap(raw);requestRender();return;}if(drag?.type==='rotate'){
   const radius=G.dist(raw,drag.center);if(radius<px(6))return;
   const angle=Math.atan2(raw.y-drag.center.y,raw.x-drag.center.x);
   drag.rawSweep+=G.angleDelta(angle,drag.lastAngle);drag.lastAngle=angle;
@@ -581,7 +598,7 @@ svg.addEventListener('pointermove',e=>{
   invalidate();requestRender();return;
  }
  if(tool==='arc'&&pending.radius){updateArc(raw);requestRender();return;}
- snapHint=tool!=='select'?snap(raw):null;if(tool==='segment'&&pending.first)snapHint=segmentEndpoint(snapHint);requestRender();
+ snapHint=tool!=='select'?snap(raw):null;if(snapHint&&pending.first&&(tool==='segment'||tool==='line'))snapHint=twoPointEndpoint(snapHint,drawingShift);requestRender();
 });
 function updateArc(raw){
  const c=pending.center,r=pending.radius;if(G.dist(raw,c)<px(5))return false;
@@ -939,6 +956,18 @@ for(const [id,mode] of [['segmentFree','free'],['segmentFixed','fixed']])$(id).a
 });
 function fmtCm(n){return Number(n.toFixed(3)).toLocaleString('cs-CZ',{maximumFractionDigits:3});}
 function textAt(pos,text,offset={x:0,y:0},parent=svg,color='#000000',attrs={}){const s=toScreen(pos),t=el('text',{x:s.x+offset.x,y:s.y+offset.y,fill:color,'font-size':14,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'#fff','stroke-width':4,'stroke-linejoin':'round','pointer-events':'none',...attrs},parent);t.textContent=text;return t;}
+function twoPointEndpoint(q,horizontal){
+ if(horizontal&&pending.first&&q.y!==pending.first.y){
+  // Off-axis snaps cannot become references: their actual positions are not horizontal.
+  q={x:q.x,y:pending.first.y,kind:'free'};
+ }
+ return tool==='segment'?segmentEndpoint(q):q;
+}
+function redrawDrawingAxis(shift){
+ drawingShift=shift;
+ if(!mouse||!pending.first||!['line','segment'].includes(tool))return;
+ snapHint=twoPointEndpoint(snap(mouse),drawingShift);requestRender();
+}
 function segmentEndpoint(q){if(!pending.first)return q;const start=pending.first,delta=G.sub(q,start),distance=G.len(delta),fixed=$('segmentMode').value==='fixed',length=fixed?Number($('segmentLength').value):state.settings.snapLength?Math.max(state.settings.lengthStep,Math.round(distance/state.settings.lengthStep)*state.settings.lengthStep):distance;if(!Number.isFinite(length)||length<.001)return q;if(!fixed&&(q.existing||q.dep||q.kind==='grid'))return q;const end=A.fixedEndpoint(start,q,length);return {...end,kind:fixed?'fixed':'length',hint:fmtCm(length)+' cm'};}
 function drawLiveLength(a,b){const mid=G.mul(G.add(a,b),.5);textAt(mid,fmtCm(G.dist(a,b))+' cm',{x:0,y:-19},svg,state.defaults.color,{'font-size':16});const s=toScreen(b);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:state.defaults.color,'stroke-width':2,'pointer-events':'none'});}
 function extraHelp(t){return ({angle:['Úhel úhloměrem','Klikni na vrchol a na bod prvního ramene. Pak na úhloměru vyber velikost úhlu; druhá přímka se narýsuje sama. Přesnou velikost můžeš zadat vlevo.'],measureLength:['Měření délky','Klikni na úsečku či stranu útvaru, nebo vyber dva body. Údaj v cm lze ponechat zobrazený ve vlastnostech.'],measureAngle:['Měření úhlu','Vyber tři body v pořadí A, vrchol, B. U existujícího úhlu můžeš kliknout na jeho přímku.'],measureArea:['Měření obsahu','Klikni dovnitř mnohoúhelníku nebo na kružnici. Obsah se zobrazí v cm² a zůstane svázaný s útvarem.']})[t];}
@@ -1086,6 +1115,7 @@ $('export').addEventListener('click',()=>{
  finishEdit();cancel(false);render();const copy=svg.cloneNode(true);copy.querySelectorAll('[data-point],[data-rotate]').forEach(e=>e.remove());copy.querySelectorAll('path[stroke="transparent"]').forEach(e=>e.remove());copy.querySelectorAll('[data-label],[data-object],[data-edge]').forEach(e=>{e.removeAttribute('data-label');e.removeAttribute('data-object');e.removeAttribute('data-edge');});const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');copy.insertBefore(bg,copy.firstChild);copy.setAttribute('width',size.w);copy.setAttribute('height',size.h);copy.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=size.w*2;canvas.height=size.h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);canvas.toBlob(b=>{if(b)download(b,'geometry.png');else status('PNG se nepodařilo vytvořit.');});URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);status('PNG se nepodařilo vytvořit.');};img.src=url;
 });
 document.addEventListener('keydown',e=>{
+ if(e.key==='Shift')redrawDrawingAxis(true);
  if(e.key!=='Escape')return;
  e.preventDefault();e.stopImmediatePropagation();
  finishEdit(true);
@@ -1110,7 +1140,7 @@ document.addEventListener('keydown',e=>{
  if(tool==='shape'&&key==='r'){e.preventDefault();rotatePlacement((placing?.rotation||0)*180/Math.PI+(e.shiftKey?-15:15));}
  if(!replaySource&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();deleteSelection();}
 });
-document.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;render();}});window.addEventListener('blur',()=>{space=false;});
+document.addEventListener('keyup',e=>{if(e.key==='Shift')redrawDrawingAxis(false);if(e.code==='Space'){space=false;render();}});window.addEventListener('blur',()=>{space=false;redrawDrawingAxis(false);});
 function positionCompassToolbar(){
  const panel=tool==='segment'?$('segmentToolbar'):$('compassToolbar');if(panel.hidden)return;
  const app=$('app'),bounds=app.getBoundingClientRect();
