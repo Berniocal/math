@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -73,7 +73,7 @@
       </section>
       <section id="objectShelf" class="workbar-objects" aria-label="Prvky nákresu" hidden>
         <span class="workbar-caption" aria-hidden="true">Prvky</span>
-        <div class="object-list" id="objectList" aria-label="Objekty na ploše"></div>
+        <button type="button" class="object-scroll" id="objectsPrevious" aria-controls="objectList" aria-label="Posunout seznam prvků doleva">‹</button><div class="object-list" id="objectList" aria-label="Objekty na ploše"></div><button type="button" class="object-scroll" id="objectsNext" aria-controls="objectList" aria-label="Posunout seznam prvků doprava">›</button>
       </section>
     </div>
     <div class="bottom-splitter" id="bottomSplitter" role="separator" aria-label="Výška vlastností" aria-orientation="horizontal" tabindex="0"></div>
@@ -81,8 +81,9 @@
       <section class="properties"><div class="section-heading"><h2 id="selectionTitle">Vlastnosti nové kresby</h2><button class="btn small" id="closeProperties" aria-label="Zavřít vlastnosti">×</button></div>
         <p id="selectionInfo" class="hint">Nastavení se použije pro další kreslení.</p>
         <div class="label-overrides" id="labelOverrides" hidden>
-          <label class="field"><span id="pointLabelOverrideText">Popisky bodů a vrcholů</span><select id="pointLabelOverride"><option value="inherit">Podle výkresu</option><option value="show">Zobrazit</option><option value="hide">Skrýt</option></select></label>
-          <label class="field">Názvy čar a stran<select id="curveLabelOverride"><option value="inherit">Podle výkresu</option><option value="show">Zobrazit</option><option value="hide">Skrýt</option></select></label>
+          <label class="check element-visibility"><input id="elementVisible" type="checkbox" checked> <span id="elementVisibilityText">Zobrazit celý prvek</span></label>
+          <label class="field" id="pointVisibilitySetting"><span id="pointLabelOverrideText">Popisky bodů a vrcholů</span><select id="pointLabelOverride"><option value="inherit">Podle výkresu</option><option value="show">Zobrazit</option><option value="hide">Skrýt</option></select></label>
+          <label class="field" id="curveVisibilitySetting"><span id="curveLabelOverrideText">Názvy čar a stran</span><select id="curveLabelOverride"><option value="inherit">Podle výkresu</option><option value="show">Zobrazit</option><option value="hide">Skrýt</option></select></label>
         </div>
         <label class="check" hidden><input id="fill" type="checkbox"> Jemná výplň útvaru</label>
         <div class="dimension-settings"><label class="check"><input id="showLengths" type="checkbox"> Zobrazit délky stran / úsečky</label><label class="check"><input id="showAngles" type="checkbox"> Zobrazit úhly</label><label class="check"><input id="showArea" type="checkbox"> Zobrazit obsah</label><span class="hint" id="measurementSummary"></span></div>
@@ -97,6 +98,6 @@
 <input id="fileInput" type="file" accept="application/json,.json" hidden>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymaže se nákres i celý postup konstrukce. Obojí můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3><p>Odkaz obsahuje celý nákres i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p><textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea><p class="hint" id="shareInfo"></p><div class="actions"><button class="btn primary" id="copyShare">Zkopírovat odkaz</button><button class="btn" id="closeShare">Zavřít</button></div></dialog>
-<script src="core.js?v=10"></script><script src="advanced.js?v=10"></script><script src="shapes.js?v=10"></script><script src="drawings.js?v=10"></script><script src="app.js?v=10"></script>
+<script src="core.js?v=11"></script><script src="advanced.js?v=11"></script><script src="shapes.js?v=11"></script><script src="drawings.js?v=11"></script><script src="app.js?v=11"></script>
 </body>
 </html>

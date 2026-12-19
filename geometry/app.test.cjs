@@ -7,7 +7,7 @@ class Node {
 function app(){const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id);};
  const document={getElementById:get,querySelectorAll:()=>[],createElementNS:()=>new Node(),createElement:()=>new Node(),createTextNode:s=>({textContent:s}),addEventListener(){},documentElement:new Node()};
  const window={Geometry:G,GeometryAdvanced:require('./advanced.js'),GeometryShapes:require('./shapes.js'),addEventListener(){}};const context=vm.createContext({window,document,localStorage:{getItem:()=>null,setItem(){}},ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,setTimeout:()=>1,console,Math,Blob,URL,URLSearchParams,location:{hash:''},innerHeight:900});
- let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
+ let source=fs.readFileSync(__dirname+'/app.js','utf8');source=source.replace(/\}\)\(\);\s*$/,"globalThis.api={getState:()=>state,setState:s=>{state=s;invalidate();},initial,rulerLength,point,curve,createPoint,addObject,makeTwoPoint,makeConstraint,parts,snap,validData,normalize,undo,redo,transact,deleteSelection,select:id=>selected=id,setTool,editProperty,makeAngle,segmentEndpoint,lockSegment,measurementSummary,recordConstruction,showReplay,leaveReplay,validConstruction,beginShape,prepareShape,placementPoints,commitShape,rotatePlacement,rotateSelected,labelDescriptor,labelVisible,setPointLabels,setCurveLabels,snapRotation,parallelInstrumentGeometry,selectedIds,clearDrawing,setElementVisibility,pointIsShown,curves};})();");vm.runInContext(source,context);context.api.node=get;return context.api;
 }
 function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,label:'A',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p2',x:3,y:1,label:'B',owner:'o4',style:{color:'#355fe0',width:2}},{id:'p3',x:1,y:-3,label:'C',owner:'o4',style:{color:'#355fe0',width:2}}];s.objects=[{id:'o4',type:'polygon',vertices:['p1','p2','p3'],label:'ABC',color:'#355fe0',width:2,dash:'solid',sideLabels:['c','a','b']}];a.setState(s);return s;}
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
@@ -180,4 +180,37 @@ test('clear from playback starts a blank construction and undo restores the enti
  a.transact(()=>a.makeTwoPoint('segment',{x:0,y:0},{x:1,y:0}));
  assert.equal(a.getState().construction.steps.length,1);
  assert.ok(a.validConstruction(a.getState().construction,a.getState()));
+});
+test('line, parallels and perps use one namespace; 27th vertex gets a subscript',()=>{
+ const a=app();
+ const first=a.makeTwoPoint('line',{x:0,y:0},{x:2,y:0});
+ for(let i=1;i<=13;i++)a.makeConstraint(i%2?'parallel':'perp',first.id,{x:1,y:i});
+ const names=a.getState().objects.map(o=>o.label);
+ assert.deepEqual(Array.from(names.slice(0,3)),['p','q','r']);
+ assert.equal(new Set(names).size,names.length);assert.equal(names[11],'p_1');
+ for(let i=0;i<30;i++)a.createPoint({x:i,y:20});
+ assert.equal(a.getState().points[26].label,'A_1');
+});
+test('hiding complete elements suppresses drawing, labels and snapping but preserves dependent geometry and undo',()=>{
+ const a=app(),s=triangle(a);
+ const edge=a.makeTwoPoint('segment',{existing:'p1',x:-3,y:1},{x:6,y:1});
+ a.select('o4');a.setElementVisibility(false);
+ assert.equal(a.labelVisible(a.labelDescriptor('o4:side:0')),false);
+ assert.equal(a.pointIsShown(s.points[0]),true,'shared vertex of visible segment stays');
+ assert.equal(a.pointIsShown(s.points[1]),false);
+ assert.equal(a.curves().some(c=>c.key.startsWith('o4:')),false);
+ assert.ok(a.curve('o4:0'),'dependent geometry still resolves');
+ assert.ok(a.curve(edge.id));a.undo();assert.equal(a.pointIsShown(a.getState().points[1]),true);a.redo();
+ assert.equal(a.pointIsShown(a.getState().points[1]),false);a.setElementVisibility(true);
+ assert.ok(a.labelVisible(a.labelDescriptor('o4:side:0')));
+});
+test('duplicate old line names are repaired without invalidating the saved construction',()=>{
+ const a=app();
+ a.transact(()=>a.makeTwoPoint('line',{x:0,y:0},{x:2,y:0}));const s=a.getState();
+ a.transact(()=>a.makeConstraint('parallel',s.objects[0].id,{x:1,y:1}));
+ s.objects[1].label='p';s.construction.steps[1].patch.o[0].label='p';
+ assert.ok(a.validConstruction(s.construction,s));
+ a.normalize(s);
+ assert.equal(s.objects[0].label,'p');assert.equal(s.objects[1].label,'p_1');
+ assert.ok(a.validConstruction(s.construction,s));
 });
