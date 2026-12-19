@@ -28,3 +28,30 @@ test('distance constraints, areas and angles use mathematical centimetres',()=>{
 test('construction patches replay additions, edits and removals without mutating the source',()=>{const base={points:[],objects:[]},one={points:[{id:'p1',x:0,y:0}],objects:[]},two={points:[{id:'p1',x:4,y:2},{id:'p2',x:3,y:1}],objects:[]},three={points:[{id:'p1',x:4,y:2}],objects:[]};const c={base,steps:[{patch:A.diff(base,one)},{patch:A.diff(one,two)},{patch:A.diff(two,three)}]};assert.deepEqual(A.at(c,0),base);assert.deepEqual(A.at(c,1),one);assert.deepEqual(A.at(c,2),two);assert.deepEqual(A.at(c,3),three);assert.deepEqual(base,{points:[],objects:[]});});
 test('UTF-8 compressed base64url round-trip keeps the complete scene and all construction steps',async()=>{const construction={base:{points:[],objects:[]},steps:[]};let scene={points:[],objects:[]};for(let i=0;i<20;i++){const next=structuredClone(scene);next.points.push({id:'p'+i,label:'Bod č. '+i,x:Math.sqrt(i+2),y:i/7,style:{color:'#355fe0',width:2}});construction.steps.push({text:'Bod '+i+'; |AB| = 5 cm',patch:A.diff(scene,next)});scene=next;}const state={...scene,appearanceVersion:3,construction,defaults:{color:'#355fe0'},settings:{gridStep:.1}},view={x:2,y:1,scale:44};const code=await A.encode(state,view);assert.match(code,/^[zj][\w-]+$/);const restored=await A.decode(code);assert.equal(restored.state.appearanceVersion,3);assert.deepEqual(restored.state.points,state.points);assert.deepEqual(restored.state.construction,construction);assert.deepEqual(restored.view,view);assert.ok(code.length<JSON.stringify(A.compact(state,view)).length/2);});
 test('invalid share payloads are rejected',async()=>{await assert.rejects(A.decode('garbage'));await assert.rejects(A.decode('z%%%'));assert.throws(()=>A.expand({v:2,b:[[],[]],s:[['bad']]}));});
+
+test('construction keeps creation steps, folds moves into them and omits deleted entities',()=>{
+ const p=(n,x=n)=>({id:'p'+n,x,y:0});
+ const line={id:'o3',a:'p1',b:'p2'};
+ const c={base:{points:[],objects:[]},steps:[
+  {text:'Create points',patch:{p:[p(1),p(2)],o:[],r:[]}},
+  {text:'Create line',patch:{p:[],o:[line],r:[]}},
+  {text:'Move point',patch:{p:[p(1,7)],o:[],r:[]}},
+  {text:'Delete line',patch:{p:[],o:[],r:['o3']}}]};
+ const current={points:[p(1,7)],objects:[]};
+ const rebuilt=A.reconcileConstruction(c,current,patch=>patch.p.map(e=>e.id).join(','));
+ assert.deepEqual(rebuilt.steps,[{text:'p1',patch:{p:[p(1,7)],o:[],r:[]}}]);
+ assert.deepEqual(A.at(rebuilt,1),current);
+ assert.deepEqual(c.steps[0].patch.p,[p(1),p(2)]);
+ assert.deepEqual(A.reconcileConstruction(c,{points:[],objects:[]},()=>''),{base:{points:[],objects:[]},steps:[]});
+});
+
+test('quiet edits never bring dependencies before their creation',()=>{
+ const p1={id:'p1'},p2={id:'p2'},p3={id:'p3'},o4={id:'o4',a:'p2',b:'p3'};
+ const c={base:{points:[],objects:[]},steps:[
+  {patch:{p:[p1],o:[],r:[]}}, {patch:{p:[p2,p3],o:[o4],r:[]}}]};
+ const now={points:[{...p1,dep:{kind:'ratio',edge:'o4:1',t:.5}},p2,p3],objects:[o4]};
+ const r=A.reconcileConstruction(c,now,()=> 'Surviving step');
+ assert.equal(r.steps.length,1);
+ assert.equal(A.at(r,1).points[0].dep.edge,'o4:1');
+ assert.deepEqual(A.at(r,1),now);
+});
