@@ -38,11 +38,43 @@ test('a height also recognizes a separately drawn supporting line and coincident
  const b=app(),bs=triangle(b);bs.points.find(p=>p.id==='p3').x=0;const midpoint=b.createPoint({x:0,y:1,dep:{kind:'ratio',edge:'o4:0',t:.5}});const h2=b.makeConstraint('perp','o4:0',{existing:'p3',...b.point('p3')});assert.equal(h2.foot,midpoint);assert.equal(bs.points.find(p=>p.id===midpoint).label,'S_c');assert.ok(bs.points.find(p=>p.id===midpoint).aliases.includes('C_0'));
 });
 function mouse(a,type,x,y,extra={}){const e={button:0,pointerId:1,clientX:450+x*44,clientY:275+y*44,preventDefault(){},target:{closest(){return null;}},...extra};for(const fn of a.node('plot').events[type]||[])fn(e);}
-test('compass pointer workflow accumulates a complete turn through the zero-angle boundary',()=>{
- for(const direction of [1,-1]){const a=app();a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2,0);mouse(a,'pointerdown',2,0);for(let i=1;i<=32;i++){const angle=direction*i*2*Math.PI/32;mouse(a,'pointermove',2*Math.cos(angle),2*Math.sin(angle));}mouse(a,'pointerup',2,0);const s=a.getState();assert.equal(s.objects.length,1);assert.equal(s.objects[0].type,'circle');assert.ok(Math.abs(a.curve(s.objects[0].id).r-2)<1e-8);assert.ok(a.validData(s));}
+test('compass previews a full turn without holding and commits on the third click in either direction',()=>{
+ for(const direction of [1,-1]){const a=app();a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2,0);mouse(a,'pointerup',2,0);for(let i=1;i<=32;i++){const angle=direction*i*2*Math.PI/32;mouse(a,'pointermove',2*Math.cos(angle),2*Math.sin(angle));}assert.equal(a.getState().objects.length,0);mouse(a,'pointerdown',2,0);const s=a.getState();assert.equal(s.objects.length,1);assert.equal(s.objects[0].type,'circle');assert.ok(Math.abs(a.curve(s.objects[0].id).r-2)<1e-8);assert.ok(a.validData(s));}
 });
-test('compass release keeps a partial directed arc rather than a full circle',()=>{
- const a=app();a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2,0);mouse(a,'pointerdown',2,0);for(let i=1;i<=8;i++){const angle=-i*Math.PI/16;mouse(a,'pointermove',2*Math.cos(angle),2*Math.sin(angle));}mouse(a,'pointerup',0,-2);const o=a.getState().objects[0];assert.equal(o.type,'arc');assert.ok(Math.abs(o.sweep+Math.PI/2)<1e-7);
+test('third click commits the signed arc, without resetting its start on pointerdown',()=>{
+ const a=app();a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2,0);for(let i=1;i<=8;i++){const angle=-i*Math.PI/16;mouse(a,'pointermove',2*Math.cos(angle),2*Math.sin(angle));}mouse(a,'pointerdown',0,-2);const o=a.getState().objects[0];assert.equal(o.type,'arc');assert.ok(Math.abs(o.sweep+Math.PI/2)<1e-7);assert.equal(a.curve(o.id).start,0);
+});
+test('arc snaps to fractions including two fifths; it can also be disabled',()=>{
+ for(const enabled of [true,false]){
+  const a=app(),s=a.initial();a.setState(s);s.settings.snapGrid=false;s.settings.snapArcFractions=enabled;a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',3,0);
+  const target=2*G.TAU/5+.035;for(let i=1;i<=12;i++){const angle=target*i/12;mouse(a,'pointermove',3*Math.cos(angle),3*Math.sin(angle));}
+  mouse(a,'pointerdown',3*Math.cos(target),3*Math.sin(target));const o=s.objects[0];assert.ok(Math.abs(o.sweep-(enabled?2*G.TAU/5:target))<1e-7);
+ }
+});
+test('a point snaps along a line or segment and keeps its dependency, not just its rounded coordinates',()=>{
+ const a=app(),s=a.initial();a.setState(s);s.settings.snapGrid=false;s.settings.snapParts=false;
+ const p=(x,y)=>a.createPoint({x,y});const h=a.addObject({type:'line',a:p(-3,1),b:p(0,1)});
+ const q=a.snap({x:2.4,y:1.04});assert.equal(q.kind,'object');near(q,{x:2.4,y:1});
+ const chosen=a.createPoint(q);s.points.find(p=>p.id===h.b).y=2;near(a.point(chosen),{x:2.4,y:2.8});
+ const seg=a.addObject({type:'segment',a:p(-3,-1),b:p(0,-1)});
+ assert.equal(a.snap({x:-2.1,y:-.88}).dep.edge,seg.id);assert.equal(a.snap({x:1,y:-1}).kind,'free');
+ s.settings.snapObjects=false;assert.equal(a.snap({x:-2.1,y:-.88}).kind,'free');assert.ok(a.validData(s));
+});
+test('circle center projects to a line, and arc tip snaps to its exact geometric intersection',()=>{
+ const a=app(),s=a.initial();a.setState(s);s.settings.snapGrid=false;s.settings.snapParts=false;
+ const p=(x,y)=>a.createPoint({x,y});const line=a.addObject({type:'line',a:p(1,-4),b:p(1,4)});
+ a.setTool('circle');mouse(a,'pointerdown',.92,-3);mouse(a,'pointerdown',3,-3);
+ const circle=s.objects.at(-1);near(a.point(circle.center),{x:1,y:-3});assert.equal(s.points.find(p=>p.id===circle.center).dep.edge,line.id);
+ a.setTool('arc');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',2,0);mouse(a,'pointermove',1.08,1.79);mouse(a,'pointerdown',1.08,1.79);
+ const arc=s.objects.at(-1),v=a.curve(arc.id),tip=G.radial(v.c,v.r,v.start+v.sweep);near(tip,{x:1,y:Math.sqrt(3)});
+});
+test('touch can turn the compass before releasing the third touch, without committing early',()=>{
+ const a=app();a.setTool('arc');
+ const touch=(type,x,y)=>mouse(a,type,x,y,{pointerType:'touch'});
+ for(const x of [0,2]){touch('pointerdown',x,0);touch('pointerup',x,0);}
+ touch('pointerdown',2,0);touch('pointermove',0,2);
+ assert.equal(a.getState().objects.length,0);touch('pointerup',0,2);
+ assert.ok(Math.abs(a.getState().objects[0].sweep-Math.PI/2)<1e-7);
 });
 test('fixed-length segment endpoints rotate and translate without changing five centimetres',()=>{
  const a=app();a.node('segmentMode').value='fixed';a.node('segmentLength').value='5';a.setTool('segment');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',3,4);const o=a.getState().objects[0];assert.equal(o.fixedLength,5);assert.equal(a.getState().points.find(p=>p.id===o.b).dep.kind,'distance');a.select(o.b);a.setTool('select');mouse(a,'pointerdown',3,4);mouse(a,'pointermove',-4,3);mouse(a,'pointerup',-4,3);assert.ok(Math.abs(G.dist(a.point(o.a),a.point(o.b))-5)<1e-7);assert.ok(a.validData(a.getState()));assert.match(a.getState().construction.steps[0].text,/\|AB\| = 5 cm/);
