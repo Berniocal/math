@@ -253,3 +253,14 @@ test('Shift locks a new straightedge to the initial y without attaching to an of
  a.setTool('segment');mouse(a,'pointerdown',-4,-3);mouse(a,'pointerdown',-2,-1);
  const free=s.objects.at(-1);assert.notEqual(a.point(free.a).y,a.point(free.b).y);
 });
+test('circle construction uses K with a numeric subscript and compact center/radius notation',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=false;s.settings.snapObjects=false;a.setState(s);
+ a.setTool('point');mouse(a,'pointerdown',-10,0);
+ a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',6,0);
+ mouse(a,'pointerdown',20,0);mouse(a,'pointerdown',23,0);
+ assert.equal(s.objects[0].label,'K_1');assert.equal(s.objects[1].label,'K_2');
+ assert.equal(s.construction.steps[1].text,'K_1; (B; 6 cm)');
+ s.objects[0].label='l_1';s.construction.steps[1].patch.o[0].label='l_1';
+ s.objects[1].customLabel=true;s.objects[1].label='l_2';s.construction.steps[2].patch.o[0].customLabel=true;s.construction.steps[2].patch.o[0].label='l_2';
+ const fixed=a.normalize(s);assert.equal(fixed.objects[0].label,'K_1');assert.equal(fixed.objects[1].label,'l_2');assert(a.validConstruction(fixed.construction,fixed));
+});
