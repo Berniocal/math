@@ -72,3 +72,20 @@
  #app .workspace .bottom{bottom:80px}
  #app .workspace:has(.workbar-objects:not([hidden])) .bottom{bottom:109px}
 }
+
+/* Contextual shape choices reuse the normal controls, but only show one family. */
+.dock-btn[data-shape-menu="triangle"]{margin-top:5px}
+#app>.sidebar[data-quick-family]:not([data-quick-family=""]){
+ bottom:auto;max-height:calc(100% - 16px)
+}
+#toolDrawer[data-quick-family]:not([data-quick-family=""])>.section{display:none!important}
+#toolDrawer[data-quick-family=triangle]>#triangleSection,
+#toolDrawer[data-quick-family=quad]>#quadSection,
+#toolDrawer[data-quick-family=regular]>#regularSection,
+#toolDrawer[data-quick-family=triangle]>#shapeOptions[data-picker-family=triangle]:not([hidden]),
+#toolDrawer[data-quick-family=quad]>#shapeOptions[data-picker-family=quad]:not([hidden]),
+#toolDrawer[data-quick-family=regular]>#shapeOptions[data-picker-family=regular]:not([hidden]){display:block!important}
+@media(max-width:760px){
+ .dock-btn[data-shape-menu="triangle"]{margin-top:0;margin-left:5px}
+ #app>.sidebar[data-quick-family]:not([data-quick-family=""]){max-height:calc(100% - 59px)}
+}

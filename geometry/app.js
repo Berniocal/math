@@ -106,13 +106,16 @@ function makeConstraint(type,base,q){
  if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška z vrcholu '+t.name,foot};}
  const num=state.objects.filter(o=>o.type===type).length+1;return addObject({type,base,through,label:(type==='perp'?'k':'p')+(num===1?'':subscript(num)),...(special||{})});
 }
+const shapeMenuSections={triangle:'triangleSection',quad:'quadSection',regular:'regularSection'};
+const shapeMenuTitles={triangle:'Trojúhelníky',quad:'Čtyřúhelníky',regular:'Pravidelné mnohoúhelníky'};
+let openShapeDetails=null;
 const shapeNames={square:'Čtverec',rectangle:'Obdélník',parallelogram:'Kosodélník',rhombus:'Kosočtverec',kite:'Deltoid',trapezoid:'Obecný lichoběžník','trapezoid-isosceles':'Rovnoramenný lichoběžník','trapezoid-right':'Pravoúhlý lichoběžník'};
 function shapeSpec(){return {kind:family==='triangle'?'triangle':family==='trapezoid'?$('trapezoidType').value:family==='quad'?$('quadType').value:'regular',angle:$('triangleAngle').value||'any',sides:$('equilateral').checked?'equilateral':$('isosceles').checked?'isosceles':'any',n:Number($('vertexCount').value)};}
 function shapeTitle(spec){return spec.kind==='triangle'?[spec.sides==='equilateral'?'Rovnostranný':spec.sides==='isosceles'?'Rovnoramenný':'',spec.sides==='equilateral'?'':({right:'pravoúhlý',acute:'ostroúhlý',obtuse:'tupoúhlý'})[spec.angle]||'', 'trojúhelník'].filter(Boolean).join(' '):S.names[spec.kind]||'Mnohoúhelník';}
 function updateDimensionFields(){const spec=shapeSpec(),key=JSON.stringify([spec.kind,spec.angle,spec.sides]);if(key===dimensionKey)return;dimensionKey=key;const root=$('shapeDimensions');root.replaceChildren();for(const f of S.fields(spec)){const label=document.createElement('label');label.className='field';label.textContent=f.label+' ('+f.unit+')';const input=document.createElement('input');input.type='number';input.step='0.1';input.min=f.key==='offset'?'-1000':'0.1';input.max=f.unit==='°'?'179.9':'1000';input.value=f.value;shapeValues[f.key]=f.value;input.dataset.dimension=f.key;input.addEventListener('input',()=>{shapeValues[f.key]=input.value.trim()===''?NaN:Number(input.value);prepareShape();});label.appendChild(input);root.appendChild(label);}}
 function prepareShape(){
  if(tool!=='shape')return;const spec=shapeSpec(),center=placing?.center||{x:view.x,y:view.y},rotation=placing?.rotation||0;
- $('shapeTitle').textContent=shapeTitle(spec);$('vertexCountField').hidden=family!=='regular';$('shapeDimensions').hidden=!$('exactSizes').checked;$('randomShape').hidden=$('exactSizes').checked;
+ $('shapeTitle').textContent=shapeTitle(spec);$('shapeOptions').dataset.pickerFamily=family==='trapezoid'?'quad':family;$('shapeDimensions').hidden=!$('exactSizes').checked;$('randomShape').hidden=$('exactSizes').checked;
  try{if(family==='regular'&&(!Number.isInteger(spec.n)||spec.n<3||spec.n>40))throw Error('Zadej celé číslo od 3 do 40.');const points=$('exactSizes').checked?S.exact(spec,shapeValues):S.center(spec.kind==='triangle'?G.triangle(spec.angle,spec.sides):G.polygon(spec.kind,spec.n));placing={...spec,base:points,center,rotation,scale:$('exactSizes').checked?1:Number($('shapeScale').value)||1};$('shapeError').hidden=true;status('Umísti útvar kliknutím; na mobilu ho přidrž, posuň a pusť. Natočení: posuvník nebo R / Shift+R.');}catch(e){placing={...spec,center,rotation,error:e.message};$('shapeError').textContent=e.message;$('shapeError').hidden=false;status(e.message);}
  requestRender();
 }
@@ -383,6 +386,7 @@ for(const b of document.querySelectorAll('[data-triangle]'))b.addEventListener('
 for(const b of document.querySelectorAll('[data-quad]'))b.addEventListener('click',()=>{if(b.dataset.quad==='trapezoid')beginShape('trapezoid');else{$('quadType').value=b.dataset.quad;beginShape('quad');}});
 $('trapezoidType').addEventListener('change',()=>beginShape('trapezoid'));
 for(const id of ['exactSizes','vertexCount','shapeScale'])$(id).addEventListener('input',()=>{if(tool==='shape'){updateDimensionFields();prepareShape();}saveLocal();});
+$('vertexCount').addEventListener('change',()=>{if(!replaySource&&(tool!=='shape'||family!=='regular'))beginShape('regular');});
 $('randomShape').addEventListener('click',prepareShape);
 $('newColor').addEventListener('input',()=>{state.defaults.color=$('newColor').value;if(replaySource)replaySource.defaults.color=state.defaults.color;saveLocal();refreshUI();render();});
 $('placementRotation').addEventListener('input',()=>rotatePlacement(Number($('placementRotation').value)));
@@ -440,7 +444,7 @@ function refreshAdvancedUI(){const obj=selection(),isPoint=!!pBy(selected),type=
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.textContent=step.text;b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?'Procházení postupu. Pro změny zvol Upravit celý nákres.':'Kroky se ukládají automaticky při rýsování.';
- for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#rotateLeft,#rotateRight,#clear,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
+ for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#clear,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 async function loadShared(){const code=new URLSearchParams(location.hash.slice(1)).get('g2');if(!code)return;try{const result=await A.decode(code),data=result.state;if(!validData(data))throw Error('Neplatný nákres v odkazu.');const next=normalize(data);if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');state=next;replaySource=null;recordedScene=A.scene(state);undoStack=[];redoStack=[];if(result.view&&Number.isFinite(result.view.x)&&Number.isFinite(result.view.y)&&result.view.scale>=10&&result.view.scale<=220)view=result.view;saveLocal();$('constructionSection').open=true;if(state.construction.steps.length)showReplay(0);else{refreshUI();render();}status('Nákres z odkazu je načtený. Postup procházíš tlačítkem ▶.');}catch(e){status('Odkaz se nepodařilo otevřít: '+e.message);}}
@@ -463,19 +467,39 @@ $('fileInput').addEventListener('change',async()=>{const file=$('fileInput').fil
 $('export').addEventListener('click',()=>{
  finishEdit();cancel(false);render();const copy=svg.cloneNode(true);copy.querySelectorAll('[data-point],[data-rotate]').forEach(e=>e.remove());copy.querySelectorAll('path[stroke="transparent"]').forEach(e=>e.remove());copy.querySelectorAll('[data-label],[data-object],[data-edge]').forEach(e=>{e.removeAttribute('data-label');e.removeAttribute('data-object');e.removeAttribute('data-edge');});const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');copy.insertBefore(bg,copy.firstChild);copy.setAttribute('width',size.w);copy.setAttribute('height',size.h);copy.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=size.w*2;canvas.height=size.h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);canvas.toBlob(b=>{if(b)download(b,'geometry.png');else status('PNG se nepodařilo vytvořit.');});URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);status('PNG se nepodařilo vytvořit.');};img.src=url;
 });
-document.addEventListener('keydown',e=>{if($('browserDrawingsDialog')?.open)return;if(e.target===svg&&!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
+document.addEventListener('keydown',e=>{if($('browserDrawingsDialog')?.open)return;
+ if(e.key==='Escape'&&!$('toolDrawer').hidden&&$('toolDrawer').dataset.quickFamily){e.preventDefault();closeToolsAndFocus();return;}
+ if(e.target===svg&&!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
  e.preventDefault();if(tool!=='select')setTool('select');else cancel(false);
  applySelection([...state.objects.map(o=>o.id),...state.points.filter(p=>!p.owner&&point(p.id)).map(p=>p.id)]);return;
  }if(e.target.matches('input,select,textarea,button,summary,a')||$('clearDialog').open||$('shareDialog').open)return;if(e.code==='Space'){e.preventDefault();space=true;render();}if(tool==='shape'&&e.key.toLowerCase()==='r'){e.preventDefault();rotatePlacement((placing?.rotation||0)*180/Math.PI+(e.shiftKey?-15:15));}if(e.key==='Escape'){setDrawer('tools',false);setDrawer('properties',false);cancel();selected=null;refreshUI();render();}if(!replaySource&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();deleteSelection();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;render();}});window.addEventListener('blur',()=>{space=false;});
-function setDrawer(which,open){
+function setDrawer(which,open,shapeMenu=''){
  const panel=$(which==='tools'?'toolDrawer':'propertiesDrawer'),button=$(which==='tools'?'showTools':'showProperties');
  if(open){const other=which==='tools'?'properties':'tools';setDrawer(other,false);}
- panel.hidden=!open;button.setAttribute('aria-expanded',open);
+ panel.hidden=!open;
+ if(which==='tools'){
+  if(openShapeDetails){openShapeDetails.element.open=openShapeDetails.before;openShapeDetails=null;}
+  const menu=open?shapeMenu:'';
+  panel.dataset.quickFamily=menu;
+  panel.setAttribute('aria-label',shapeMenuTitles[menu]||'Další nástroje a nastavení');
+  if(menu&&menu!=='regular'){const details=$(shapeMenuSections[menu]);openShapeDetails={element:details,before:details.open};details.open=true;}
+  if(open)panel.scrollTop=0;
+  for(const b of document.querySelectorAll('.tool-dock [data-shape-menu]'))b.setAttribute('aria-expanded',menu===b.dataset.shapeMenu);
+  button.setAttribute('aria-expanded',open&&!menu);
+ }else button.setAttribute('aria-expanded',open);
 }
-for(const [kind,id,close,panel] of [['tools','showTools','closeTools','toolDrawer'],['properties','showProperties','closeProperties','propertiesDrawer']]){
- $(id).addEventListener('click',()=>setDrawer(kind,$(panel).hidden));
- $(close).addEventListener('click',()=>{setDrawer(kind,false);$(id).focus();});
+function closeToolsAndFocus(){
+ const menu=$('toolDrawer').dataset.quickFamily;
+ const trigger=menu?Array.from(document.querySelectorAll('.tool-dock [data-shape-menu]')).find(b=>b.dataset.shapeMenu===menu):$('showTools');
+ setDrawer('tools',false);trigger?.focus();
+}
+$('showTools').addEventListener('click',()=>setDrawer('tools',$('toolDrawer').hidden||!!$('toolDrawer').dataset.quickFamily));
+$('closeTools').addEventListener('click',closeToolsAndFocus);
+$('showProperties').addEventListener('click',()=>setDrawer('properties',$('propertiesDrawer').hidden));
+$('closeProperties').addEventListener('click',()=>{setDrawer('properties',false);$('showProperties').focus();});
+for(const b of document.querySelectorAll('.tool-dock [data-shape-menu]')){
+ b.addEventListener('click',()=>{const panel=$('toolDrawer'),menu=b.dataset.shapeMenu;setDrawer('tools',panel.hidden||panel.dataset.quickFamily!==menu,menu);});
 }
 for(const b of document.querySelectorAll('.tool-dock [data-tool]')){
  const [name,help]=helpFor(b.dataset.tool);b.title=name+' – '+help;b.setAttribute('aria-label',name);
