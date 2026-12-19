@@ -2,7 +2,9 @@
 (() => {
 'use strict';
 const G=window.Geometry, A=window.GeometryAdvanced, S=window.GeometryShapes, N=window.GeometryNotes, I=window.GeometryPictures, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
-const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1';
+const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1', COPY_STORAGE=STORAGE+'.kopie';
+const COPY_HASH='#kopie';
+let sharedMode=location.hash===COPY_HASH?'copy':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
 let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',family='triangle',selected=null,pending={},mouse=null,snapHint=null,drag=null,space=false,editing=null;
@@ -23,7 +25,14 @@ const px=n=>n/view.scale,subscript=s=>'_'+String(s).toLowerCase();
 function el(tag,attrs={},parent=svg){const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))if(v!==undefined&&v!==null)node.setAttribute(k,String(v));if(parent)parent.appendChild(node);return node;}
 function status(text){$('status').textContent=text;}
 function invalidate(){intersectionCache=null;pointLabelOwners=null;clearSelectionPulse();}
-function saveLocal(){try{localStorage.setItem(STORAGE,JSON.stringify({state:replaySource||state,view}));storageOK=true;}catch(e){storageOK=false;$('status').textContent='Nákres se nepodařilo automaticky uložit. Použij tlačítko Uložit.';}}
+function saveLocal(){
+ // Reviewing or zooming a link must never overwrite the browser's own drawing.
+ if(sharedMode==='view'||location.hash.startsWith('#g2='))return;
+ try{
+  const area=sharedMode==='copy'?sessionStorage:localStorage;
+  area.setItem(sharedMode==='copy'?COPY_STORAGE:STORAGE,JSON.stringify({state:replaySource||state,view}));storageOK=true;
+ }catch(e){storageOK=false;status('Nákres se nepodařilo automaticky uložit. Použij Uložit do PC nebo Uložit do prohlížeče.');}
+}
 let pendingPicture=null,selectedPicture=null,pictureRead=0;
 let noteEdit=null,noteMeasure=null,selectedNote=null,noteTyping=null,noteInput=null,notePaletteTarget=null;
 const historyLimit=80;
@@ -1747,7 +1756,18 @@ function recordConstruction(){
  recordedScene=now;
 }
 function showReplay(index){finishEdit();cancel(false);if(!replaySource)replaySource=clone(state);const c=replaySource.construction;replayCursor=Math.max(0,Math.min(c.steps.length,index));const scene=A.at(c,replayCursor);state={...clone(replaySource),...scene};selected=null;invalidate();refreshUI();render();status(replayCursor?printedIndices(c.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');}
-function leaveReplay(){if(!replaySource)return;if(location.hash.startsWith('#g2=')&&typeof history!=='undefined')history.replaceState(null,'',location.pathname+location.search);state=replaySource;replaySource=null;recordedScene=A.scene(state);invalidate();refreshUI();render();status('Nákres je připravený k úpravám.');}
+function leaveReplay(){
+ if(!replaySource)return;
+ const fromLink=sharedMode==='view';
+ if(fromLink){
+  if(typeof history==='undefined')return;
+  try{history.replaceState(null,'',location.pathname+location.search+COPY_HASH);}catch{status('Kopii se nepodařilo otevřít k úpravám.');return;}
+  sharedMode='copy';
+ }
+ state=replaySource;replaySource=null;recordedScene=A.scene(state);invalidate();refreshUI();render();
+ if(fromLink){saveLocal();if(storageOK)status('Upravuješ samostatnou kopii. Natrvalo ji uložíš do prohlížeče nebo do PC.');}
+ else status('Nákres je připravený k úpravám.');
+}
 function appendStepLabel(node,step){
  const text=printedIndices(step.text);
  const names=new Set();
@@ -1778,12 +1798,30 @@ function refreshAdvancedUI(){
  lengthToggle.indeterminate=shown.includes(true)&&shown.includes(false);
  lengthToggle.disabled=!!replaySource||!useful;
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
- const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;
- const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.':'Kroky se ukládají automaticky při rýsování.';
+ const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
+ const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
-async function loadShared(){const code=new URLSearchParams(location.hash.slice(1)).get('g2');if(!code)return;try{const result=await A.decode(code),data=result.state;if(!validData(data))throw Error('Neplatný nákres v odkazu.');const next=normalize(data);if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');state=next;replaySource=null;recordedScene=A.scene(state);recordConstruction();undoStack=[];redoStack=[];if(result.view&&Number.isFinite(result.view.x)&&Number.isFinite(result.view.y)&&result.view.scale>=10&&result.view.scale<=220)view=result.view;saveLocal();setDrawer('tools',true,'construction');if(state.construction.steps.length)showReplay(0);else{refreshUI();render();}status('Nákres z odkazu je načtený. V postupu fungují i klávesy ← a →.');}catch(e){status('Odkaz se nepodařilo otevřít: '+e.message);}}
+let sharedRead=0;
+async function loadShared(){
+ const hash=location.hash,ticket=++sharedRead;
+ const code=new URLSearchParams(hash.slice(1)).get('g2');
+ if(!code){if(!hash&&sharedMode)location.reload();return;}
+ try{
+  const result=await A.decode(code),data=result.state;
+  if(ticket!==sharedRead||hash!==location.hash)return;
+  if(!validData(data))throw Error('Neplatný nákres v odkazu.');
+  const next=normalize(data);
+  if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');
+  finishEdit();cancel(false);
+  sharedMode='view';state=next;replaySource=null;recordedScene=A.scene(state);recordConstruction();undoStack=[];redoStack=[];
+  if(validSavedView(result.view))view=result.view;
+  setDrawer('tools',true,'construction');showReplay(0);
+  status('Nákres z odkazu je načtený. Tvůj rozpracovaný výkres zůstává beze změny.');
+ }catch(e){if(ticket===sharedRead&&hash===location.hash)status('Odkaz se nepodařilo otevřít: '+e.message);}
+}
+function validSavedView(v){return v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.scale>=10&&v.scale<=220;}
 function validConstruction(c,finalScene=null){try{if(!c||!c.base||!Array.isArray(c.steps)||c.steps.length>2000)return false;let scene=clone(c.base);const check=scene=>validData({version:1,nextId:1,...scene});if(!check(scene))return false;for(const step of c.steps){if(typeof step.text!=='string'||step.text.length>1000||!step.patch||!['p','o','r'].every(k=>Array.isArray(step.patch[k]||[])))return false;scene=A.apply(scene,step.patch);if(!check(scene))return false;}if(finalScene){const delta=A.diff(scene,A.scene(finalScene));if(delta.p.length||delta.o.length||delta.r.length)return false;}return true;}catch(e){return false;}}
 function setupAdvanced(){$('showLengths').addEventListener('change',()=>{
  const ids=selectedIds();
@@ -1969,8 +2007,17 @@ for(const b of document.querySelectorAll('.tool-dock [data-tool]')){
 }
 function splitter(node,axis){node.addEventListener('pointerdown',e=>{e.preventDefault();node.setPointerCapture(e.pointerId);const move=ev=>{if(axis==='x')document.documentElement.style.setProperty('--sidebar-width',Math.max(250,Math.min(500,ev.clientX))+'px');else document.documentElement.style.setProperty('--bottom-height',Math.max(145,Math.min(innerHeight*.48,innerHeight-ev.clientY-32))+'px');};const up=()=>{node.removeEventListener('pointermove',move);node.removeEventListener('pointerup',up);};node.addEventListener('pointermove',move);node.addEventListener('pointerup',up);});node.addEventListener('keydown',e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();const key=axis==='x'?'--sidebar-width':'--bottom-height',now=parseInt(getComputedStyle(document.documentElement).getPropertyValue(key))||(axis==='x'?315:205);document.documentElement.style.setProperty(key,Math.max(axis==='x'?250:145,Math.min(axis==='x'?500:innerHeight*.48,now+(e.key==='ArrowRight'||e.key==='ArrowUp'?10:-10)))+'px');});}
 splitter($('sideSplitter'),'x');
-try{const data=JSON.parse(localStorage.getItem(STORAGE));if(data&&validData(data.state)){state=normalize(data.state);if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};if(data.view&&Number.isFinite(data.view.x)&&Number.isFinite(data.view.y)&&data.view.scale>=10&&data.view.scale<=220)view=data.view;}}catch(e){storageOK=false;}
+try{
+ const area=sharedMode==='copy'?sessionStorage:localStorage;
+ const data=JSON.parse(area.getItem(sharedMode==='copy'?COPY_STORAGE:STORAGE));
+ if(data&&validData(data.state)){
+  state=normalize(data.state);
+  if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};
+  if(validSavedView(data.view))view=data.view;
+ }
+}catch(e){storageOK=false;}
 recordedScene=A.scene(state);recordConstruction();saveLocal();setupAdvanced();
+if(sharedMode==='copy'&&storageOK)status('Upravuješ samostatnou kopii. Natrvalo ji uložíš do prohlížeče nebo do PC.');
 const browserDrawingControls=window.GeometryDrawings?.setup({button:$('browserDrawings'),saveButton:$('saveBrowserDrawing'),notify:status,
  capture:()=>{finishEdit();return {state:replaySource||state,view};},
  restore:drawing=>{
