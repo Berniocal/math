@@ -329,3 +329,22 @@ test('parallel construction records the exact perpendicular distance and hides o
  assert.ok(a.pointIsShown(migrated.points.find(x=>x.id===explicit)));
  assert.ok(a.validConstruction(migrated.construction,migrated));
 });
+test('a perpendicular has an anonymous anchor unless it goes through a separately drawn point',()=>{
+ const a=app(),s=a.initial();a.setState(s);
+ a.setTool('line');mouse(a,'pointerdown',-3,0);mouse(a,'pointerdown',3,0);
+ a.setTool('perp');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',1,3);
+ const free=s.objects.at(-1),anchor=s.points.find(x=>x.id===free.through);
+ assert.equal(s.construction.steps.at(-1).text,'q; q ⟂ p');
+ assert.equal(anchor.label,'');assert.ok(!a.pointIsShown(anchor));
+ a.setTool('point');mouse(a,'pointerdown',-2,3);
+ const explicit=s.points.at(-1);assert.equal(explicit.label,'A');
+ a.setTool('perp');mouse(a,'pointerdown',-2,3);mouse(a,'pointerdown',0,0);
+ assert.equal(s.objects.at(-1).through,explicit.id);
+ assert.equal(s.construction.steps.at(-1).text,'r; r ⟂ p; A ∈ r');assert.ok(a.pointIsShown(explicit));
+ delete anchor.helper;anchor.label='B';anchor.labelVisible=true;
+ const migrated=a.normalize(s);a.setState(migrated);a.recordConstruction();
+ assert.ok(!a.pointIsShown(migrated.points.find(x=>x.id===free.through)));
+ assert.ok(a.pointIsShown(migrated.points.find(x=>x.id===explicit.id)));
+ assert.equal(migrated.construction.steps[1].text,'q; q ⟂ p');
+ assert.ok(a.validConstruction(migrated.construction,migrated));
+});

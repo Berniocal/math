@@ -176,9 +176,9 @@ function recognize(a,b){
 }
 function makeTwoPoint(type,a,b){const locked=type==='segment'&&$('segmentMode').value==='fixed'?Number($('segmentLength').value):null;const anchor=q=>type==='line'?addPoint(q,{helper:true,label:'',labelVisible:false}):createPoint(q);const one=anchor(a),two=locked?addPoint({x:b.x,y:b.y}):anchor(b);const special=type==='segment'?recognize(one,two):null;if(locked){const anchor=point(one),end=point(two);pBy(two).dep={kind:'distance',from:one,length:locked,angle:Math.atan2(end.y-anchor.y,end.x-anchor.x)};}return addObject({type,a:one,b:two,...(locked?{fixedLength:locked}:{}),label:type==='line'?straightLabel():'',...(special||{})});}
 function makeConstraint(type,base,q){
- const through=type==='parallel'?addPoint(q,{helper:true,label:'',labelVisible:false}):createPoint(q);
+ const through=addPoint(q,{helper:true,label:'',labelVisible:false});
  const t=type==='perp'?triangleForEdge(base,through):null;let special=null,foot=null;
- if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška z vrcholu '+t.name,foot};}
+ if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return !p.helper&&x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška z vrcholu '+t.name,foot};}
  return addObject({type,base,through,label:straightLabel(),...(special||{})});
 }
 const shapeMenuSections={triangle:'triangleSection',quad:'quadSection',regular:'regularSection',display:'displaySection',measure:'measureSection',construction:'constructionSection'};
@@ -1117,13 +1117,18 @@ function describeParallel(o){
  const distance=G.dist(through,G.project(through,base.a,base.b));
  return description+'; |'+parallelDistanceName(o,baseName)+'| = '+fmtCm(distance)+' cm';
 }
-function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return o.label+'; '+o.label+' ⟂ '+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
+function describePerpendicular(o){
+ const through=pBy(o.through);
+ return o.label+'; '+o.label+' ⟂ '+constructionBaseName(o.base)
+  +(through&&!through.helper&&through.label?'; '+through.label+' ∈ '+o.label:'');
+}
+function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==6||patch.p.length||patch.o.length||patch.r.length){
+ if(state.constructionPolicyVersion!==7||patch.p.length||patch.o.length||patch.r.length){
   state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000));
-  state.constructionPolicyVersion=6;
+  state.constructionPolicyVersion=7;
  }
  recordedScene=now;
 }
@@ -1194,7 +1199,7 @@ function normalizeConstructionHelpers(data){
  const byId=new Map(data.points.map(p=>[p.id,p])),helpers=new Set();
  for(const o of data.objects){
   const n=births.get(o.id);if(n===undefined)continue;
-  const endpoints=o.type==='line'?[o.a,o.b]:['arc','parallel'].includes(o.type)?[o.through]:[];
+  const endpoints=o.type==='line'?[o.a,o.b]:['arc','parallel','perp'].includes(o.type)?[o.through]:[];
   for(const id of endpoints){const p=byId.get(id);
    if(p&&!p.helper&&!p.customLabel&&!p.owner&&births.get(id)===n&&occurrences.get(id)===1&&!pointRefs.has(id))helpers.add(id);
   }
