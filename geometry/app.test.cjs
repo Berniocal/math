@@ -437,3 +437,11 @@ test('Shift uses the actual 45-degree boundary even near offset snaps and preser
  mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',1,-4,{shiftKey:true});
  const seg=s.objects.at(-1);assert.notEqual(seg.b,real);near(a.point(seg.b),{x:0,y:-5});
 });
+test('rotation snaps to each degree, pulling towards five and ten degree ticks at different ranges',()=>{
+ const a=app(),rad=d=>d*Math.PI/180,deg=r=>Math.round(r*180/Math.PI*100)/100;
+ const f=(d,shift=false,alt=false)=>deg(a.snapRotation(rad(d),2,shift,alt));
+ assert.deepEqual([f(17.6),f(24.1),f(28.3),f(26.4),f(-51.5),f(358.4),f(361.6)],[18,25,30,26,-50,360,360]);
+ assert.equal(f(38,false,true),38);
+ assert.equal(f(38,true),45);
+ assert.equal(f(-27.4,true,true),-27.4);
+});
