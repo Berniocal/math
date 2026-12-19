@@ -179,6 +179,8 @@ h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#64758b;marg
 .graph-quick-properties .inspector-field input[type=color]{width:25px;min-width:25px}
 #curveWidth{width:53px}#curveLabel{width:118px}#deleteSelected{font-size:18px;padding:0 10px}
 #graphFunctions{order:-4}#graphProperties{order:-3}#graphQuickProperties{order:-2}
+.focus-view-picker{position:fixed;z-index:25;top:48px;display:flex;gap:6px;max-width:calc(100% - 12px);padding:7px;background:white;border:1px solid #dce5f2;border-radius:10px;box-shadow:0 6px 22px #172a4926}
+.focus-view-picker .btn{white-space:nowrap;min-width:54px}.focus-view-picker .btn[aria-pressed=true]{background:#e8efff;color:#234fb9;border-color:#94afec}
 </style>
 </head>
 <body>
@@ -213,10 +215,11 @@ h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#64758b;marg
 <main class="workspace"><header class="topbar"><div class="page-title">Grafy <span class="muted" id="saveStatus">• připraveno</span></div><div class="actions">
 <button class="btn icononly" id="undoBtn" type="button" aria-label="Zpět" title="Zpět (Ctrl+Z)">↶</button><button class="btn icononly" id="redoBtn" type="button" aria-label="Dopředu" title="Dopředu (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
 <button class="btn icononly" id="zoomOutTop" type="button" aria-label="Oddálit" title="Oddálit">−</button><button class="btn icononly" id="zoomInTop" type="button" aria-label="Přiblížit" title="Přiblížit">+</button>
-<button class="btn" id="autoFocus" type="button" title="Přizpůsobit pohled vybrané funkci nebo všem viditelným" aria-label="Přizpůsobit graf">◎ Přizpůsobit</button><button class="btn" type="button" id="saveSvg">SVG</button><button class="btn" type="button" id="savePng">PNG</button>
+<button class="btn" id="autoFocus" type="button" title="Přizpůsobit pohled vybrané funkci nebo všem viditelným" aria-label="Přizpůsobit graf" aria-expanded="false" aria-controls="focusViews">◎ Přizpůsobit</button><button class="btn" type="button" id="saveSvg">SVG</button><button class="btn" type="button" id="savePng">PNG</button>
 <button class="btn" type="button" id="saveJson">Uložit do PC</button><button class="btn" type="button" id="loadJson">Otevřít z PC</button>
 <button class="btn" type="button" id="saveGraphLocal">Uložit do prohlížeče</button><button class="btn" type="button" id="myGraphs">Moje úlohy</button>
 <button class="btn danger" id="clearBtn">Vymazat</button></div></header>
+ <div id="focusViews" class="focus-view-picker" role="group" aria-label="Velikost výřezu v jednotkách" hidden><button type="button" class="btn small" data-fit-span="5" title="Detail">5 × 5</button><button type="button" class="btn small" data-fit-span="10" title="Střední pohled">10 × 10</button><button type="button" class="btn small" data-fit-span="20" title="Širší pohled">20 × 20</button></div>
  <div class="plot-card"><div class="plot-shell" id="shell"><svg id="plot" tabindex="0" xmlns="http://www.w3.org/2000/svg" aria-label="Interaktivní souřadnicová soustava" role="img"></svg><div class="plot-coord" id="coords">x: 0 · y: 0</div><textarea id="inlineEdit" aria-label="Upravit popisek nebo číslo" autocomplete="off" rows="2" spellcheck="false"></textarea></div><div class="plot-status" id="hint">Vyber funkci a klikni do grafu.</div></div>
  <div class="graph-panels"><section class="function-box" id="graphFunctionsPanel" aria-label="Funkce" hidden><div class="function-header"><h2>Nakreslené funkce <span class="muted" id="curveCount">(0)</span></h2><div class="graph-panel-controls"><button type="button" class="btn graph-close" id="closeGraphFunctions" aria-label="Zavřít funkce">×</button></div></div><div class="func-list" id="funcList"><div class="empty">Zatím tu nic není. Zkus nakreslit přímku dvěma body.</div></div><div class="add-formula-area"><button type="button" class="btn add-formula-plus" id="showFormulaInline" title="Přidat funkci předpisem">＋ <span>Zadat předpis funkce</span></button><form id="inlineFormulaForm" hidden><div class="formula-entry"><div class="formula-head"><label for="inlineFormulaInput" id="formulaEntryTitle">Nová funkce y = f(x)</label><button id="formulaSubmitBtn" type="submit" class="btn primary small">Přidat</button><button type="button" class="btn small" id="closeFormulaInline" aria-label="Zrušit zadávání">✕</button></div><div class="formula-live" id="formulaLive"><span class="math-variable">y</span> = <span id="mathEditor" class="math-editable" contenteditable="true" role="textbox" aria-multiline="false" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Napiš předpis přímo v matematickém zápisu"></span></div><input id="inlineFormulaInput" type="hidden" value=""><div class="formula-toolbar" id="formulaToolbar" aria-label="Matematická klávesnice"></div><p class="formula-hint" id="formulaHint" aria-live="polite"></p></div></form></div></section><section class="help-box" id="graphPropertiesPanel" aria-label="Vlastnosti křivky" hidden><div id="inspector" class="empty-selection"><div class="function-header"><h2>Úprava vybrané křivky</h2><div class="graph-panel-controls"><span class="muted" id="selectedCount"></span><button type="button" class="btn graph-close" id="closeGraphProperties" aria-label="Zavřít vlastnosti">×</button></div></div><p class="inspector-empty">Zvol <b>↖ Výběr</b> a potom na křivku v grafu nebo na její řádek v seznamu. Pro více křivek podrž <b>Ctrl</b> nebo <b>Shift</b>.</p><div class="inspector-controls"><div id="colorSwatches" class="swatches" aria-label="Rychlý výběr barvy"></div><div class="inspector-row"><label class="inspector-field" id="pointStyleRow">Značka bodu<select id="pointStyle"><option value="x">× Křížek</option><option value="plus">+ Křížek</option><option value="slash">/ Šikmá čárka</option><option value="dash">− Vodorovná čárka</option><option value="bar">| Svislá čárka</option><option value="circle">○ Prázdný kroužek</option><option value="filled-circle">● Plný kroužek</option></select></label><label class="inspector-line" id="showPointsRow"><input id="showPoints" type="checkbox" checked> Zobrazit editační body</label></div><div class="single-only" id="rangePanel"><label class="inspector-line"><input id="limitOn" type="checkbox"> Omezit zobrazenou část křivky</label><div class="range-inputs" id="rangeInputs"><label class="inspector-field"><span id="rangeFromLabel">Od x</span><input id="rangeFrom" inputmode="decimal" aria-label="Začátek rozsahu"></label><label class="inspector-field"><span id="rangeToLabel">Do x</span><input id="rangeTo" inputmode="decimal" aria-label="Konec rozsahu"></label></div><div class="inspector-note" id="rangeHelp">Rozsah lze upravit také tažením oranžových značek na okraji grafu.</div><div class="inspector-actions"><button class="btn small" id="rangeFromPoints">Rozsah podle bodů</button></div></div></div></div></section></div>
  <div class="graph-workbar" aria-label="Ovládání grafu">
@@ -256,7 +259,7 @@ const types=[
 ];
 const colors=['#365fdb','#e15e52','#138c86','#9b55cb','#e39b23','#277fbd','#c34b8a','#4a9760'];
 const palette=['#000000','#64748b','#dc2626','#ea580c','#ca8a04','#15803d','#0f8b8d','#2563eb','#7c3aed'];
-const defaultState=()=>({lineSegment:true,type:'select',quads:[true,false,false,false],scaleX:1,scaleY:1,gridStepX:null,gridStepY:null,axisX:'x',axisY:'y',zoom:47,zoomX:47,zoomY:47,xMax:null,yMax:null,xMin:null,yMin:null,drawColor:'#365fdb',grid:true,snap:true,snapCurves:true,axes:true,arrows:true,axisLabels:true,pointNames:true,numbers:true,numberStepX:'auto',numberStepY:'auto',globalShowPoints:true,fontSize:12,fontBold:false,wholeZoom:false,cameraBounds:null,panX:0,panY:0,axisLabelOffsets:{x:{x:0,y:0},y:{x:0,y:0}},sidebarWidth:344,bottomHeight:235,sidebarCollapsed:false,bottomCollapsed:false,singleQuadrantMode:false,curves:[],nextId:1});
+const defaultState=()=>({lineSegment:true,type:'select',quads:[true,false,false,false],scaleX:1,scaleY:1,gridStepX:null,gridStepY:null,axisX:'x',axisY:'y',zoom:47,zoomX:47,zoomY:47,xMax:null,yMax:null,xMin:null,yMin:null,drawColor:'#365fdb',grid:true,snap:true,snapCurves:true,axes:true,arrows:true,axisLabels:true,pointNames:true,numbers:true,numberStepX:'auto',numberStepY:'auto',globalShowPoints:true,fontSize:12,fontBold:false,wholeZoom:false,focusView:null,cameraBounds:null,panX:0,panY:0,axisLabelOffsets:{x:{x:0,y:0},y:{x:0,y:0}},sidebarWidth:344,bottomHeight:235,sidebarCollapsed:false,bottomCollapsed:false,singleQuadrantMode:false,curves:[],nextId:1});
 let s=defaultState(),pending=[],preview=null,drag=null,layout=null,toastTimer=null,editMeta=null,pointEdit=null,selected=new Set();
 let intersectionCache={key:null,points:[]},intersectionHover=null;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -265,13 +268,19 @@ const MIN_ZOOM=1e-6,MAX_ZOOM=1e9,PAN_LIMIT=1e12;
 const safeZoom=(n,fallback=47)=>Number.isFinite(n)?clamp(n,MIN_ZOOM,MAX_ZOOM):fallback;
 // A manual numbering increment is in axis units, independent of grid spacing.
 function axisTickIndices(pitch,lo,hi,setting,scale,minPixels){
- const unit=setting==='auto'?Math.max(1,Math.ceil(minPixels/Math.max(pitch,MIN_ZOOM)),Math.ceil((hi-lo)/280)):Number(setting)/scale;
+ const target=Math.max(1,minPixels*scale/Math.max(pitch,MIN_ZOOM),(hi-lo)*scale/280);
+ const base=10**Math.floor(Math.log10(target));
+ const unit=setting==='auto'?(base*[1,2,5,10].find(v=>v*base>=target-1e-10))/scale:Number(setting)/scale;
  if(!Number.isFinite(unit)||unit<=0)return [];
  const first=Math.ceil(lo/unit-1e-8),last=Math.floor(hi/unit+1e-8),count=last-first+1;
  if(!Number.isFinite(count)||count<=0)return [];
- const stride=Math.max(1,Math.ceil(count/750));
+ // At large ranges, display a readable subset of manual ticks.
+ const stride=Math.max(1,Math.ceil(count/750),Math.ceil(minPixels/(unit*pitch)-1e-8));
+ const start=Math.ceil(first/stride)*stride;
+ if(start>last)return [];
+ if(stride===1)return Array.from({length:count},(_,i)=>(first+i)*unit);
  const out=[];
- for(let i=0;i<Math.ceil(count/stride);i++)out.push((first+i*stride)*unit);
+ for(let i=0;i<=Math.floor((last-start)/stride);i++)out.push((start+i*stride)*unit);
  return out;
 }
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -450,6 +459,7 @@ function niceGridStep(target){
 }
 function readGridStep(axis){
  const x=axis==='x',step=s[x?'gridStepX':'gridStepY'],scale=s[x?'scaleX':'scaleY'];
+ if(s.focusView)return (s.gridStepX||1)/scale;
  if(Number.isFinite(step)&&step>0)return step/scale;
  return niceGridStep(44*scale/(layout?.[x?'pitchX':'pitchY']||47))/scale;
 }
@@ -464,6 +474,9 @@ function validAxisLimit(key,val){return Number.isFinite(val)&&Math.abs(val)<=1e7
 function activeAxisLimit(key){const v=s[key]??s.cameraBounds?.[key];return validAxisLimit(key,v)?v:null;}
 
 function normalizeBounds(){
+ const view=s.focusView;
+ s.focusView=view&&[5,10,20].includes(view.span)&&[view.x,view.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7)?
+  {x:view.x,y:view.y,span:view.span,zoom:safeZoom(view.zoom,1)}:null;
  for(const key of ['gridStepX','gridStepY'])s[key]=parseAxisStep(s[key],null)??null;
  for(const key of ['numberStepX','numberStepY'])s[key]=parseAxisStep(s[key],'auto')??'auto';
  for(const key of axisLimitKeys)s[key]=validAxisLimit(key,Number(s[key]))?Number(s[key]):null;
@@ -864,7 +877,7 @@ for(const key of axisLimitKeys){
  $(key).addEventListener('change',()=>{
   const text=$(key).value.trim(),v=num(text);
   if(text&&!validAxisLimit(key,v)){notify(key.endsWith('Max')?'Maximum musí být kladné.':'Minimum musí být záporné.');$(key).value=s[key]??'';return;}
-  s[key]=text?v:null;s.cameraBounds=null;s.wholeZoom=false;
+  leaveSquareView();s[key]=text?v:null;s.cameraBounds=null;s.wholeZoom=false;
   s[key.startsWith('x')?'panX':'panY']=0;syncUI();render();save();
  });
  $(key).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
@@ -875,13 +888,31 @@ for(const key of ['gridStepX','gridStepY','numberStepX','numberStepY']){
  $(key).addEventListener('change',()=>{
   const value=parseAxisStep($(key).value,auto);
   if(value===undefined){notify('Zadej kladný krok nebo vyber Auto.');$(key).value=s[key]===auto?'':fmt(s[key],8).replace(/\s/g,'');return;}
-  s[key]=value;syncUI();render();save();
+  s[key]=value;if(s.focusView&&key.startsWith('grid'))s.gridStepX=s.gridStepY=value;syncUI();render();save();
  });
  $(key).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
- document.querySelector(`[data-auto-step="${key}"]`).addEventListener('click',()=>{s[key]=auto;$(key).value='';syncUI();render();save();});
+ document.querySelector(`[data-auto-step="${key}"]`).addEventListener('click',()=>{s[key]=auto;if(s.focusView&&key.startsWith('grid'))s.gridStepX=s.gridStepY=auto;$(key).value='';syncUI();render();save();});
 }
 $('graphFontSize').addEventListener('input',e=>{s.fontSize=clamp(Number(e.target.value)||12,10,28);$('graphFontValue').textContent=s.fontSize+' px';render();save()});$('graphFontBold').addEventListener('change',e=>{s.fontBold=e.target.checked;render();save()});
-for(const id of ['zoomOut','zoomOutTop'])$(id).addEventListener('click',()=>changeZoom(1/1.17));for(const id of ['zoomIn','zoomInTop'])$(id).addEventListener('click',()=>changeZoom(1.17));$('equalGridPitch').addEventListener('click',equalGridPitch);$('autoFocus').addEventListener('click',autoFocusGraph);
+for(const id of ['zoomOut','zoomOutTop'])$(id).addEventListener('click',()=>changeZoom(1/1.17));for(const id of ['zoomIn','zoomInTop'])$(id).addEventListener('click',()=>changeZoom(1.17));$('equalGridPitch').addEventListener('click',equalGridPitch);$('autoFocus').addEventListener('click',()=>toggleFocusViews($('focusViews').hidden,true));
+$('focusViews').addEventListener('click',e=>{
+ const button=e.target.closest('[data-fit-span]');if(!button)return;
+ autoFocusGraph(Number(button.dataset.fitSpan));toggleFocusViews(false,true);
+});
+document.addEventListener('pointerdown',e=>{
+ if(!$('focusViews').hidden&&!e.target.closest('#focusViews,#autoFocus'))toggleFocusViews(false);
+});
+function toggleFocusViews(open,focus=false){
+ const panel=$('focusViews'),button=$('autoFocus');
+ panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
+ if(open){
+  const pos=button.getBoundingClientRect(),width=panel.offsetWidth;
+  panel.style.left=Math.max(6,Math.min(pos.left,innerWidth-width-6))+'px';
+  panel.style.top=pos.bottom+5+'px';
+  for(const option of panel.querySelectorAll('[data-fit-span]'))option.setAttribute('aria-pressed',String(Number(option.dataset.fitSpan)===s.focusView?.span));
+  if(focus)(panel.querySelector('[aria-pressed="true"]')||panel.querySelector('[data-fit-span="10"]')).focus();
+ }else if(focus)button.focus({preventScroll:true});
+}
 // Nad samotnou kreslicí plochou kolečko mění přiblížení, nikoli posun stránky.
 svg.addEventListener('wheel',e=>{e.preventDefault();const magnitude=e.deltaMode===1?e.deltaY*20:e.deltaMode===2?e.deltaY*600:e.deltaY;const factor=Math.exp(-clamp(magnitude,-400,400)*.0015);if(e.ctrlKey)changeAxisRange(factor);else changeZoom(factor,pixelToWorld(e))},{passive:false});
 $('undoBtn').addEventListener('click',()=>stepGraphHistory());$('redoBtn').addEventListener('click',()=>stepGraphHistory(true));$('clearBtn').addEventListener('click',()=>{if(!s.curves.length&&!pending.length)return;if(confirm('Opravdu smazat všechny nakreslené funkce a rozpracované body?')){s.curves=[];selected.clear();pending=[];render();save();notify('Grafy byly vymazány.')}});
@@ -905,6 +936,7 @@ $('loadJson').addEventListener('click',()=>$('fileInput').click());$('fileInput'
 $('pointForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();savePoint()});
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
+   if(!$('focusViews').hidden){toggleFocusViews(false,true);e.preventDefault();return;}
    if($('graphSaveDialog').open||$('myGraphsDialog').open)return;
    if($('newPointDialog').open)$('newPointDialog').close();
    if($('pointDialog').open)$('pointDialog').close();
@@ -943,6 +975,7 @@ function changeZoom(factor,mouseAnchor=null){
  // while changing only the screen scale. Auto remains blank in the editor.
  s.cameraBounds=visibleAxisLimits(L);
  s.wholeZoom=true;s.zoomX=safeZoom(L.pitchX*factor);s.zoomY=safeZoom(L.pitchY*factor);s.zoom=s.zoomX;
+ if(s.focusView)s.focusView.zoom=safeZoom(s.focusView.zoom*factor);
  if(anchored){
   const next=computeLayout();
   s.panX=clamp(s.panX+mouseAnchor.x-(next.x0+anchored.x*next.pitchX),-PAN_LIMIT,PAN_LIMIT);
@@ -953,6 +986,10 @@ function changeZoom(factor,mouseAnchor=null){
 function changeAxisRange(factor){
  if(!Number.isFinite(factor)||factor<=0||Math.abs(factor-1)<.0001)return;
  const L=layout||computeLayout(),limits=visibleAxisLimits(L);
+ if(s.focusView){
+  s.focusView.zoom=safeZoom(s.focusView.zoom*factor);s.cameraBounds=null;
+  render();save('graph-axis-range');return;
+ }
  for(const key of Object.keys(limits)){
   const v=Math.sign(limits[key])*clamp(Math.abs(limits[key]/factor),.00000001,1e7);
   s[key]=sNum(v);
@@ -988,87 +1025,103 @@ function polynomialFocus(result){
  const y=result.f(x);
  return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;
 }
-function graphFocusSamples(c,result,sx,sy){
- if(c.type==='point'||c.type==='polyline')return c.pts;
+function graphFocusAnchor(c,result,sx,sy){
+ if(c.type==='point'||c.type==='polyline'){
+  const middle=axis=>{const values=c.pts.map(p=>p[axis]);return (Math.min(...values)+Math.max(...values))/2};
+  return {x:middle('x')*sx,y:middle('y')*sy};
+ }
  if(validRange(c.range)){
-  const {from,to}=c.range;
-  return Array.from({length:65},(_,i)=>{
-   const v=i===64?to:from+(to-from)*i/64;
-   return result.vertical!==undefined?{x:result.vertical/sx,y:v}:{x:v,y:result.f(v*sx)/sy};
-  });
- }
- if(result.vertical!==undefined)return [{x:result.vertical/sx,y:-4},{x:result.vertical/sx,y:4}];
- const point=result.focus||polynomialFocus(result),anchor=point?{x:point.x/sx,y:point.y/sy}:{x:0,y:0};
- const radius=Math.max(2,Math.min(1e5,(c.pts.length?Math.max(...c.pts.map(p=>Math.abs(p.x-anchor.x))):5)));
- for(let pass=0;pass<8;pass++){
-  const span=radius*3**pass;
-  const samples=Array.from({length:49},(_,i)=>{
-   const x=anchor.x+span*(i-24)/24;
-   return {x,y:result.f(x*sx)/sy};
-  }).filter(p=>Number.isFinite(p.y)&&Math.abs(p.y*sy)<=1e7);
-  if(samples.length){
-   // A narrow spike by a pole must not flatten all the other samples.
-   const byY=samples.slice().sort((a,b)=>a.y-b.y),trim=samples.length>=15?Math.floor(samples.length*.08):0;
-   const lo=byY[trim].y,hi=byY[byY.length-1-trim].y;
-   const dy=Math.max(2,Math.abs(anchor.y-lo),Math.abs(hi-anchor.y));
-   return [...samples.filter(p=>Math.abs(p.y-anchor.y)<=dy*1.1),{x:anchor.x,y:anchor.y}];
+  const scale=result.vertical!==undefined?sy:sx;
+  const mid=(c.range.from+c.range.to)/2*scale;
+  if(result.vertical!==undefined)return {x:result.vertical,y:mid};
+  for(const fraction of [.5,.375,.625,.25,.75,.125,.875,0,1]){
+   const x=(c.range.from+(c.range.to-c.range.from)*fraction)*sx,y=result.f(x);
+   if(Number.isFinite(y))return {x,y};
   }
+  return null;
  }
- return [];
+ if(result.vertical!==undefined)return {x:result.vertical,y:0};
+ const center=result.focus||polynomialFocus(result);
+ if(center)return center;
+ // Prefer the origin for an unbounded function without a characteristic
+ // center. If none of it is nearby (e.g. sqrt(x - 25)), find its domain.
+ for(const x of [0,1,-1,2,-2])if(Math.abs(result.f(x))<=5)return {x:0,y:0};
+ const sites=[0,...c.pts.map(p=>p.x*sx)];
+ for(let power=0;power<=23;power++)sites.push(2**power,-(2**power));
+ for(const x of sites){
+  const y=result.f(x);if(!Number.isFinite(y)||Math.abs(y)>1e7)continue;
+  if(x===0)return {x:0,y};
+  let a=0,b=x;
+  if(!Number.isFinite(result.f(0))){
+   for(let i=0;i<34;i++){const m=(a+b)/2;if(Number.isFinite(result.f(m)))b=m;else a=m;}
+  }
+  const boundaryY=result.f(b);
+  return {x:b,y:Number.isFinite(boundaryY)&&Math.abs(boundaryY)<=1e7?boundaryY:y};
+ }
+ return null;
 }
-function autoFocusGraph(){
+function autoFocusGraph(span){
+ if(![5,10,20].includes(span))return;
  const chosen=getSelected().filter(c=>c.visible!==false),curves=chosen.length?chosen:s.curves.filter(c=>c.visible!==false);
- const samples=curves.flatMap(c=>{try{return graphFocusSamples(c,fitCurve(c),s.scaleX,s.scaleY)}catch{return []}})
-  .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.x*s.scaleX)<=1e7&&Math.abs(p.y*s.scaleY)<=1e7);
- if(!samples.length){notify('Není tu viditelná funkce ani bod k přizpůsobení.');return;}
- // Reopen any quadrant containing the desired drawing, without hiding existing ones.
- for(const p of samples){
-  if(activeAt(p.x,p.y))continue;
-  const i=p.y>=0?(p.x>=0?0:1):(p.x<0?2:3);s.quads[i]=true;
- }
+ const anchors=curves.flatMap(c=>{try{return [graphFocusAnchor(c,fitCurve(c),s.scaleX,s.scaleY)]}catch{return []}})
+  .filter(p=>p&&[p.x,p.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7));
+ if(!anchors.length){notify('Není tu viditelná funkce ani bod k přizpůsobení.');return;}
+ const first=anchors[0],near=anchors.filter(p=>Math.max(Math.abs(p.x-first.x),Math.abs(p.y-first.y))<=span/2);
+ // Align the square to the unit grid: simple whole-number boundaries.
+ const center=key=>Math.round(near.reduce((sum,p)=>sum+p[key],0)/near.length-span/2)+span/2;
+ const x=center('x'),y=center('y'),half=span/2;
+ for(const [i,sx,sy] of [[0,1,1],[1,-1,1],[2,-1,-1],[3,1,-1]])if(sx*x+half>0&&sy*y+half>0)s.quads[i]=true;
  if(s.quads.filter(Boolean).length>1)s.singleQuadrantMode=false;
- const limits=axis=>{
-  const values=samples.map(p=>p[axis]),min=Math.min(...values),max=Math.max(...values);
-  const mid=(min+max)/2,half=Math.max(axis==='x'?1.5:1,(max-min)*.61);
-  return {mid,half};
- };
- const x=limits('x'),y=limits('y');
  for(const k of axisLimitKeys)s[k]=null;
- s.cameraBounds=null;s.panX=0;s.panY=0;s.wholeZoom=true;
- const L=computeLayout(),w=L.baseR-L.baseL,h=L.baseB-L.baseT;
- s.zoomX=safeZoom(w/(2*x.half));s.zoomY=safeZoom(h/(2*y.half));s.zoom=s.zoomX;
- const cx=clamp(x.mid,!L.negX?x.half:-Infinity,!L.posX?-x.half:Infinity);
- const cy=clamp(y.mid,!L.negY?y.half:-Infinity,!L.posY?-y.half:Infinity);
- s.panX=clamp((L.baseL+L.baseR)/2-L.x0-cx*s.zoomX,-PAN_LIMIT,PAN_LIMIT);
- s.panY=clamp((L.baseT+L.baseB)/2-L.y0+cy*s.zoomY,-PAN_LIMIT,PAN_LIMIT);
+ s.gridStepX=s.gridStepY=null;
+ s.focusView={x,y,span,zoom:1};s.cameraBounds=null;s.panX=0;s.panY=0;s.wholeZoom=true;
  syncUI();render();save();
+}
+function computeSquareFrame(baseL,baseR,baseT,baseB,view){
+ const side=Math.min(baseR-baseL,baseB-baseT),mx=(baseL+baseR)/2,my=(baseT+baseB)/2;
+ return {left:mx-side/2,right:mx+side/2,top:my-side/2,bottom:my+side/2,unitPitch:side/view.span*view.zoom,mx,my};
+}
+function leaveSquareView(L=layout||computeLayout()){
+ if(!s.focusView)return;
+ s.focusView=null;
+ const next=computeLayout();
+ s.panX=clamp(s.panX+L.x0-next.x0,-PAN_LIMIT,PAN_LIMIT);
+ s.panY=clamp(s.panY+L.y0-next.y0,-PAN_LIMIT,PAN_LIMIT);
+ s.zoomX=L.pitchX;s.zoomY=L.pitchY;s.zoom=L.pitchX;
 }
 function lockVisibleGridBounds(){
  for(const [key,value] of Object.entries(visibleAxisLimits()))if(s[key]===null)s[key]=value;
  s.cameraBounds=null;
 }
 function equalGridPitch(){
+ if(s.focusView)return;
  lockVisibleGridBounds(true);
  // Menší aktuální dílek je bezpečná reference, která neusekne už viditelnou část grafu.
  const sx=readGridStep('x'),sy=readGridStep('y'),pitch=Math.min(layout.pitchX*sx,layout.pitchY*sy);
  s.zoomX=safeZoom(pitch/sx);s.zoomY=safeZoom(pitch/sy);s.zoom=s.zoomX;s.wholeZoom=true;
  syncUI();render();save();notify('Dílky obou os mají stejnou velikost.');
 }
-function computeLayout(){const w=Math.max(200,shell.clientWidth),h=Math.max(230,shell.clientHeight),fs=s.fontSize||12,m={l:Math.max(57,fs*2.8+18),r:Math.max(44,fs*2.1+17),t:Math.max(44,fs+28),b:Math.max(52,fs*2+30)};const baseL=m.l,baseR=w-m.r,baseT=m.t,baseB=h-m.b;const posX=s.quads[0]||s.quads[3],negX=s.quads[1]||s.quads[2],posY=s.quads[0]||s.quads[1],negY=s.quads[2]||s.quads[3];const x0=negX&&posX?(baseL+baseR)/2:negX?baseR:baseL;const y0=posY&&negY?(baseT+baseB)/2:negY?baseT:baseB;
+function computeLayout(){const w=Math.max(200,shell.clientWidth),h=Math.max(230,shell.clientHeight),fs=s.fontSize||12,m={l:Math.max(57,fs*2.8+18),r:Math.max(44,fs*2.1+17),t:Math.max(44,fs+28),b:Math.max(52,fs*2+30)};let baseL=m.l,baseR=w-m.r,baseT=m.t,baseB=h-m.b;const posX=s.quads[0]||s.quads[3],negX=s.quads[1]||s.quads[2],posY=s.quads[0]||s.quads[1],negY=s.quads[2]||s.quads[3];const x0=negX&&posX?(baseL+baseR)/2:negX?baseR:baseL;const y0=posY&&negY?(baseT+baseB)/2:negY?baseT:baseB;
  const xMin=negX?activeAxisLimit('xMin'):null,xMax=posX?activeAxisLimit('xMax'):null;
  const yMin=negY?activeAxisLimit('yMin'):null,yMax=posY?activeAxisLimit('yMax'):null;
  let pitchX=s.zoomX,pitchY=s.zoomY;
- if(!s.wholeZoom){
+ let ox=x0+(s.panX||0),oy=y0+(s.panY||0),unitPitch=null;
+ const view=s.focusView;
+ if(view){
+  const f=computeSquareFrame(baseL,baseR,baseT,baseB,view);
+  baseL=f.left;baseR=f.right;baseT=f.top;baseB=f.bottom;unitPitch=f.unitPitch;
+  pitchX=unitPitch*s.scaleX;pitchY=unitPitch*s.scaleY;
+  ox=f.mx-view.x*unitPitch+(s.panX||0);oy=f.my+view.y*unitPitch+(s.panY||0);
+ }else if(!s.wholeZoom){
   for(const [v,room,scale] of [[xMax,baseR-x0,s.scaleX],[xMin,x0-baseL,s.scaleX]])if(v!==null&&room>0)pitchX=Math.min(pitchX,room/Math.abs(v/scale));
   for(const [v,room,scale] of [[yMax,y0-baseT,s.scaleY],[yMin,baseB-y0,s.scaleY]])if(v!==null&&room>0)pitchY=Math.min(pitchY,room/Math.abs(v/scale));
  }
  pitchX=Math.max(MIN_ZOOM,pitchX);pitchY=Math.max(MIN_ZOOM,pitchY);
- const ox=x0+(s.panX||0),oy=y0+(s.panY||0);
  const left=Math.max(baseL,xMin!==null?ox+xMin/s.scaleX*pitchX:negX?baseL:ox);
  const right=Math.min(baseR,xMax!==null?ox+xMax/s.scaleX*pitchX:posX?baseR:ox);
  const top=Math.max(baseT,yMax!==null?oy-yMax/s.scaleY*pitchY:posY?baseT:oy);
  const bottom=Math.min(baseB,yMin!==null?oy-yMin/s.scaleY*pitchY:negY?baseB:oy);
- return {w,h,left,right,top,bottom,x0:ox,y0:oy,pitchX,pitchY,posX,negX,posY,negY,baseL,baseR,baseT,baseB}
+ return {w,h,left,right,top,bottom,x0:ox,y0:oy,pitchX,pitchY,posX,negX,posY,negY,baseL,baseR,baseT,baseB,unitPitch}
 }
 function fromPixel(x,y){return {x:(x-layout.x0)/layout.pitchX,y:(layout.y0-y)/layout.pitchY}}
 function toPixel(x,y){return {x:layout.x0+x*layout.pitchX,y:layout.y0-y*layout.pitchY}}
@@ -1195,7 +1248,7 @@ function line(x1,y1,x2,y2,stroke,width=1,extra=''){return `<line x1="${x1}" y1="
 function rect(x,y,w,h,fill,extra=''){return `<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" fill="${fill}" ${extra}/>`}
 function circle(x,y,r,fill,extra=''){return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`}
 function label(x,y,txt,extra=''){return `<text x="${x}" y="${y}" font-family="Inter,system-ui,-apple-system,Arial,sans-serif" font-size="${s.fontSize||12}" font-weight="${s.fontBold?'750':'400'}" fill="#687b94" ${extra}>${esc(txt)}</text>`}
-function activeBoxes(){const L=layout;const entries=[[L.x0,L.top,L.right,L.y0],[L.left,L.top,L.x0,L.y0],[L.left,L.y0,L.x0,L.bottom],[L.x0,L.y0,L.right,L.bottom]];return entries.map(([x1,y1,x2,y2],i)=>s.quads[i]&&x2>=x1&&y2>=y1?{x:x1,y:y1,w:x2-x1,h:y2-y1}:null).filter(Boolean)}
+function activeBoxes(){const L=layout;const x=clamp(L.x0,L.left,L.right),y=clamp(L.y0,L.top,L.bottom);const entries=[[x,L.top,L.right,y],[L.left,L.top,x,y],[L.left,y,x,L.bottom],[x,y,L.right,L.bottom]];return entries.map(([x1,y1,x2,y2],i)=>s.quads[i]&&x2>=x1&&y2>=y1?{x:x1,y:y1,w:x2-x1,h:y2-y1}:null).filter(Boolean)}
 function render({skipList=false}={}){layout=computeLayout();const L=layout;svg.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);svg.setAttribute('width',L.w);svg.setAttribute('height',L.h);const boxes=activeBoxes();let clip=boxes.map(b=>rect(b.x-.5,b.y-.5,b.w+1,b.h+1,'white')).join('');let html=`<defs><clipPath id="activeClip">${clip}</clipPath><clipPath id="areaClip">${rect(L.left,L.top,L.right-L.left,L.bottom-L.top,'white')}</clipPath></defs>`;
 html+=rect(0,0,L.w,L.h,'#fff');html+=rect(L.left,L.top,L.right-L.left,L.bottom-L.top,'#f7f9fd');for(const b of boxes)html+=rect(b.x,b.y,b.w,b.h,'#fff');
 if(s.grid){
@@ -1203,9 +1256,10 @@ if(s.grid){
  for(const axis of ['x','y']){
   const x=axis==='x',unit=readGridStep(axis),origin=x?L.x0:L.y0,pitch=x?L.pitchX:L.pitchY;
   const lo=x?(L.left-origin)/pitch:(origin-L.bottom)/pitch,hi=x?(L.right-origin)/pitch:(origin-L.top)/pitch;
-  const first=Math.ceil(lo/unit-1e-8),last=Math.floor(hi/unit+1e-8),count=last-first+1,k=Math.max(1,Math.ceil(count/450));
-  for(let n=0;n<Math.ceil(count/k);n++){
-   const j=first+n*k,at=origin+(x?1:-1)*pitch*j*unit,central=j===0&&s.axes!==false;
+  const first=Math.ceil(lo/unit-1e-8),last=Math.floor(hi/unit+1e-8),count=last-first+1,k=Math.max(1,Math.ceil(count/450),Math.ceil(5/(unit*pitch)));
+  const start=Math.ceil(first/k)*k;
+  for(let n=0;n<=Math.floor((last-start)/k);n++){
+   const j=start+n*k,at=origin+(x?1:-1)*pitch*j*unit,central=j===0&&s.axes!==false;
    const stroke=central?'#b2bfd2':'#e5eaf2',w=central?1.2:1,attr=`data-grid-axis="${axis}"`;
    html+=x?line(at,L.top,at,L.bottom,stroke,w,attr):line(L.left,at,L.right,at,stroke,w,attr);
   }
@@ -1217,12 +1271,15 @@ if(pending.length&&preview){if(s.type==='polyline'){const pp=pending.concat(prev
 if(drag?.kind==='draw'&&drag.quadSketch&&drag.sketch?.length>1){const d=drag.sketch.map((p,i)=>`${i?'L':'M'}${p.px.toFixed(1)} ${p.py.toFixed(1)}`).join(' ');html+=`<path d="${d}" fill="none" stroke="${s.drawColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" opacity=".72" pointer-events="none"/>`}
 html+='</g>';
 // Mřížka, osy, šipky a jejich popisky mají nezávislé nastavení.
+const hasX=!s.focusView||L.y0>=L.top-.5&&L.y0<=L.bottom+.5,hasY=!s.focusView||L.x0>=L.left-.5&&L.x0<=L.right+.5;
+const rulerY=hasX?L.y0:L.bottom,rulerX=hasY?L.x0:L.left;
 if(s.axes!==false){
- html+=line(L.left,L.y0,L.right+(s.arrows===false?0:13),L.y0,'#1f304c',2.2,'data-axis-line="x" stroke-linecap="round"');
- html+=line(L.x0,L.bottom,L.x0,L.top-(s.arrows===false?0:13),'#1f304c',2.2,'data-axis-line="y" stroke-linecap="round"');
- if(s.arrows!==false)html+=`<path data-axis-arrow="x" d="M ${L.right+14} ${L.y0} l -9 -5 v 10 z" fill="#1f304c"/><path data-axis-arrow="y" d="M ${L.x0} ${L.top-14} l -5 9 h 10 z" fill="#1f304c"/>`;
+ if(hasX)html+=line(L.left,L.y0,L.right+(s.arrows===false?0:13),L.y0,'#1f304c',2.2,'data-axis-line="x" stroke-linecap="round"');
+ if(hasY)html+=line(L.x0,L.bottom,L.x0,L.top-(s.arrows===false?0:13),'#1f304c',2.2,'data-axis-line="y" stroke-linecap="round"');
+ if(s.arrows!==false&&hasX)html+=`<path data-axis-arrow="x" d="M ${L.right+14} ${L.y0} l -9 -5 v 10 z" fill="#1f304c"/>`;
+ if(s.arrows!==false&&hasY)html+=`<path data-axis-arrow="y" d="M ${L.x0} ${L.top-14} l -5 9 h 10 z" fill="#1f304c"/>`;
 }
-if(s.numbers){const loX=(L.left-L.x0)/L.pitchX,hiX=(L.right-L.x0)/L.pitchX;for(const i of axisTickIndices(L.pitchX,loX,hiX,s.numberStepX,s.scaleX,Math.max(40,s.fontSize*3.1))){if(i===0)continue;const x=L.x0+i*L.pitchX;if(x<L.left-.5||x>L.right+.5)continue;html+=line(x,L.y0-4,x,L.y0+4,'#8191a6',1);let yy=clamp(L.y0+Math.max(18,s.fontSize+6),s.fontSize+4,L.h-8);{const val=fmt(i*s.scaleX,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="x" data-index="${i}" style="cursor:text">`+rect(x-bw/2,yy-17,bw,23,'transparent')+label(x>=L.right-7?x-3:x,yy,val,`text-anchor="${x>=L.right-7?'end':'middle'}" pointer-events="none"`)+'</g>'}}const loY=(L.y0-L.bottom)/L.pitchY,hiY=(L.y0-L.top)/L.pitchY;for(const j of axisTickIndices(L.pitchY,loY,hiY,s.numberStepY,s.scaleY,Math.max(38,s.fontSize*2))){if(j===0)continue;const y=L.y0-j*L.pitchY;if(y<L.top-.5||y>L.bottom+.5)continue;html+=line(L.x0-4,y,L.x0+4,y,'#8191a6',1);const posX=L.x0-11;{const val=fmt(j*s.scaleY,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="y" data-index="${j}" style="cursor:text">`+rect(posX-bw,y-12,bw,23,'transparent')+label(posX,y+(y<=L.top+7?13:4),val,'text-anchor="end" pointer-events="none"')+'</g>'}}let zx=L.x0-9,zy=L.y0+Math.max(18,s.fontSize+5);if(zx<L.left-24)zx=L.x0+9;html+=label(zx,clamp(zy,16,L.h-14),'0',`text-anchor="${zx===L.x0-9?'end':'start'}"`)}
+if(s.numbers){const loX=(L.left-L.x0)/L.pitchX,hiX=(L.right-L.x0)/L.pitchX;for(const i of axisTickIndices(L.pitchX,loX,hiX,s.numberStepX,s.scaleX,Math.max(40,s.fontSize*3.1))){if(i===0)continue;const x=L.x0+i*L.pitchX;if(x<L.left-.5||x>L.right+.5)continue;html+=line(x,rulerY-4,x,rulerY+4,'#8191a6',1);let yy=clamp(rulerY+Math.max(18,s.fontSize+6),s.fontSize+4,L.h-8);{const val=fmt(i*s.scaleX,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="x" data-index="${i}" style="cursor:text">`+rect(x-bw/2,yy-17,bw,23,'transparent')+label(x>=L.right-7?x-3:x,yy,val,`text-anchor="${x>=L.right-7?'end':'middle'}" pointer-events="none"`)+'</g>'}}const loY=(L.y0-L.bottom)/L.pitchY,hiY=(L.y0-L.top)/L.pitchY;for(const j of axisTickIndices(L.pitchY,loY,hiY,s.numberStepY,s.scaleY,Math.max(38,s.fontSize*2))){if(j===0)continue;const y=L.y0-j*L.pitchY;if(y<L.top-.5||y>L.bottom+.5)continue;html+=line(rulerX-4,y,rulerX+4,y,'#8191a6',1);const posX=rulerX-11;{const val=fmt(j*s.scaleY,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="y" data-index="${j}" style="cursor:text">`+rect(posX-bw,y-12,bw,23,'transparent')+label(posX,y+(y<=L.top+7?13:4),val,'text-anchor="end" pointer-events="none"')+'</g>'}}if(hasX&&hasY){let zx=L.x0-9,zy=L.y0+Math.max(18,s.fontSize+5);if(zx<L.left-24)zx=L.x0+9;html+=label(zx,clamp(zy,16,L.h-14),'0',`text-anchor="${zx===L.x0-9?'end':'start'}"`)}}
 if(s.numbers&&s.axes!==false){
  for(const [key,axis,at,expected] of [
   ['xMin','x',L.left,(L.left-L.x0)/L.pitchX*s.scaleX],['xMax','x',L.right,(L.right-L.x0)/L.pitchX*s.scaleX],
@@ -1240,8 +1297,8 @@ if(s.numbers&&s.axes!==false){
 // Popisky os jsou bez rámečku a drží se přímo u šipek. Průhledná plocha okolo zůstává kvůli pohodlnému kliknutí.
 const badge=(name,axis)=>{const content=String(name),lines=content.split('\n').slice(0,5),fs=s.fontSize||12,maxW=Math.min(L.w-12,600),lineH=fs*1.32;
   const longest=Math.max(...lines.map(t=>t.length),1),bw=clamp(longest*fs*.64+19,fs+17,maxW),h=Math.ceil(lines.length*lineH+11);
-  let x,y;if(axis==='x'){x=clamp(L.right+13-bw/2,3,L.w-bw-3);y=clamp(L.y0+Math.max(19,fs+7),3,L.h-h-3)}
-  else{x=clamp(L.x0-bw-12,3,L.w-bw-3);y=clamp(L.top-h+8,3,L.h-h-3)}
+  let x,y;if(axis==='x'){x=clamp(L.right+13-bw/2,3,L.w-bw-3);y=clamp(rulerY+Math.max(19,fs+7),3,L.h-h-3)}
+  else{x=clamp(rulerX-bw-12,3,L.w-bw-3);y=clamp(L.top-h+8,3,L.h-h-3)}
   const off=s.axisLabelOffsets?.[axis]||{x:0,y:0};x+=off.x;y+=off.y;
   const weight=s.fontBold?'750':'500';const tspans=lines.map((t,i)=>`<tspan x="${x+8}" dy="${i?lineH:0}">${esc(t)}</tspan>`).join('');
   return `<g data-edit="axis" data-axis="${axis}" style="cursor:move"><title>Klikni pro úpravu, tažením přesuň</title><text x="${x+8}" y="${y+fs+2}" font-family="Inter,system-ui,Arial,sans-serif" font-size="${fs}" font-weight="${weight}" fill="#233954" pointer-events="none">${tspans}</text>${rect(x,y,bw,h,'transparent','rx="5"')}</g>`;
@@ -1250,10 +1307,10 @@ const badge=(name,axis)=>{const content=String(name),lines=content.split('\n').s
 // neviditelnými úchyty konců os: jinak kliknutí do x/y zachytí úchyt.
 // Úchyty dílků jsou pod úchyty os, aby měla šipka osy přednost.
 html+=drawGridEdgeHandles();
-if(s.axes!==false&&L.posX)html+=`<g data-axis-handle="xMax" class="axis-tip" role="button" aria-label="Táhnout konec osy x" tabindex="0"><title>Táhnutím změnit maximum osy x</title>${rect(L.right-25,L.y0-71,58,142,'transparent')}</g>`;
-if(s.axes!==false&&L.posY)html+=`<g data-axis-handle="yMax" class="axis-tip vertical" role="button" aria-label="Táhnout konec osy y" tabindex="0"><title>Táhnutím změnit maximum osy y</title>${rect(L.x0-71,L.top-32,142,57,'transparent')}</g>`;
-if(s.axes!==false&&L.negX)html+=`<g data-axis-handle="xMin" class="axis-tip" role="button" aria-label="Táhnout záporný konec osy x"><title>Táhnutím změnit minimum osy x</title>${rect(L.left-32,L.y0-71,57,142,'transparent')}</g>`;
-if(s.axes!==false&&L.negY)html+=`<g data-axis-handle="yMin" class="axis-tip vertical" role="button" aria-label="Táhnout záporný konec osy y"><title>Táhnutím změnit minimum osy y</title>${rect(L.x0-71,L.bottom-25,142,57,'transparent')}</g>`;
+if(s.axes!==false&&hasX&&L.posX)html+=`<g data-axis-handle="xMax" class="axis-tip" role="button" aria-label="Táhnout konec osy x" tabindex="0"><title>Táhnutím změnit maximum osy x</title>${rect(L.right-25,L.y0-71,58,142,'transparent')}</g>`;
+if(s.axes!==false&&hasY&&L.posY)html+=`<g data-axis-handle="yMax" class="axis-tip vertical" role="button" aria-label="Táhnout konec osy y" tabindex="0"><title>Táhnutím změnit maximum osy y</title>${rect(L.x0-71,L.top-32,142,57,'transparent')}</g>`;
+if(s.axes!==false&&hasX&&L.negX)html+=`<g data-axis-handle="xMin" class="axis-tip" role="button" aria-label="Táhnout záporný konec osy x"><title>Táhnutím změnit minimum osy x</title>${rect(L.left-32,L.y0-71,57,142,'transparent')}</g>`;
+if(s.axes!==false&&hasY&&L.negY)html+=`<g data-axis-handle="yMin" class="axis-tip vertical" role="button" aria-label="Táhnout záporný konec osy y"><title>Táhnutím změnit minimum osy y</title>${rect(L.x0-71,L.bottom-25,142,57,'transparent')}</g>`;
 if(s.type==='select'){for(const c of getSelected()){if(c.visible===false||!c.range)continue;html+=rangeMarker(c)}}
 // Skutečné konce křivek nejsou totéž co pomocné body pro editaci.
 for(const c of s.curves){if(c.visible===false||c.type==='point')continue;try{html+=drawCurveEnds(c)}catch{}}
@@ -1279,6 +1336,7 @@ if(s.axisLabels!==false)html+=badge(s.axisX,'x')+badge(s.axisY,'y');
 for(const c of s.curves){if(c.visible===false||!c.label)continue;try{html+=curveAnnotation(c,fitCurve(c))}catch(e){}}
 svg.innerHTML=html;svg.classList.toggle('pan-ready',s.type==='select'&&!selected.size&&!drag);svg.classList.toggle('pan-active',drag?.kind==='pan');if(!skipList)renderList();renderInspector();updateHint()}
 function drawGridEdgeHandles(){
+ if(s.focusView)return '';
  const L=layout;let out='';
  const add=(key,active,vertical,position,a,b)=>{
   if(!active||b-a<44||position<10||(vertical?position>L.h-10:position>L.w-10))return;
@@ -1487,7 +1545,7 @@ function onDown(e){
  const axis=e.target.closest('[data-axis-handle]');if(axis){
   const key=axis.dataset.axisHandle,x=key.startsWith('x'),dir=key.endsWith('Max')?1:-1,start=pixelToWorld(e);
   const origin=visibleAxisLimits()[key];if(!validAxisLimit(key,origin))return;
-  drag={kind:'axis',pointerId:e.pointerId,key,original:s[key],origin,start:x?start.x:start.y,sgn:x?dir:-dir,dir,unitsPerPixel:x?s.scaleX/layout.pitchX:s.scaleY/layout.pitchY,moved:false};
+  drag={kind:'axis',pointerId:e.pointerId,key,original:s[key],square:s.focusView?{focusView:s.focusView,zoom:s.zoom,zoomX:s.zoomX,zoomY:s.zoomY,panX:s.panX,panY:s.panY}:null,origin,start:x?start.x:start.y,sgn:x?dir:-dir,dir,unitsPerPixel:x?s.scaleX/layout.pitchX:s.scaleY/layout.pitchY,moved:false};
   svg.setPointerCapture(e.pointerId);e.preventDefault();return
  }
  const bound=e.target.closest('[data-range-handle]');if(bound&&s.type==='select'){const c=s.curves.find(c=>String(c.id)===bound.dataset.rangeId);if(!c)return;drag={kind:'range',pointerId:e.pointerId,id:c.id,side:bound.dataset.rangeHandle,old:{...c.range}};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
@@ -1504,7 +1562,7 @@ function onMove(e){const px=pixelToWorld(e);
  if(drag&&drag.pointerId===e.pointerId){if(drag.kind==='pan'){if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return;drag.moved=true;const k=layout.w/svg.getBoundingClientRect().width;s.panX=clamp(drag.oldX+(e.clientX-drag.startX)*k,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(drag.oldY+(e.clientY-drag.startY)*k,-PAN_LIMIT,PAN_LIMIT);render();return}if(drag.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>4;if(drag.moved){c.labelOffset={x:clamp(drag.old.x+dx,-PAN_LIMIT,PAN_LIMIT),y:clamp(drag.old.y+dy,-PAN_LIMIT,PAN_LIMIT)};render({skipList:true})}return}if(drag.kind==='axis-label'){const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>5;if(drag.moved){s.axisLabelOffsets[drag.axis]={x:clamp(drag.old.x+dx,-1600,1600),y:clamp(drag.old.y+dy,-1600,1600)};render()}return}if(drag.kind==='axis'){
   const pos=drag.key.startsWith('x')?px.x:px.y,delta=pos-drag.start;
   if(!drag.moved&&Math.abs(delta)<2)return;
-  drag.moved=true;s[drag.key]=dragAxisLimit(drag.origin,delta*drag.sgn,drag.unitsPerPixel,drag.dir);
+  if(!drag.moved)leaveSquareView();drag.moved=true;s[drag.key]=dragAxisLimit(drag.origin,delta*drag.sgn,drag.unitsPerPixel,drag.dir);
   render();syncUI();return
  }if(drag.kind==='grid-edge'){
   const pos=drag.key.startsWith('x')?px.x:px.y;
@@ -1577,7 +1635,7 @@ function initSavedGraphs(){
  $('myGraphs').addEventListener('click',()=>{refreshSavedGraphs();myDialog.showModal();});
  $('closeMyGraphs').addEventListener('click',()=>myDialog.close());
 }
-svg.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('dblclick',e=>{if(s.type==='polyline'&&pending.length>=2){e.preventDefault();finishPolyline()}});svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',()=>{if(drag?.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.labelOffset=drag.old}else if(drag?.kind==='axis-label'){s.axisLabelOffsets[drag.axis]=drag.old}else if(drag?.kind==='pan'){s.panX=drag.oldX;s.panY=drag.oldY}else if(drag?.kind==='point'){const c=s.curves.find(c=>c.id===drag.id);if(c){c.pts[drag.index]=drag.old;c.range=drag.oldRange}}else if(drag?.kind==='axis'){s[drag.key]=drag.original;syncUI()}else if(drag?.kind==='grid-edge'){s.zoom=drag.was.zoom;s.zoomX=drag.was.zoomX;s.zoomY=drag.was.zoomY;s.wholeZoom=drag.was.wholeZoom;Object.assign(s,drag.was.bounds);syncUI()}else if(drag?.kind==='range'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.range=drag.old}drag=null;preview=null;render()});svg.addEventListener('pointerleave',()=>{if(!drag){preview=null;intersectionHover=null;render()}});
+svg.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('dblclick',e=>{if(s.type==='polyline'&&pending.length>=2){e.preventDefault();finishPolyline()}});svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',()=>{if(drag?.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.labelOffset=drag.old}else if(drag?.kind==='axis-label'){s.axisLabelOffsets[drag.axis]=drag.old}else if(drag?.kind==='pan'){s.panX=drag.oldX;s.panY=drag.oldY}else if(drag?.kind==='point'){const c=s.curves.find(c=>c.id===drag.id);if(c){c.pts[drag.index]=drag.old;c.range=drag.oldRange}}else if(drag?.kind==='axis'){s[drag.key]=drag.original;if(drag.square)Object.assign(s,drag.square);syncUI()}else if(drag?.kind==='grid-edge'){s.zoom=drag.was.zoom;s.zoomX=drag.was.zoomX;s.zoomY=drag.was.zoomY;s.wholeZoom=drag.was.wholeZoom;Object.assign(s,drag.was.bounds);syncUI()}else if(drag?.kind==='range'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.range=drag.old}drag=null;preview=null;render()});svg.addEventListener('pointerleave',()=>{if(!drag){preview=null;intersectionHover=null;render()}});
 load();ensurePointNames();graphCommitted=graphSnapshot();initUI();initSavedGraphs();if(s.curves.length){try{if(!localStorage.getItem('grafy-functions-hidden'))setGraphPanel('graphFunctions');}catch{setGraphPanel('graphFunctions');}}render();new ResizeObserver(()=>render()).observe(shell);
 })();
 </script>
