@@ -656,6 +656,9 @@ function refreshUI(){
  const obj=selection(),group=selectedIds(),sample=multiSelection.size?(oBy(group[0])||pBy(group[0])):obj,isPoint=!!pBy(selected),styleObj=sample?.style||sample||state.defaults;
  $('selectionTitle').textContent=multiSelection.size?'Vybráno: '+multiSelection.size:obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
  $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('delete').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
+ $('colorButton').disabled=!!replaySource;if(replaySource)setColorPalette(false);
+ $('colorPreview').style.backgroundColor=$('color').value;
+ for(const b of $('colorPalette').querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===$('color').value));
  const targets=pointLabelTargets(group),namesToShow=group.map(oBy).filter(Boolean);
  $('defaultPointLabels').checked=state.defaults.pointLabelsVisible;$('defaultCurveLabels').checked=state.defaults.labelVisible;
  $('defaultPointLabels').disabled=$('defaultCurveLabels').disabled=!!replaySource;
@@ -728,6 +731,24 @@ $('defaultPointLabels').addEventListener('change',()=>transact(()=>{applyGlobalL
 $('pointLabelOverride').addEventListener('change',()=>setPointLabels(fromChoice($('pointLabelOverride').value)));
 $('curveLabelOverride').addEventListener('change',()=>setCurveLabels(fromChoice($('curveLabelOverride').value)));
 $('defaultCurveLabels').addEventListener('change',()=>transact(()=>{applyGlobalLabels('names',$('defaultCurveLabels').checked);}));
+function positionColorPalette(){
+ const panel=$('colorPalette');if(panel.hidden)return;
+ const b=$('colorButton').getBoundingClientRect();
+ const left=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,b.left));
+ const top=b.top-panel.offsetHeight-7;
+ panel.style.left=left+'px';panel.style.top=(top>=8?top:Math.min(innerHeight-panel.offsetHeight-8,b.bottom+7))+'px';
+}
+function setColorPalette(open,focus=false){
+ const panel=$('colorPalette'),button=$('colorButton');
+ panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
+ if(open){positionColorPalette();if(focus)(panel.querySelector('[aria-pressed=true]')||panel.querySelector('[data-color]'))?.focus();}
+ else if(focus)button.focus({preventScroll:true});
+}
+$('colorButton').addEventListener('click',()=>setColorPalette($('colorPalette').hidden,true));
+for(const b of $('colorPalette').querySelectorAll('[data-color]'))b.addEventListener('click',()=>{editProperty('color',b.dataset.color);setColorPalette(false,true);});
+document.addEventListener('pointerdown',e=>{if(!$('colorPalette').hidden&&!e.target.closest('#colorPalette,#colorButton'))setColorPalette(false);});
+window.addEventListener('resize',positionColorPalette);
+document.addEventListener('scroll',positionColorPalette,{capture:true,passive:true});
 $('color').addEventListener('change',()=>editProperty('color',$('color').value));$('dash').addEventListener('change',()=>editProperty('dash',$('dash').value));function changeWidth(commit){const n=Number($('width').value),obj=selection(),current=(pBy(selected)?obj.style:obj||state.defaults).width;if(n>=.5&&n<=12){if(n!==current||multiSelection.size)editProperty('width',n);}else if(commit)refreshUI();}$('width').addEventListener('input',()=>changeWidth(false));$('width').addEventListener('change',()=>changeWidth(true));$('label').addEventListener('change',()=>editProperty('label',$('label').value.trim().slice(0,80)));$('labelVisible').addEventListener('change',()=>setCurveLabels($('labelVisible').checked));$('pointLabelsVisible').addEventListener('change',()=>setPointLabels($('pointLabelsVisible').checked));$('fill').addEventListener('change',()=>editProperty('fill',$('fill').checked));
 function deleteSelection(){if(replaySource)return;const picked=selectedIds();if(!picked.length)return;transact(()=>{
  let ids=new Set(picked);let modified=true;while(modified){modified=false;for(const o of state.objects){const refs=[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,...(o.refs||[]),o.base?.split(':')[0],...(o.vertices||[])].filter(Boolean);if(!ids.has(o.id)&&refs.some(r=>ids.has(r))){ids.add(o.id);modified=true;}}for(const p of state.points){const d=p.dep,refs=[p.owner,d?.from,d?.vertex,d?.arm,d?.edge?.split(':')[0],d?.a?.split(':')[0],d?.b?.split(':')[0]].filter(Boolean);if(!ids.has(p.id)&&refs.some(r=>ids.has(r))){ids.add(p.id);modified=true;}}}
@@ -920,12 +941,13 @@ document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  e.preventDefault();e.stopImmediatePropagation();
  finishEdit(true);
- for(const id of ['clearDialog','shareDialog','browserDrawingsDialog'])if($(id)?.open)$(id).close();
+ setColorPalette(false);
+ for(const id of ['clearDialog','shareDialog','browserDrawingsDialog','browserDrawingSaveDialog'])if($(id)?.open)$(id).close();
  abortDrag();
  setDrawer('tools',false);setDrawer('properties',false);selected=null;setTool('select');svg.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
- if(['browserDrawingsDialog','clearDialog','shareDialog'].some(id=>$(id)?.open))return;
+ if(['browserDrawingsDialog','browserDrawingSaveDialog','clearDialog','shareDialog'].some(id=>$(id)?.open))return;
  const key=e.key.toLowerCase(),modifier=(e.ctrlKey||e.metaKey)&&!e.altKey,target=e.target;
  const nativeText=target.isContentEditable||target.matches('textarea,input:not([type]),input:is([type=text],[type=number],[type=search],[type=email],[type=url],[type=password],[type=tel])');
  if(!replaySource&&modifier&&!nativeText&&(key==='z'||key==='y')){
@@ -989,7 +1011,7 @@ function splitter(node,axis){node.addEventListener('pointerdown',e=>{e.preventDe
 splitter($('sideSplitter'),'x');splitter($('bottomSplitter'),'y');
 try{const data=JSON.parse(localStorage.getItem(STORAGE));if(data&&validData(data.state)){state=normalize(data.state);if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};if(data.view&&Number.isFinite(data.view.x)&&Number.isFinite(data.view.y)&&data.view.scale>=10&&data.view.scale<=220)view=data.view;}}catch(e){storageOK=false;}
 recordedScene=A.scene(state);setupAdvanced();
-window.GeometryDrawings?.setup({button:$('browserDrawings'),
+window.GeometryDrawings?.setup({button:$('browserDrawings'),saveButton:$('saveBrowserDrawing'),notify:status,
  capture:()=>{finishEdit();return {state:replaySource||state,view};},
  restore:drawing=>{
   if(!drawing||!validData(drawing.state))throw Error('Uložená úloha není platný nákres Geometry.');
