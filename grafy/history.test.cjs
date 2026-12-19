@@ -70,3 +70,23 @@ test('custom numeric steps accept Czech decimals and explicit Auto without const
  assert.equal(x.readGridStep('x'),.5);
  assert.equal(x.readGridStep('y'),5);
 });
+test('colored filled endpoint markers use actual limits rather than the defining points',()=>{
+ const code=html.slice(html.indexOf('function curveEndpoints'),html.indexOf('function rangeMarker'));
+ const ctx={
+  s:{scaleX:2,scaleY:4}, validRange:r=>r&&r.to>r.from, rangeIsY:c=>c.vertical!==undefined,
+  toPixel:(x,y)=>({x,y}), activeAt:()=>true, inPlot:(x,y)=>Math.abs(x)<=5&&Math.abs(y)<=10,
+  fitCurve:c=>c, circle:(x,y,r,fill,attr)=>JSON.stringify({x,y,r,fill,attr})+'\n'
+ };
+ const {curveEndpoints,drawCurveEnds,isEndpointControl}=vm.runInNewContext(code+'\n({curveEndpoints,drawCurveEnds,isEndpointControl})',ctx);
+ const c={id:1,type:'quad',pts:[{x:1,y:1}],f:x=>x*x,range:{from:-2,to:3},color:'#123456'};
+ same(curveEndpoints(c,c),[{x:-2,y:4},{x:3,y:9}]);
+ assert.equal(drawCurveEnds(c).trim().split('\n').map(JSON.parse).filter(p=>p.fill===c.color).length,2);
+ assert.equal(isEndpointControl(c,0),false);
+ const v={...c,type:'line',vertical:4,range:{from:1,to:2},pts:[{x:2,y:2},{x:2,y:5}]};
+ same(curveEndpoints(v,v),[{x:2,y:1},{x:2,y:2}]);assert.equal(isEndpointControl(v,0),true);
+ assert.equal(drawCurveEnds({...c,range:null}),'');
+ assert.equal(drawCurveEnds({...c,range:{from:2,to:20}}).trim().split('\n').length,1);
+ assert.equal(drawCurveEnds({...c,f:x=>x===-4?NaN:x}).trim().split('\n').length,1);
+ const broken={...c,type:'polyline',pts:[{x:3,y:1},{x:2,y:3},{x:-1,y:2}]};
+ same(curveEndpoints(broken,{}),[{x:3,y:1},{x:-1,y:2}]);assert.equal(isEndpointControl(broken,1),false);
+});
