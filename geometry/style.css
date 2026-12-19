@@ -94,3 +94,9 @@
 .selection-pulse-wave{animation:geometry-select-pulse .62s cubic-bezier(.15,.55,.3,1) both}
 @keyframes geometry-select-pulse{0%{opacity:.9}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.selection-pulse-wave{animation:none;opacity:.65}}
+
+.compass-toolbar{position:absolute;z-index:3;top:8px;left:8px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);flex-wrap:wrap;padding:6px 8px;border:1px solid #dfe7f3;border-radius:10px;background:#fffffff5;color:#2d4161;font-size:12px;box-shadow:0 3px 12px #17263e12}
+.compass-toolbar select,.compass-toolbar input{margin:0;padding:4px 5px;border:1px solid #dbe5f1;border-radius:6px;font-size:12px;background:#f7faff}
+.compass-radius{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.compass-radius input{width:63px}
+@media(max-width:480px){#plotShell:has(#compassToolbar:not([hidden])) .plot-coord{top:53px}}
