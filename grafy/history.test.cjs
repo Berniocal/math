@@ -44,9 +44,11 @@ test('undo erases a pending point before stepping back through the finished draw
 test('manual numbering is in axis units even when the grid uses a different scale or zoom',()=>{
  const fn=vm.runInNewContext(html.slice(html.indexOf('function axisTickIndices'),html.indexOf('const esc='))+'\naxisTickIndices',{MIN_ZOOM:1e-6});
  const labels=(pitch,scale)=>JSON.parse(JSON.stringify(fn(pitch,0,1.05,'1',scale,40).map(x=>Number((x*scale).toFixed(8)))));
- assert.deepEqual(labels(47,5),[0,1,2,3,4,5]);
- assert.deepEqual(labels(12,5),[0,1,2,3,4,5]);
- assert.deepEqual(labels(47,2),[0,1,2]);
+ assert.deepEqual(labels(240,5),[0,1,2,3,4,5]);
+ assert.deepEqual(labels(12,5),[0]);
+ assert.deepEqual(labels(100,2),[0,1,2]);
+ same(fn(3,-10,150,'1',1,27),[-9,0,9,18,27,36,45,54,63,72,81,90,99,108,117,126,135,144]);
+ same(fn(3,-10,150,'auto',1,27),[-10,0,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150]);
 });
 test('existing valid point names survive and new or duplicate names get unused capitals',()=>{
  const code=html.slice(html.indexOf('const pointNamePattern'),html.indexOf('function pointCoordText'));
@@ -97,17 +99,19 @@ test('dragging a calibrated axis is relative to the grabbed limit and not snappe
  assert.equal(drag(-9,16,3/47,-1),-10);
  assert.equal(drag(1,-100,3/47,1),.05);
 });
-test('autofocus samples actual limits and finds a shifted parabola landmark without using control points',()=>{
+test('focus centers on quadratic landmarks, limited curves, or coordinates near the origin',()=>{
  const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b));
- const script=extract('function solve','function polynomial(pts')+extract('function polynomialFocus','function autoFocusGraph');
- const {polynomialFocus,graphFocusSamples}=vm.runInNewContext(script+'\n({polynomialFocus,graphFocusSamples})',{validRange:r=>!!r});
+ const script=extract('function solve','function polynomial(pts')+extract('function polynomialFocus','function autoFocusGraph')+extract('function computeSquareFrame','function leaveSquareView');
+ const {polynomialFocus,graphFocusAnchor,computeSquareFrame}=vm.runInNewContext(script+'\n({polynomialFocus,graphFocusAnchor,computeSquareFrame})',{validRange:r=>!!r});
  const shifted={f:x=>(x-30)**2+7};
  same(polynomialFocus(shifted),{x:30,y:7});
  assert.equal(polynomialFocus({f:x=>Math.sin(x)}),null);
- const limited=graphFocusSamples({type:'quadratic',pts:[{x:1,y:1}],range:{from:29,to:33}},shifted,1,1);
- same(limited[0],{x:29,y:8});same(limited.at(-1),{x:33,y:16});
- const centered=graphFocusSamples({type:'formula',pts:[]},{f:x=>x/2},1,1);
- assert.ok(centered.some(p=>p.x===0&&p.y===0));
- const elsewhere=graphFocusSamples({type:'formula',pts:[]},{f:x=>Math.sqrt(x-25)},1,1);
- assert.ok(elsewhere.some(p=>p.x>=25));
+ same(graphFocusAnchor({type:'quadratic',pts:[{x:1,y:1}],range:{from:29,to:33}},shifted,1,1),{x:31,y:8});
+ same(graphFocusAnchor({type:'formula',pts:[]},{f:x=>x/2},1,1),{x:0,y:0});
+ assert.ok(graphFocusAnchor({type:'formula',pts:[]},{f:x=>Math.sqrt(x-25)},1,1).x>=25);
+ for(const span of [5,10,20])for(const [w,h] of [[1000,380],[280,590]]){
+  const f=computeSquareFrame(0,w,0,h,{span,zoom:1});
+  assert.equal(f.right-f.left,f.bottom-f.top);
+  assert.equal((f.right-f.left)/f.unitPitch,span);
+ }
 });
