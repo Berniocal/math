@@ -309,7 +309,7 @@ function polyCenter(o){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p
 function labelDescriptor(key){
  if(measurementLabels.has(key))return measurementLabels.get(key);
  const [id,side,index]=key.split(':'),p=pBy(id),o=oBy(id);
- if(p){const pos=point(id);if(!pos)return null;let off=p.labelOffset;if(!off&&p.owner){const owner=oBy(p.owner),c=owner&&polyCenter(owner);if(c){const d=G.sub(pos,c),l=G.len(d)||1;off={x:d.x/l*18,y:d.y/l*18};}}return {target:p,owner:pBy(id).owner,text:p.label+(p.aliases?.length?' = '+p.aliases.join(' = '):''),pos,offset:off||{x:12,y:-13},color:p.style?.color||'#000000',size:18,point:true};}
+ if(p){const pos=point(id);if(!pos)return null;let off=p.labelOffset;if(!off&&p.owner){const owner=oBy(p.owner),c=owner&&polyCenter(owner);if(c){const d=G.sub(pos,c),l=G.len(d)||1;off={x:d.x/l*18,y:d.y/l*18};}}return {target:p,owner:pBy(id).owner,text:p.label+(p.aliases?.length?' = '+p.aliases.join(' = '):''),pos,offset:off||footLabelOffset(p)||{x:12,y:-13},color:p.style?.color||'#000000',size:18,point:true};}
  if(!o)return null;
  if(o.type==='polygon'&&!side)return null;
  if(side==='side') {const i=Number(index),c=curve(id+':'+i),center=polyCenter(o);if(!c||!center)return null;const pos=G.mul(G.add(c.a,c.b),.5),d=G.sub(pos,center),n=G.len(d)||1;return {target:o,side:i,text:o.sideLabels[i],pos,offset:o.sideOffsets?.[i]||{x:d.x/n*17,y:d.y/n*17},color:o.color,size:17};}
@@ -480,11 +480,8 @@ function render(){
    o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);});
   }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o,c.type==='circle'?2*Math.PI*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
    if(o.type==='perp'){
-    const base=curve(o.base),p=point(o.through);
-    if(base?.a&&p){
-     const f=G.project(p,base.a,base.b),v=G.sub(base.b,base.a);
-     if(G.len(v)>G.EPS){const d=G.sub(p,f),u=G.len(d)>G.EPS?d:{x:-v.y,y:v.x};drawAngleMark(f,Math.atan2(v.y,v.x),Math.atan2(G.cross(v,u),G.dot(v,u)),15,marks,o.color);}
-    }
+    const mark=perpendicularMark(o);
+    if(mark)drawAngleMark(mark.vertex,mark.start,mark.sweep,mark.radius,marks,o.color);
    }
   }
  }
@@ -1487,11 +1484,43 @@ const angleSign='∡';
 function angleName(refs){return angleSign+refs.map(id=>pBy(id)?.label||'').join('');}
 function angleSize(name,a,v,b){return '|'+name+'| = '+fmtCm(A.angle(a,v,b)*180/Math.PI)+'°';}
 function measurementSummary(o){if(!o)return '';if(o.type==='polygon'){const p=o.vertices.map(id=>point(id));if(p.some(v=>!v))return '';return 'o = '+fmtCm(p.reduce((s,v,i)=>s+G.dist(v,p[(i+1)%p.length]),0))+' cm · S = '+fmtCm(A.area(p))+' cm²';}if(o.type==='angle'){const v=point(o.vertex),a=point(o.arm),b=point(o.end);return v&&a&&b?angleSize(angleName([o.arm,o.vertex,o.end]),a,v,b):'';}if(o.type==='measure'){const p=o.refs.map(id=>point(id));if(p.some(v=>!v))return '';return o.mode==='distance'?'|'+o.refs.map(id=>pBy(id).label).join('')+'| = '+fmtCm(G.dist(...p))+' cm':angleSize(angleName(o.refs),...p);}const c=curve(o.id);if(c?.c)return 'r = '+fmtCm(c.r)+' cm · '+(o.type==='arc'?'l = '+fmtCm(c.r*Math.abs(c.sweep))+' cm':'S = '+fmtCm(Math.PI*c.r*c.r)+' cm²');if(c?.a&&o.type==='segment')return '|'+pBy(o.a).label+pBy(o.b).label+'| = '+fmtCm(G.dist(c.a,c.b))+' cm';return '';}
+function perpendicularMark(o){
+ if(oBy(o.base.split(':')[0])?.hidden)return null;
+ const base=curve(o.base),p=point(o.through);
+ if(!base?.a||!p)return null;
+ const v=G.sub(base.b,base.a),length=G.len(v);
+ if(length<G.EPS)return null;
+ const f=G.project(p,base.a,base.b);
+ if((base.type==='segment'||base.type==='ray')&&f.t<-G.EPS||base.type==='segment'&&f.t>1+G.EPS)return null;
+ const tangent=G.mul(v,1/length),normal={x:-tangent.y,y:tangent.x};
+ const towardPoint=G.dot(G.sub(p,f),normal);
+ // Choose an actual branch of the baseline. For heights choose the
+ // triangle's interior, not whichever way the supporting line was drawn.
+ const before=base.type==='line'?Infinity:Math.max(0,f.t*length);
+ const after=base.type==='segment'?Math.max(0,(1-f.t)*length):Infinity;
+ const triangle=o.foot?triangleForEdge(o.base,o.through)?.o:null;
+ const center=triangle&&polyCenter(triangle);
+ const half=center?G.dot(G.sub(center,f),tangent):0;
+ let sign=half<-G.EPS?-1:half>G.EPS?1:after>=before?1:-1;
+ if((sign===1?after:before)<px(8))sign=-sign;
+ const available=sign===1?after:before;
+ const radius=Math.min(15,available*view.scale*.93);
+ if(radius<6)return null;
+ const u=G.mul(tangent,sign),w=G.mul(normal,towardPoint<-G.EPS?-1:1);
+ return {vertex:f,start:Math.atan2(u.y,u.x),sweep:Math.atan2(G.cross(u,w),G.dot(u,w)),radius};
+}
+function footLabelOffset(p){
+ const height=state.objects.find(o=>o.type==='perp'&&o.foot===p.id&&!o.hidden);
+ const mark=height&&perpendicularMark(height);
+ if(!mark)return null;
+ const away=mark.start+mark.sweep/2+Math.PI;
+ return {x:Math.cos(away)*21,y:Math.sin(away)*21};
+}
 function drawAngleMark(vertex,start,sweep,radius,parent=svg,color='#000000',measurement=null){
  const r=px(radius),right=Math.abs(Math.abs(sweep)-Math.PI/2)<1e-7;
  const d=pathFor({type:'arc',c:vertex,r,start,sweep});
  if(measurement&&isSelected(measurement.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':measurement.width+6,opacity:.4,'pointer-events':'none'},parent);
- el('path',{d,fill:'none',stroke:color,'stroke-width':1.25,...(measurement?style(measurement):{}),'pointer-events':'none','data-right-angle':right?'arc':null},parent);
+ el('path',{d,fill:'none',stroke:color,'stroke-width':1.25,...(measurement?style(measurement):{}),'pointer-events':'none','stroke-linecap':'round','data-right-angle':right?'arc':null},parent);
  if(measurement)el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':measurement.id},parent);
  if(right){const dot=toScreen(G.radial(vertex,r*.60,start+sweep/2));el('circle',{cx:dot.x,cy:dot.y,r:radius>20?2.45:1.9,fill:color,'pointer-events':'none','data-right-angle':'dot'},parent);}
 }
@@ -1550,11 +1579,16 @@ function drawMeasurements(){
   }
  }
 }
+const lineSign='↔',raySign='↦';
+function lineThroughPoints(o){
+ const a=pBy(o.a),b=pBy(o.b);
+ return a?.label&&b?.label&&!a.helper&&!b.helper?lineSign+a.label+b.label:'';
+}
 function constructionBaseName(key){
  const [id,index]=key.split(':'),o=oBy(id);
  if(o?.type==='polygon'&&index!==undefined){const i=Number(index),a=pBy(o.vertices[i]),b=pBy(o.vertices[(i+1)%o.vertices.length]);if(a&&b)return a.label+b.label;}
  if(o?.type==='segment'){const a=pBy(o.a),b=pBy(o.b);if(a&&b)return a.label+b.label;}
- if(o?.type==='angle'){const a=pBy(o.vertex),b=pBy(index==='arm'?o.arm:o.end);if(a&&b)return a.label+b.label;}
+ if(o?.type==='angle'){const a=pBy(o.vertex),b=pBy(index==='arm'?o.arm:o.end);if(a&&b)return raySign+a.label+b.label;}
  return o?.label||key;
 }
 function parallelDistanceName(o,baseName=constructionBaseName(o.base)){
@@ -1640,7 +1674,7 @@ function toggleSketch(ids=selectedIds()){
  status(mark?'Výběr je náčrtek. Zůstává ve výkrese, ale neuvádí se v postupu.':'Výběr je znovu součástí postupu konstrukce.');
 }
 $('markSketch').addEventListener('click',()=>toggleSketch());
-function describeStep(patch){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; přímka';if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+function describeStep(patch){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line'){const line=lineThroughPoints(o);return line?o.label+'; '+o.label+' = '+line:o.label+'; přímka';}if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
 // Recognize the perimeter in the construction log; don't replace the drawn segments by a new object.
 function groupClosedOutlines(c){
  const graph=new Map(),output=[],finishedQuads=[],outlineSteps=new WeakSet();
@@ -1706,9 +1740,9 @@ function groupClosedOutlines(c){
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==11||patch.p.length||patch.o.length||patch.r.length){
+ if(state.constructionPolicyVersion!==12||patch.p.length||patch.o.length||patch.r.length){
   state.construction=groupClosedOutlines(A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000),p=>segmentDivision(p)||constructionIntersection(p)));
-  state.constructionPolicyVersion=11;
+  state.constructionPolicyVersion=12;
  }
  recordedScene=now;
 }
