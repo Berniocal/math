@@ -189,7 +189,7 @@ test('line, parallels and perps use one namespace; 27th vertex gets a subscript'
  assert.deepEqual(Array.from(names.slice(0,3)),['p','q','r']);
  assert.equal(new Set(names).size,names.length);assert.equal(names[11],'p_1');
  for(let i=0;i<30;i++)a.createPoint({x:i,y:20});
- assert.equal(a.getState().points[26].label,'A_1');
+ assert.equal(a.getState().points.filter(p=>!p.helper)[26].label,'A_1');
 });
 test('hiding complete elements suppresses drawing, labels and snapping but preserves dependent geometry and undo',()=>{
  const a=app(),s=triangle(a);
@@ -253,16 +253,16 @@ test('Shift locks a new straightedge to the initial y without attaching to an of
  a.setTool('segment');mouse(a,'pointerdown',-4,-3);mouse(a,'pointerdown',-2,-1);
  const free=s.objects.at(-1);assert.notEqual(a.point(free.a).y,a.point(free.b).y);
 });
-test('circle construction uses K with a numeric subscript and compact center/radius notation',()=>{
+test('circle construction uses k with a numeric subscript and compact center/radius notation',()=>{
  const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=false;s.settings.snapObjects=false;a.setState(s);
  a.setTool('point');mouse(a,'pointerdown',-10,0);
  a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',6,0);
  mouse(a,'pointerdown',20,0);mouse(a,'pointerdown',23,0);
- assert.equal(s.objects[0].label,'K_1');assert.equal(s.objects[1].label,'K_2');
- assert.equal(s.construction.steps[1].text,'K_1; (B; 6 cm)');
+ assert.equal(s.objects[0].label,'k_1');assert.equal(s.objects[1].label,'k_2');
+ assert.equal(s.construction.steps[1].text,'k_1; (B; 6 cm)');
  s.objects[0].label='l_1';s.construction.steps[1].patch.o[0].label='l_1';
  s.objects[1].customLabel=true;s.objects[1].label='l_2';s.construction.steps[2].patch.o[0].customLabel=true;s.construction.steps[2].patch.o[0].label='l_2';
- const fixed=a.normalize(s);assert.equal(fixed.objects[0].label,'K_1');assert.equal(fixed.objects[1].label,'l_2');assert(a.validConstruction(fixed.construction,fixed));
+ const fixed=a.normalize(s);assert.equal(fixed.objects[0].label,'k_1');assert.equal(fixed.objects[1].label,'l_2');assert(a.validConstruction(fixed.construction,fixed));
 });
 test('a parallel through a point names its base segment by endpoints, not its storage ID',()=>{
  const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=false;s.settings.snapObjects=false;a.setState(s);
@@ -272,4 +272,15 @@ test('a parallel through a point names its base segment by endpoints, not its st
  const parallel=s.objects[1];assert.equal(parallel.label,'p');
  assert.match(s.construction.steps.at(-1).text,/p ∥ AB/);
  assert(!s.construction.steps.at(-1).text.includes(seg.id));
+});
+test('line definitions and arc endpoints are helpers, not visible standalone vertices',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=false;s.settings.snapObjects=false;a.setState(s);
+ const p=a.createPoint({x:0,y:0});let line;
+ a.transact(()=>{line=a.makeTwoPoint('line',{x:0,y:0,existing:p},{x:5,y:2});});
+ assert(a.pointIsShown(s.points.find(x=>x.id===p)));assert(!a.pointIsShown(s.points.find(x=>x.id===line.b)));
+ assert.equal(s.construction.steps.at(-1).text,'p; přímka');
+ a.setTool('arc');mouse(a,'pointerdown',10,0);mouse(a,'pointerdown',13,0);mouse(a,'pointermove',12,2);mouse(a,'pointerdown',10,3);
+ const arc=s.objects.at(-1);assert.equal(arc.type,'arc');assert(a.pointIsShown(s.points.find(x=>x.id===arc.center)));assert(!a.pointIsShown(s.points.find(x=>x.id===arc.through)));
+ assert.match(s.construction.steps.at(-1).text,/l_1; \(B; 3 cm\)/);
+ a.select(line.id);a.deleteSelection();assert(!s.points.some(x=>x.id===line.b));assert(s.points.some(x=>x.id===p));
 });
