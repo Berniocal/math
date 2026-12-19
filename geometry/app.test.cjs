@@ -264,3 +264,12 @@ test('circle construction uses K with a numeric subscript and compact center/rad
  s.objects[1].customLabel=true;s.objects[1].label='l_2';s.construction.steps[2].patch.o[0].customLabel=true;s.construction.steps[2].patch.o[0].label='l_2';
  const fixed=a.normalize(s);assert.equal(fixed.objects[0].label,'K_1');assert.equal(fixed.objects[1].label,'l_2');assert(a.validConstruction(fixed.construction,fixed));
 });
+test('a parallel through a point names its base segment by endpoints, not its storage ID',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=false;s.settings.snapObjects=false;a.setState(s);
+ a.transact(()=>a.makeTwoPoint('segment',{x:0,y:0},{x:4,y:0}));
+ const seg=s.objects[0];assert.equal(seg.label,'');
+ a.transact(()=>a.makeConstraint('parallel',seg.id,{x:2,y:3}));
+ const parallel=s.objects[1];assert.equal(parallel.label,'p');
+ assert.match(s.construction.steps.at(-1).text,/p ∥ AB/);
+ assert(!s.construction.steps.at(-1).text.includes(seg.id));
+});

@@ -496,7 +496,7 @@ function freeGroupPoints(ids){
  return [...out];
 }
 svg.addEventListener('pointerdown',e=>{
- if(e.button!==0&&e.button!==1)return;e.preventDefault();if(!replaySource)setDrawer('tools',false);finishEdit();svg.focus({preventScroll:true});const raw=eventPoint(e);mouse=raw;
+ if(e.button!==0&&e.button!==1)return;e.preventDefault();if(!constructionDrawerPinned())setDrawer('tools',false);finishEdit();svg.focus({preventScroll:true});const raw=eventPoint(e);mouse=raw;
  if(e.button===1||space){drag={type:'pan',start:{x:e.clientX,y:e.clientY},view:{...view}};svg.setPointerCapture(e.pointerId);render();return;}
  if(replaySource){status('Pro změny zvol Upravit celý nákres; postup procházíš tlačítky ◀ a ▶.');return;}
  if(tool==='shape'){if(placing?.error){status(placing.error);return;}if(!placing?.base)return;placing.center=snap(raw);if(e.pointerType==='touch'||e.pointerType==='pen'){drag={type:'place'};svg.setPointerCapture(e.pointerId);render();}else commitShape();return;}
@@ -1054,14 +1054,19 @@ function drawMeasurements(){
   }
  }
 }
-function constructionBaseName(key){const [id,index]=key.split(':'),o=oBy(id);if(o?.type==='polygon'&&index!==undefined){const i=Number(index);return pBy(o.vertices[i]).label+pBy(o.vertices[(i+1)%o.vertices.length]).label;}return o?.label||key;}
+function constructionBaseName(key){
+ const [id,index]=key.split(':'),o=oBy(id);
+ if(o?.type==='polygon'&&index!==undefined){const i=Number(index),a=pBy(o.vertices[i]),b=pBy(o.vertices[(i+1)%o.vertices.length]);if(a&&b)return a.label+b.label;}
+ if(o?.type==='segment'){const a=pBy(o.a),b=pBy(o.b);if(a&&b)return a.label+b.label;}
+ return o?.label||key;
+}
 function describeStep(patch){const objects=patch.o;if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line')return o.label+'; '+pBy(o.a).label+', '+pBy(o.b).label+' ∈ '+o.label;if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='perp'||o.type==='parallel')return o.label+'; '+o.label+(o.type==='perp'?' ⟂ ':' ∥ ')+constructionBaseName(o.base)+'; '+pBy(o.through).label+' ∈ '+o.label;if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return o.label+'; '+measurementSummary(o);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.map(p=>p.label+'; bod'+(p.dep?.kind==='ratio'?' – '+fmtCm(p.dep.t)+' úsečky':'')).join(' · ').slice(0,1000);}
 function recordConstruction(){
  if(replaySource)return;
  const now=A.scene(state),patch=A.diff(recordedScene,now);
- if(state.constructionPolicyVersion!==2||patch.p.length||patch.o.length||patch.r.length){
+ if(state.constructionPolicyVersion!==3||patch.p.length||patch.o.length||patch.r.length){
   state.construction=A.reconcileConstruction(state.construction||{base:recordedScene,steps:[]},now,p=>describeStep(p).slice(0,1000));
-  state.constructionPolicyVersion=2;
+  state.constructionPolicyVersion=3;
  }
  recordedScene=now;
 }
@@ -1154,7 +1159,7 @@ document.addEventListener('keydown',e=>{
  setColorPalette(false);setObjectShelfExpanded(false);
  for(const id of ['clearDialog','newTaskDialog','shareDialog','browserDrawingsDialog','browserDrawingSaveDialog'])if($(id)?.open)$(id).close();
  abortDrag();
- setDrawer('tools',false);setDrawer('properties',false);selected=null;setTool('select');svg.focus({preventScroll:true});
+ if(!constructionDrawerPinned())setDrawer('tools',false);setDrawer('properties',false);selected=null;setTool('select');svg.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
  if(['browserDrawingsDialog','browserDrawingSaveDialog','clearDialog','newTaskDialog','shareDialog'].some(id=>$(id)?.open))return;
@@ -1192,6 +1197,10 @@ function positionCompassToolbar(){
 }
 window.addEventListener('resize',positionCompassToolbar);
 document.addEventListener('scroll',positionCompassToolbar,{capture:true,passive:true});
+function constructionDrawerPinned(){
+ const panel=$('toolDrawer'),family=panel.dataset.quickFamily;
+ return !panel.hidden&&(family==='construction'||(!family&&$('constructionSection').open));
+}
 function setDrawer(which,open,shapeMenu=''){
  const panel=$(which==='tools'?'toolDrawer':'propertiesDrawer'),button=$(which==='tools'?'showTools':'showProperties');
  if(open){const other=which==='tools'?'properties':'tools';setDrawer(other,false);}
