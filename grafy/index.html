@@ -99,7 +99,7 @@ h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#64758b;marg
 .graph-dock .tool[data-type=formula]{font:italic 16px Georgia,serif}
 .workspace{padding:0;gap:7px;min-height:0;overflow:visible;display:flex}
 .topbar{padding:1px;flex-wrap:nowrap;gap:4px;margin:0;min-width:0}
-.topbar .page-title{font-size:17px;white-space:nowrap;min-width:0}
+.topbar .page-title{flex:none;font-size:17px;white-space:nowrap}.topbar .actions{min-width:0}
 .topbar .actions,.graph-workbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
 .topbar .actions .btn,.graph-workbar .btn{flex-shrink:0;white-space:nowrap}
 .topbar .actions .icononly{width:34px;font-size:19px}
@@ -136,41 +136,83 @@ h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#64758b;marg
  .graph-panels>.function-box,.graph-panels>.help-box{padding:10px;max-height:53dvh}
  .formula-entry{min-width:0}.graph-sidebar .sidebar-settings{display:block}
 }
+
+.graph-dock .dock-slot{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;width:100%;margin-bottom:2px}
+.graph-dock .dock-slot>span{display:block;color:#546a89;font-size:9px;line-height:1;text-align:center;white-space:nowrap;pointer-events:none}
+#graphDisplayPanel .brand,#graphSnapPanel .brand{justify-content:space-between}
+.graph-snap-panel{bottom:auto}
+.graph-dock .tool{width:35px;height:35px;min-height:35px}.graph-dock .tool svg{width:22px;height:22px}
+.graph-dock .dock-slot:has([data-type=formula]){order:-8}
+.graph-dock .dock-slot:has([data-type=select]){order:-9}
+.graph-dock .dock-slot:has(#graphQuadrants){order:-5}.graph-dock .dock-slot:has(#graphScale){order:-4}
+.graph-dock .dock-slot:has(#graphDisplay){order:-7}
+.graph-dock .dock-slot:has(#graphSnap){order:-6}
+.formula-hint:empty{display:none}
+@media(min-width:761px){
+ .workspace.functions-pinned{--function-width:clamp(258px,24vw,365px);padding-right:calc(var(--function-width) + 8px)}
+ .workspace.functions-pinned .graph-panels>.function-box{position:fixed;top:8px;right:8px;bottom:8px;width:var(--function-width);max-height:none;z-index:6}
+}
+@media(max-width:760px){
+ .graph-dock .dock-slot{width:auto;min-width:40px}
+ .graph-dock .dock-slot>span{font-size:8px}
+ .workspace.functions-pinned>.graph-panels{height:auto;max-height:34dvh}
+ .workspace.functions-pinned.formula-open>.graph-panels{max-height:47dvh}
+ .workspace.functions-pinned .graph-panels>.function-box{position:relative;max-height:34dvh;width:100%;bottom:auto;right:auto}
+ .workspace.functions-pinned.formula-open .graph-panels>.function-box{max-height:47dvh}
+}
+.graph-option-panel{bottom:auto;max-height:calc(100dvh - 60px)}
+.graph-option-panel .brand{justify-content:space-between}
+#myGraphList{display:grid;gap:6px;max-height:55dvh;overflow:auto}
+.saved-graph-row{display:flex;gap:6px}.saved-graph-row>button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;white-space:normal;text-align:left}
+#graphSaveForm .dialog-buttons{margin-top:12px}
+#gridStepX,#gridStepY{width:100%;min-width:0;border:1px solid #d8e3f2;border-radius:8px;padding:8px 9px;font-size:13px}
+.graph-more-scale summary{cursor:pointer;color:#546a89;font-weight:650;font-size:12px;padding:8px 0}
+@media(max-width:760px){.graph-sidebar{top:89px}.graph-option-panel{max-height:calc(100dvh - 100px)}}
 </style>
 </head>
 <body>
 <div id="app">
 <nav class="graph-dock" aria-label="Nástroje pro graf">
- <button class="graph-icon" type="button" id="graphSettings" title="Nastavení grafu" aria-label="Nastavení grafu" aria-controls="graphSettingsPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
+ <div class="dock-slot"><button class="graph-icon" id="graphQuadrants" type="button" aria-label="Kvadranty" aria-controls="graphQuadrantsPanel" aria-expanded="false" title="Kvadranty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20"/><g fill="currentColor" stroke="none" font-size="7" text-anchor="middle" font-family="system-ui"><text x="17" y="9">1</text><text x="7" y="9">2</text><text x="7" y="20">3</text><text x="17" y="20">4</text></g></svg></button><span>Kvadranty</span></div>
+ <div class="dock-slot"><button class="graph-icon" id="graphScale" type="button" aria-label="Měřítko os" aria-controls="graphScalePanel" aria-expanded="false" title="Měřítko os"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v15h15M2 7l3-3 3 3m9 9 3 3-3 3"/></svg></button><span>Měřítko os</span></div>
  <div class="tools" id="tools"></div>
+ <div class="dock-slot"><button class="graph-icon" type="button" id="graphDisplay" title="Zobrazení grafu" aria-label="Zobrazení" aria-controls="graphDisplayPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button><span>Zobrazení</span></div>
+ <div class="dock-slot"><button class="graph-icon" type="button" id="graphSnap" title="Přichytávání bodů" aria-label="Přichytávání" aria-controls="graphSnapPanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h4v8a4 4 0 0 0 8 0V5h4v8a8 8 0 0 1-16 0ZM4 9h4m8 0h4"/></svg></button><span>Přichytit</span></div>
 </nav>
-<aside class="graph-sidebar" id="graphSettingsPanel" aria-label="Nastavení grafu" hidden>
- <header class="brand"><div class="logo">ƒ</div><div><h1>Nastavení grafu</h1></div><a href="../geometry/" style="margin-left:auto;font-size:12px;color:#426ee8">Rýsování ↗</a><button type="button" class="btn graph-close" id="closeGraphSettings" aria-label="Zavřít nastavení">×</button></header>
- <section class="section"><h2>Barva nové kresby</h2><div id="drawSwatches" class="swatches" aria-label="Barva nových objektů"></div><label class="toggle-row" id="lineSegmentRow">Novou přímku kreslit jako úsečku<input class="toggle" id="lineSegment" type="checkbox" checked></label></section>
- <div class="sidebar-settings">
-  <details class="section accordion"><summary class="accordion-summary"><h2>Kvadranty</h2><span class="muted">zapni podle potřeby</span><span class="accordion-arrow" aria-hidden="true">⌄</span></summary><div class="accordion-body"><div class="quick-quads"><button type="button" class="btn small" id="quadAll">Všechny</button><button type="button" class="btn small" id="quadSingle">Pouze jeden</button></div><div class="quadrants" id="quadrants"></div><p class="subtext">V režimu „Pouze jeden“ klikni na I, II, III nebo IV. Jinak lze zapnout libovolnou kombinaci.</p></div></details>
-  <details class="section accordion"><summary class="accordion-summary"><h2>Měřítko os</h2><span class="muted">jednotek / dílek</span><span class="accordion-arrow" aria-hidden="true">⌄</span></summary><div class="accordion-body"><div class="scale-grid"><label><span class="scale-label">Osa x</span><div class="num-wrapper"><span>x</span><input id="scaleX" inputmode="decimal" aria-label="Jednotky na dílek osy x" value="1"></div></label><label><span class="scale-label">Osa y</span><div class="num-wrapper"><span>y</span><input id="scaleY" inputmode="decimal" aria-label="Jednotky na dílek osy y" value="1"></div></label></div><div class="scale-grid" style="margin-top:11px"><label><span class="scale-label">Konec osy x (max.)</span><div class="num-wrapper"><span>x</span><input id="xMax" inputmode="decimal" placeholder="auto" aria-label="Nejvyšší hodnota osy x"></div></label><label><span class="scale-label">Konec osy y (max.)</span><div class="num-wrapper"><span>y</span><input id="yMax" inputmode="decimal" placeholder="auto" aria-label="Nejvyšší hodnota osy y"></div></label><label><span class="scale-label">Záporná osa x (min.)</span><div class="num-wrapper"><span>x</span><input id="xMin" inputmode="decimal" placeholder="auto" aria-label="Nejnižší hodnota osy x"></div></label><label><span class="scale-label">Záporná osa y (min.)</span><div class="num-wrapper"><span>y</span><input id="yMin" inputmode="decimal" placeholder="auto" aria-label="Nejnižší hodnota osy y"></div></label></div><p class="mini-hint">Prázdné = automaticky. Poblíž konce osy měníš počet dílků; dále od osy na okraji mřížky měníš jejich šířku či výšku.</p><div class="presets" id="presets"><span class="muted" style="align-self:center">Obě osy:</span><button class="preset" data-step="1">1</button><button class="preset" data-step="2">2</button><button class="preset" data-step="3">3</button><button class="preset" data-step="5">5</button><button class="preset" data-step="10">10</button></div><p class="subtext">Lze také kliknout přímo na číslo u osy a přepsat jej. Ostatní čísla i rovnice se přepočítají.</p></div></details>
- </div>
- <details class="section accordion"><summary class="accordion-summary"><h2>Zobrazení</h2><span class="accordion-arrow" aria-hidden="true">⌄</span></summary><div class="accordion-body"><label class="toggle-row">Mřížka<input class="toggle" id="gridOn" type="checkbox" checked></label><label class="toggle-row">Přichytávat k mřížce<input class="toggle" id="snapOn" type="checkbox" checked></label><label class="toggle-row">Čísla na osách<input class="toggle" id="numbersOn" type="checkbox" checked></label><div class="axis-numbering" id="axisNumbering"><span class="scale-label" style="margin-bottom:8px">Číslování os (po kolika dílcích)</span><div class="scale-grid"><label><span class="scale-label">Osa X</span><select id="numberStepX" aria-label="Číslovat osu X po počtu dílků"><option value="auto">Automaticky</option><option value="1">Po 1</option><option value="2">Po 2</option><option value="3">Po 3</option><option value="4">Po 4</option><option value="5">Po 5</option><option value="10">Po 10</option></select></label><label><span class="scale-label">Osa Y</span><select id="numberStepY" aria-label="Číslovat osu Y po počtu dílků"><option value="auto">Automaticky</option><option value="1">Po 1</option><option value="2">Po 2</option><option value="3">Po 3</option><option value="4">Po 4</option><option value="5">Po 5</option><option value="10">Po 10</option></select></label></div></div><label class="toggle-row">Zobrazit body<input class="toggle" id="allPointsOn" type="checkbox" checked></label><div class="toggle-row font-size-row"><label for="graphFontSize">Velikost písma v grafu</label><div class="font-size-controls"><input id="graphFontSize" type="range" min="10" max="28" step="1" value="12" aria-label="Velikost písma popisků os, číslic a křivek"><output id="graphFontValue" for="graphFontSize">12 px</output></div></div><label class="toggle-row">Tučné popisky<input class="toggle" id="graphFontBold" type="checkbox"></label><div class="toggle-row"><span>Velikost dílků</span><div class="actions"><button class="btn icononly" id="zoomOut" title="Zmenšit dílky" aria-label="Zmenšit dílky">−</button><button class="btn icononly" id="zoomIn" title="Zvětšit dílky" aria-label="Zvětšit dílky">+</button></div></div><button class="btn" type="button" id="equalGridPitch" style="width:100%;margin-top:7px">⤢ Sjednotit dílky X = Y</button><p class="subtext">Kolečko přibližuje k místu pod kurzorem; Ctrl + kolečko zvětšuje či zmenšuje celý graf. Na okraji mřížky se kurzor změní na oboustrannou šipku. Svislý okraj upravuje jen dílky X, vodorovný jen dílky Y. Konec osy měníš tažením šipky osy. Kliknutím na popisek osy jej upravíš; <b>Enter</b> vloží další řádek, <b>Ctrl + Enter</b> uloží. Tažením popisek přesuneš. Hotové grafy lze upravit tažením barevných bodů.</p></div></details>
- <details class="section accordion"><summary class="accordion-summary"><h2>Soubor a export</h2><span class="accordion-arrow" aria-hidden="true">⌄</span></summary><div class="accordion-body"><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="btn small" id="saveSvg">Uložit SVG</button><button class="btn small" id="savePng">Uložit PNG</button><button class="btn small" id="saveJson">Uložit do PC</button><button class="btn small" id="loadJson">Otevřít z PC</button><button class="btn small danger" id="resetBtn">Obnovit výchozí nastavení</button></div><input id="fileInput" type="file" accept=".json,application/json" hidden><p class="subtext">Průběžně se ukládá v tomto prohlížeči. Funkce lze exportovat jako obrázek nebo později upravit.</p></div></details>
+<aside class="graph-sidebar graph-option-panel" id="graphQuadrantsPanel" aria-label="Kvadranty" hidden><header class="brand"><h1>Kvadranty</h1><button type="button" class="btn graph-close" id="closeGraphQuadrants" aria-label="Zavřít: Kvadranty">×</button></header><section class="section"><div class="quick-quads"><button type="button" class="btn small" id="quadAll">Všechny</button><button type="button" class="btn small" id="quadSingle">Pouze jeden</button></div><div class="quadrants" id="quadrants"></div></section></aside>
+<aside class="graph-sidebar graph-option-panel" id="graphScalePanel" aria-label="Měřítko os" hidden><header class="brand"><h1>Měřítko os</h1><button type="button" class="btn graph-close" id="closeGraphScale" aria-label="Zavřít: Měřítko os">×</button></header><section class="section"><div class="axis-numbering"><span class="scale-label">Krok mřížky (v jednotkách)</span><div class="scale-grid"><label><span class="scale-label">Osa X</span><input id="gridStepX" inputmode="decimal" aria-label="Krok mřížky na ose X" placeholder="Podle měřítka"></label><label><span class="scale-label">Osa Y</span><input id="gridStepY" inputmode="decimal" aria-label="Krok mřížky na ose Y" placeholder="Podle měřítka"></label></div></div><label class="toggle-row">Čísla na osách<input class="toggle" id="numbersOn" type="checkbox" checked></label><div class="axis-numbering" id="axisNumbering"><span class="scale-label" style="margin-bottom:8px">Číslování os (po kolika jednotkách)</span><div class="scale-grid"><label><span class="scale-label">Osa X</span><select id="numberStepX" aria-label="Číslovat osu X po počtu jednotek"><option value="auto">Automaticky</option><option value="1">Po 1</option><option value="2">Po 2</option><option value="3">Po 3</option><option value="4">Po 4</option><option value="5">Po 5</option><option value="10">Po 10</option></select></label><label><span class="scale-label">Osa Y</span><select id="numberStepY" aria-label="Číslovat osu Y po počtu jednotek"><option value="auto">Automaticky</option><option value="1">Po 1</option><option value="2">Po 2</option><option value="3">Po 3</option><option value="4">Po 4</option><option value="5">Po 5</option><option value="10">Po 10</option></select></label></div></div><details class="graph-more-scale"><summary>Rozsah a měřítko grafu</summary><div class="scale-grid"><label><span class="scale-label">Osa x</span><div class="num-wrapper"><span>x</span><input id="scaleX" inputmode="decimal" aria-label="Jednotky na dílek osy x" value="1"></div></label><label><span class="scale-label">Osa y</span><div class="num-wrapper"><span>y</span><input id="scaleY" inputmode="decimal" aria-label="Jednotky na dílek osy y" value="1"></div></label></div><div class="scale-grid" style="margin-top:11px"><label><span class="scale-label">Konec osy x (max.)</span><div class="num-wrapper"><span>x</span><input id="xMax" inputmode="decimal" placeholder="auto" aria-label="Nejvyšší hodnota osy x"></div></label><label><span class="scale-label">Konec osy y (max.)</span><div class="num-wrapper"><span>y</span><input id="yMax" inputmode="decimal" placeholder="auto" aria-label="Nejvyšší hodnota osy y"></div></label><label><span class="scale-label">Záporná osa x (min.)</span><div class="num-wrapper"><span>x</span><input id="xMin" inputmode="decimal" placeholder="auto" aria-label="Nejnižší hodnota osy x"></div></label><label><span class="scale-label">Záporná osa y (min.)</span><div class="num-wrapper"><span>y</span><input id="yMin" inputmode="decimal" placeholder="auto" aria-label="Nejnižší hodnota osy y"></div></label></div><p class="mini-hint">Prázdné = automaticky. Poblíž konce osy měníš počet dílků; dále od osy na okraji mřížky měníš jejich šířku či výšku.</p><div class="presets" id="presets"><span class="muted" style="align-self:center">Obě osy:</span><button class="preset" data-step="1">1</button><button class="preset" data-step="2">2</button><button class="preset" data-step="3">3</button><button class="preset" data-step="5">5</button><button class="preset" data-step="10">10</button></div></details></section></aside>
+<aside class="graph-sidebar graph-option-panel" id="graphSettingsPanel" aria-label="Barva nové kresby" hidden><header class="brand"><h1>Barva nové kresby</h1><button type="button" class="btn graph-close" id="closeGraphSettings" aria-label="Zavřít: Barva nové kresby">×</button></header><section class="section"><div id="drawSwatches" class="swatches" aria-label="Barva nových objektů"></div><label class="toggle-row" id="lineSegmentRow">Novou přímku kreslit jako úsečku<input class="toggle" id="lineSegment" type="checkbox" checked></label><button class="btn small danger" id="resetBtn">Obnovit výchozí nastavení</button></section></aside>
+<aside class="graph-sidebar" id="graphDisplayPanel" aria-label="Zobrazení grafu" hidden>
+ <header class="brand"><div><h1>Zobrazení</h1></div><button type="button" class="btn graph-close" id="closeGraphDisplay" aria-label="Zavřít zobrazení">×</button></header>
+ <section class="section"><label class="toggle-row">Zobrazit body<input class="toggle" id="allPointsOn" type="checkbox" checked></label><label class="toggle-row">Mřížka<input class="toggle" id="gridOn" type="checkbox" checked></label><label class="toggle-row">Osy<input class="toggle" id="axesOn" type="checkbox" checked></label><label class="toggle-row">Šipky os<input class="toggle" id="arrowsOn" type="checkbox" checked></label><label class="toggle-row">Popisky os (x, y)<input class="toggle" id="axisLabelsOn" type="checkbox" checked></label><label class="toggle-row">Názvy a souřadnice bodů<input class="toggle" id="pointNamesOn" type="checkbox" checked></label><div class="toggle-row font-size-row"><label for="graphFontSize">Velikost písma v grafu</label><div class="font-size-controls"><input id="graphFontSize" type="range" min="10" max="28" step="1" value="12" aria-label="Velikost písma popisků os, číslic a křivek"><output id="graphFontValue" for="graphFontSize">12 px</output></div></div><label class="toggle-row">Tučné popisky<input class="toggle" id="graphFontBold" type="checkbox"></label><div class="toggle-row"><span>Velikost dílků</span><div class="actions"><button class="btn icononly" id="zoomOut" title="Zmenšit dílky" aria-label="Zmenšit dílky">−</button><button class="btn icononly" id="zoomIn" title="Zvětšit dílky" aria-label="Zvětšit dílky">+</button></div></div><button class="btn" type="button" id="equalGridPitch" style="width:100%;margin-top:7px">⤢ Sjednotit dílky X = Y</button></section>
+</aside>
+<aside class="graph-sidebar graph-snap-panel" id="graphSnapPanel" aria-label="Přichytávání bodů" hidden>
+ <header class="brand"><div><h1>Přichytávání</h1></div><button type="button" class="btn graph-close" id="closeGraphSnap" aria-label="Zavřít přichytávání">×</button></header>
+ <section class="section"><label class="toggle-row">K mřížce<input class="toggle" id="snapOn" type="checkbox" checked></label><label class="toggle-row"> Ke křivkám a jejich průsečíkům<input class="toggle" id="snapCurvesOn" type="checkbox" checked></label></section>
 </aside>
 <main class="workspace"><header class="topbar"><div class="page-title">Grafy <span class="muted" id="saveStatus">• připraveno</span></div><div class="actions">
 <button class="btn icononly" id="undoBtn" type="button" aria-label="Zpět" title="Zpět (Ctrl+Z)">↶</button><button class="btn icononly" id="redoBtn" type="button" aria-label="Dopředu" title="Dopředu (Ctrl+Y / Ctrl+Shift+Z)">↷</button>
 <button class="btn icononly" id="zoomOutTop" type="button" aria-label="Oddálit" title="Oddálit">−</button><button class="btn icononly" id="zoomInTop" type="button" aria-label="Přiblížit" title="Přiblížit">+</button>
+<button class="btn" type="button" id="saveSvg">SVG</button><button class="btn" type="button" id="savePng">PNG</button>
+<button class="btn" type="button" id="saveJson">Uložit do PC</button><button class="btn" type="button" id="loadJson">Otevřít z PC</button>
+<button class="btn" type="button" id="saveGraphLocal">Uložit do prohlížeče</button><button class="btn" type="button" id="myGraphs">Moje úlohy</button>
 <button class="btn danger" id="clearBtn">Vymazat</button></div></header>
  <div class="plot-card"><div class="plot-shell" id="shell"><svg id="plot" tabindex="0" xmlns="http://www.w3.org/2000/svg" aria-label="Interaktivní souřadnicová soustava" role="img"></svg><div class="plot-coord" id="coords">x: 0 · y: 0</div><textarea id="inlineEdit" aria-label="Upravit popisek nebo číslo" autocomplete="off" rows="2" spellcheck="false"></textarea></div><div class="plot-status" id="hint">Vyber funkci a klikni do grafu.</div></div>
- <div class="graph-panels"><section class="function-box" id="graphFunctionsPanel" aria-label="Funkce" hidden><div class="function-header"><h2>Nakreslené funkce <span class="muted" id="curveCount">(0)</span></h2><div class="graph-panel-controls"><button type="button" class="btn graph-close" id="closeGraphFunctions" aria-label="Zavřít funkce">×</button></div></div><div class="func-list" id="funcList"><div class="empty">Zatím tu nic není. Zkus nakreslit přímku dvěma body.</div></div><div class="add-formula-area"><button type="button" class="btn add-formula-plus" id="showFormulaInline" title="Přidat funkci předpisem">＋ <span>Zadat předpis funkce</span></button><form id="inlineFormulaForm" hidden><div class="formula-entry"><div class="formula-head"><label for="inlineFormulaInput" id="formulaEntryTitle">Nová funkce y = f(x)</label><button id="formulaSubmitBtn" type="submit" class="btn primary small">Přidat</button><button type="button" class="btn small" id="closeFormulaInline" aria-label="Zrušit zadávání">✕</button></div><div class="formula-live" id="formulaLive"><span class="math-variable">y</span> = <span id="mathEditor" class="math-editable" contenteditable="true" role="textbox" aria-multiline="false" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Napiš předpis přímo v matematickém zápisu"></span></div><input id="inlineFormulaInput" type="hidden" value=""><div class="formula-toolbar" id="formulaToolbar" aria-label="Matematická klávesnice"></div><div class="formula-examples" id="formulaExamples"></div><p class="formula-hint" id="formulaHint" aria-live="polite">Můžeš psát 2x, x², (x+1)(x−1), √x a zlomky jako (x+1)/(x−2). Funkce počítají v radiánech.</p></div></form></div></section><section class="help-box" id="graphPropertiesPanel" aria-label="Vlastnosti křivky" hidden><div id="inspector" class="empty-selection"><div class="function-header"><h2>Úprava vybrané křivky</h2><div class="graph-panel-controls"><span class="muted" id="selectedCount"></span><button type="button" class="btn graph-close" id="closeGraphProperties" aria-label="Zavřít vlastnosti">×</button></div></div><p class="inspector-empty">Zvol <b>↖ Výběr</b> a potom na křivku v grafu nebo na její řádek v seznamu. Pro více křivek podrž <b>Ctrl</b> nebo <b>Shift</b>.</p><div class="inspector-controls"><div class="inspector-row"><label class="inspector-field">Barva<input id="curveColor" type="color" value="#365fdb"></label><label class="inspector-field">Čára<select id="curveDash"><option value="solid">Plná</option><option value="dash">Čárkovaná</option><option value="dot">Tečkovaná</option><option value="dashdot">Čerchovaná</option></select></label><label class="inspector-field">Tloušťka<input id="curveWidth" type="number" min="1" max="12" step="0.5" value="3"></label></div><div id="colorSwatches" class="swatches" aria-label="Rychlý výběr barvy"></div><div class="inspector-row"><label class="inspector-field">Značka bodů<select id="pointStyle"><option value="x">× Křížek</option><option value="plus">+ Křížek</option><option value="slash">/ Šikmá čárka</option><option value="dash">− Vodorovná čárka</option><option value="bar">| Svislá čárka</option><option value="circle">○ Kroužek</option></select></label><label class="inspector-line" id="showPointsRow"><input id="showPoints" type="checkbox" checked> Zobrazit body</label></div><label class="inspector-field single-only">Popisek v grafu<input id="curveLabel" maxlength="70" placeholder="Např. rychlost v čase" autocomplete="off"></label><div class="single-only" id="rangePanel"><label class="inspector-line"><input id="limitOn" type="checkbox"> Omezit zobrazenou část křivky</label><div class="range-inputs" id="rangeInputs"><label class="inspector-field"><span id="rangeFromLabel">Od x</span><input id="rangeFrom" inputmode="decimal" aria-label="Začátek rozsahu"></label><label class="inspector-field"><span id="rangeToLabel">Do x</span><input id="rangeTo" inputmode="decimal" aria-label="Konec rozsahu"></label></div><div class="inspector-note" id="rangeHelp">Rozsah lze upravit také tažením oranžových značek na okraji grafu.</div><div class="inspector-actions"><button class="btn small" id="rangeFromPoints">Rozsah podle bodů</button></div></div><div class="inspector-actions"><button class="btn small danger" id="deleteSelected">Smazat vybrané (Delete)</button></div></div></div></section></div>
+ <div class="graph-panels"><section class="function-box" id="graphFunctionsPanel" aria-label="Funkce" hidden><div class="function-header"><h2>Nakreslené funkce <span class="muted" id="curveCount">(0)</span></h2><div class="graph-panel-controls"><button type="button" class="btn graph-close" id="closeGraphFunctions" aria-label="Zavřít funkce">×</button></div></div><div class="func-list" id="funcList"><div class="empty">Zatím tu nic není. Zkus nakreslit přímku dvěma body.</div></div><div class="add-formula-area"><button type="button" class="btn add-formula-plus" id="showFormulaInline" title="Přidat funkci předpisem">＋ <span>Zadat předpis funkce</span></button><form id="inlineFormulaForm" hidden><div class="formula-entry"><div class="formula-head"><label for="inlineFormulaInput" id="formulaEntryTitle">Nová funkce y = f(x)</label><button id="formulaSubmitBtn" type="submit" class="btn primary small">Přidat</button><button type="button" class="btn small" id="closeFormulaInline" aria-label="Zrušit zadávání">✕</button></div><div class="formula-live" id="formulaLive"><span class="math-variable">y</span> = <span id="mathEditor" class="math-editable" contenteditable="true" role="textbox" aria-multiline="false" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Napiš předpis přímo v matematickém zápisu"></span></div><input id="inlineFormulaInput" type="hidden" value=""><div class="formula-toolbar" id="formulaToolbar" aria-label="Matematická klávesnice"></div><p class="formula-hint" id="formulaHint" aria-live="polite"></p></div></form></div></section><section class="help-box" id="graphPropertiesPanel" aria-label="Vlastnosti křivky" hidden><div id="inspector" class="empty-selection"><div class="function-header"><h2>Úprava vybrané křivky</h2><div class="graph-panel-controls"><span class="muted" id="selectedCount"></span><button type="button" class="btn graph-close" id="closeGraphProperties" aria-label="Zavřít vlastnosti">×</button></div></div><p class="inspector-empty">Zvol <b>↖ Výběr</b> a potom na křivku v grafu nebo na její řádek v seznamu. Pro více křivek podrž <b>Ctrl</b> nebo <b>Shift</b>.</p><div class="inspector-controls"><div class="inspector-row"><label class="inspector-field">Barva<input id="curveColor" type="color" value="#365fdb"></label><label class="inspector-field">Čára<select id="curveDash"><option value="solid">Plná</option><option value="dash">Čárkovaná</option><option value="dot">Tečkovaná</option><option value="dashdot">Čerchovaná</option></select></label><label class="inspector-field">Tloušťka<input id="curveWidth" type="number" min="1" max="12" step="0.5" value="3"></label></div><div id="colorSwatches" class="swatches" aria-label="Rychlý výběr barvy"></div><div class="inspector-row"><label class="inspector-field">Značka bodů<select id="pointStyle"><option value="x">× Křížek</option><option value="plus">+ Křížek</option><option value="slash">/ Šikmá čárka</option><option value="dash">− Vodorovná čárka</option><option value="bar">| Svislá čárka</option><option value="circle">○ Kroužek</option></select></label><label class="inspector-line" id="showPointsRow"><input id="showPoints" type="checkbox" checked> Zobrazit body</label></div><label class="inspector-field single-only">Popisek v grafu<input id="curveLabel" maxlength="70" placeholder="Např. rychlost v čase" autocomplete="off"></label><div class="single-only" id="rangePanel"><label class="inspector-line"><input id="limitOn" type="checkbox"> Omezit zobrazenou část křivky</label><div class="range-inputs" id="rangeInputs"><label class="inspector-field"><span id="rangeFromLabel">Od x</span><input id="rangeFrom" inputmode="decimal" aria-label="Začátek rozsahu"></label><label class="inspector-field"><span id="rangeToLabel">Do x</span><input id="rangeTo" inputmode="decimal" aria-label="Konec rozsahu"></label></div><div class="inspector-note" id="rangeHelp">Rozsah lze upravit také tažením oranžových značek na okraji grafu.</div><div class="inspector-actions"><button class="btn small" id="rangeFromPoints">Rozsah podle bodů</button></div></div><div class="inspector-actions"><button class="btn small danger" id="deleteSelected">Smazat vybrané (Delete)</button></div></div></div></section></div>
  <div class="graph-workbar" aria-label="Ovládání grafu">
   <button type="button" class="btn small" id="graphFunctions" aria-controls="graphFunctionsPanel" aria-expanded="false">Funkce <span id="curveCountQuick">(0)</span></button>
   <button type="button" class="btn small" id="graphProperties" aria-controls="graphPropertiesPanel" aria-expanded="false">Vlastnosti</button>
-  <button type="button" class="btn small" id="addPointNumeric" title="Zadat souřadnice bodu">Bod (x; y)</button>
+  <button type="button" class="btn small" id="graphSettings" aria-controls="graphSettingsPanel" aria-expanded="false">Barva nové kresby</button><button type="button" class="btn small" id="addPointNumeric" title="Zadat souřadnice bodu">Bod (x; y)</button>
   <button type="button" class="btn small" id="lineSegmentQuick" hidden aria-pressed="true">Jako úsečku</button>
   <button type="button" class="btn small primary" id="finishPolyline" hidden>Dokončit lomenou</button>
   <span class="graph-selection-summary" id="graphSelectionQuick"></span>
  </div>
 </main></div>
+<input id="fileInput" type="file" accept=".json,application/json" hidden>
+<dialog class="dialog" id="graphSaveDialog" aria-labelledby="graphSaveTitle"><form id="graphSaveForm"><h3 id="graphSaveTitle">Uložit do prohlížeče</h3><label>Název úlohy<input id="graphName" maxlength="80" required autocomplete="off"></label><div class="dialog-buttons"><button class="btn" type="button" id="graphSaveCancel">Zrušit</button><button class="btn primary" type="submit">Uložit</button></div></form></dialog>
+<dialog class="dialog" id="myGraphsDialog" aria-labelledby="myGraphsTitle"><div class="function-header"><h3 id="myGraphsTitle">Moje úlohy</h3><button class="btn graph-close" type="button" id="closeMyGraphs" aria-label="Zavřít moje úlohy">×</button></div><div id="myGraphList"></div></dialog>
 <div class="notification" id="toast" role="status"></div>
-<dialog class="dialog" id="newPointDialog"><form id="newPointForm"><h3>Zadat bod</h3><p>Vlož souřadnice přímo, bez klikání do grafu. Jednotky odpovídají popiskům os.</p><div class="dialog-grid"><label>x <input id="newPointX" inputmode="decimal" required value="0"></label><label>y <input id="newPointY" inputmode="decimal" required value="0"></label></div><label>Kam bod přidat?<select id="newPointTarget" style="display:block;width:100%;margin:7px 0 15px;padding:9px;border:1px solid #ced9e7;border-radius:9px"><option value="point">Samostatný bod</option><option value="polyline">Do lomené čáry</option></select></label><div class="dialog-buttons"><button type="button" class="btn" id="newPointCancel">Zrušit</button><button class="btn primary" type="submit">Přidat bod</button></div></form></dialog><dialog class="dialog" id="pointDialog"><form method="dialog" id="pointForm"><h3>Upravit bod</h3><p>Zadej přesné souřadnice. Změní se poloha bodu i předpis křivky.</p><div class="dialog-grid"><label>x <input id="pointX" inputmode="decimal" autocomplete="off" required></label><label>y <input id="pointY" inputmode="decimal" autocomplete="off" required></label></div><div class="dialog-buttons"><button class="btn" value="cancel" id="pointCancel">Zrušit</button><button class="btn primary" id="pointSave" value="save">Uložit bod</button></div></form></dialog>
+<dialog class="dialog" id="newPointDialog"><form id="newPointForm"><h3>Zadat bod</h3><p>Vlož souřadnice přímo, bez klikání do grafu. Jednotky odpovídají popiskům os.</p><label>Název bodu<input id="newPointName" maxlength="8" autocomplete="off"></label><div class="dialog-grid"><label>x <input id="newPointX" inputmode="decimal" required value="0"></label><label>y <input id="newPointY" inputmode="decimal" required value="0"></label></div><label>Kam bod přidat?<select id="newPointTarget" style="display:block;width:100%;margin:7px 0 15px;padding:9px;border:1px solid #ced9e7;border-radius:9px"><option value="point">Samostatný bod</option><option value="polyline">Do lomené čáry</option></select></label><div class="dialog-buttons"><button type="button" class="btn" id="newPointCancel">Zrušit</button><button class="btn primary" type="submit">Přidat bod</button></div></form></dialog><dialog class="dialog" id="pointDialog"><form method="dialog" id="pointForm"><h3>Upravit bod</h3><p>Zadej přesné souřadnice. Změní se poloha bodu i předpis křivky.</p><label>Název bodu<input id="pointName" maxlength="8" autocomplete="off"></label><div class="dialog-grid"><label>x <input id="pointX" inputmode="decimal" autocomplete="off" required></label><label>y <input id="pointY" inputmode="decimal" autocomplete="off" required></label></div><div class="dialog-buttons"><button class="btn" value="cancel" id="pointCancel">Zrušit</button><button class="btn primary" id="pointSave" value="save">Uložit bod</button></div></form></dialog>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
@@ -190,23 +232,23 @@ const types=[
 ];
 const colors=['#365fdb','#e15e52','#138c86','#9b55cb','#e39b23','#277fbd','#c34b8a','#4a9760'];
 const palette=['#000000','#64748b','#dc2626','#ea580c','#ca8a04','#15803d','#0f8b8d','#2563eb','#7c3aed'];
-const defaultState=()=>({lineSegment:true,type:'select',quads:[true,false,false,false],scaleX:1,scaleY:1,axisX:'x',axisY:'y',zoom:47,zoomX:47,zoomY:47,xMax:null,yMax:null,xMin:null,yMin:null,drawColor:'#365fdb',grid:true,snap:true,numbers:true,numberStepX:'auto',numberStepY:'auto',globalShowPoints:true,fontSize:12,fontBold:false,wholeZoom:false,panX:0,panY:0,axisLabelOffsets:{x:{x:0,y:0},y:{x:0,y:0}},sidebarWidth:344,bottomHeight:235,sidebarCollapsed:false,bottomCollapsed:false,singleQuadrantMode:false,curves:[],nextId:1});
+const defaultState=()=>({lineSegment:true,type:'select',quads:[true,false,false,false],scaleX:1,scaleY:1,gridStepX:null,gridStepY:null,axisX:'x',axisY:'y',zoom:47,zoomX:47,zoomY:47,xMax:null,yMax:null,xMin:null,yMin:null,drawColor:'#365fdb',grid:true,snap:true,snapCurves:true,axes:true,arrows:true,axisLabels:true,pointNames:true,numbers:true,numberStepX:'auto',numberStepY:'auto',globalShowPoints:true,fontSize:12,fontBold:false,wholeZoom:false,panX:0,panY:0,axisLabelOffsets:{x:{x:0,y:0},y:{x:0,y:0}},sidebarWidth:344,bottomHeight:235,sidebarCollapsed:false,bottomCollapsed:false,singleQuadrantMode:false,curves:[],nextId:1});
 let s=defaultState(),pending=[],preview=null,drag=null,layout=null,toastTimer=null,editMeta=null,pointEdit=null,selected=new Set();
 let intersectionCache={key:null,points:[]},intersectionHover=null;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 // Zoom has no practical UI cap: only floating-point/browser safety limits remain.
 const MIN_ZOOM=1e-6,MAX_ZOOM=1e9,PAN_LIMIT=1e12;
 const safeZoom=(n,fallback=47)=>Number.isFinite(n)?clamp(n,MIN_ZOOM,MAX_ZOOM):fallback;
-// Avoid iterating millions of overlapping labels when zoomed far out.
-function axisLabelStep(pitch,lo,hi,setting,minPixels){
- const visible=Math.max(0,hi-lo+1);
- if(setting!=='auto'){
-  const requested=Math.max(1,Number(setting)||1);
-  // Volba „Po 1“ znamená opravdu každý dílek, i při větším písmu.
-  // Jen extrémní oddálení potřebuje pojistku proti milionům značek v DOM.
-  return requested*Math.max(1,Math.ceil(visible/(requested*750)));
- }
- return Math.max(1,Math.ceil(minPixels/Math.max(pitch,MIN_ZOOM)),Math.ceil(visible/280));
+// A manual numbering increment is in axis units, independent of grid spacing.
+function axisTickIndices(pitch,lo,hi,setting,scale,minPixels){
+ const unit=setting==='auto'?Math.max(1,Math.ceil(minPixels/Math.max(pitch,MIN_ZOOM)),Math.ceil((hi-lo)/280)):Number(setting)/scale;
+ if(!Number.isFinite(unit)||unit<=0)return [];
+ const first=Math.ceil(lo/unit-1e-8),last=Math.floor(hi/unit+1e-8),count=last-first+1;
+ if(!Number.isFinite(count)||count<=0)return [];
+ const stride=Math.max(1,Math.ceil(count/750));
+ const out=[];
+ for(let i=0;i<Math.ceil(count/stride);i++)out.push((first+i*stride)*unit);
+ return out;
 }
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function num(v){const n=Number(String(v).trim().replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:NaN}
@@ -314,9 +356,28 @@ function compileFormulaExpression(src,params={}){
  const f=x=>{try{const y=evaluator(x);return typeof y==='number'&&Number.isFinite(y)?y:NaN}catch{return NaN}};
  return {f,formula:'y = '+input,expr:input,paramNames};
 }
-function fitCurve(c){if(c.type==='point'){const p=physical(c.pts[0]);return {formula:`Bod (${fmt(p.x,3)}; ${fmt(p.y,3)})`}}if(c.type==='polyline')return {formula:`Lomená čára · ${c.pts.length} ${c.pts.length<=4?'body':'bodů'}`};if(c.type==='formula')return compileFormulaExpression(c.expr||'',c.params||{});return fit(c.type,c.pts.map(physical))}
+const pointNamePattern=/^[A-Z](?:[1-9][0-9]{0,5})?$/;
+function availablePointName(used){
+ for(let i=0;;i++){const name=String.fromCharCode(65+i%26)+(i<26?'':Math.floor(i/26));if(!used.has(name))return name;}
+}
+function ensurePointNames(){
+ const used=new Set(),unnamed=[];
+ for(const point of s.curves.flatMap(c=>c.pts)){
+  if(typeof point.name==='string'&&pointNamePattern.test(point.name)&&!used.has(point.name))used.add(point.name);
+  else unnamed.push(point);
+ }
+ for(const point of unnamed){point.name=availablePointName(used);used.add(point.name);}
+}
+function pointNameInput(raw,ignore=null){
+ const used=new Set(s.curves.flatMap(c=>c.pts).filter(p=>p!==ignore).map(p=>p.name));
+ const name=String(raw).trim().toUpperCase()||availablePointName(used);
+ if(!pointNamePattern.test(name)||used.has(name))throw Error('Zadej volné velké písmeno, případně s číslem (např. A nebo A1).');
+ return name;
+}
+function pointCoordText(p){return `${p.name||''} [${fmt(p.x*s.scaleX,3)}; ${fmt(p.y*s.scaleY,3)}]`.trim();}
+function fitCurve(c){if(c.type==='point'){return {formula:pointCoordText(c.pts[0])}}if(c.type==='polyline')return {formula:`Lomená čára · ${c.pts.length} ${c.pts.length<=4?'body':'bodů'}`};if(c.type==='formula')return compileFormulaExpression(c.expr||'',c.params||{});return fit(c.type,c.pts.map(physical))}
 const graphPast=[],graphFuture=[];
-let graphCommitted=null,graphInput=null,openGraphPanel=null;
+let graphCommitted=null,graphInput=null,openGraphPanel=null,functionsPinned=false;
 const viewFields=new Set(['type','sidebarWidth','bottomHeight','sidebarCollapsed','bottomCollapsed']);
 function graphSnapshot(){return JSON.stringify(Object.fromEntries(Object.entries(s).filter(([key])=>!viewFields.has(key))))}
 function updateGraphHistoryButtons(){
@@ -348,14 +409,18 @@ function stepGraphHistory(redo=false){
  syncUI();render();save(null,false);
 }
 function setGraphPanel(panel){
- openGraphPanel=panel;
- for(const id of ['graphSettings','graphFunctions','graphProperties']){
-  const open=id===panel;$(id+'Panel').hidden=!open;$(id).setAttribute('aria-expanded',String(open));
+ if(panel==='graphFunctions'){functionsPinned=true;try{localStorage.removeItem('grafy-functions-hidden');}catch{}}
+ openGraphPanel=panel==='graphFunctions'?null:panel;intersectionHover=null;
+ for(const id of ['graphSettings','graphFunctions','graphProperties','graphDisplay','graphSnap','graphQuadrants','graphScale']){
+  const open=id==='graphFunctions'?functionsPinned:id===openGraphPanel;
+  $(id+'Panel').hidden=!open;$(id).setAttribute('aria-expanded',String(open));
  }
+ document.querySelector('.workspace').classList.toggle('functions-pinned',functionsPinned);
 }
-function load(){try{const old=JSON.parse(localStorage.getItem('grafy-editor-v1'));if(!old||typeof old!=='object')return;const d=defaultState();s={...d,...old};s.quads=Array.isArray(s.quads)&&s.quads.length===4&&s.quads.some(Boolean)?s.quads.map(Boolean):d.quads;s.scaleX=validStep(s.scaleX)?Number(s.scaleX):1;s.scaleY=validStep(s.scaleY)?Number(s.scaleY):1;s.zoom=safeZoom(Number(s.zoom)||47);s.zoomX=safeZoom(Number(old.zoomX??old.zoom)||47);s.zoomY=safeZoom(Number(old.zoomY??old.zoom)||47);normalizeBounds();s.axisX=String(s.axisX||'x').slice(0,160);s.axisY=String(s.axisY||'y').slice(0,160);s.panX=clamp(Number(s.panX)||0,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(Number(s.panY)||0,-PAN_LIMIT,PAN_LIMIT);s.sidebarWidth=clamp(Number(s.sidebarWidth)||344,220,540);s.bottomHeight=clamp(Number(s.bottomHeight)||235,118,520);if(!s.axisLabelOffsets||typeof s.axisLabelOffsets!=='object')s.axisLabelOffsets={};for(const a of ['x','y']){const o=s.axisLabelOffsets[a]||{};s.axisLabelOffsets[a]={x:clamp(Number(o.x)||0,-1600,1600),y:clamp(Number(o.y)||0,-1600,1600)}}s.type='select';s.sidebarCollapsed=s.sidebarCollapsed===true;s.bottomCollapsed=s.bottomCollapsed===true;s.singleQuadrantMode=s.singleQuadrantMode===true;s.globalShowPoints=s.globalShowPoints!==false;s.numberStepX=['auto','1','2','3','4','5','10'].includes(String(s.numberStepX))?String(s.numberStepX):'auto';s.numberStepY=['auto','1','2','3','4','5','10'].includes(String(s.numberStepY))?String(s.numberStepY):'auto';s.fontSize=clamp(Number(s.fontSize)||12,10,28);s.fontBold=s.fontBold===true;s.wholeZoom=s.wholeZoom===true;s.curves=Array.isArray(s.curves)?s.curves.filter(validCurve).slice(0,200):[];s.curves.forEach(normalizeCurve);s.nextId=Math.max(...s.curves.map(c=>Number(c.id)||0),0)+1;}catch(e){s=defaultState()}}
-function normalizeBounds(){for(const key of ['xMax','yMax','xMin','yMin']){const v=s[key];s[key]=v!==null&&v!==undefined&&v!==''&&Number.isFinite(+v)&&((key.endsWith('Max')&&+v>0)||(key.endsWith('Min')&&+v<0))?Number(v):null}if(!/^#[0-9a-f]{6}$/i.test(s.drawColor||''))s.drawColor='#365fdb'}
-function validCurve(c){const t=types.find(t=>t.id===c.type);return !!t&&Array.isArray(c.pts)&&((c.type==='polyline'&&c.pts.length>=2&&c.pts.length<=500)||(c.type==='formula'&&typeof c.expr==='string')||(c.type!=='polyline'&&c.type!=='formula'&&c.pts.length===t.n))&&c.pts.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))}
+function load(){try{const old=JSON.parse(localStorage.getItem('grafy-editor-v1'));if(!old||typeof old!=='object')return;const d=defaultState();s={...d,...old};s.quads=Array.isArray(s.quads)&&s.quads.length===4&&s.quads.some(Boolean)?s.quads.map(Boolean):d.quads;s.scaleX=validStep(s.scaleX)?Number(s.scaleX):1;s.scaleY=validStep(s.scaleY)?Number(s.scaleY):1;s.zoom=safeZoom(Number(s.zoom)||47);s.zoomX=safeZoom(Number(old.zoomX??old.zoom)||47);s.zoomY=safeZoom(Number(old.zoomY??old.zoom)||47);normalizeBounds();s.axisX=String(s.axisX||'x').slice(0,160);s.axisY=String(s.axisY||'y').slice(0,160);s.panX=clamp(Number(s.panX)||0,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(Number(s.panY)||0,-PAN_LIMIT,PAN_LIMIT);s.sidebarWidth=clamp(Number(s.sidebarWidth)||344,220,540);s.bottomHeight=clamp(Number(s.bottomHeight)||235,118,520);if(!s.axisLabelOffsets||typeof s.axisLabelOffsets!=='object')s.axisLabelOffsets={};for(const a of ['x','y']){const o=s.axisLabelOffsets[a]||{};s.axisLabelOffsets[a]={x:clamp(Number(o.x)||0,-1600,1600),y:clamp(Number(o.y)||0,-1600,1600)}}s.type='select';s.sidebarCollapsed=s.sidebarCollapsed===true;s.bottomCollapsed=s.bottomCollapsed===true;s.singleQuadrantMode=s.singleQuadrantMode===true;s.globalShowPoints=s.globalShowPoints!==false;s.numberStepX=['auto','1','2','3','4','5','10'].includes(String(s.numberStepX))?String(s.numberStepX):'auto';s.numberStepY=['auto','1','2','3','4','5','10'].includes(String(s.numberStepY))?String(s.numberStepY):'auto';s.fontSize=clamp(Number(s.fontSize)||12,10,28);s.fontBold=s.fontBold===true;s.wholeZoom=s.wholeZoom===true;s.curves=Array.isArray(s.curves)?s.curves.filter(validCurve).slice(0,200):[];s.curves.forEach(normalizeCurve);ensurePointNames();s.nextId=Math.max(...s.curves.map(c=>Number(c.id)||0),0)+1;}catch(e){s=defaultState()}}
+function readGridStep(axis){const step=s[axis==='x'?'gridStepX':'gridStepY'],scale=axis==='x'?s.scaleX:s.scaleY;return Number.isFinite(step)&&step>0?step/scale:1;}
+function normalizeBounds(){for(const key of ['gridStepX','gridStepY'])s[key]=s[key]!==null&&s[key]!==''&&validStep(s[key])?Number(s[key]):null;for(const key of ['xMax','yMax','xMin','yMin']){const v=s[key];s[key]=v!==null&&v!==undefined&&v!==''&&Number.isFinite(+v)&&((key.endsWith('Max')&&+v>0)||(key.endsWith('Min')&&+v<0))?Number(v):null}if(!/^#[0-9a-f]{6}$/i.test(s.drawColor||''))s.drawColor='#365fdb'}
+function validCurve(c){if(!Number.isSafeInteger(c?.id)||c.id<1)return false;const t=types.find(t=>t.id===c.type);return !!t&&Array.isArray(c.pts)&&((c.type==='polyline'&&c.pts.length>=2&&c.pts.length<=500)||(c.type==='formula'&&typeof c.expr==='string')||(c.type!=='polyline'&&c.type!=='formula'&&c.pts.length===t.n))&&c.pts.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))}
 function validStep(v){return Number.isFinite(Number(v))&&Number(v)>0&&Number(v)<=10000000}
 function notify(message,ms=3300){const t=$('toast');t.textContent=message;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none'},ms)}
 function tool(){return s.type==='select'?{id:'select',name:'Myš',sym:'výběr',n:0,desc:'Klikni na křivku, uprav její vzhled a rozsah. Ctrl/Shift = více křivek, Delete = smazat.'}:types.find(t=>t.id===s.type)}
@@ -486,9 +551,30 @@ function updateLiveMath(caret=null){
  if(pin){const range=document.createRange(),sel=window.getSelection();const zero=document.createTextNode('\u200B');pin.replaceWith(zero);range.setStart(zero,1);range.collapse(true);sel.removeAllRanges();sel.addRange(range);mathLastCaret=idx}
  $('formulaLive').classList.toggle('empty',!v.trim());
 }
-function setMathFormula(value,caret=null){$('inlineFormulaInput').value=value;updateLiveMath(caret);const hint=$('formulaHint');hint.classList.remove('invalid');if(!value.trim()){hint.textContent='Piš přímo do vzorce (např. ax² + bx + c vytvoří posuvníky). Šipkou → opustíš zlomek, exponent nebo odmocninu. Funkce počítají v radiánech.';return}
- try{if(editingVerticalLine){if(!Number.isFinite(num(value)))throw Error('Zadej číslo určující polohu svislé přímky.')}else compileFormulaExpression(value);hint.textContent='✓ Předpis je srozumitelný. Násobení můžeš psát i bez znaménka.'}
- catch(err){hint.textContent='⚠ '+err.message;hint.classList.add('invalid')}
+let formulaEditTimer=null,formulaEditBaseline='',formulaEditSession=0;
+function setMathFormula(value,caret=null){
+ $('inlineFormulaInput').value=value;updateLiveMath(caret);const hint=$('formulaHint');hint.classList.remove('invalid');hint.textContent='';
+ clearTimeout(formulaEditTimer);if(!value.trim())return;
+ try{
+  if(editingVerticalLine){if(!Number.isFinite(num(value)))throw Error('Zadej číslo určující polohu svislé přímky.');}
+  else compileFormulaExpression(value);
+  if(editingFormulaId!==null&&value.trim()!==formulaEditBaseline)formulaEditTimer=setTimeout(applyEditedFormula,350);
+ }catch(err){hint.textContent=err.message;hint.classList.add('invalid')}
+}
+function applyEditedFormula(){
+ clearTimeout(formulaEditTimer);
+ const input=$('inlineFormulaInput').value.trim(),curve=s.curves.find(c=>c.id===editingFormulaId);
+ if(!input||!curve||input===formulaEditBaseline)return;
+ try{
+  if(editingVerticalLine){
+   const x=num(input);if(!Number.isFinite(x))return;
+   const diff=x/s.scaleX-curve.pts[0].x;curve.pts.forEach(p=>p.x=sNum(p.x+diff));updateAutoRange(curve);
+  }else{
+   const result=compileFormulaExpression(input);
+   curve.type='formula';curve.expr=input;curve.params=normalizedParams(result.paramNames,curve.params);curve.pts=[];curve.autoRange=false;
+  }
+  formulaEditBaseline=input;render();save('edit-formula:'+formulaEditSession);
+ }catch{}
 }
 function updateFormulaHint(){setMathFormula($('inlineFormulaInput').value)}
 function mathInputChanged(){if(mathComposing)return;
@@ -578,26 +664,28 @@ const toolSymbols={
 };
 function initUI(){
  const el=$('tools'),entries=[{id:'select',name:'Vybrat a upravit',desc:'Kliknutím vyber křivku; Ctrl+klik přidá nebo odebere.'},...types];
- el.innerHTML=entries.map(t=>`<button class="tool" data-type="${t.id}" type="button" aria-label="${esc(t.name)}" aria-pressed="false" title="${esc(t.name+': '+t.desc)}">${t.id==='formula'?'<span aria-hidden="true">ƒ(x)</span>':`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${toolSymbols[t.id]}"/></svg>`}</button>`).join('');
+ const captions={polyline:'Lomená čára',line:'Lineární',quadratic:'Kvadratická',power:'Mocninná',cubic:'Kubická',log:'Logaritmus',exp:'Exponenciální',sqrt:'Odmocnina',hyperbola:'Hyperbola',point:'Bod'};
+ el.innerHTML=entries.map(t=>`<div class="dock-slot"><button class="tool" data-type="${t.id}" type="button" aria-label="${esc(t.name)}" aria-pressed="false" title="${esc(t.name+': '+t.desc)}">${t.id==='formula'?'<span aria-hidden="true">ƒ(x)</span>':`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${toolSymbols[t.id]}"/></svg>`}</button>${captions[t.id]?`<span aria-hidden="true">${captions[t.id]}</span>`:''}</div>`).join('');
  el.addEventListener('click',e=>{
   const t=e.target.closest('[data-type]');if(!t)return;
   if(t.dataset.type==='formula'){if($('inlineFormulaForm').hidden)showInlineFormula();else{setGraphPanel('graphFunctions');$('mathEditor').focus();}return;}
   setGraphPanel(null);s.type=t.dataset.type;pending=[];preview=null;syncUI();render();save();
  });
- for(const [toggle,close] of [['graphSettings','closeGraphSettings'],['graphFunctions','closeGraphFunctions'],['graphProperties','closeGraphProperties']]){
+ for(const [toggle,close] of [['graphSettings','closeGraphSettings'],['graphProperties','closeGraphProperties'],['graphDisplay','closeGraphDisplay'],['graphSnap','closeGraphSnap'],['graphQuadrants','closeGraphQuadrants'],['graphScale','closeGraphScale']]){
   $(toggle).addEventListener('click',()=>setGraphPanel(openGraphPanel===toggle?null:toggle));
   $(close).addEventListener('click',()=>{setGraphPanel(null);$(toggle).focus();});
  }
+ $('graphFunctions').addEventListener('click',()=>setGraphPanel('graphFunctions'));
+ $('closeGraphFunctions').addEventListener('click',()=>{finishFormulaEdit();functionsPinned=false;setGraphPanel(null);try{localStorage.setItem('grafy-functions-hidden','1');}catch{}$('graphFunctions').focus();});
  document.addEventListener('pointerdown',e=>{
   if(!openGraphPanel)return;
   if($(openGraphPanel+'Panel').contains(e.target)||e.target.closest('.graph-dock,.graph-workbar,.topbar'))return;
-  // Do not discard an in-progress formula when looking at the drawing.
-  if(openGraphPanel==='graphFunctions'&&!$('inlineFormulaForm').hidden)return;
   setGraphPanel(null);
  });
-$('finishPolyline').addEventListener('click',finishPolyline);$('addPointNumeric').addEventListener('click',()=>{$('newPointTarget').value=s.type==='polyline'?'polyline':'point';$('newPointDialog').showModal();$('newPointX').focus()});$('newPointCancel').addEventListener('click',()=>$('newPointDialog').close());$('newPointForm').addEventListener('submit',e=>{e.preventDefault();const x=num($('newPointX').value),y=num($('newPointY').value);if(!Number.isFinite(x)||!Number.isFinite(y)){notify('Souřadnice musí být čísla.');return}const pt={x:sNum(x/s.scaleX),y:sNum(y/s.scaleY)};if(!activeAt(pt.x,pt.y)){notify('Bod je mimo zapnuté kvadranty.');return}if($('newPointTarget').value==='polyline'){if(s.type!=='polyline'){s.type='polyline';pending=[];syncUI()}addPoint(pt)}else{createCurve('point',[pt]);} $('newPointDialog').close()});
+$('finishPolyline').addEventListener('click',finishPolyline);$('addPointNumeric').addEventListener('click',()=>{$('newPointTarget').value=s.type==='polyline'?'polyline':'point';$('newPointName').value='';$('newPointName').placeholder=pointNameInput('');$('newPointDialog').showModal();$('newPointX').focus()});$('newPointCancel').addEventListener('click',()=>$('newPointDialog').close());$('newPointForm').addEventListener('submit',e=>{e.preventDefault();const x=num($('newPointX').value),y=num($('newPointY').value);if(!Number.isFinite(x)||!Number.isFinite(y)){notify('Souřadnice musí být čísla.');return}let name;try{name=pointNameInput($('newPointName').value);}catch(err){notify(err.message);$('newPointName').focus();return}const pt={x:sNum(x/s.scaleX),y:sNum(y/s.scaleY),name};if(!activeAt(pt.x,pt.y)){notify('Bod je mimo zapnuté kvadranty.');return}if($('newPointTarget').value==='polyline'){if(s.type!=='polyline'){s.type='polyline';pending=[];syncUI()}addPoint(pt)}else{createCurve('point',[pt]);} $('newPointDialog').close()});
 
 const showInlineFormula=(curve=null)=>{
+ applyEditedFormula();
  const editable=curve&&curve.type!=='point'&&curve.type!=='polyline';
  let value='';editingFormulaId=editable?curve.id:null;editingVerticalLine=false;
  if(editable){
@@ -607,11 +695,12 @@ const showInlineFormula=(curve=null)=>{
  }
  $('formulaEntryTitle').textContent=editingFormulaId!==null?(editingVerticalLine?'Upravit svislou přímku x = …':'Upravit předpis funkce'):'Nová funkce y = f(x)';
  $('formulaLive').querySelector('.math-variable').textContent=editingVerticalLine?'x':'y';
- $('formulaSubmitBtn').textContent=editingFormulaId!==null?'Uložit změny':'Přidat';
+ $('formulaSubmitBtn').hidden=editingFormulaId!==null;formulaEditBaseline=value.trim();formulaEditSession++;
  setGraphPanel('graphFunctions');document.querySelector('.workspace').classList.add('formula-open');$('inlineFormulaForm').hidden=false;$('showFormulaInline').hidden=true;
  mathHistory=[];mathFuture=[];setMathFormula(value,value.length);$('graphFunctionsPanel').scrollTop=0;$('mathEditor').focus({preventScroll:true});
 };
- const hideInlineFormula=()=>{editingFormulaId=null;editingVerticalLine=false;$('formulaLive').querySelector('.math-variable').textContent='y';document.querySelector('.workspace').classList.remove('formula-open');$('inlineFormulaForm').hidden=true;$('showFormulaInline').hidden=false;mathHistory=[];mathFuture=[];setMathFormula('')};
+ const hideInlineFormula=()=>{clearTimeout(formulaEditTimer);editingFormulaId=null;editingVerticalLine=false;$('formulaLive').querySelector('.math-variable').textContent='y';document.querySelector('.workspace').classList.remove('formula-open');$('inlineFormulaForm').hidden=true;$('showFormulaInline').hidden=false;mathHistory=[];mathFuture=[];setMathFormula('')};
+ const finishFormulaEdit=()=>{applyEditedFormula();hideInlineFormula();};
  const formulaKeys=[
    {name:'x',insert:'x',label:'x'}, {name:'x²',insert:'^2',label:'Na druhou'},
    {name:'xⁿ',insert:'^()',label:'Obecná mocnina'}, {name:'a/b',insert:'()/()',label:'Zlomek; čitatel a jmenovatel'},
@@ -621,9 +710,7 @@ const showInlineFormula=(curve=null)=>{
    {name:'log',insert:'log()',label:'Dekadický logaritmus'},
    {name:'sin',insert:'sin()',label:'Sinus (radiány)'}, {name:'cos',insert:'cos()',label:'Kosinus (radiány)'}, {name:'tan',insert:'tan()',label:'Tangens (radiány)'}
  ];
- const examples=[['Přímka','2x+1'],['Parabola','x²-3'],['Kubická','x³'],['Exponenciála','2^x'],['Logaritmus','ln(x)'],['Mocninná','x^4'],['Hyperbola','1/x'],['Odmocnina','√x']];
  $('formulaToolbar').innerHTML=formulaKeys.map((k,i)=>`<button type="button" class="formula-key" data-key="${i}" title="${esc(k.label)}" aria-label="${esc(k.label)}">${esc(k.name)}</button>`).join('');
- $('formulaExamples').innerHTML='<span class="muted">Vzor:</span>'+examples.map(([name,expression],i)=>`<button type="button" class="formula-example" data-example="${i}" title="${esc(expression)}">${esc(name)}</button>`).join('');
  function insertMath(text){
   const e=mathSelectionAsRaw(),begin=clamp(e.start,0,e.raw.length),end=clamp(e.end,begin,e.raw.length),selected=e.raw.slice(begin,end);
   let insert=text,caret=-1;
@@ -640,7 +727,6 @@ const showInlineFormula=(curve=null)=>{
  // Tlačítka nemají při stisknutí sebrat kurzor ze zlomku či exponentu.
  $('formulaToolbar').addEventListener('pointerdown',e=>{if(e.target.closest('[data-key]'))e.preventDefault()});
  $('formulaToolbar').addEventListener('click',e=>{const btn=e.target.closest('[data-key]');if(btn)insertMath(formulaKeys[Number(btn.dataset.key)].insert)});
- $('formulaExamples').addEventListener('click',e=>{const btn=e.target.closest('[data-example]');if(!btn)return;const expr=examples[Number(btn.dataset.example)][1];mathHistory.push($('inlineFormulaInput').value);mathFuture=[];setMathFormula(expr,expr.length);$('mathEditor').focus()});
  $('mathEditor').addEventListener('input',mathInputChanged);
  $('mathEditor').addEventListener('compositionstart',()=>{mathComposing=true});
  $('mathEditor').addEventListener('compositionend',()=>{mathComposing=false;mathInputChanged()});
@@ -701,29 +787,17 @@ const showInlineFormula=(curve=null)=>{
  });
  $('formulaLive').addEventListener('click',e=>{if(!e.target.closest('#mathEditor'))$('mathEditor').focus()});
  $('showFormulaInline').addEventListener('click',()=>showInlineFormula());
- $('closeFormulaInline').addEventListener('click',hideInlineFormula);
+ $('closeFormulaInline').addEventListener('click',finishFormulaEdit);
+ $('inlineFormulaForm').addEventListener('focusout',e=>{if(editingFormulaId!==null&&e.relatedTarget&&!$('inlineFormulaForm').contains(e.relatedTarget))applyEditedFormula();});
  $('inlineFormulaForm').addEventListener('submit',e=>{
- e.preventDefault();const input=$('inlineFormulaInput').value.trim();
- if(!input){notify('Zadej předpis funkce.');return}
- try{
+  e.preventDefault();const input=$('inlineFormulaInput').value.trim();
+  if(!input){notify('Zadej předpis funkce.');return}
   if(editingFormulaId!==null){
-   const curve=s.curves.find(c=>c.id===editingFormulaId);
-   if(!curve)throw Error('Původní funkce nebyla nalezena.');
-   if(editingVerticalLine){
-    const x=num(input);if(!Number.isFinite(x))throw Error('U svislé přímky zadej číslo pro x.');
-    const diff=x/s.scaleX-curve.pts[0].x;
-    curve.pts.forEach(p=>p.x=sNum(p.x+diff));updateAutoRange(curve);
-   }else{
-    const result=compileFormulaExpression(input);
-    // Proložené křivky změníme až při uložení na analytický předpis.
-    // Zachováme barvu, popisek, rozsah, viditelnost, ID i tloušťku.
-    curve.type='formula';curve.expr=input;curve.params=normalizedParams(result.paramNames,curve.params);
-    curve.pts=[];curve.autoRange=false;
-   }
-   hideInlineFormula();render();save();notify('Předpis byl upraven.');
-  }else{createFormulaCurve(input);hideInlineFormula();notify('Funkce byla přidána.')}
- }catch(err){notify(err.message,4500)}
-});
+   if($('formulaHint').classList.contains('invalid'))return;
+   finishFormulaEdit();return;
+  }
+  try{createFormulaCurve(input);hideInlineFormula();notify('Funkce byla přidána.')}catch(err){notify(err.message,4500)}
+ });
 $('lineSegment').checked=s.lineSegment!==false;$('lineSegment').addEventListener('change',()=>{s.lineSegment=$('lineSegment').checked;syncUI();save()});
 $('lineSegmentQuick').addEventListener('click',()=>{s.lineSegment=s.lineSegment===false;syncUI();save()});
 $('quadrants').innerHTML=['I','II','III','IV'].map((q,i)=>`<button class="quad" data-q="${i}" aria-pressed="false" title="Kvadrant ${q}" type="button">${q}</button>`).join('');
@@ -736,7 +810,11 @@ $('quadrants').addEventListener('click',e=>{const b=e.target.closest('[data-q]')
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b)return;s.scaleX=s.scaleY=+b.dataset.step;syncUI();render();save()});
 for(const key of ['xMax','yMax','xMin','yMin']){$(key).addEventListener('change',()=>{const raw=$(key).value.trim(),v=num(raw);if(raw&&(!Number.isFinite(v)||(key.endsWith('Max')?v<=0:v>=0)||Math.abs(v)>1e7)){notify('Zadej platnou mez osy (max. kladná, min. záporná).');syncUI();return}s[key]=raw?v:null;syncUI();render();save()});$(key).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()})}
 for(const id of ['scaleX','scaleY']){$(id).addEventListener('change',()=>{const v=num($(id).value);if(!validStep(v)){notify('Jednotek na dílek musí být kladné číslo.');syncUI();return}s[id]=v;syncUI();render();save()});$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()})}
-for(const [id,key] of [['gridOn','grid'],['snapOn','snap'],['numbersOn','numbers']])$(id).addEventListener('change',()=>{s[key]=$(id).checked;syncUI();render();save()});
+for(const [id,key] of [['gridOn','grid'],['snapOn','snap'],['snapCurvesOn','snapCurves'],['axesOn','axes'],['arrowsOn','arrows'],['axisLabelsOn','axisLabels'],['pointNamesOn','pointNames'],['numbersOn','numbers']])$(id).addEventListener('change',()=>{s[key]=$(id).checked;syncUI();render();save()});
+for(const id of ['gridStepX','gridStepY']){
+ $(id).addEventListener('change',()=>{const text=$(id).value.trim(),v=num(text);if(text&&!validStep(v)){notify('Zadej kladný krok mřížky.');$(id).value=s[id]??'';return;}s[id]=text?v:null;render();save();});
+ $(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
+}
 for(const [id,key] of [['numberStepX','numberStepX'],['numberStepY','numberStepY']])$(id).addEventListener('change',e=>{s[key]=e.target.value;render();save()});
 $('graphFontSize').addEventListener('input',e=>{s.fontSize=clamp(Number(e.target.value)||12,10,28);$('graphFontValue').textContent=s.fontSize+' px';render();save()});$('graphFontBold').addEventListener('change',e=>{s.fontBold=e.target.checked;render();save()});
 for(const id of ['zoomOut','zoomOutTop'])$(id).addEventListener('click',()=>changeZoom(1/1.17));for(const id of ['zoomIn','zoomInTop'])$(id).addEventListener('click',()=>changeZoom(1.17));$('equalGridPitch').addEventListener('click',equalGridPitch);
@@ -763,6 +841,7 @@ $('loadJson').addEventListener('click',()=>$('fileInput').click());$('fileInput'
 $('pointForm').addEventListener('submit',e=>{if(e.submitter?.value==='cancel')return;e.preventDefault();savePoint()});
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
+   if($('graphSaveDialog').open||$('myGraphsDialog').open)return;
    if($('newPointDialog').open)$('newPointDialog').close();
    if($('pointDialog').open)$('pointDialog').close();
    if(!$('inlineFormulaForm').hidden)hideInlineFormula();
@@ -780,7 +859,7 @@ window.addEventListener('keydown',e=>{
 });
 initInspector();
 syncUI()}
-function syncUI(){document.querySelectorAll('[data-type]').forEach(b=>{const active=b.dataset.type===s.type;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});document.querySelectorAll('[data-q]').forEach(b=>{const selected=s.quads[+b.dataset.q];b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});$('quadAll').classList.toggle('active',s.quads.every(Boolean));$('quadSingle').classList.toggle('active',s.singleQuadrantMode);$('lineSegmentQuick').hidden=s.type!=='line';$('lineSegmentQuick').setAttribute('aria-pressed',String(s.lineSegment!==false));$('lineSegment').checked=s.lineSegment!==false;$('scaleX').value=String(s.scaleX);$('scaleY').value=String(s.scaleY);for(const k of ['xMax','yMax','xMin','yMin'])if(document.activeElement!==$(k))$(k).value=s[k]??'';document.querySelectorAll('#drawSwatches .swatch').forEach(el=>el.classList.toggle('active',el.dataset.color.toLowerCase()===String(s.drawColor).toLowerCase()));$('finishPolyline').hidden=s.type!=='polyline'||pending.length<2;$('gridOn').checked=s.grid;$('snapOn').checked=s.snap;$('numbersOn').checked=s.numbers;$('numberStepX').value=s.numberStepX;$('numberStepY').value=s.numberStepY;$('axisNumbering').classList.toggle('disabled-numbering',!s.numbers);$('graphFontSize').value=s.fontSize;$('graphFontValue').textContent=s.fontSize+' px';$('graphFontBold').checked=s.fontBold;$('allPointsOn').checked=s.globalShowPoints!==false;updateHint()}
+function syncUI(){document.querySelectorAll('[data-type]').forEach(b=>{const active=b.dataset.type===s.type;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});document.querySelectorAll('[data-q]').forEach(b=>{const selected=s.quads[+b.dataset.q];b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});$('quadAll').classList.toggle('active',s.quads.every(Boolean));$('quadSingle').classList.toggle('active',s.singleQuadrantMode);$('lineSegmentQuick').hidden=s.type!=='line';$('lineSegmentQuick').setAttribute('aria-pressed',String(s.lineSegment!==false));$('lineSegment').checked=s.lineSegment!==false;$('scaleX').value=String(s.scaleX);$('scaleY').value=String(s.scaleY);for(const k of ['xMax','yMax','xMin','yMin'])if(document.activeElement!==$(k))$(k).value=s[k]??'';document.querySelectorAll('#drawSwatches .swatch').forEach(el=>el.classList.toggle('active',el.dataset.color.toLowerCase()===String(s.drawColor).toLowerCase()));$('finishPolyline').hidden=s.type!=='polyline'||pending.length<2;$('gridOn').checked=s.grid;for(const id of ['gridStepX','gridStepY'])if(document.activeElement!==$(id))$(id).value=s[id]??'';$('snapOn').checked=s.snap;for(const [id,key] of [['snapCurvesOn','snapCurves'],['axesOn','axes'],['arrowsOn','arrows'],['axisLabelsOn','axisLabels'],['pointNamesOn','pointNames']])$(id).checked=s[key]!==false;$('numbersOn').checked=s.numbers;$('numberStepX').value=s.numberStepX;$('numberStepY').value=s.numberStepY;$('axisNumbering').classList.toggle('disabled-numbering',!s.numbers);$('graphFontSize').value=s.fontSize;$('graphFontValue').textContent=s.fontSize+' px';$('graphFontBold').checked=s.fontBold;$('allPointsOn').checked=s.globalShowPoints!==false;updateHint()}
 function updateHint(){updateGraphHistoryButtons();$('graphSelectionQuick').textContent=selected.size?selected.size+' vybráno':'';$('curveCountQuick').textContent='('+s.curves.length+')';$('finishPolyline').hidden=s.type!=='polyline'||pending.length<2;if(s.type==='polyline'){$('hint').textContent=`Lomená čára: ${pending.length} bodů. Klikáním přidávej a dokonči Enterem; nebo kresli jedním tahem.`;$('finishPolyline').hidden=pending.length<2;$('clearBtn').disabled=!s.curves.length&&!pending.length;return}if(s.type==='select'){$('hint').textContent=selected.size?`Vybráno: ${selected.size}. Barvu, čáru a rozsah upravíš ve Vlastnostech. Delete smaže.`:'Myš: tažením volné plochy posouváš graf; kliknutím na křivku ji vybereš.';$('clearBtn').disabled=!s.curves.length&&!pending.length;return}if(s.type==='formula'){$('hint').textContent='Předpis funkce vložíš tlačítkem ＋ Zadat předpis.';$('clearBtn').disabled=!s.curves.length&&!pending.length;return}const remain=tool().n-pending.length;let text;if(!pending.length)text=`${tool().name}: ${tool().n} body. ${s.type==='line'?'Můžeš i táhnout myší.':['quadratic','cubic','exp','log','power','hyperbola','sqrt'].includes(s.type)?'Nebo funkci zkus načrtnout jedním tahem.':'Klikni do mřížky.'}`;else text=`${tool().name}: vyber ještě ${remain} ${remain===1?'bod':remain<5?'body':'bodů'} (Esc ruší).`;$('hint').textContent=text;$('clearBtn').disabled=!s.curves.length&&!pending.length}
 function changeZoom(factor,mouseAnchor=null){
  if(!Number.isFinite(factor)||factor<=0)return;
@@ -848,9 +927,9 @@ function activeAt(gx,gy){const eps=1e-6;return s.quads.some((v,i)=>v&&((i===0||i
 // Přichytávání průsečíků má přednost před pravidelnou mřížkou.
 // Průsečíky se vypočítají z viditelných částí křivek a os pouze při změně grafu.
 function intersectionGeometry(){
- const L=layout;if(!L||!s.curves.some(c=>c.visible!==false&&c.type!=='point'))return [];
- const key=JSON.stringify([L.w,L.h,L.x0,L.y0,L.left,L.right,L.top,L.bottom,L.pitchX,L.pitchY,s.scaleX,s.scaleY,s.quads,s.curves.map(c=>[c.id,c.type,c.visible,c.pts,c.expr,c.params,c.range])]);
- if(intersectionCache.key===key)return intersectionCache.points;
+ const L=layout;if(!L||!s.curves.some(c=>c.visible!==false&&c.type!=='point'))return {points:[],segments:[]};
+ const key=JSON.stringify([L.w,L.h,L.x0,L.y0,L.left,L.right,L.top,L.bottom,L.pitchX,L.pitchY,s.scaleX,s.scaleY,s.axes,s.quads,s.curves.map(c=>[c.id,c.type,c.visible,c.pts,c.expr,c.params,c.range])]);
+ if(intersectionCache.key===key)return intersectionCache;
  const segments=[],padding=2;
  const add=(ax,ay,bx,by,id,kind,func=null)=>{
   if(![ax,ay,bx,by].every(Number.isFinite)||Math.hypot(bx-ax,by-ay)<1e-7)return;
@@ -858,8 +937,8 @@ function intersectionGeometry(){
   segments.push({ax,ay,bx,by,id,kind,func});
  };
  // Osy se berou jako samostatné objekty. Jejich vzájemný průsečík není potřeba.
- if(L.y0>=L.top-1&&L.y0<=L.bottom+1)add(L.left,L.y0,L.right,L.y0,'axisX','axis');
- if(L.x0>=L.left-1&&L.x0<=L.right+1)add(L.x0,L.top,L.x0,L.bottom,'axisY','axis');
+ if(s.axes!==false&&L.y0>=L.top-1&&L.y0<=L.bottom+1)add(L.left,L.y0,L.right,L.y0,'axisX','axis');
+ if(s.axes!==false&&L.x0>=L.left-1&&L.x0<=L.right+1)add(L.x0,L.top,L.x0,L.bottom,'axisY','axis');
  const spacing=5;
  for(const c of s.curves){
   if(c.visible===false||c.type==='point')continue;
@@ -905,7 +984,7 @@ function intersectionGeometry(){
   }
   if(px<L.left-1||px>L.right+1||py<L.top-1||py>L.bottom+1)return null;
   const world=fromPixel(px,py);if(!activeAt(world.x,world.y))return null;
-  return {x:sNum(world.x),y:sNum(world.y),px,py};
+  return {x:sNum(world.x),y:sNum(world.y),px,py,ids:[a.id,b.id]};
  };
  for(let i=0;i<segments.length;i++){
   const a=segments[i],ix0=Math.floor(Math.max(0,Math.min(a.ax,a.bx))/cell),ix1=Math.floor(Math.min(L.w,Math.max(a.ax,a.bx))/cell),iy0=Math.floor(Math.max(0,Math.min(a.ay,a.by))/cell),iy1=Math.floor(Math.min(L.h,Math.max(a.ay,a.by))/cell);
@@ -914,26 +993,52 @@ function intersectionGeometry(){
   for(let ix=ix0;ix<=ix1;ix++)for(let iy=iy0;iy<=iy1;iy++){
    const key=ix+','+iy,items=buckets.get(key)||[];
    for(const j of items){if(inspected.has(j))continue;inspected.add(j);const b=segments[j];if(a.id===b.id||a.kind==='axis'&&b.kind==='axis')continue;
-    const hit=crosses(a,b);if(hit&&!points.some(p=>Math.hypot(p.px-hit.px,p.py-hit.py)<1.5))points.push(hit);
+    const hit=crosses(a,b);if(hit&&!points.some(p=>p.ids.includes(a.id)&&p.ids.includes(b.id)&&Math.hypot(p.px-hit.px,p.py-hit.py)<1.5))points.push(hit);
    }
    if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i);
   }
  }
- intersectionCache={key,points};return points;
+ intersectionCache={key,points,segments};return intersectionCache;
 }
-function nearbyIntersection(px,py){
- if(!s.curves.some(c=>c.visible!==false&&c.type!=='point'))return null;
- let closest=null,min=17*17;
- for(const hit of intersectionGeometry()){
+function nearbyIntersection(px,py,ignore){
+ let closest=null,min=15*15;
+ for(const hit of intersectionGeometry().points){
+  if(hit.ids.includes(ignore))continue;
   const d=(hit.px-px)**2+(hit.py-py)**2;
   if(d<min){closest=hit;min=d}
  }return closest;
 }
-function gridPoint(px,py){
- if(s.type!=='select'||drag?.kind==='point'){
-  const hit=nearbyIntersection(px,py);if(hit)return {x:hit.x,y:hit.y};
+function nearbyCurve(px,py,ignore){
+ let closest=null,min=12*12;
+ for(const seg of intersectionGeometry().segments){
+  if(seg.id===ignore||seg.kind==='axis')continue;
+  const vx=seg.bx-seg.ax,vy=seg.by-seg.ay,t=clamp(((px-seg.ax)*vx+(py-seg.ay)*vy)/(vx*vx+vy*vy),0,1);
+  const x=seg.ax+t*vx,world=fromPixel(x,seg.ay+t*vy);
+  if(seg.func)world.y=seg.func(world.x*s.scaleX)/s.scaleY;
+  const p=toPixel(world.x,world.y),d=(p.x-px)**2+(p.y-py)**2;
+  if(Number.isFinite(d)&&d<min&&inPlot(p.x,p.y)&&activeAt(world.x,world.y)){
+   closest={x:sNum(world.x),y:sNum(world.y),px:p.x,py:p.y};min=d;
+  }
  }
- let p=fromPixel(px,py);if(s.snap){p.x=Math.round(p.x);p.y=Math.round(p.y)}return {x:sNum(p.x),y:sNum(p.y)}
+ return closest;
+}
+function pointSnapAt(px,py,useFunctions,ignore=null){
+ if(useFunctions&&s.snapCurves!==false){
+  const hit=nearbyIntersection(px,py,ignore);
+  if(hit)return {...hit,kind:'intersection'};
+  const curve=nearbyCurve(px,py,ignore);
+  if(curve)return {...curve,kind:'curve'};
+ }
+ const p=fromPixel(px,py);
+ if(s.snap){
+  const dx=readGridStep('x'),dy=readGridStep('y'),x=sNum(Math.round(p.x/dx)*dx),y=sNum(Math.round(p.y/dy)*dy),q=toPixel(x,y);
+  if(inPlot(q.x,q.y)&&activeAt(x,y))return {x,y,px:q.x,py:q.y,kind:'grid'};
+ }
+ return {x:sNum(p.x),y:sNum(p.y),px,py,kind:'free'};
+}
+function gridPoint(px,py){
+ const q=pointSnapAt(px,py,s.type!=='select'||drag?.kind==='point',drag?.kind==='point'?drag.id:null);
+ return {x:q.x,y:q.y};
 }
 function line(x1,y1,x2,y2,stroke,width=1,extra=''){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" ${extra}/>`}
 function rect(x,y,w,h,fill,extra=''){return `<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" fill="${fill}" ${extra}/>`}
@@ -942,15 +1047,31 @@ function label(x,y,txt,extra=''){return `<text x="${x}" y="${y}" font-family="In
 function activeBoxes(){const L=layout;const entries=[[L.x0,L.top,L.right,L.y0],[L.left,L.top,L.x0,L.y0],[L.left,L.y0,L.x0,L.bottom],[L.x0,L.y0,L.right,L.bottom]];return entries.map(([x1,y1,x2,y2],i)=>s.quads[i]&&x2>=x1&&y2>=y1?{x:x1,y:y1,w:x2-x1,h:y2-y1}:null).filter(Boolean)}
 function render({skipList=false}={}){layout=computeLayout();const L=layout;svg.setAttribute('viewBox',`0 0 ${L.w} ${L.h}`);svg.setAttribute('width',L.w);svg.setAttribute('height',L.h);const boxes=activeBoxes();let clip=boxes.map(b=>rect(b.x-.5,b.y-.5,b.w+1,b.h+1,'white')).join('');let html=`<defs><clipPath id="activeClip">${clip}</clipPath><clipPath id="areaClip">${rect(L.left,L.top,L.right-L.left,L.bottom-L.top,'white')}</clipPath></defs>`;
 html+=rect(0,0,L.w,L.h,'#fff');html+=rect(L.left,L.top,L.right-L.left,L.bottom-L.top,'#f7f9fd');for(const b of boxes)html+=rect(b.x,b.y,b.w,b.h,'#fff');
-if(s.grid){html+='<g clip-path="url(#activeClip)">';const xlo=Math.ceil((L.left-L.x0)/L.pitchX),xhi=Math.floor((L.right-L.x0)/L.pitchX),ylo=Math.ceil((L.y0-L.bottom)/L.pitchY),yhi=Math.floor((L.y0-L.top)/L.pitchY);for(let i=xlo,step=Math.max(1,Math.ceil((xhi-xlo)/450));i<=xhi;i+=step){const x=L.x0+i*L.pitchX;html+=line(x,L.top,x,L.bottom,i===0?'#b2bfd2':'#e5eaf2',i===0?1.2:1)}for(let j=ylo,step=Math.max(1,Math.ceil((yhi-ylo)/450));j<=yhi;j+=step){const y=L.y0-j*L.pitchY;html+=line(L.left,y,L.right,y,j===0?'#b2bfd2':'#e5eaf2',j===0?1.2:1)}html+='</g>'}
+if(s.grid){
+ html+='<g data-grid-lines="true" clip-path="url(#activeClip)">';
+ for(const axis of ['x','y']){
+  const x=axis==='x',unit=readGridStep(axis),origin=x?L.x0:L.y0,pitch=x?L.pitchX:L.pitchY;
+  const lo=x?(L.left-origin)/pitch:(origin-L.bottom)/pitch,hi=x?(L.right-origin)/pitch:(origin-L.top)/pitch;
+  const first=Math.ceil(lo/unit-1e-8),last=Math.floor(hi/unit+1e-8),count=last-first+1,k=Math.max(1,Math.ceil(count/450));
+  for(let n=0;n<Math.ceil(count/k);n++){
+   const j=first+n*k,at=origin+(x?1:-1)*pitch*j*unit,central=j===0&&s.axes!==false;
+   const stroke=central?'#b2bfd2':'#e5eaf2',w=central?1.2:1,attr=`data-grid-axis="${axis}"`;
+   html+=x?line(at,L.top,at,L.bottom,stroke,w,attr):line(L.left,at,L.right,at,stroke,w,attr);
+  }
+ }
+ html+='</g>';
+}
 html+='<g clip-path="url(#areaClip)">';for(const c of s.curves){if(c.visible===false)continue;try{const result=fitCurve(c);html+=drawCurve(result,c)}catch(e){}}
 if(pending.length&&preview){if(s.type==='polyline'){const pp=pending.concat(preview);html+=`<path d="${pp.map((p,i)=>{const q=toPixel(p.x,p.y);return `${i?'L':'M'}${q.x},${q.y}`}).join(' ')}" fill="none" stroke="${s.drawColor}" stroke-width="2" stroke-dasharray="6 5" opacity=".65"/>`}else if(s.type==='line'&&pending.length===1){const a=toPixel(pending[0].x,pending[0].y),b=toPixel(preview.x,preview.y);html+=line(a.x,a.y,b.x,b.y,'#5278e9',2,'stroke-dasharray="6 5" opacity=".55"')}else if(pending.length>1){let path=pending.concat(preview).map((p,i)=>{const q=toPixel(p.x,p.y);return `${i?'L':'M'}${q.x},${q.y}`}).join(' ');html+=`<path d="${path}" fill="none" stroke="#5278e9" stroke-dasharray="5 5" stroke-width="1.8" opacity=".52"/>`}}
 if(drag?.kind==='draw'&&drag.quadSketch&&drag.sketch?.length>1){const d=drag.sketch.map((p,i)=>`${i?'L':'M'}${p.px.toFixed(1)} ${p.py.toFixed(1)}`).join(' ');html+=`<path d="${d}" fill="none" stroke="${s.drawColor}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" opacity=".72" pointer-events="none"/>`}
 html+='</g>';
-// Osy jsou záměrně vykresleny i při vypnuté mřížce.
-html+=line(L.left,L.y0,L.right+13,L.y0,'#1f304c',2.2,'stroke-linecap="round"');html+=`<path d="M ${L.right+14} ${L.y0} l -9 -5 v 10 z" fill="#1f304c"/>`;
-html+=line(L.x0,L.bottom,L.x0,L.top-13,'#1f304c',2.2,'stroke-linecap="round"');html+=`<path d="M ${L.x0} ${L.top-14} l -5 9 h 10 z" fill="#1f304c"/>`;
-if(s.numbers){const loX=Math.ceil((L.left-L.x0)/L.pitchX),hiX=Math.floor((L.right-L.x0)/L.pitchX);for(let skip=axisLabelStep(L.pitchX,loX,hiX,s.numberStepX,Math.max(40,s.fontSize*3.1)),i=Math.ceil(loX/skip)*skip;i<=hiX;i+=skip){if(i===0)continue;const x=L.x0+i*L.pitchX;if(x<L.left-.5||x>L.right+.5)continue;html+=line(x,L.y0-4,x,L.y0+4,'#8191a6',1);let yy=clamp(L.y0+Math.max(18,s.fontSize+6),s.fontSize+4,L.h-8);{const val=fmt(i*s.scaleX,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="x" data-index="${i}" style="cursor:text">`+rect(x-bw/2,yy-17,bw,23,'transparent')+label(x>=L.right-7?x-3:x,yy,val,`text-anchor="${x>=L.right-7?'end':'middle'}" pointer-events="none"`)+'</g>'}}const loY=Math.ceil((L.y0-L.bottom)/L.pitchY),hiY=Math.floor((L.y0-L.top)/L.pitchY);for(let skip=axisLabelStep(L.pitchY,loY,hiY,s.numberStepY,Math.max(38,s.fontSize*2)),j=Math.ceil(loY/skip)*skip;j<=hiY;j+=skip){if(j===0)continue;const y=L.y0-j*L.pitchY;if(y<L.top-.5||y>L.bottom+.5)continue;html+=line(L.x0-4,y,L.x0+4,y,'#8191a6',1);const posX=L.x0-11;{const val=fmt(j*s.scaleY,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="y" data-index="${j}" style="cursor:text">`+rect(posX-bw,y-12,bw,23,'transparent')+label(posX,y+(y<=L.top+7?13:4),val,'text-anchor="end" pointer-events="none"')+'</g>'}}let zx=L.x0-9,zy=L.y0+Math.max(18,s.fontSize+5);if(zx<L.left-24)zx=L.x0+9;html+=label(zx,clamp(zy,16,L.h-14),'0',`text-anchor="${zx===L.x0-9?'end':'start'}"`)}
+// Mřížka, osy, šipky a jejich popisky mají nezávislé nastavení.
+if(s.axes!==false){
+ html+=line(L.left,L.y0,L.right+(s.arrows===false?0:13),L.y0,'#1f304c',2.2,'data-axis-line="x" stroke-linecap="round"');
+ html+=line(L.x0,L.bottom,L.x0,L.top-(s.arrows===false?0:13),'#1f304c',2.2,'data-axis-line="y" stroke-linecap="round"');
+ if(s.arrows!==false)html+=`<path data-axis-arrow="x" d="M ${L.right+14} ${L.y0} l -9 -5 v 10 z" fill="#1f304c"/><path data-axis-arrow="y" d="M ${L.x0} ${L.top-14} l -5 9 h 10 z" fill="#1f304c"/>`;
+}
+if(s.numbers){const loX=(L.left-L.x0)/L.pitchX,hiX=(L.right-L.x0)/L.pitchX;for(const i of axisTickIndices(L.pitchX,loX,hiX,s.numberStepX,s.scaleX,Math.max(40,s.fontSize*3.1))){if(i===0)continue;const x=L.x0+i*L.pitchX;if(x<L.left-.5||x>L.right+.5)continue;html+=line(x,L.y0-4,x,L.y0+4,'#8191a6',1);let yy=clamp(L.y0+Math.max(18,s.fontSize+6),s.fontSize+4,L.h-8);{const val=fmt(i*s.scaleX,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="x" data-index="${i}" style="cursor:text">`+rect(x-bw/2,yy-17,bw,23,'transparent')+label(x>=L.right-7?x-3:x,yy,val,`text-anchor="${x>=L.right-7?'end':'middle'}" pointer-events="none"`)+'</g>'}}const loY=(L.y0-L.bottom)/L.pitchY,hiY=(L.y0-L.top)/L.pitchY;for(const j of axisTickIndices(L.pitchY,loY,hiY,s.numberStepY,s.scaleY,Math.max(38,s.fontSize*2))){if(j===0)continue;const y=L.y0-j*L.pitchY;if(y<L.top-.5||y>L.bottom+.5)continue;html+=line(L.x0-4,y,L.x0+4,y,'#8191a6',1);const posX=L.x0-11;{const val=fmt(j*s.scaleY,6),bw=Math.max(24,val.length*8+10);html+=`<g data-edit="tick" data-axis="y" data-index="${j}" style="cursor:text">`+rect(posX-bw,y-12,bw,23,'transparent')+label(posX,y+(y<=L.top+7?13:4),val,'text-anchor="end" pointer-events="none"')+'</g>'}}let zx=L.x0-9,zy=L.y0+Math.max(18,s.fontSize+5);if(zx<L.left-24)zx=L.x0+9;html+=label(zx,clamp(zy,16,L.h-14),'0',`text-anchor="${zx===L.x0-9?'end':'start'}"`)}
 // Popisky os jsou bez rámečku a drží se přímo u šipek. Průhledná plocha okolo zůstává kvůli pohodlnému kliknutí.
 const badge=(name,axis)=>{const content=String(name),lines=content.split('\n').slice(0,5),fs=s.fontSize||12,maxW=Math.min(L.w-12,600),lineH=fs*1.32;
   const longest=Math.max(...lines.map(t=>t.length),1),bw=clamp(longest*fs*.64+19,fs+17,maxW),h=Math.ceil(lines.length*lineH+11);
@@ -964,19 +1085,25 @@ const badge=(name,axis)=>{const content=String(name),lines=content.split('\n').s
 // neviditelnými úchyty konců os: jinak kliknutí do x/y zachytí úchyt.
 // Úchyty dílků jsou pod úchyty os, aby měla šipka osy přednost.
 html+=drawGridEdgeHandles();
-if(L.posX)html+=`<g data-axis-handle="xMax" class="axis-tip" role="button" aria-label="Táhnout konec osy x" tabindex="0"><title>Táhnutím změnit maximum osy x</title>${rect(L.right-25,L.y0-71,58,142,'transparent')}</g>`;
-if(L.posY)html+=`<g data-axis-handle="yMax" class="axis-tip vertical" role="button" aria-label="Táhnout konec osy y" tabindex="0"><title>Táhnutím změnit maximum osy y</title>${rect(L.x0-71,L.top-32,142,57,'transparent')}</g>`;
-if(L.negX)html+=`<g data-axis-handle="xMin" class="axis-tip" role="button" aria-label="Táhnout záporný konec osy x"><title>Táhnutím změnit minimum osy x</title>${rect(L.left-32,L.y0-71,57,142,'transparent')}</g>`;
-if(L.negY)html+=`<g data-axis-handle="yMin" class="axis-tip vertical" role="button" aria-label="Táhnout záporný konec osy y"><title>Táhnutím změnit minimum osy y</title>${rect(L.x0-71,L.bottom-25,142,57,'transparent')}</g>`;
+if(s.axes!==false&&L.posX)html+=`<g data-axis-handle="xMax" class="axis-tip" role="button" aria-label="Táhnout konec osy x" tabindex="0"><title>Táhnutím změnit maximum osy x</title>${rect(L.right-25,L.y0-71,58,142,'transparent')}</g>`;
+if(s.axes!==false&&L.posY)html+=`<g data-axis-handle="yMax" class="axis-tip vertical" role="button" aria-label="Táhnout konec osy y" tabindex="0"><title>Táhnutím změnit maximum osy y</title>${rect(L.x0-71,L.top-32,142,57,'transparent')}</g>`;
+if(s.axes!==false&&L.negX)html+=`<g data-axis-handle="xMin" class="axis-tip" role="button" aria-label="Táhnout záporný konec osy x"><title>Táhnutím změnit minimum osy x</title>${rect(L.left-32,L.y0-71,57,142,'transparent')}</g>`;
+if(s.axes!==false&&L.negY)html+=`<g data-axis-handle="yMin" class="axis-tip vertical" role="button" aria-label="Táhnout záporný konec osy y"><title>Táhnutím změnit minimum osy y</title>${rect(L.x0-71,L.bottom-25,142,57,'transparent')}</g>`;
 if(s.type==='select'){for(const c of getSelected()){if(c.visible===false||!c.range)continue;html+=rangeMarker(c)}}
 // Body kreslíme navrch, aby byly vždy uchopitelné prstem i myší.
-for(const c of s.curves){if(c.visible===false||c.type==='formula')continue;for(let i=0;i<c.pts.length;i++){if(c.showPoints===false&&c.type!=='point')continue;const p=toPixel(c.pts[i].x,c.pts[i].y);if(!inPlot(p.x,p.y))continue;html+=circle(p.x,p.y,10,'transparent',`data-point-id="${c.id}" data-index="${i}"`);if(c.type!=='point')html+=mark(c,p.x,p.y);}}
+for(const c of s.curves){if(c.visible===false||c.type==='formula')continue;for(let i=0;i<c.pts.length;i++){if(c.showPoints===false&&c.type!=='point')continue;const p=toPixel(c.pts[i].x,c.pts[i].y);if(!inPlot(p.x,p.y))continue;html+=circle(p.x,p.y,10,'transparent',`data-point-id="${c.id}" data-index="${i}"`);if(c.type!=='point')html+=mark(c,p.x,p.y);if(s.pointNames!==false){
+ const name=pointCoordText(c.pts[i]),tx=p.x>L.w-120?p.x-9:p.x+9;
+ html+=label(tx,Math.max(14,p.y-9),name,`data-point-name="${esc(c.pts[i].name||'')}" text-anchor="${p.x>L.w-120?'end':'start'}" style="fill:${c.color};paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round" pointer-events="none"`);
+}}}
 for(const p0 of pending){const p=toPixel(p0.x,p0.y);html+=mark({color:'#5278e9',pointStyle:'x',width:2.5},p.x,p.y)}
-if(intersectionHover&&s.type!=='select'&&inPlot(intersectionHover.px,intersectionHover.py))html+=`<g pointer-events="none"><circle cx="${intersectionHover.px}" cy="${intersectionHover.py}" r="9" stroke="#f4a340" stroke-width="3" fill="#fff" fill-opacity=".78"/><circle cx="${intersectionHover.px}" cy="${intersectionHover.py}" r="2.5" fill="#dd8032"/><title>Průsečík (${fmt(intersectionHover.x*s.scaleX,4)}; ${fmt(intersectionHover.y*s.scaleY,4)})</title></g>`;
-if(preview&&s.snap&&activeAt(preview.x,preview.y)&&s.type!=='select'){const p=toPixel(preview.x,preview.y);if(inPlot(p.x,p.y))html+=`<path d="M${p.x-6} ${p.y}h12 M${p.x} ${p.y-6}v12" stroke="#4b73d6" stroke-width="1.2" opacity=".57" pointer-events="none"/>`}
+if(intersectionHover&&intersectionHover.kind!=='free'&&inPlot(intersectionHover.px,intersectionHover.py)){
+ const {px,py,x,y,kind}=intersectionHover,color=kind==='grid'?'#4168d0':kind==='curve'?'#128375':'#c77d12';
+ const info=kind==='grid'?'Mřížka':kind==='curve'?'Křivka':'Průsečík';
+ html+=`<g data-snap-preview="${kind}" pointer-events="none"><circle cx="${px}" cy="${py}" r="8" stroke="${color}" stroke-width="2" fill="#fff" fill-opacity=".72"/><circle cx="${px}" cy="${py}" r="2.6" fill="${color}"/><title>${info} [${fmt(x*s.scaleX,3)}; ${fmt(y*s.scaleY,3)}]</title></g>`;
+}
 // Popisky os vykreslujeme nakonec nad úchyty os, aby šlo kliknutím
 // upravit text a tažením změnit polohu i blízko šipky osy.
-html+=badge(s.axisX,'x')+badge(s.axisY,'y');
+if(s.axisLabels!==false)html+=badge(s.axisX,'x')+badge(s.axisY,'y');
 // Popisky jsou nad všemi křivkami a mimo ořez mřížky, aby se daly volně přesouvat.
 for(const c of s.curves){if(c.visible===false||!c.label)continue;try{html+=curveAnnotation(c,fitCurve(c))}catch(e){}}
 svg.innerHTML=html;svg.classList.toggle('pan-ready',s.type==='select'&&!selected.size&&!drag);svg.classList.toggle('pan-active',drag?.kind==='pan');if(!skipList)renderList();renderInspector();updateHint()}
@@ -1044,9 +1171,9 @@ function renderParamSliders(c){
  }).join('')}</div>`;
 }
 function renderList(){const list=$('funcList');$('curveCount').textContent='('+s.curves.length+')';if(!s.curves.length){list.innerHTML='<div class="empty">Zatím tu nic není. Zkus nakreslit přímku dvěma body.</div>';return}
- list.innerHTML=s.curves.map(c=>{let eq,fitted=null;try{fitted=fitCurve(c);eq=fitted.formula}catch(e){eq='⚠ '+e.message}const range=c.range?` • ${rangeIsY(c)?'y':'x'} ∈ ⟨${fmt(c.range.from*(rangeIsY(c)?s.scaleY:s.scaleX),3)}; ${fmt(c.range.to*(rangeIsY(c)?s.scaleY:s.scaleX),3)}⟩`:'';const meta=c.type==='formula'?`${esc(types.find(t=>t.id===c.type)?.name||c.type)} • předpis`:`${esc(types.find(t=>t.id===c.type)?.name||c.type)} • ${c.pts.length} ${c.pts.length===1?'bod':'bodů'}`;return `<div class="func-card ${c.visible===false?'hidden-curve':''} ${selected.has(c.id)?'selected':''}" data-card-id="${c.id}" tabindex="0" aria-label="Vybrat ${esc(c.label||eq)}"><div class="func-color" style="background:${c.color||'#456add'}"></div><div class="func-content">${c.label?`<div class="inspector-label-title">${esc(c.label)}</div>`:''}<div class="formula">${!['point','polyline'].includes(c.type)?`<button type="button" class="formula-edit" data-act="edit-formula" data-id="${c.id}" title="Kliknutím uprav předpis" aria-label="Upravit předpis funkce">${c.type==='formula'?'<span class="math-variable">y</span> = '+listMathMarkup(c.expr||''):(fitted?drawnEquationMarkup(fitted):esc(eq))} <span class="edit-glyph">✎</span></button>`:esc(eq)}</div><div class="func-meta">${meta}${range}</div>${c.type==='formula'?renderParamSliders(c):''}<div class="points">${c.pts.map((p,i)=>`<button class="point-chip" data-act="edit" data-id="${c.id}" data-index="${i}" title="Přesně upravit bod">${i+1}: (${fmt(p.x*s.scaleX,3)}; ${fmt(p.y*s.scaleY,3)}) ✎</button>`).join('')}</div></div><div class="func-buttons"><button class="mini" data-act="copy" data-id="${c.id}" title="Kopírovat předpis" aria-label="Kopírovat předpis">⧉</button><button class="mini" data-act="visible" data-id="${c.id}" title="Zobrazit nebo skrýt" aria-label="Zobrazit nebo skrýt">${c.visible===false?'◌':'◉'}</button><button class="mini" data-act="delete" data-id="${c.id}" title="Odstranit funkci" aria-label="Odstranit funkci">×</button></div></div>`}).join('')}
-function createCurve(type,pts,showPoints=s.globalShowPoints!==false){const c={id:s.nextId,type,pts:pts.map(p=>({...p})),color:s.drawColor||colors[0],visible:true,dash:'solid',width:3,label:'',range:null,autoRange:false,pointStyle:'x',showPoints:type==='point'||showPoints};if(type==='line'&&s.lineSegment!==false){c.range=pointBounds(c);c.autoRange=true}try{fitCurve(c)}catch(e){notify(e.message,4700);return false}++s.nextId;s.curves.push(c);selected.clear();render();save();return true}
-function createFormulaCurve(expr){const c={id:s.nextId,type:'formula',pts:[],expr:String(expr||'').trim(),color:s.drawColor||colors[0],visible:true,dash:'solid',width:3,label:'',range:null,autoRange:false,pointStyle:'x',showPoints:s.globalShowPoints!==false,params:{}};const result=fitCurve(c);c.params=normalizedParams(result.paramNames);++s.nextId;s.curves.push(c);selected.clear();render();save();return true}
+ list.innerHTML=s.curves.map(c=>{let eq,fitted=null;try{fitted=fitCurve(c);eq=fitted.formula}catch(e){eq='⚠ '+e.message}const range=c.range?` • ${rangeIsY(c)?'y':'x'} ∈ ⟨${fmt(c.range.from*(rangeIsY(c)?s.scaleY:s.scaleX),3)}; ${fmt(c.range.to*(rangeIsY(c)?s.scaleY:s.scaleX),3)}⟩`:'';const meta=c.type==='formula'?`${esc(types.find(t=>t.id===c.type)?.name||c.type)} • předpis`:`${esc(types.find(t=>t.id===c.type)?.name||c.type)} • ${c.pts.length} ${c.pts.length===1?'bod':'bodů'}`;return `<div class="func-card ${c.visible===false?'hidden-curve':''} ${selected.has(c.id)?'selected':''}" data-card-id="${c.id}" tabindex="0" aria-label="Vybrat ${esc(c.label||eq)}"><div class="func-color" style="background:${c.color||'#456add'}"></div><div class="func-content">${c.label?`<div class="inspector-label-title">${esc(c.label)}</div>`:''}<div class="formula">${!['point','polyline'].includes(c.type)?`<button type="button" class="formula-edit" data-act="edit-formula" data-id="${c.id}" title="Kliknutím uprav předpis" aria-label="Upravit předpis funkce">${c.type==='formula'?'<span class="math-variable">y</span> = '+listMathMarkup(c.expr||''):(fitted?drawnEquationMarkup(fitted):esc(eq))} <span class="edit-glyph">✎</span></button>`:esc(eq)}</div><div class="func-meta">${meta}${range}</div>${c.type==='formula'?renderParamSliders(c):''}<div class="points">${c.pts.map((p,i)=>`<button class="point-chip" data-act="edit" data-id="${c.id}" data-index="${i}" title="Přesně upravit bod">${esc(pointCoordText(p))} ✎</button>`).join('')}</div></div><div class="func-buttons"><button class="mini" data-act="copy" data-id="${c.id}" title="Kopírovat předpis" aria-label="Kopírovat předpis">⧉</button><button class="mini" data-act="visible" data-id="${c.id}" title="Zobrazit nebo skrýt" aria-label="Zobrazit nebo skrýt">${c.visible===false?'◌':'◉'}</button><button class="mini" data-act="delete" data-id="${c.id}" title="Odstranit funkci" aria-label="Odstranit funkci">×</button></div></div>`}).join('')}
+function createCurve(type,pts,showPoints=s.globalShowPoints!==false){const c={id:s.nextId,type,pts:pts.map(p=>({...p})),color:s.drawColor||colors[0],visible:true,dash:'solid',width:3,label:'',range:null,autoRange:false,pointStyle:'x',showPoints:type==='point'||showPoints};if(type==='line'&&s.lineSegment!==false){c.range=pointBounds(c);c.autoRange=true}try{fitCurve(c)}catch(e){notify(e.message,4700);return false}++s.nextId;s.curves.push(c);ensurePointNames();selected.clear();setGraphPanel('graphFunctions');render();save();return true}
+function createFormulaCurve(expr){const c={id:s.nextId,type:'formula',pts:[],expr:String(expr||'').trim(),color:s.drawColor||colors[0],visible:true,dash:'solid',width:3,label:'',range:null,autoRange:false,pointStyle:'x',showPoints:s.globalShowPoints!==false,params:{}};const result=fitCurve(c);c.params=normalizedParams(result.paramNames);++s.nextId;s.curves.push(c);ensurePointNames();selected.clear();setGraphPanel('graphFunctions');render();save();return true}
 function tryFinish(){if(s.type==='polyline'||pending.length!==tool().n)return;if(createCurve(s.type,pending)){pending=[];preview=null;render()}else pending.pop()}
 function finishPolyline(){if(s.type!=='polyline'||pending.length<2){notify('Lomená čára potřebuje alespoň dva body.');return}if(createCurve('polyline',pending)){pending=[];preview=null;syncUI();render()}}
 // Proložení tahu zvoleným typem funkce. Body tahu jsou v mřížkových souřadnicích,
@@ -1170,19 +1297,21 @@ function onDown(e){
  if(s.type==='formula'){s.type='select';syncUI();render();save();return}
  const pt=pixelToWorld(e);if(!inPlot(pt.x,pt.y))return;const p=gridPoint(pt.x,pt.y);if(!activeAt(p.x,p.y)){notify('Tento kvadrant není zapnutý.');return}drag={kind:'draw',pointerId:e.pointerId,start:p,initial:{x:e.clientX,y:e.clientY},moved:false,sketch:sketchTypes.includes(s.type)&&!pending.length?[{...fromPixel(pt.x,pt.y),px:pt.x,py:pt.y}]:null,quadSketch:false};svg.setPointerCapture(e.pointerId);e.preventDefault()}
 function onMove(e){const px=pixelToWorld(e);
- if(s.type!=='select'&&inPlot(px.x,px.y)&&drag?.kind!=='grid-edge'&&drag?.kind!=='axis'){const hit=nearbyIntersection(px.x,px.y);intersectionHover=hit?{...hit}:null}else intersectionHover=null;
- if(inPlot(px.x,px.y))showCoords(gridPoint(px.x,px.y));
+ const pointGesture=drag?.kind==='point'||(s.type!=='select'&&s.type!=='formula'&&(!drag||drag.kind==='draw'));
+ const aimed=inPlot(px.x,px.y)?pointSnapAt(px.x,px.y,pointGesture,drag?.kind==='point'?drag.id:null):null;
+ intersectionHover=pointGesture&&aimed?.kind!=='free'?aimed:null;
+ if(aimed)showCoords(aimed);
  if(drag&&drag.pointerId===e.pointerId){if(drag.kind==='pan'){if(!drag.moved&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<4)return;drag.moved=true;const k=layout.w/svg.getBoundingClientRect().width;s.panX=clamp(drag.oldX+(e.clientX-drag.startX)*k,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(drag.oldY+(e.clientY-drag.startY)*k,-PAN_LIMIT,PAN_LIMIT);render();return}if(drag.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>4;if(drag.moved){c.labelOffset={x:clamp(drag.old.x+dx,-PAN_LIMIT,PAN_LIMIT),y:clamp(drag.old.y+dy,-PAN_LIMIT,PAN_LIMIT)};render({skipList:true})}return}if(drag.kind==='axis-label'){const k=layout.w/svg.getBoundingClientRect().width,dx=(e.clientX-drag.startX)*k,dy=(e.clientY-drag.startY)*k;drag.moved=drag.moved||Math.hypot(dx,dy)>5;if(drag.moved){s.axisLabelOffsets[drag.axis]={x:clamp(drag.old.x+dx,-1600,1600),y:clamp(drag.old.y+dy,-1600,1600)};render()}return}if(drag.kind==='axis'){const L=layout,key=drag.key,base=key==='xMax'||key==='xMin'?(px.x-L.x0)/drag.pitch*s.scaleX:(L.y0-px.y)/drag.pitch*s.scaleY;const unit=key.startsWith('x')?s.scaleX:s.scaleY;const raw=key.endsWith('Max')?Math.max(unit*.25,base):Math.min(-unit*.25,base);let step=key.startsWith('x')?s.scaleX:s.scaleY;let val=Math.round(raw/step)*step;if(key.endsWith('Max'))val=Math.max(step*.5,val);else val=Math.min(-step*.5,val);s[key]=sNum(val);render();syncUI();return}if(drag.kind==='grid-edge'){
   const pos=drag.key.startsWith('x')?px.x:px.y;
   const requested=drag.startPitch+(pos-drag.startPosition)*drag.sign/drag.divisions;
   if(drag.key.startsWith('x'))s.zoomX=safeZoom(requested);else s.zoomY=safeZoom(requested);s.zoom=s.zoomX;
   render();syncUI();return
  }if(drag.kind==='range'){const c=s.curves.find(c=>c.id===drag.id);if(!c||!c.range)return;const p=gridPoint(px.x,px.y),value=rangeIsY(c)?p.y:p.x;const r={...c.range,[drag.side]:value};if(validRange(r)){c.range=r;c.autoRange=false;render()}return}
- if(drag.kind==='point'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;drag.moved=drag.moved||Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>6;if(drag.moved&&inPlot(px.x,px.y)){const p=gridPoint(px.x,px.y);if(activeAt(p.x,p.y)){c.pts[drag.index]=p;updateAutoRange(c);render()}}return}
- if(drag.kind==='draw'){drag.moved=Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>7;if(drag.sketch){if(Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>14)drag.quadSketch=true;if(drag.quadSketch&&inPlot(px.x,px.y)){const last=drag.sketch[drag.sketch.length-1];if(drag.sketch.length<500&&Math.hypot(px.x-last.px,px.y-last.py)>3.5)drag.sketch.push({...fromPixel(px.x,px.y),px:px.x,py:px.y})}if(drag.quadSketch){render({skipList:true});return}}if(inPlot(px.x,px.y)){const p=gridPoint(px.x,px.y);if(activeAt(p.x,p.y))preview=p}render();return}}
+ if(drag.kind==='point'){const c=s.curves.find(c=>c.id===drag.id);if(!c)return;drag.moved=drag.moved||Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>6;if(drag.moved&&inPlot(px.x,px.y)){const p=aimed;if(p&&activeAt(p.x,p.y)){c.pts[drag.index]={x:p.x,y:p.y,name:drag.old.name};updateAutoRange(c);render()}}return}
+ if(drag.kind==='draw'){drag.moved=Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>7;if(drag.sketch){if(Math.hypot(e.clientX-drag.initial.x,e.clientY-drag.initial.y)>14)drag.quadSketch=true;if(drag.quadSketch&&inPlot(px.x,px.y)){const last=drag.sketch[drag.sketch.length-1];if(drag.sketch.length<500&&Math.hypot(px.x-last.px,px.y-last.py)>3.5)drag.sketch.push({...fromPixel(px.x,px.y),px:px.x,py:px.y})}if(drag.quadSketch){render({skipList:true});return}}if(inPlot(px.x,px.y)){const p=aimed;if(p&&activeAt(p.x,p.y))preview={x:p.x,y:p.y}}render();return}}
  if(preview){preview=null;render();return}
  if(s.type!=='select')render({skipList:true})}
-function onUp(e){if(!drag||drag.pointerId!==e.pointerId)return;const d=drag;drag=null;
+function onUp(e){if(!drag||drag.pointerId!==e.pointerId)return;const d=drag;drag=null;intersectionHover=null;
  if(d.kind==='curve-label'){if(!d.moved&&s.type==='select')selectCurve(d.id,e.ctrlKey||e.metaKey||e.shiftKey);else{render();save()}return}if(d.kind==='pan'){if(!d.moved&&!d.middle)selected.clear();render();if(d.moved)save();return}if(d.kind==='axis-label'){if(!d.moved){const el=svg.querySelector(`[data-edit="axis"][data-axis="${d.axis}"]`);if(el)beginEdit(el)}else{render();save()}return}if(d.kind==='axis'||d.kind==='grid-edge'){syncUI();render();save();return}if(d.kind==='range'){render();save();return}
  if(d.kind==='point'){const c=s.curves.find(c=>c.id===d.id);if(c){if(!d.moved){if(s.type==='select')selectCurve(c.id,e.ctrlKey||e.metaKey||e.shiftKey);else addPoint(d.old);return}try{fitCurve(c)}catch(err){c.pts[d.index]=d.old;c.range=d.oldRange;notify('Bod nelze přesunout: '+err.message,4700)}render();save()}return}
  if(d.kind==='draw'&&d.quadSketch){const end=pixelToWorld(e);if(inPlot(end.x,end.y)){const last=d.sketch[d.sketch.length-1];if(Math.hypot(end.x-last.px,end.y-last.py)>1)d.sketch.push({...fromPixel(end.x,end.y),px:end.x,py:end.y})}preview=null;finishFunctionSketch(s.type,d.sketch);return}
@@ -1196,16 +1325,55 @@ function commitEdit(){if(!editMeta)return;const e=editMeta,inp=$('inlineEdit'),v
 $('inlineEdit').addEventListener('keydown',e=>{if(e.key==='Enter'&&(editMeta?.kind!=='axis'||e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit();$('inlineEdit').blur()}if(e.key==='Escape'){editMeta=null;$('inlineEdit').style.display='none';s.type='select';pending=[];preview=null;syncUI();render();save();e.preventDefault();e.stopPropagation()}});
 $('inlineEdit').addEventListener('blur',commitEdit);
 
-function openPoint(c,index){pointEdit={id:c.id,index};const p=physical(c.pts[index]);$('pointX').value=String(sNum(p.x));$('pointY').value=String(sNum(p.y));$('pointDialog').showModal()}
-function savePoint(){if(!pointEdit)return;const x=num($('pointX').value),y=num($('pointY').value);if(!Number.isFinite(x)||!Number.isFinite(y)){notify('Zadej dvě platné souřadnice.');return}const p={x:sNum(x/s.scaleX),y:sNum(y/s.scaleY)};if(!activeAt(p.x,p.y)){notify('Bod je mimo vybrané kvadranty.');return}const c=s.curves.find(c=>c.id===pointEdit.id);if(!c)return;const old=c.pts[pointEdit.index];c.pts[pointEdit.index]=p;const oldRange=c.range?{...c.range}:null;updateAutoRange(c);try{fitCurve(c)}catch(err){c.pts[pointEdit.index]=old;c.range=oldRange;notify(err.message,4500);return}$('pointDialog').close();render();save()}
+function openPoint(c,index){pointEdit={id:c.id,index};const p=physical(c.pts[index]);$('pointName').value=c.pts[index].name||'';$('pointX').value=String(sNum(p.x));$('pointY').value=String(sNum(p.y));$('pointDialog').showModal()}
+function savePoint(){if(!pointEdit)return;const x=num($('pointX').value),y=num($('pointY').value);if(!Number.isFinite(x)||!Number.isFinite(y)){notify('Zadej dvě platné souřadnice.');return}const p={x:sNum(x/s.scaleX),y:sNum(y/s.scaleY)};if(!activeAt(p.x,p.y)){notify('Bod je mimo vybrané kvadranty.');return}const c=s.curves.find(c=>c.id===pointEdit.id);if(!c)return;const old=c.pts[pointEdit.index];try{p.name=pointNameInput($('pointName').value,old);}catch(err){notify(err.message);$('pointName').focus();return}c.pts[pointEdit.index]=p;const oldRange=c.range?{...c.range}:null;updateAutoRange(c);try{fitCurve(c)}catch(err){c.pts[pointEdit.index]=old;c.range=oldRange;notify(err.message,4500);return}$('pointDialog').close();render();save()}
 function download(blob,filename){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportBounds(){const L=layout;const maxLabelW=Math.min(L.w-14,470),fs=s.fontSize||12;const xw=clamp(String(s.axisX||'x').length*fs*.66+21,30,maxLabelW),yw=clamp(String(s.axisY||'y').length*fs*.66+21,30,maxLabelW);let left=L.left-18,right=L.right+20,top=L.top-20,bottom=L.bottom+22;left=Math.min(left,L.x0-Math.max(58,yw+18));right=Math.max(right,L.right+Math.max(18,xw/2+24));top=Math.min(top,L.top-42);bottom=Math.max(bottom,L.y0+42);for(const el of svg.querySelectorAll('[data-edit="axis"],[data-curve-label]')){try{const box=el.getBBox();left=Math.min(left,box.x-8);top=Math.min(top,box.y-8);right=Math.max(right,box.x+box.width+8);bottom=Math.max(bottom,box.y+box.height+8)}catch(e){}}return {x:Math.max(0,Math.floor(left)),y:Math.max(0,Math.floor(top)),w:Math.max(20,Math.ceil(Math.min(L.w,right))-Math.max(0,Math.floor(left))),h:Math.max(20,Math.ceil(Math.min(L.h,bottom))-Math.max(0,Math.floor(top)))} }
-function svgText(crop=true){const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const box=crop?exportBounds():{x:0,y:0,w:layout.w,h:layout.h};clone.setAttribute('viewBox',`${box.x} ${box.y} ${box.w} ${box.h}`);clone.setAttribute('width',String(Math.round(box.w*2)));clone.setAttribute('height',String(Math.round(box.h*2)));clone.querySelectorAll('[data-point-id],[data-axis-handle],[data-grid-edge],.selection-helper,[data-curve-id],.selection-glow,[data-label-hit]').forEach(el=>el.remove());return new XMLSerializer().serializeToString(clone)}
+function svgText(crop=true){const clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const box=crop?exportBounds():{x:0,y:0,w:layout.w,h:layout.h};clone.setAttribute('viewBox',`${box.x} ${box.y} ${box.w} ${box.h}`);clone.setAttribute('width',String(Math.round(box.w*2)));clone.setAttribute('height',String(Math.round(box.h*2)));clone.querySelectorAll('[data-point-id],[data-axis-handle],[data-grid-edge],.selection-helper,[data-curve-id],.selection-glow,[data-label-hit],[data-snap-preview]').forEach(el=>el.remove());return new XMLSerializer().serializeToString(clone)}
 function exportSvg(){download(new Blob([svgText(true)],{type:'image/svg+xml;charset=utf-8'}),'grafy.svg')}
 function exportPng(){const box=exportBounds(),text=svgText(true),src=URL.createObjectURL(new Blob([text],{type:'image/svg+xml;charset=utf-8'})),img=new Image();img.onload=()=>{const cn=document.createElement('canvas');cn.width=Math.round(box.w*2);cn.height=Math.round(box.h*2);const ctx=cn.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cn.width,cn.height);ctx.drawImage(img,0,0,cn.width,cn.height);URL.revokeObjectURL(src);cn.toBlob(b=>b?download(b,'grafy.png'):notify('PNG se nepodařilo vytvořit.'),'image/png')};img.onerror=()=>{URL.revokeObjectURL(src);notify('Export PNG není v tomto prohlížeči dostupný.')};img.src=src}
-async function importJson(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.curves)||!Array.isArray(data.quads))throw Error('Soubor není platným projektem Grafy.');const fresh=defaultState();const old=s;s={...fresh,...data};s.scaleX=validStep(s.scaleX)?+s.scaleX:1;s.scaleY=validStep(s.scaleY)?+s.scaleY:1;s.zoom=safeZoom(+s.zoom||47);s.zoomX=safeZoom(Number(data.zoomX??data.zoom)||47);s.zoomY=safeZoom(Number(data.zoomY??data.zoom)||47);normalizeBounds();s.quads=s.quads.length===4&&s.quads.some(Boolean)?s.quads.map(Boolean):fresh.quads;s.type='select';s.sidebarCollapsed=s.sidebarCollapsed===true;s.bottomCollapsed=s.bottomCollapsed===true;s.singleQuadrantMode=s.singleQuadrantMode===true;s.globalShowPoints=s.globalShowPoints!==false;s.numberStepX=['auto','1','2','3','4','5','10'].includes(String(s.numberStepX))?String(s.numberStepX):'auto';s.numberStepY=['auto','1','2','3','4','5','10'].includes(String(s.numberStepY))?String(s.numberStepY):'auto';s.fontSize=clamp(Number(s.fontSize)||12,10,28);s.fontBold=s.fontBold===true;s.wholeZoom=s.wholeZoom===true;s.axisX=String(s.axisX||'x').slice(0,160);s.axisY=String(s.axisY||'y').slice(0,160);s.panX=clamp(Number(s.panX)||0,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(Number(s.panY)||0,-PAN_LIMIT,PAN_LIMIT);s.sidebarWidth=clamp(Number(s.sidebarWidth)||344,220,540);s.bottomHeight=clamp(Number(s.bottomHeight)||235,118,520);if(!s.axisLabelOffsets||typeof s.axisLabelOffsets!=='object')s.axisLabelOffsets={};for(const a of ['x','y']){const o=s.axisLabelOffsets[a]||{};s.axisLabelOffsets[a]={x:clamp(Number(o.x)||0,-1600,1600),y:clamp(Number(o.y)||0,-1600,1600)}}s.curves=s.curves.filter(validCurve).slice(0,200);s.curves.forEach(normalizeCurve);s.nextId=Math.max(...s.curves.map(c=>+c.id||0),0)+1;selected.clear();pending=[];preview=null;setGraphPanel(null);syncUI();render();save();notify('Projekt byl načten.')}catch(err){notify('Projekt se nepodařilo načíst: '+err.message,5000)}}
+function openGraphData(data){if(!Array.isArray(data.curves)||!Array.isArray(data.quads))throw Error('Soubor není platným projektem Grafy.');const fresh=defaultState();const old=s;s={...fresh,...data};s.scaleX=validStep(s.scaleX)?+s.scaleX:1;s.scaleY=validStep(s.scaleY)?+s.scaleY:1;s.zoom=safeZoom(+s.zoom||47);s.zoomX=safeZoom(Number(data.zoomX??data.zoom)||47);s.zoomY=safeZoom(Number(data.zoomY??data.zoom)||47);normalizeBounds();s.quads=s.quads.length===4&&s.quads.some(Boolean)?s.quads.map(Boolean):fresh.quads;s.type='select';s.sidebarCollapsed=s.sidebarCollapsed===true;s.bottomCollapsed=s.bottomCollapsed===true;s.singleQuadrantMode=s.singleQuadrantMode===true;s.globalShowPoints=s.globalShowPoints!==false;s.numberStepX=['auto','1','2','3','4','5','10'].includes(String(s.numberStepX))?String(s.numberStepX):'auto';s.numberStepY=['auto','1','2','3','4','5','10'].includes(String(s.numberStepY))?String(s.numberStepY):'auto';s.fontSize=clamp(Number(s.fontSize)||12,10,28);s.fontBold=s.fontBold===true;s.wholeZoom=s.wholeZoom===true;s.axisX=String(s.axisX||'x').slice(0,160);s.axisY=String(s.axisY||'y').slice(0,160);s.panX=clamp(Number(s.panX)||0,-PAN_LIMIT,PAN_LIMIT);s.panY=clamp(Number(s.panY)||0,-PAN_LIMIT,PAN_LIMIT);s.sidebarWidth=clamp(Number(s.sidebarWidth)||344,220,540);s.bottomHeight=clamp(Number(s.bottomHeight)||235,118,520);if(!s.axisLabelOffsets||typeof s.axisLabelOffsets!=='object')s.axisLabelOffsets={};for(const a of ['x','y']){const o=s.axisLabelOffsets[a]||{};s.axisLabelOffsets[a]={x:clamp(Number(o.x)||0,-1600,1600),y:clamp(Number(o.y)||0,-1600,1600)}}s.curves=s.curves.filter(validCurve).filter((c,i,all)=>all.findIndex(x=>x.id===c.id)===i).slice(0,200);s.curves.forEach(normalizeCurve);ensurePointNames();s.nextId=Math.max(...s.curves.map(c=>+c.id||0),0)+1;selected.clear();pending=[];preview=null;functionsPinned=!!s.curves.length;setGraphPanel(functionsPinned?'graphFunctions':null);syncUI();render();save();}
+async function importJson(e){
+ const file=e.target.files?.[0];e.target.value='';if(!file)return;
+ try{openGraphData(JSON.parse(await file.text()));notify('Projekt byl načten.');}
+ catch(err){notify('Projekt se nepodařilo načíst: '+err.message,5000)}
+}
+const graphLibraryKey='grafy-local-drawings-v1';
+function savedGraphs(){
+ const value=JSON.parse(localStorage.getItem(graphLibraryKey)||'[]');
+ return Array.isArray(value)?value.filter(g=>g&&typeof g.name==='string'&&g.data):[];
+}
+function refreshSavedGraphs(){
+ const list=$('myGraphList');list.replaceChildren();
+ let entries;try{entries=savedGraphs();}catch{list.textContent='Úlohy se nepodařilo načíst.';return;}
+ if(!entries.length){list.textContent='Zatím tu nemáš žádné uložené úlohy.';return;}
+ for(const g of entries){
+  const row=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
+  row.className='saved-graph-row';open.className='btn';open.textContent=g.name;remove.className='btn danger';remove.textContent='×';remove.setAttribute('aria-label','Smazat: '+g.name);
+  open.addEventListener('click',()=>{try{openGraphData(JSON.parse(JSON.stringify(g.data)));$('myGraphsDialog').close();notify('Úloha byla otevřena.');}catch{notify('Úlohu se nepodařilo otevřít.');}});
+  remove.addEventListener('click',()=>{if(!confirm('Opravdu smazat úlohu „'+g.name+'“?'))return;
+   try{localStorage.setItem(graphLibraryKey,JSON.stringify(savedGraphs().filter(x=>x.name!==g.name)));refreshSavedGraphs();}catch{notify('Úlohu se nepodařilo smazat.');}});
+  row.append(open,remove);list.append(row);
+ }
+}
+function initSavedGraphs(){
+ const saveDialog=$('graphSaveDialog'),myDialog=$('myGraphsDialog');
+ $('saveGraphLocal').addEventListener('click',()=>{$('graphName').value='';saveDialog.showModal();$('graphName').focus();});
+ $('graphSaveCancel').addEventListener('click',()=>saveDialog.close());
+ $('graphSaveForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('graphName').value.trim();if(!name)return;
+  try{
+   const entries=savedGraphs(),exists=entries.some(x=>x.name===name);
+   if(exists&&!confirm('Přepsat úlohu „'+name+'“?'))return;
+   localStorage.setItem(graphLibraryKey,JSON.stringify([{name,data:s},...entries.filter(x=>x.name!==name)]));
+   saveDialog.close();notify('Úloha je uložená v tomto prohlížeči.');
+  }catch{notify('Úlohu se nepodařilo uložit. Můžeš si ji stáhnout do PC.');}
+ });
+ $('myGraphs').addEventListener('click',()=>{refreshSavedGraphs();myDialog.showModal();});
+ $('closeMyGraphs').addEventListener('click',()=>myDialog.close());
+}
 svg.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});svg.addEventListener('dblclick',e=>{if(s.type==='polyline'&&pending.length>=2){e.preventDefault();finishPolyline()}});svg.addEventListener('pointerdown',onDown);svg.addEventListener('pointermove',onMove);svg.addEventListener('pointerup',onUp);svg.addEventListener('pointercancel',()=>{if(drag?.kind==='curve-label'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.labelOffset=drag.old}else if(drag?.kind==='axis-label'){s.axisLabelOffsets[drag.axis]=drag.old}else if(drag?.kind==='pan'){s.panX=drag.oldX;s.panY=drag.oldY}else if(drag?.kind==='point'){const c=s.curves.find(c=>c.id===drag.id);if(c){c.pts[drag.index]=drag.old;c.range=drag.oldRange}}else if(drag?.kind==='axis'){s[drag.key]=drag.original;syncUI()}else if(drag?.kind==='grid-edge'){s.zoom=drag.was.zoom;s.zoomX=drag.was.zoomX;s.zoomY=drag.was.zoomY;s.wholeZoom=drag.was.wholeZoom;Object.assign(s,drag.was.bounds);syncUI()}else if(drag?.kind==='range'){const c=s.curves.find(c=>c.id===drag.id);if(c)c.range=drag.old}drag=null;preview=null;render()});svg.addEventListener('pointerleave',()=>{if(!drag){preview=null;intersectionHover=null;render()}});
-load();graphCommitted=graphSnapshot();initUI();render();new ResizeObserver(()=>render()).observe(shell);
+load();ensurePointNames();graphCommitted=graphSnapshot();initUI();initSavedGraphs();if(s.curves.length){try{if(!localStorage.getItem('grafy-functions-hidden'))setGraphPanel('graphFunctions');}catch{setGraphPanel('graphFunctions');}}render();new ResizeObserver(()=>render()).observe(shell);
 })();
 </script>
 </body>
