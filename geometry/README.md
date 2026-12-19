@@ -1,6 +1,6 @@
 # Geometry
 
-Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, tlačítkem Vlastnosti otevřeš vlastnosti. Oba panely jsou ve výchozím stavu schované a nezmenšují plátno.
+Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, základní vlastnosti jsou stále dostupné v bublinách pod plátnem. Vedle jsou prvky nákresu, klepnutím na bublinu se prvek vybere k úpravě. Pokročilé volby otevřeš tlačítkem Další vlastnosti; oba rozšířené panely nezmenšují plátno. Na úzké obrazovce se obě lišty dají posouvat vodorovně.
 
 ## Útvary a změna rozměrů
 
@@ -41,6 +41,10 @@ Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se vol
 Rozbalovací Postup konstrukce vzniká automaticky: například `AB; |AB| = 5 cm`. Tlačítka přehrávají začátek, předchozí/další krok a konec; kliknout lze i přímo na jednotlivý krok. Změny vzhledu se promítají do příslušného kroku a nevytvářejí zbytečné nové položky. Při procházení je nákres chráněný před změnou; tlačítkem Upravit celý nákres se vrátíš do editace. Vymazání plochy zahájí nový postup, předchozí stav lze vrátit tlačítkem Zpět.
 
 Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé scény pro každý krok. Data se komprimují pomocí vestavěného Deflate a zapisují do fragmentu URL jako base64url. V prohlížeči bez komprese se použije nekomprimované UTF-8. Po otevření odkazu se zobrazí začátek postupu. Celý nákres je obsažen v odkazu, není potřeba účet ani serverové ukládání dat. JSON ukládání obsahuje také postup; PNG exportuje aktuální výřez ve dvojnásobném rozlišení.
+
+**Moje úlohy** ukládají pojmenované kopie nákresů do tohoto prohlížeče. Z roletky je lze kdykoli otevřít nebo smazat. Uložení JSON a otevření souboru JSON zůstává samostatně pro zálohu a přenos.
+
+**Výběr a úpravy:** klikni do plátna a Ctrl+A vybere všechny viditelné prvky. Ctrl+klik (na Macu Cmd+klik) přepíná jeden prvek bez ztráty ostatních. Tažením zleva doprava se vyberou jen celé prvky uvnitř modrého okna; zprava doleva i prvky, kterých se zelený rámeček dotkne. Táhni z prázdného místa; Ctrl+tažení přidává další prvky k výběru.
 
 Kolečko přibližuje k myši; mezerník + tažení nebo prostřední tlačítko posouvá plochu. Esc ruší rozpracovanou konstrukci, Delete maže výběr a závislé konstrukce. Ctrl+Z / Ctrl+Y vrací a opakuje úpravy. Nákres se ukládá do místního úložiště prohlížeče.
 

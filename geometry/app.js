@@ -5,6 +5,9 @@ const G=window.Geometry, A=window.GeometryAdvanced, S=window.GeometryShapes, $=i
 const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1';
 const initial=()=>({version:1,appearanceVersion:3,nextId:1,points:[],objects:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,showInstruments:true,autoNames:true,gridStep:1,parts:[2],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
 let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',family='triangle',selected=null,pending={},mouse=null,snapHint=null,drag=null,space=false,editing=null;
+let multiSelection=new Set();
+const selectedIds=()=>multiSelection.size?[...multiSelection]:selected?[selected]:[];
+const isSelected=id=>selected===id||multiSelection.has(id);
 let placing=null,shapeValues={},dimensionKey='';
 let replaySource=null,replayCursor=0,recordedScene=A.scene(state);
 let undoStack=[],redoStack=[],lastInstrument=null,intersectionCache=null,frame=0,storageOK=true;
@@ -151,18 +154,20 @@ function render(){
  const objectsLayer=el('g'),marks=el('g',{'pointer-events':'none'}),pointLayer=el('g'),labels=el('g');
  for(const o of state.objects){
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer);continue;}
-  if(o.type==='angle'){const c=curve(o.id+':arm');if(c)el('path',{d:pathFor(c),...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);}
+  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id},objectsLayer);
-   o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);if(selected===o.id)el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);});
-  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(selected===o.id)el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
+   o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id},objectsLayer);});
+  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
    if(o.type==='perp'){const base=curve(o.base),p=point(o.through);if(base?.a&&p){const f=G.project(p,base.a,base.b),v=G.sub(base.b,base.a),n=G.len(v);if(n>G.EPS){const u=G.mul(v,px(10)/n),d=G.sub(p,f),w=G.len(d)>G.EPS?G.mul(d,px(10)/G.len(d)):{x:-u.y,y:u.x};const a=toScreen(G.add(f,u)),b=toScreen(G.add(G.add(f,u),w)),c=toScreen(G.add(f,w));el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}`,fill:'none',stroke:o.color,'stroke-width':1.2},marks);}}}
   }
  }
  if(state.settings.snapParts&&(tool!=='select'||pending.first||pending.base)){for(const p of parts()){const q=toScreen(p);el('path',{d:`M${q.x-3} ${q.y}h6M${q.x} ${q.y-3}v6`,stroke:'#b5c3d8','stroke-width':1},marks);}}
  if(snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
- for(const p of state.points){const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(selected===p.id)el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-resize':p.owner?true:null},pointLayer);}
+ for(const p of state.points){const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-resize':p.owner?true:null},pointLayer);}
  for(const o of state.objects){drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)drawLabel(p.id,labels);
  drawMeasurements();drawPreview();drawRotationHandle();
+ if(drag?.type==='box'&&drag.moved){const a=toScreen(drag.start),b=toScreen(drag.current),cross=b.x<a.x;el('rect',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y),fill:cross?'#35a55a22':'#4169d522',stroke:cross?'#287943':'#426ee8','stroke-width':1.4,'stroke-dasharray':cross?'5 3':null,'data-selection-box':cross?'crossing':'enclosed','pointer-events':'none'});}
+
 }
 function requestRender(){if(!frame)frame=requestAnimationFrame(render);}
 function previewPath(c){el('path',{d:pathFor(c),stroke:state.defaults.color,'stroke-width':state.defaults.width,fill:'none','stroke-dasharray':'6 5',opacity:.7,'pointer-events':'none'});}
@@ -198,16 +203,62 @@ function pointHit(raw){let id=null,d=px(10);for(const p of state.points){const q
 function objectHit(raw){const edge=edgeHit(raw);if(edge)return edge.key.split(':')[0];for(const c of curves())if(c.c&&Math.abs(G.dist(raw,c.c)-c.r)<px(12)&&G.onArc(raw,c))return c.key;for(const o of [...state.objects].reverse())if(o.type==='polygon'){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p))continue;let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if(((a.y>raw.y)!==(b.y>raw.y))&&raw.x<(b.x-a.x)*(raw.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}if(inside)return o.id;}return null;}
 function chosenSnap(raw,explicitId=null){const hit=state.settings.snapPoints?(explicitId||pointHit(raw)):null;if(hit){const p=point(hit);return {...p,existing:hit,kind:'point',hint:pBy(hit).label};}return snap(raw);}
 function keepInstrument(data){lastInstrument={...data,until:Date.now()+1400};setTimeout(()=>{lastInstrument=null;requestRender();},1450);}
-function cancel(show=true){if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
+function cancel(show=true){multiSelection.clear();if(tool==='shape'){placing=null;tool='select';$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();}pending={};drag=null;snapHint=null;lastInstrument=null;$('cancel').hidden=true;if(show)status(helpFor(tool)[1]);requestRender();}
 function helpFor(t){const extra=extraHelp(t);if(extra)return extra;return ({shape:['Umístění útvaru','Klikni do plochy nebo na mobilu přidrž a pusť. Natočení nastav posuvníkem u plochy.'],select:['Výběr a úpravy','Klikni na objekt a uprav jeho vlastnosti dole. Vrchol mění rozměry a zachovává vlastnosti útvaru. Vnitřek útvar posouvá, popisek lze přepsat nebo přetáhnout.'],point:['Bod','Klikni do plochy, na průsečík nebo na nabízený díl úsečky. Body se značí křížkem.'],line:['Přímka dvěma body','Vyber první a druhý bod. Existující body můžeš použít znovu.'],segment:['Úsečka dvěma body','Vyber krajní body. Díly úsečky se nabízejí podle nastavení přichytávání.'],parallel:['Rovnoběžka','Vyber přímku nebo stranu útvaru a bod, kterým má rovnoběžka procházet. Pořadí můžeš obrátit.'],perp:['Kolmice','Vyber bod a přímku nebo stranu útvaru. Pravítko ukazuje polohu rysky i výslednou kolmici. Pořadí je libovolné.'],circle:['Kružnice','Klikni na střed a pak na bod, kterým kružnice prochází. Kružítko ukazuje zvolený poloměr.'],arc:['Kružnicový oblouk','Klikni na střed a začátek oblouku. Pohybuj myší bez držení tlačítka a třetím kliknutím vyber konec. Úplná otočka vytvoří kružnici.']})[t];}
 function setTool(t){if(replaySource&&t!=='select'){status('Nejprve zvol Upravit celý nákres.');return;}finishEdit();cancel(false);tool=t;$('shapeOptions').hidden=true;$('placementToolbar').hidden=true;refreshShapeButtons();$('segmentOptions').hidden=t!=='segment';$('angleOptions').hidden=t!=='angle';for(const b of document.querySelectorAll('[data-tool]')){const active=b.dataset.tool===t;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);}if(t!=='select')selected=null;const [title,text]=helpFor(t);$('helpTitle').textContent=title;$('helpText').textContent=text;status(text);refreshUI();render();}
 function updatePendingStatus(){const has=Object.keys(pending).length>0;$('cancel').hidden=!has;if(!has){status(helpFor(tool)[1]);return;}if(tool==='angle'&&pending.angleArm){status('Na úhloměru vyber velikost úhlu. Kliknutím vznikne druhé rameno.');return;}if(pending.radius)status('Poloměr je nastaven. Otáčej kružítkem bez držení a klikni na konec oblouku.');else if(pending.center)status('Vyber druhý bod – polohu tuhy a poloměr.');else if(pending.base)status('Přímka je vybraná. Vyber bod, kterým konstrukce projde.');else if(pending.first)status(tool==='parallel'||tool==='perp'?'Bod je vybraný. Klikni na přímku nebo stranu útvaru.':'Vyber druhý bod.');}
+function applySelection(ids){
+ const values=[...new Set(ids)];multiSelection=new Set(values.length>1?values:[]);selected=values.length===1?values[0]:null;
+ refreshUI();render();if(values.length)status('Vybráno: '+values.length+' · Ctrl+klik přidá nebo odebere prvek.');
+}
+function toggleSelection(id){
+ const ids=new Set(selectedIds());if(ids.has(id))ids.delete(id);else ids.add(id);applySelection(ids);
+}
+function pickRoot(id){return pBy(id)?.owner||id;}
+function elementsInBox(a,b){
+ const crossing=b.x<a.x,box=G.rectangle(a,b),viewport=G.rectangle(fromScreen({x:0,y:0}),fromScreen({x:size.w,y:size.h}));
+ const ids=[];for(const p of state.points){const q=point(p.id);if(!p.owner&&q&&box.contains(q))ids.push(p.id);}
+ for(const o of state.objects){
+  let cs;
+  if(o.type==='polygon')cs=o.vertices.map((_,i)=>curve(o.id+':'+i));
+  else if(o.type==='angle')cs=[curve(o.id+':arm'),curve(o.id)];
+  else if(o.type==='measure'){const pts=o.refs.map(id=>point(id));cs=pts.slice(1).map((b,i)=>pts[i]&&b?{type:'segment',a:pts[i],b}:null);}
+  else cs=[curve(o.id)];
+  if(cs.length&&cs.every(Boolean)&&(crossing?cs.some(c=>G.curveInRectangle(c,box,true,viewport)):cs.every(c=>G.curveInRectangle(c,box,false,viewport))))ids.push(o.id);
+ }
+ return ids;
+}
+function freeGroupPoints(ids){
+ const out=new Set();
+ for(const id of ids){
+  const o=oBy(id),p=pBy(id);
+  const pts=p?[id]:o?.vertices||[o?.a,o?.b,o?.center,o?.through,o?.vertex,o?.arm,...(o?.refs||[])];
+  for(const pid of pts){const q=pBy(pid);if(q&&!q.dep&&(!q.owner||ids.includes(q.owner)))out.add(pid);}
+ }
+ return [...out];
+}
 svg.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==1)return;e.preventDefault();setDrawer('tools',false);finishEdit();svg.focus({preventScroll:true});const raw=eventPoint(e);mouse=raw;
  if(e.button===1||space){drag={type:'pan',start:{x:e.clientX,y:e.clientY},view:{...view}};svg.setPointerCapture(e.pointerId);render();return;}
  if(replaySource){status('Pro změny zvol Upravit celý nákres; postup procházíš tlačítky ◀ a ▶.');return;}
  if(tool==='shape'){if(placing?.error){status(placing.error);return;}if(!placing?.base)return;placing.center=snap(raw);if(e.pointerType==='touch'||e.pointerType==='pen'){drag={type:'place'};svg.setPointerCapture(e.pointerId);render();}else commitShape();return;}
  if(tool==='select'){
+  const modifier=e.ctrlKey||e.metaKey;
+  const labelKey=e.target.closest('[data-label]')?.dataset.label;
+  const targetPoint=e.target.closest('[data-point]')?.dataset.point||pointHit(raw);
+  const clicked=pickRoot((labelKey&&labelDescriptor(labelKey)?.target.id)||targetPoint||e.target.closest('[data-object]')?.dataset.object||objectHit(raw));
+  if(modifier&&clicked){toggleSelection(clicked);return;}
+  if(!clicked&&!e.target.closest('[data-rotate]')){
+   const previous=modifier?selectedIds():[];
+   if(!modifier)applySelection([]);
+   drag={type:'box',start:raw,current:raw,previous,moved:false};svg.setPointerCapture(e.pointerId);return;
+  }
+  if(multiSelection.has(clicked)){
+   const ids=freeGroupPoints(selectedIds());
+   drag=ids.length?{type:'move',ids,start:raw,positions:ids.map(p=>({id:p,...point(p)})),moved:false,groupClick:clicked}:{type:'groupClick',groupClick:clicked};
+   svg.setPointerCapture(e.pointerId);return;
+  }
+  multiSelection.clear();
   const rotateId=e.target.closest('[data-rotate]')?.dataset.rotate;if(rotateId){const o=oBy(rotateId),center=polyCenter(o);selected=o.id;drag={type:'rotate',object:clone(o),center,positions:o.vertices.map(id=>point(id)),startAngle:Math.atan2(raw.y-center.y,raw.x-center.x),moved:false};svg.setPointerCapture(e.pointerId);render();return;}
   const key=e.target.closest('[data-label]')?.dataset.label;
   if(key){const d=labelDescriptor(key);selected=d.target.id;drag={type:'label',key,start:raw,offset:{...d.offset},client:{x:e.clientX,y:e.clientY},moved:false};svg.setPointerCapture(e.pointerId);refreshUI();return;}
@@ -236,7 +287,7 @@ svg.addEventListener('pointerdown',e=>{
  }
 });
 svg.addEventListener('pointermove',e=>{
- const raw=eventPoint(e);mouse=raw;if(tool==='shape'&&placing&&drag?.type!=='pan'){placing.center=snap(raw);requestRender();return;}if(drag?.type==='rotate'){const angle=Math.atan2(raw.y-drag.center.y,raw.x-drag.center.x)-drag.startAngle,delta=e.shiftKey?Math.round(angle/(Math.PI/12))*Math.PI/12:angle;if(!drag.moved&&Math.abs(delta)<.005)return;if(!drag.moved){before();drag.moved=true;}const points=S.rotate(drag.positions,delta);drag.object.vertices.forEach((id,i)=>Object.assign(pBy(id),points[i]));invalidate();requestRender();return;}$('coords').textContent=`x = ${raw.x.toFixed(2)} cm · y = ${(-raw.y).toFixed(2)} cm`;
+ const raw=eventPoint(e);mouse=raw;if(drag?.type==='box'){drag.current=raw;drag.moved||=G.dist(raw,drag.start)>px(4);requestRender();return;}if(tool==='shape'&&placing&&drag?.type!=='pan'){placing.center=snap(raw);requestRender();return;}if(drag?.type==='rotate'){const angle=Math.atan2(raw.y-drag.center.y,raw.x-drag.center.x)-drag.startAngle,delta=e.shiftKey?Math.round(angle/(Math.PI/12))*Math.PI/12:angle;if(!drag.moved&&Math.abs(delta)<.005)return;if(!drag.moved){before();drag.moved=true;}const points=S.rotate(drag.positions,delta);drag.object.vertices.forEach((id,i)=>Object.assign(pBy(id),points[i]));invalidate();requestRender();return;}$('coords').textContent=`x = ${raw.x.toFixed(2)} cm · y = ${(-raw.y).toFixed(2)} cm`;
  if(drag?.type==='pan'){view.x=drag.view.x-(e.clientX-drag.start.x)/view.scale;view.y=drag.view.y-(e.clientY-drag.start.y)/view.scale;requestRender();return;}
  if(drag?.type==='label'){if(!drag.moved&&Math.hypot(e.clientX-drag.client.x,e.clientY-drag.client.y)<4)return;if(!drag.moved){before();drag.moved=true;}const d=labelDescriptor(drag.key),delta=G.mul(G.sub(raw,drag.start),view.scale),offset=G.add(drag.offset,delta);if(d.side!==undefined){d.target.sideOffsets??={};d.target.sideOffsets[d.side]=offset;}else d.target.labelOffset=offset;requestRender();return;}
  if(drag?.type==='resize'){if(!drag.moved&&G.dist(raw,drag.start)<px(3))return;if(!drag.moved){before();drag.moved=true;}const target=state.settings.snapGrid?snap(raw,{objects:false}):raw;const resized=$('uniformResize').checked?S.similarity(drag.positions,drag.index,target):A.constrainedResize(drag.object,drag.positions,drag.index,target);drag.object.vertices.forEach((id,i)=>{const p=pBy(id);p.x=resized[i].x;p.y=resized[i].y;});invalidate();requestRender();return;}
@@ -270,6 +321,8 @@ function finishArc(raw){
 }
 function release(e){
  if(!drag)return;const d=drag;drag=null;if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
+ if(d.groupClick&&!d.moved){applySelection([d.groupClick]);return;}
+ if(d.type==='box'){if(d.moved)applySelection([...d.previous,...elementsInBox(d.start,eventPoint(e))]);else render();return;}
  if(d.type==='arcTouch'){finishArc(eventPoint(e));return;}
  if(d.type==='place'){if(placing)placing.center=snap(eventPoint(e));commitShape();mouse=null;render();return;}
  if(d.type==='label'){if(d.moved)changed();else openEdit(d.key);}
@@ -288,23 +341,40 @@ function finishEdit(cancelEdit=false){if(!editing)return;const key=editing;editi
 $('inlineEdit').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')finishEdit();if(e.key==='Escape')finishEdit(true);});$('inlineEdit').addEventListener('blur',()=>finishEdit());
 function selection(){return pBy(selected)||oBy(selected);}
 function refreshUI(){
- const obj=selection(),isPoint=!!pBy(selected),styleObj=isPoint?obj.style:obj||state.defaults;
- $('selectionTitle').textContent=obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
- $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('delete').hidden=!obj;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
- $('labelVisible').checked=obj?obj.labelVisible!==false:state.defaults.labelVisible;$('fill').checked=(obj||state.defaults).fill!==false;$('fill').disabled=!!obj&&obj.type!=='polygon';$('dash').disabled=isPoint;
+ const obj=selection(),group=selectedIds(),sample=multiSelection.size?(oBy(group[0])||pBy(group[0])):obj,isPoint=!!pBy(selected),styleObj=sample?.style||sample||state.defaults;
+ $('selectionTitle').textContent=multiSelection.size?'Vybráno: '+multiSelection.size:obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
+ $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('delete').hidden=!group.length;$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
+ $('labelVisible').checked=sample?sample.labelVisible!==false:state.defaults.labelVisible;$('fill').checked=(obj||state.defaults).fill!==false;$('fill').disabled=!!obj&&obj.type!=='polygon';$('dash').disabled=isPoint;
  $('selectionInfo').textContent=obj?(obj.semantic||obj.dep?'Bod nebo přímka zachovává vazbu na původní konstrukci.':isPoint&&obj.owner?'Tažením vrcholu změníš rozměry při zachování vlastností útvaru.':obj.type==='polygon'?'Vrchol mění rozměry, vnitřek posouvá celý útvar.': 'Kliknutím na popisek jej přepíšeš.'):'Nastavení se použije pro další kreslení.';
  if(obj?.semantic)$('selectionInfo').textContent=obj.semantic;
  $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;
  const count=state.objects.length;$('objectCount').textContent=`${count} ${count===1?'útvar':'útvarů'} · ${state.points.length} bodů`;
- const list=$('objectList');list.replaceChildren();for(const obj of [...state.objects,...state.points.filter(p=>!p.owner)]){const b=document.createElement('button');b.className='object-chip'+(obj.id===selected?' active':'');b.textContent=obj.type==='polygon'?shapeTitle(obj):obj.label||(obj.type==='segment'?'Úsečka '+pBy(obj.a)?.label+pBy(obj.b)?.label:obj.type)||'Bod';b.style.borderLeft='3px solid '+(obj.color||obj.style?.color||'#000000');b.addEventListener('click',()=>{finishEdit();selected=obj.id;refreshUI();render();});list.appendChild(b);}
+ const list=$('objectList'),offset=list.scrollLeft||0,focused=document.activeElement?.dataset?.elementId;
+ const entries=[...state.objects,...state.points.filter(p=>!p.owner)];
+ const names={line:'Přímka',parallel:'Rovnoběžka',perp:'Kolmice',circle:'Kružnice',arc:'Oblouk',angle:'Úhel',measure:'Měření'};
+ $('objectShelf').hidden=!entries.length;
+ list.replaceChildren();
+ let focusTarget=null;
+ for(const entry of entries){
+  const b=document.createElement('button'),active=isSelected(entry.id);
+  b.type='button';b.dataset.elementId=entry.id;b.className='object-chip'+(active?' active':'');
+  b.setAttribute('aria-pressed',active);b.setAttribute('title','Vybrat prvek');
+  b.textContent=entry.type==='polygon'?shapeTitle(entry):entry.label||(entry.type==='segment'?'Úsečka '+(pBy(entry.a)?.label||'')+(pBy(entry.b)?.label||''):names[entry.type])||'Bod';
+  b.style.borderLeftColor=entry.color||entry.style?.color||'#000000';
+  b.addEventListener('click',e=>{finishEdit();if(tool!=='select')setTool('select');if(e.ctrlKey||e.metaKey)toggleSelection(entry.id);else applySelection([entry.id]);});
+  if(entry.id===focused)focusTarget=b;
+  list.appendChild(b);
+ }
+ list.scrollLeft=offset;
+ focusTarget?.focus({preventScroll:true});
  refreshAdvancedUI();
  for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).checked=state.settings[key];$('gridStep').value=state.settings.gridStep;for(const c of $('fractions').querySelectorAll('input'))c.checked=state.settings.parts.includes(Number(c.value));$('fractions').style.opacity=state.settings.snapParts?'1':'.4';
 }
-function editProperty(key,value){const obj=selection();transact(()=>{if(obj){if(pBy(obj.id)&&['color','width','dash'].includes(key))obj.style[key]=value;else obj[key]=value;if(key==='label')obj.customLabel=true;}else state.defaults[key]=value;});}
-$('color').addEventListener('change',()=>editProperty('color',$('color').value));$('dash').addEventListener('change',()=>editProperty('dash',$('dash').value));function changeWidth(commit){const n=Number($('width').value),obj=selection(),current=(pBy(selected)?obj.style:obj||state.defaults).width;if(n>=.5&&n<=12){if(n!==current)editProperty('width',n);}else if(commit)refreshUI();}$('width').addEventListener('input',()=>changeWidth(false));$('width').addEventListener('change',()=>changeWidth(true));$('label').addEventListener('change',()=>editProperty('label',$('label').value.trim().slice(0,80)));$('labelVisible').addEventListener('change',()=>editProperty('labelVisible',$('labelVisible').checked));$('fill').addEventListener('change',()=>editProperty('fill',$('fill').checked));
-function deleteSelection(){if(replaySource)return;if(!selected)return;const id=selected;transact(()=>{
- let ids=new Set([id]);let modified=true;while(modified){modified=false;for(const o of state.objects){const refs=[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,...(o.refs||[]),o.base?.split(':')[0],...(o.vertices||[])].filter(Boolean);if(!ids.has(o.id)&&refs.some(r=>ids.has(r))){ids.add(o.id);modified=true;}}for(const p of state.points){const d=p.dep,refs=[p.owner,d?.from,d?.vertex,d?.arm,d?.edge?.split(':')[0],d?.a?.split(':')[0],d?.b?.split(':')[0]].filter(Boolean);if(!ids.has(p.id)&&refs.some(r=>ids.has(r))){ids.add(p.id);modified=true;}}}
- state.objects=state.objects.filter(o=>!ids.has(o.id));state.points=state.points.filter(p=>!ids.has(p.id));selected=null;
+function editProperty(key,value){const ids=selectedIds();transact(()=>{if(ids.length){for(const id of ids){const obj=oBy(id)||pBy(id);if(!obj)continue;if(pBy(id)&&['color','width','dash'].includes(key))obj.style[key]=value;else obj[key]=value;if(key==='label')obj.customLabel=true;}}else state.defaults[key]=value;});}
+$('color').addEventListener('change',()=>editProperty('color',$('color').value));$('dash').addEventListener('change',()=>editProperty('dash',$('dash').value));function changeWidth(commit){const n=Number($('width').value),obj=selection(),current=(pBy(selected)?obj.style:obj||state.defaults).width;if(n>=.5&&n<=12){if(n!==current||multiSelection.size)editProperty('width',n);}else if(commit)refreshUI();}$('width').addEventListener('input',()=>changeWidth(false));$('width').addEventListener('change',()=>changeWidth(true));$('label').addEventListener('change',()=>editProperty('label',$('label').value.trim().slice(0,80)));$('labelVisible').addEventListener('change',()=>editProperty('labelVisible',$('labelVisible').checked));$('fill').addEventListener('change',()=>editProperty('fill',$('fill').checked));
+function deleteSelection(){if(replaySource)return;const picked=selectedIds();if(!picked.length)return;transact(()=>{
+ let ids=new Set(picked);let modified=true;while(modified){modified=false;for(const o of state.objects){const refs=[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,...(o.refs||[]),o.base?.split(':')[0],...(o.vertices||[])].filter(Boolean);if(!ids.has(o.id)&&refs.some(r=>ids.has(r))){ids.add(o.id);modified=true;}}for(const p of state.points){const d=p.dep,refs=[p.owner,d?.from,d?.vertex,d?.arm,d?.edge?.split(':')[0],d?.a?.split(':')[0],d?.b?.split(':')[0]].filter(Boolean);if(!ids.has(p.id)&&refs.some(r=>ids.has(r))){ids.add(p.id);modified=true;}}}
+ state.objects=state.objects.filter(o=>!ids.has(o.id));state.points=state.points.filter(p=>!ids.has(p.id));selected=null;multiSelection.clear();
  });status('Výběr a konstrukce, které na něm závisí, jsou smazané. Tlačítkem Zpět je obnovíš.');}
 function updateTriangleOptions(){const eq=$('equilateral').checked;$('triangleAngle').disabled=eq;$('isosceles').disabled=eq;if(eq){$('triangleAngle').value='acute';$('isosceles').checked=true;}$('triangleHint').textContent=eq?'Rovnostranný trojúhelník je vždy ostroúhlý a rovnoramenný.':'Lze kombinovat typ úhlů a rovnoramennost.';}
 $('equilateral').addEventListener('change',updateTriangleOptions);
@@ -393,7 +463,10 @@ $('fileInput').addEventListener('change',async()=>{const file=$('fileInput').fil
 $('export').addEventListener('click',()=>{
  finishEdit();cancel(false);render();const copy=svg.cloneNode(true);copy.querySelectorAll('[data-point],[data-rotate]').forEach(e=>e.remove());copy.querySelectorAll('path[stroke="transparent"]').forEach(e=>e.remove());copy.querySelectorAll('[data-label],[data-object],[data-edge]').forEach(e=>{e.removeAttribute('data-label');e.removeAttribute('data-object');e.removeAttribute('data-edge');});const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');copy.insertBefore(bg,copy.firstChild);copy.setAttribute('width',size.w);copy.setAttribute('height',size.h);copy.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=size.w*2;canvas.height=size.h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);canvas.toBlob(b=>{if(b)download(b,'geometry.png');else status('PNG se nepodařilo vytvořit.');});URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);status('PNG se nepodařilo vytvořit.');};img.src=url;
 });
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea,button,summary,a')||$('clearDialog').open||$('shareDialog').open)return;if(e.code==='Space'){e.preventDefault();space=true;render();}if(tool==='shape'&&e.key.toLowerCase()==='r'){e.preventDefault();rotatePlacement((placing?.rotation||0)*180/Math.PI+(e.shiftKey?-15:15));}if(e.key==='Escape'){setDrawer('tools',false);setDrawer('properties',false);cancel();selected=null;refreshUI();render();}if(!replaySource&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();deleteSelection();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
+document.addEventListener('keydown',e=>{if($('browserDrawingsDialog')?.open)return;if(e.target===svg&&!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
+ e.preventDefault();if(tool!=='select')setTool('select');else cancel(false);
+ applySelection([...state.objects.map(o=>o.id),...state.points.filter(p=>!p.owner&&point(p.id)).map(p=>p.id)]);return;
+ }if(e.target.matches('input,select,textarea,button,summary,a')||$('clearDialog').open||$('shareDialog').open)return;if(e.code==='Space'){e.preventDefault();space=true;render();}if(tool==='shape'&&e.key.toLowerCase()==='r'){e.preventDefault();rotatePlacement((placing?.rotation||0)*180/Math.PI+(e.shiftKey?-15:15));}if(e.key==='Escape'){setDrawer('tools',false);setDrawer('properties',false);cancel();selected=null;refreshUI();render();}if(!replaySource&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();deleteSelection();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}if(!replaySource&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'){space=false;render();}});window.addEventListener('blur',()=>{space=false;});
 function setDrawer(which,open){
  const panel=$(which==='tools'?'toolDrawer':'propertiesDrawer'),button=$(which==='tools'?'showTools':'showProperties');
@@ -411,6 +484,18 @@ function splitter(node,axis){node.addEventListener('pointerdown',e=>{e.preventDe
 splitter($('sideSplitter'),'x');splitter($('bottomSplitter'),'y');
 try{const data=JSON.parse(localStorage.getItem(STORAGE));if(data&&validData(data.state)){state=normalize(data.state);if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};if(data.view&&Number.isFinite(data.view.x)&&Number.isFinite(data.view.y)&&data.view.scale>=10&&data.view.scale<=220)view=data.view;}}catch(e){storageOK=false;}
 recordedScene=A.scene(state);setupAdvanced();
+window.GeometryDrawings?.setup({button:$('browserDrawings'),
+ capture:()=>{finishEdit();return {state:replaySource||state,view};},
+ restore:drawing=>{
+  if(!drawing||!validData(drawing.state))throw Error('Uložená úloha není platný nákres Geometry.');
+  const next=normalize(clone(drawing.state));
+  if(!validConstruction(next.construction,next))throw Error('Uložený postup konstrukce není platný.');
+  leaveReplay();finishEdit();setTool('select');before();state=next;selected=null;recordedScene=A.scene(state);
+  const v=drawing.view,validView=v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.scale>=10&&v.scale<=220;
+  if(validView)view={x:v.x,y:v.y,scale:v.scale};
+  changed();if(!validView)fit();status('Úloha z prohlížeče je otevřená. Tlačítkem Zpět obnovíš předchozí nákres.');
+ }
+});
 new ResizeObserver(()=>{const r=shell.getBoundingClientRect();size={w:Math.max(1,r.width),h:Math.max(1,r.height)};render();}).observe(shell);
 refreshUI();render();
 })();

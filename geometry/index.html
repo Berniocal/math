@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="app">
   <nav class="tool-dock" aria-label="Rychlé rýsovací nástroje">
     <button class="dock-btn" id="showTools" aria-controls="toolDrawer" aria-expanded="false" aria-label="Další nástroje a nastavení" title="Další nástroje a nastavení">☰</button>
-    <button class="dock-btn active" data-tool="select" aria-pressed="true" aria-label="Vybrat a upravit">↖</button>
+    <button class="dock-btn active" data-tool="select" aria-pressed="true" aria-label="Vybrat a upravit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button>
     <button class="dock-btn" data-tool="point" aria-pressed="false" aria-label="Bod">×</button>
-    <button class="dock-btn" data-tool="segment" aria-pressed="false" aria-label="Úsečka">╱</button>
-    <button class="dock-btn" data-tool="line" aria-pressed="false" aria-label="Přímka">↗</button>
+    <button class="dock-btn" data-tool="segment" aria-pressed="false" aria-label="Úsečka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button>
+    <button class="dock-btn" data-tool="line" aria-pressed="false" aria-label="Přímka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l17-17"/></svg></button>
     <button class="dock-btn" data-tool="parallel" aria-pressed="false" aria-label="Rovnoběžka">∥</button>
     <button class="dock-btn" data-tool="perp" aria-pressed="false" aria-label="Kolmice">⊥</button>
     <button class="dock-btn" data-tool="circle" aria-pressed="false" aria-label="Kružnice">◯</button>
     <button class="dock-btn" data-tool="arc" aria-pressed="false" aria-label="Oblouk">◠</button>
-    <button class="dock-btn" data-tool="angle" aria-pressed="false" aria-label="Úhel">∠</button>
+    <button class="dock-btn" data-tool="angle" aria-pressed="false" aria-label="Úhel"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 4 4 19.5h17M9.8 14.1a7.9 7.9 0 0 1 2.1 5.4"/></svg></button>
   </nav>
   <aside class="sidebar" id="toolDrawer" aria-label="Další nástroje a nastavení" hidden>
     <div class="brand"><div class="logo">△</div><div><h1>Geometry</h1><p>Geometrie krok za krokem</p></div><a href="../grafy/" title="Otevřít Grafy">Grafy ↗</a><button type="button" class="btn small" id="closeTools" aria-label="Zavřít nástroje">×</button></div>
@@ -51,16 +51,31 @@
   </aside>
   <div class="splitter" id="sideSplitter" role="separator" aria-label="Šířka panelu" aria-orientation="vertical" tabindex="0"></div>
   <main class="workspace">
-    <header class="topbar"><div><strong>Rýsovací plocha</strong><span class="muted" id="objectCount">Prázdná plocha</span></div><div class="actions"><button class="btn" id="undo" title="Zpět (Ctrl+Z)">↶</button><button class="btn" id="redo" title="Znovu (Ctrl+Y)">↷</button><button class="btn" id="zoomOut" title="Oddálit">−</button><button class="btn" id="zoomIn" title="Přiblížit">＋</button><button class="btn" id="showProperties" aria-controls="propertiesDrawer" aria-expanded="false" title="Vlastnosti kresby">Vlastnosti</button><button class="btn" id="fit">Celý nákres</button><button class="btn" id="share">Sdílet odkaz</button><button class="btn" id="save">Uložit</button><button class="btn" id="load">Otevřít</button><button class="btn" id="export">PNG</button><button class="btn danger" id="clear">Vymazat</button></div></header>
+    <header class="topbar"><div><strong>Rýsovací plocha</strong><span class="muted" id="objectCount">Prázdná plocha</span></div><div class="actions"><button class="btn" id="undo" title="Zpět (Ctrl+Z)">↶</button><button class="btn" id="redo" title="Znovu (Ctrl+Y)">↷</button><button class="btn" id="zoomOut" title="Oddálit">−</button><button class="btn" id="zoomIn" title="Přiblížit">＋</button><button class="btn" id="fit">Celý nákres</button><button class="btn" id="share">Sdílet odkaz</button><button class="btn" id="browserDrawings" type="button">Moje úlohy</button><button class="btn" id="save" title="Stáhnout nákres jako JSON">Uložit JSON</button><button class="btn" id="load" title="Otevřít nákres ze souboru JSON">Otevřít JSON</button><button class="btn" id="export">PNG</button><button class="btn danger" id="clear">Vymazat</button></div></header>
     <div class="plot-card"><div class="plot-shell" id="plotShell"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interaktivní geometrická rýsovací plocha" tabindex="0"></svg><input id="inlineEdit" aria-label="Upravit popisek" hidden autocomplete="off"><div class="plot-coord" id="coords">1 jednotka = 1 cm</div><div class="placement-toolbar" id="placementToolbar" hidden><span>Natočení</span><button class="btn small" id="placeRotateLeft" aria-label="Natočit o 15° doleva">−15°</button><input id="placementRotation" type="range" min="-180" max="180" value="0" step="1" aria-label="Natočení nového útvaru"><output id="rotationValue">0°</output><button class="btn small" id="placeRotateRight" aria-label="Natočit o 15° doprava">+15°</button></div></div><div class="plot-status"><span id="status" role="status" aria-live="polite">Vlož útvar nebo vyber rýsovací nástroj.</span><button class="btn small" id="cancel" hidden>Zrušit krok</button></div></div>
+    <div class="workbar" aria-label="Vlastnosti a prvky nákresu">
+      <section class="workbar-properties" aria-label="Rychlé vlastnosti">
+        <label class="property-pill">Barva <input id="color" type="color" value="#000000"></label>
+        <label class="property-pill">Čára <select id="dash"><option value="solid">Plná</option><option value="dashed">Čárkovaná</option><option value="dashdot">Čerchovaná</option></select></label>
+        <label class="property-pill">Tloušťka <input id="width" type="number" value="2" min="0.5" max="12" step="0.5"></label>
+        <label class="property-pill">Popisek <input id="label" placeholder="Vlastní popisek" maxlength="80" title="Dolní index zapíšeš podtržítkem, například t_a nebo S_a."></label>
+        <label class="property-pill"><input id="labelVisible" type="checkbox" checked> Zobrazit popisky</label>
+        <button class="property-pill more-properties" id="showProperties" aria-controls="propertiesDrawer" aria-expanded="false">Další vlastnosti</button>
+        <button class="property-pill danger" id="delete" hidden>Smazat vybrané</button>
+      </section>
+      <section id="objectShelf" class="workbar-objects" aria-label="Prvky nákresu" hidden>
+        <span class="workbar-caption" aria-hidden="true">Prvky</span>
+        <div class="object-list" id="objectList" aria-label="Objekty na ploše"></div>
+      </section>
+    </div>
     <div class="bottom-splitter" id="bottomSplitter" role="separator" aria-label="Výška vlastností" aria-orientation="horizontal" tabindex="0"></div>
     <div class="bottom" id="propertiesDrawer" hidden>
-      <section class="properties"><div class="section-heading"><h2 id="selectionTitle">Vlastnosti nové kresby</h2><button class="btn small" id="closeProperties" aria-label="Zavřít vlastnosti">×</button><button class="btn small danger" id="delete" hidden>Smazat vybrané</button></div>
-        <div class="property-grid"><label class="field">Barva<input id="color" type="color" value="#000000"></label><label class="field">Čára<select id="dash"><option value="solid">Plná</option><option value="dashed">Čárkovaná</option><option value="dashdot">Čerchovaná</option></select></label><label class="field">Tloušťka<input id="width" type="number" value="2" min="0.5" max="12" step="0.5"></label><label class="field">Popisek<input id="label" placeholder="Vlastní popisek" maxlength="80" title="Dolní index zapíšeš podtržítkem, například t_a nebo S_a."></label></div>
-        <div class="property-row"><label class="check"><input id="labelVisible" type="checkbox" checked> Zobrazit popisky</label><label class="check" hidden><input id="fill" type="checkbox"> Jemná výplň útvaru</label><span id="selectionInfo" class="hint">Nastavení se použije pro další kreslení.</span></div>
+      <section class="properties"><div class="section-heading"><h2 id="selectionTitle">Vlastnosti nové kresby</h2><button class="btn small" id="closeProperties" aria-label="Zavřít vlastnosti">×</button></div>
+        <p id="selectionInfo" class="hint">Nastavení se použije pro další kreslení.</p>
+        <label class="check" hidden><input id="fill" type="checkbox"> Jemná výplň útvaru</label>
         <div class="dimension-settings"><label class="check"><input id="showLengths" type="checkbox"> Zobrazit délky stran / úsečky</label><label class="check"><input id="showAngles" type="checkbox"> Zobrazit úhly</label><label class="check"><input id="showArea" type="checkbox"> Zobrazit obsah</label><span class="hint" id="measurementSummary"></span></div>
         <div class="fixed-length-settings" id="fixedLengthSettings" hidden><label class="check"><input type="checkbox" id="lockLength"> Pevná délka</label><label class="field inline">Délka (cm)<input type="number" id="objectLength" min="0.1" max="1000" step="0.1"></label></div>
-        <div class="transform-settings" id="transformSettings" hidden><label class="check"><input id="uniformResize" type="checkbox" checked> Při tažení vrcholu zachovat poměr stran</label><button class="btn small" id="rotateLeft">Otočit −15°</button><button class="btn small" id="rotateRight">Otočit +15°</button><span class="hint">Otáčej také úchytem ⟳ nad útvarem.</span></div><div class="object-list" id="objectList" aria-label="Objekty na ploše"></div>
+        <div class="transform-settings" id="transformSettings" hidden><label class="check"><input id="uniformResize" type="checkbox" checked> Při tažení vrcholu zachovat poměr stran</label><button class="btn small" id="rotateLeft">Otočit −15°</button><button class="btn small" id="rotateRight">Otočit +15°</button><span class="hint">Otáčej také úchytem ⟳ nad útvarem.</span></div>
       </section>
       <aside class="help"><strong id="helpTitle">Jak začít</strong><p id="helpText">Vlevo vlož útvar nebo vyber nástroj. V režimu výběru přetáhneš útvar i samostatný bod. Popisek přepíšeš kliknutím a přesuneš tažením.</p><p class="keys">Kolečko: zoom · Mezerník + tažení: posun plochy · Esc: zrušit krok · Delete: smazat · Ctrl+Z: zpět</p></aside>
     </div>
@@ -70,6 +85,6 @@
 <input id="fileInput" type="file" accept="application/json,.json" hidden>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymazání můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3><p>Odkaz obsahuje celý nákres i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p><textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea><p class="hint" id="shareInfo"></p><div class="actions"><button class="btn primary" id="copyShare">Zkopírovat odkaz</button><button class="btn" id="closeShare">Zavřít</button></div></dialog>
-<script src="core.js?v=4"></script><script src="advanced.js?v=4"></script><script src="shapes.js?v=4"></script><script src="app.js?v=4"></script>
+<script src="core.js?v=5"></script><script src="advanced.js?v=5"></script><script src="shapes.js?v=5"></script><script src="drawings.js?v=5"></script><script src="app.js?v=5"></script>
 </body>
 </html>

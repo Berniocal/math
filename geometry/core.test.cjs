@@ -40,3 +40,20 @@ test('projection provides exact feet and division ratios outside a segment',()=>
  const far=G.project({x:100,y:90},a,b);assert.ok(far.t>1);
  for(const n of [2,3,4,5,8])for(let i=1;i<n;i++){const q=G.add(a,G.mul(G.sub(b,a),i/n));close(G.dist(a,q)/G.dist(a,b),i/n);}
 });
+test('window selection contains complete curves while crossing tests their actual stroke',()=>{
+ const box=G.rectangle({x:-1,y:-1},{x:1,y:1});
+ const larger=G.rectangle({x:-5,y:-5},{x:5,y:5});
+ const short={type:'segment',a:{x:0,y:0},b:{x:1,y:1}};
+ const crossed={type:'segment',a:{x:-2,y:0},b:{x:2,y:0}};
+ assert.ok(G.curveInRectangle(short,box,false,larger));
+ assert.ok(!G.curveInRectangle(crossed,box,false,larger));
+ assert.ok(G.curveInRectangle(crossed,box,true,larger));
+ assert.ok(G.curveInRectangle({...crossed,type:'line'},box,true,larger));
+ assert.ok(!G.curveInRectangle({...crossed,type:'line'},box,false,larger));
+ const circle={type:'circle',c:{x:0,y:0},r:2};
+ assert.ok(!G.curveInRectangle(circle,box,true,larger),'box is inside circle but does not touch the stroke');
+ assert.ok(G.curveInRectangle(circle,larger,false));
+ const arc={type:'arc',c:{x:0,y:0},r:2,start:0,sweep:Math.PI/2};
+ assert.ok(G.curveInRectangle(arc,G.rectangle({x:1.9,y:-.2},{x:2.1,y:.3}),true));
+ assert.ok(!G.curveInRectangle(arc,G.rectangle({x:-2.1,y:-.2},{x:-1.9,y:.3}),true));
+});
