@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <div id="app">
@@ -146,19 +146,21 @@
     <button class="btn" id="noteSmaller" type="button" aria-label="Zmenšit písmo">A−</button>
     <button class="btn" id="noteLarger" type="button" aria-label="Zvětšit písmo">A+</button>
     <label>Velikost <select id="noteSize" aria-label="Velikost písma"><option>10</option><option>12</option><option>14</option><option selected>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>32</option><option>36</option><option>44</option><option>52</option></select></label>
-    <label>Písmo <input id="noteColor" type="color" value="#17263e" aria-label="Barva písma"></label>
+    <button class="btn note-color-button" id="noteColor" type="button" aria-expanded="false" aria-controls="notePalette"><i aria-hidden="true"></i>Barva písma</button>
+    <button class="btn note-color-button" id="noteFill" type="button" aria-expanded="false" aria-controls="notePalette"><i aria-hidden="true"></i>Podbarvení</button>
+    <button class="btn note-color-button" id="noteBorderColor" type="button" aria-expanded="false" aria-controls="notePalette"><i aria-hidden="true"></i>Okraj</button>
+    <label>Tloušťka <input id="noteBorderWidth" type="number" min="0" max="10" step="1" title="Tloušťka okraje (0 = bez okraje)" aria-label="Tloušťka okraje"></label>
   </div>
-  <p class="hint">Označ část textu a pak ji naformátuj. Bez označení se změna použije na celý text.</p>
-  <details class="note-box-controls"><summary>Textové pole</summary><div>
-    <label>Šířka <input id="noteWidth" type="number" min="90" max="760" step="1"></label>
-    <label>Výška <input id="noteHeight" type="number" min="24" max="600" step="1"></label>
-    <label><input id="noteHasFill" type="checkbox"> Podbarvení <input id="noteFill" type="color" aria-label="Barva podbarvení"></label>
-    <label>Okraj <input id="noteBorderWidth" type="number" min="0" max="10" step="1" aria-label="Tloušťka okraje"> <input id="noteBorderColor" type="color" aria-label="Barva okraje"></label>
-  </div><p class="hint">Tloušťka 0 skryje okraj. Výška se podle dlouhého textu může sama zvětšit.</p></details>
+  <div id="notePalette" class="note-palette" role="group" aria-label="Paleta barev" hidden>
+    <div class="color-swatches" id="noteSwatches"></div>
+    <label>Vlastní <input id="noteCustomColor" type="color" aria-label="Vlastní barva"></label>
+    <button class="btn" type="button" id="noteClearColor">Bez podbarvení</button>
+  </div>
+  <p class="hint">Označením upravíš jen vybranou část. Bez označení se formát použije na další psaní. Velikost pole změníš tažením jeho rámu ve výkrese.</p>
   <div class="note-preview-shell"><div id="notePreview" aria-label="Náhled formátování"></div></div>
   <div class="actions"><button type="button" class="btn primary" id="noteSave">Vložit</button><button type="button" class="btn danger" id="noteDelete" hidden>Smazat text</button><button type="button" class="btn" id="noteCancel">Zrušit</button></div>
 </dialog>
-<script src="notes.js?v=30"></script>
-<script src="core.js?v=30"></script><script src="advanced.js?v=30"></script><script src="shapes.js?v=30"></script><script src="drawings.js?v=30"></script><script src="app.js?v=30"></script>
+<script src="notes.js?v=31"></script>
+<script src="core.js?v=31"></script><script src="advanced.js?v=31"></script><script src="shapes.js?v=31"></script><script src="drawings.js?v=31"></script><script src="app.js?v=31"></script>
 </body>
 </html>
