@@ -601,9 +601,9 @@ test('a perpendicular never draws an angle against a missing part of the selecte
 });
 test('shared viewing never writes the regular autosave, and editing a copy uses tab storage',()=>{
  const source=fs.readFileSync(__dirname+'/app.js','utf8');
- const def=source.slice(source.indexOf('function saveLocal(){'),source.indexOf('let pendingPicture='));
+ const def=source.slice(source.indexOf('function draftStore(){'),source.indexOf('let sharedMode='))+source.slice(source.indexOf('function saveLocal(){'),source.indexOf('let pendingPicture='));
  const writes=[],storage=area=>({setItem:(key,val)=>writes.push([area,key,JSON.parse(val)])});
- const ctx={STORAGE:'draft',COPY_STORAGE:'copy',sharedMode:null,location:{hash:'#g2=test'},localStorage:storage('local'),sessionStorage:storage('session'),state:{test:'shared'},replaySource:null,view:{x:1},storageOK:true,status(){}};
+ const ctx={STORAGE:'draft',COPY_STORAGE:'copy',practiceKey:null,sharedMode:null,location:{hash:'#g2=test'},localStorage:storage('local'),sessionStorage:storage('session'),state:{test:'shared'},replaySource:null,view:{x:1},storageOK:true,status(){}};
  const save=vm.runInNewContext(def+'\nsaveLocal',ctx);
  save();ctx.sharedMode='view';ctx.location.hash='';save();
  assert.deepEqual(writes,[]);
@@ -611,4 +611,6 @@ test('shared viewing never writes the regular autosave, and editing a copy uses 
  assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy']]);
  ctx.sharedMode=null;ctx.location.hash='';save();
  assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy'],['local','draft']]);
+ ctx.practiceKey='draft.cviceni.tri-sss';save();
+ assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy'],['local','draft'],['session','draft.cviceni.tri-sss']]);
 });

@@ -4,6 +4,13 @@
 const G=window.Geometry, A=window.GeometryAdvanced, S=window.GeometryShapes, N=window.GeometryNotes, I=window.GeometryPictures, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1', COPY_STORAGE=STORAGE+'.kopie';
 const COPY_HASH='#kopie';
+const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
+const practiceKey=/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+function draftStore(){
+ if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
+ if(practiceKey)return [sessionStorage,practiceKey];
+ return [localStorage,STORAGE];
+}
 let sharedMode=location.hash===COPY_HASH?'copy':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -29,8 +36,8 @@ function saveLocal(){
  // Reviewing or zooming a link must never overwrite the browser's own drawing.
  if(sharedMode==='view'||location.hash.startsWith('#g2='))return;
  try{
-  const area=sharedMode==='copy'?sessionStorage:localStorage;
-  area.setItem(sharedMode==='copy'?COPY_STORAGE:STORAGE,JSON.stringify({state:replaySource||state,view}));storageOK=true;
+  const [area,key]=draftStore();
+  area.setItem(key,JSON.stringify({state:replaySource||state,view}));storageOK=true;
  }catch(e){storageOK=false;status('Nákres se nepodařilo automaticky uložit. Použij Uložit do PC nebo Uložit do prohlížeče.');}
 }
 let pendingPicture=null,selectedPicture=null,pictureRead=0;
@@ -488,6 +495,10 @@ function render(){
    el('polygon',{points,...style(o,length),'pointer-events':'none'},objectsLayer);
    o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);});
   }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o,c.type==='circle'?2*Math.PI*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
+   if(o.type==='arc'&&o.exerciseRightMark&&isSketch(o)){
+    const pt=toScreen(G.radial(c.c,c.r*.60,c.start+c.sweep/2));
+    el('circle',{cx:pt.x,cy:pt.y,r:2,fill:o.color,'pointer-events':'none','data-right-angle':'dot'},marks);
+   }
    if(o.type==='perp'){
     const mark=perpendicularMark(o);
     if(mark)drawAngleMark(mark.vertex,mark.start,mark.sweep,mark.radius,marks,o.color);
@@ -1352,6 +1363,37 @@ $('noteDelete').addEventListener('click',()=>{
  transact(()=>{selectedNote=null;state.notes=state.notes.filter(n=>n.id!==id);});
  $('noteDialog').close();status('Text byl odstraněn. Změnu můžeš vrátit.');
 });
+// The exercise library inserts actual drawing primitives, never an image.
+window.GeometryExerciseBoard={insert(sketch,automatic=false){
+ if(replaySource||!sketch||!Array.isArray(sketch.points)||sketch.points.length>40)return false;
+ if(automatic&&(!practiceKey||state.exerciseSketchSeed||state.points.length||state.objects.length||state.notes.length||state.pictures.length))return false;
+ if(!sketch.points.every(p=>Array.isArray(p)&&typeof p[0]==='string'&&Number.isFinite(p[1])&&Number.isFinite(p[2])&&Math.abs(p[1])<=1&&Math.abs(p[2])<=1&&typeof p[3]==='string'))return false;
+ finishEdit();setTool('select');
+ const width=Math.min(size.w*.39,230)/view.scale,anchor=fromScreen({x:Math.min(size.w*.24,142),y:Math.min(size.h*.29,132)});
+ const ids=new Map(),normal='#233652',given='#137a43';
+ const at=(x,y)=>({x:anchor.x+x*width,y:anchor.y+y*width});
+ const mark=(x,y,label='')=>addPoint(at(x,y),{sketch:true,helper:!label,label,labelVisible:!!label,
+  ...(label?{labelOverride:true}:{}),style:{...state.defaults,color:normal,width:1.55}});
+ const opts=(known,helper=false)=>({sketch:true,color:known?given:normal,width:known?2.7:1.6,dash:helper?'dashed':'solid',labelOverride:false,fill:false});
+ transact(()=>{
+  for(const [key,x,y,label] of sketch.points)ids.set(key,mark(x,y,label));
+  for(const [a,b,k,h] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(point(ids.get(a)),point(ids.get(b)))>G.EPS)addObject({type:'segment',a:ids.get(a),b:ids.get(b),...opts(k,h)});
+  for(const [a,b] of sketch.circles||[])if(ids.has(a)&&ids.has(b)&&G.dist(point(ids.get(a)),point(ids.get(b)))>G.EPS)addObject({type:'circle',center:ids.get(a),through:ids.get(b),...opts(true)});
+  for(const [a,b,c] of sketch.angles||[])if([a,b,c].every(x=>ids.has(x))){
+   const center=ids.get(b),p=point(center),u=G.sub(point(ids.get(a)),p),v=G.sub(point(ids.get(c)),p);
+   if(G.len(u)<G.EPS||G.len(v)<G.EPS)continue;
+   const start=Math.atan2(u.y,u.x),sweep=Math.atan2(G.cross(u,v),G.dot(u,v)),r=Math.min(width*.13,G.len(u)*.37,G.len(v)*.37);
+   const through=addPoint(G.radial(p,r,start),{sketch:true,helper:true,labelVisible:false});
+   addObject({type:'arc',center,through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...opts(true)});
+  }
+  let n=1;while(noteBy('n'+n))n++;
+  const title=at(-.5,Math.min(...sketch.points.map(p=>p[2]))-.12);
+  state.notes.push({...N.box({width:110,height:24}),id:'n'+n,...title,left:true,runs:[{text:'Náčrtek',bold:true,size:14,color:normal,script:''}]});
+  if(automatic)state.exerciseSketchSeed=true;
+ });
+ status('Náčrtek je na ploše. Do postupu konstrukce se nezapisuje.');
+ return true;
+}};
 function startNewTask(){
  $('newTaskDialog').close();
  clearDrawing();
@@ -1802,7 +1844,7 @@ function refreshAdvancedUI(){
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
-async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
+async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 let sharedRead=0;
 async function loadShared(){
  const hash=location.hash,ticket=++sharedRead;
@@ -1914,6 +1956,7 @@ $('export').addEventListener('click',()=>{
  finishEdit();cancel(false);render();const copy=svg.cloneNode(true);copy.querySelectorAll('[data-point],[data-rotate],[data-note-controls],[data-picture-frame],[data-picture-preview]').forEach(e=>e.remove());copy.querySelectorAll('path[stroke="transparent"]').forEach(e=>e.remove());copy.querySelectorAll('[data-label],[data-object],[data-edge]').forEach(e=>{e.removeAttribute('data-label');e.removeAttribute('data-object');e.removeAttribute('data-edge');});const bg=document.createElementNS(NS,'rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','white');copy.insertBefore(bg,copy.firstChild);copy.setAttribute('width',size.w);copy.setAttribute('height',size.h);copy.setAttribute('xmlns',NS);const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=size.w*2;canvas.height=size.h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.drawImage(img,0,0);canvas.toBlob(b=>{if(b)download(b,'geometry.png');else status('PNG se nepodařilo vytvořit.');});URL.revokeObjectURL(url);};img.onerror=()=>{URL.revokeObjectURL(url);status('PNG se nepodařilo vytvořit.');};img.src=url;
 });
 document.addEventListener('keydown',e=>{
+ if($('exercisesDialog')?.open)return;
  if(e.key==='Shift')redrawDrawingAxis(true);
  if(e.key!=='Escape')return;
  e.preventDefault();e.stopImmediatePropagation();
@@ -1924,7 +1967,7 @@ document.addEventListener('keydown',e=>{
  if(!constructionDrawerPinned())setDrawer('tools',false);setDrawer('properties',false);selected=null;selectedNote=null;selectedPicture=null;++pictureRead;setTool('select');svg.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
- if(['browserDrawingsDialog','browserDrawingSaveDialog','clearDialog','newTaskDialog','shareDialog','noteDialog'].some(id=>$(id)?.open))return;
+ if(['browserDrawingsDialog','browserDrawingSaveDialog','clearDialog','newTaskDialog','shareDialog','noteDialog','exercisesDialog'].some(id=>$(id)?.open))return;
  const key=e.key.toLowerCase(),modifier=(e.ctrlKey||e.metaKey)&&!e.altKey,target=e.target;
  const focusedNote=target.closest?.('[data-note]');
  if(focusedNote&&!replaySource&&tool==='select'&&(key==='enter'||key===' ')){
@@ -2008,8 +2051,8 @@ for(const b of document.querySelectorAll('.tool-dock [data-tool]')){
 function splitter(node,axis){node.addEventListener('pointerdown',e=>{e.preventDefault();node.setPointerCapture(e.pointerId);const move=ev=>{if(axis==='x')document.documentElement.style.setProperty('--sidebar-width',Math.max(250,Math.min(500,ev.clientX))+'px');else document.documentElement.style.setProperty('--bottom-height',Math.max(145,Math.min(innerHeight*.48,innerHeight-ev.clientY-32))+'px');};const up=()=>{node.removeEventListener('pointermove',move);node.removeEventListener('pointerup',up);};node.addEventListener('pointermove',move);node.addEventListener('pointerup',up);});node.addEventListener('keydown',e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();const key=axis==='x'?'--sidebar-width':'--bottom-height',now=parseInt(getComputedStyle(document.documentElement).getPropertyValue(key))||(axis==='x'?315:205);document.documentElement.style.setProperty(key,Math.max(axis==='x'?250:145,Math.min(axis==='x'?500:innerHeight*.48,now+(e.key==='ArrowRight'||e.key==='ArrowUp'?10:-10)))+'px');});}
 splitter($('sideSplitter'),'x');
 try{
- const area=sharedMode==='copy'?sessionStorage:localStorage;
- const data=JSON.parse(area.getItem(sharedMode==='copy'?COPY_STORAGE:STORAGE));
+ const [area,key]=draftStore();
+ const data=JSON.parse(area.getItem(key));
  if(data&&validData(data.state)){
   state=normalize(data.state);
   if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};

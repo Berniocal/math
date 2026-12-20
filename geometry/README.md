@@ -65,3 +65,9 @@ node --test geometry/*.test.cjs
 Testy kontrolují vlastnosti generovaných a přetvářených útvarů, průsečíky, měření, úhlové a délkové vazby, automatické názvy, konstrukční kroky, kompresi/rozbalení sdílených odkazů, vracení změn a celé otočky kružítkem v obou směrech.
 
 Historie: Ctrl+Z vrací změnu, Ctrl+Y nebo Ctrl+Shift+Z ji obnoví (na Macu funguje i Cmd). Celé přetažení je jeden krok; zrušené tažení historii nemění. Při psaní do polí funguje běžné vracení textu.
+
+### Seznam úloh z 3A8
+
+Tlačítko **Seznam úloh** otevírá dva atlasy z projektu `Berniocal/3A8`: trojúhelníky (31) a čtyřúhelníky (40). Každá položka má slovní zadání ve dvou až třech větách, náčrtek se zvýrazněnými údaji, slovní postup a zápis konstrukce. Zadání a náčrtek jsou dostupné bez zobrazení řešení. Režim **Zkusit vyřešit sám** používá novou kartu a samostatný návrh pro danou úlohu; nákres v běžné rýsovací ploše nemění. Pro trvalé uložení slouží existující tlačítka. Generované soubory mají společný formát (`{version, source, exercises}`), takže lze přidat další kategorie bez zásahu do rýsovacích nástrojů. Data se načítají ze stejného webu až po otevření seznamu.
+
+Obnovení dat: použij checkout 3A8 na revizi uvedené v JSON a soubor `trojuhelniky.html` z jeho připnuté revize. Nejprve `node geometry/tools/extract-3a8.cjs <3A8> <pinned.html> <raw.json>`, potom `python geometry/tools/build-exercises.py <raw.json> geometry/exercises <3A8_SHA> <pinned_SHA>`. Z atlasů se přebírají zadání a slovní návody, nikoli jejich obrázky. Geometrický model se kreslí jako nový náčrtek; v samostatném rýsování jsou to přímo editovatelné objekty Geometry, označené jako náčrtek a vynechané v postupu konstrukce. Náčrtek není v měřítku zadání.
