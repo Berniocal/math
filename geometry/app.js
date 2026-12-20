@@ -597,6 +597,52 @@ function exerciseLineMask(){
  for(const {x,y,w,h} of boxes)el('rect',{x:x-5,y:y-5,width:w+10,height:h+10,fill:'black'},mask);
  return {mask:'url(#worksheetLineMask)'};
 }
+function placeWorksheetLabels(labels,pointLayer,marks,sketchOnly){
+ // Keep hand-placed labels in ordinary editable drawings as they are.
+ if(!state.points.some(p=>p.exerciseSketch)||!replaySource&&!sketchOnly)return;
+ const R=window.GeometryExerciseReplay,bounds={x:5,y:5,right:size.w-5,bottom:size.h-5};
+ if(size.w<50||size.h<50)return;
+ const obstacles=[],lines=[],nodes=[];
+ const reserve=(x,y,w,h,pad=0)=>obstacles.push({l:x-pad,r:x+w+pad,t:y-pad,b:y+h+pad});
+ const push=(a,b,pad)=>{
+  if(Math.max(a.x,b.x)+pad<0||Math.min(a.x,b.x)-pad>size.w||Math.max(a.y,b.y)+pad<0||Math.min(a.y,b.y)-pad>size.h)return;
+  lines.push([a,b,pad]);
+ };
+ for(const c of curves()){
+  const o=oBy(c.key.split(':')[0]),pad=(o?.width||2)/2+1.4;
+  if(c.a){const ends=straightEnds(c);if(ends)push(...ends,pad);}
+  else for(const [a,b] of R.curveSegments(toScreen(c.c),c.r*view.scale,c.start,c.type==='circle'?G.TAU:c.sweep))push(a,b,pad);
+ }
+ for(const p of pointLayer.querySelectorAll('path')){
+  const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,1.8);
+ }
+ for(const p of new Set([...marks.querySelectorAll('[data-right-angle], text'),...svg.querySelectorAll('[data-angle-stroke]')])){
+  if(p.tagName==='path'){
+   const n=p.getTotalLength(),count=Math.max(1,Math.ceil(n/3));let from=p.getPointAtLength(0);
+   for(let i=1;i<=count;i++){const to=p.getPointAtLength(n*i/count);push(from,to,2.1);from=to;}
+  }else{const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,2);}
+ }
+ if(!sketchOnly&&!onMobile()){
+  for(const n of svg.querySelectorAll('g[data-note]')){const b=n.getBBox();reserve(b.x,b.y,b.width,b.height,1);}
+  if(!exportAll&&!$('toolDrawer').hidden){
+   const r=$('toolDrawer').getBoundingClientRect(),s=svg.getBoundingClientRect();
+   if(r.width&&r.height)reserve(r.left-s.left,r.top-s.top,r.width,r.height,2);
+  }
+ }
+ for(const node of [...labels.children].sort((a,b)=>(b.dataset.labelKind==='point')-(a.dataset.labelKind==='point'))){
+  const b=node.getBBox();if(!b.width||!b.height)continue;
+  const x=b.x+b.width/2,y=b.y+b.height/2;
+  // Do not pull labels into view from objects deliberately panned offscreen.
+  if(b.x+b.width<0||b.y+b.height<0||b.x>size.w||b.y>size.h)continue;
+  nodes.push({node,x,y,w:b.width+4,h:b.height+4});
+ }
+ const positions=R.placeReadableLabels(nodes,lines,bounds,obstacles);
+ nodes.forEach(({node,x,y},i)=>{
+  const at=positions[i];
+  if(!at){node.setAttribute('visibility','hidden');return;}
+  if(at.x!==x||at.y!==y)node.setAttribute('transform',`translate(${at.x-x} ${at.y-y})`);
+ });
+}
 function renderBoard(sketchOnly){
  frame=0;measurementLabels.clear();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${size.w} ${size.h}`);svg.classList.toggle('select',tool==='select');svg.classList.toggle('placing-text',tool==='text');svg.classList.toggle('pan',space||drag?.type==='pan');
  if(!sketchOnly&&state.settings.showGrid){let step=state.settings.gridStep*view.scale;while(step<12)step*=2;while(step>180)step/=2;const origin=toScreen({x:0,y:0});const defs=el('defs'),pattern=el('pattern',{id:'grid',width:step,height:step,patternUnits:'userSpaceOnUse',x:G.mod(origin.x,step),y:G.mod(origin.y,step)},defs);el('path',{d:`M${step} 0H0V${step}`,fill:'none',stroke:'#e6ecf5','stroke-width':1},pattern);el('rect',{width:size.w,height:size.h,fill:'url(#grid)','pointer-events':'none'});}
@@ -637,8 +683,8 @@ function renderBoard(sketchOnly){
   el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
  }el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-sketch':isSketch(p)?'true':null,'data-resize':p.owner?true:null},pointLayer);}
  for(const o of state.objects){if(!visibleOnBoard(o))continue;drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)if(!p.helper&&visibleOnBoard(p))drawLabel(p.id,labels);
- if(sketchOnly)return;
- drawMeasurements();drawNotes();drawPreview();drawRotationHandle();showObjectRotation();
+ if(sketchOnly){placeWorksheetLabels(labels,pointLayer,marks,true);return;}
+ drawMeasurements();drawNotes();placeWorksheetLabels(labels,pointLayer,marks,false);drawPreview();drawRotationHandle();showObjectRotation();
  if(onMobile()&&!exportAll&&!replaySource&&pending.first&&['line','segment'].includes(tool)){
   const at=toScreen(pending.first),g=el('g',{'pointer-events':'none','data-first-drawing-point':'true',role:'img','aria-label':'První vybraný bod'});
   el('circle',{cx:at.x,cy:at.y,r:9,fill:'#fff',stroke:'#2547ae','stroke-width':2},g);
@@ -1972,7 +2018,7 @@ function drawAngleMark(vertex,start,sweep,radius,parent=svg,color='#000000',meas
  const r=px(radius),right=Math.abs(Math.abs(sweep)-Math.PI/2)<1e-7;
  const d=pathFor({type:'arc',c:vertex,r,start,sweep});
  if(measurement&&isSelected(measurement.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':measurement.width+6,opacity:.4,'pointer-events':'none'},parent);
- el('path',{d,fill:'none',stroke:color,'stroke-width':1.25,...(measurement?style(measurement):{}),'pointer-events':'none','stroke-linecap':'round','data-right-angle':right?'arc':null},parent);
+ el('path',{d,fill:'none',stroke:color,'stroke-width':1.25,...(measurement?style(measurement):{}),'pointer-events':'none','stroke-linecap':'round','data-right-angle':right?'arc':null,'data-angle-stroke':'true'},parent);
  if(measurement)el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':measurement.id},parent);
  if(right){const dot=toScreen(G.radial(vertex,r*.60,start+sweep/2));el('circle',{cx:dot.x,cy:dot.y,r:radius>20?2.45:1.9,fill:color,'pointer-events':'none','data-right-angle':'dot'},parent);}
 }
