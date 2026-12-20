@@ -216,12 +216,12 @@ test('radius-transfer arcs retain all their named contacts and persist in every 
  const mod=a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
  let arcCount=0,fullCount=0;
  for(const [catalog] of fixtures)for(const e of catalog.exercises){
-  const [p,f]=get(e.id),source=R.exactStages(e.id)||f,frames=R.compassStages(source);
+  const [p,f]=get(e.id),source=R.exactStages(e.id,f)||f,frames=R.compassStages(source);
   const end=frames.at(-1),witnesses=source.flatMap(f=>f.points.filter(q=>q[2]));
   for(const frame of source)for(const [x,y,r] of frame.circles)assert.ok(end.circles.some(c=>c[0]===x&&c[1]===y&&c[2]===r),e.id);
   for(const [x,y,r,mode,start,sweep] of end.circles){
-   if(mode==='given'){assert.equal(sweep,undefined,e.id);fullCount++;}
-   if(!sweep)continue;
+   if(mode==='given'||mode==='thinCircle'){assert.ok(!Number.isFinite(sweep),e.id);fullCount++;}
+   if(!Number.isFinite(sweep))continue;
    arcCount++;
    const on=witnesses.filter(([a,b])=>Math.abs(Math.hypot(a-x,b-y)-r)<.002);
    assert.ok(on.length&&on.every(([a,b])=>mod(Math.atan2(b-y,a-x)-start)<sweep),e.id);

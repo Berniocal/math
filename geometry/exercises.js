@@ -13,6 +13,7 @@
  function node(tag,text='',cls=''){
   const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
  }
+ const titleText=text=>String(text).replace(/<\/?(?:sub|sup|i)>/gi,'');
  function fill(e,text){
   for(const piece of String(text).split(/(<(?:sub|sup|i)>[^<>]+<\/(?:sub|sup|i)>)/gi)){
    const m=piece.match(/^<(sub|sup|i)>([^<>]+)<\/\1>$/i);
@@ -67,7 +68,7 @@
   const showResults=()=>{
    query=input.value;results.replaceChildren();
    const needle=clean(query);
-   const filtered=rows.filter(p=>clean((p.title+' '+p.cat+' '+p.prompt).replace(/<\/?i>/gi,'')).includes(needle));
+   const filtered=rows.filter(p=>clean(titleText(p.title+' '+p.cat+' '+p.prompt)).includes(needle));
    if(!filtered.length){results.append(node('p','Žádná odpovídající úloha.'));return;}
    const groups=new Map();
    for(const p of filtered){
@@ -78,7 +79,7 @@
     const group=node('section','','exercise-group'); group.append(node('h3',name));
     for(const p of items){
      const choice=button('',()=>{selected=p;detail(true);},'exercise-choice');
-     choice.append(node('strong',p.title),fill(node('span'),p.prompt));group.append(choice);
+     choice.append(fill(node('strong'),p.title),fill(node('span'),p.prompt));group.append(choice);
     }
     results.append(group);
    }
@@ -90,7 +91,7 @@
   const cap=node('figcaption','Náčrtek');
   const NS='http://www.w3.org/2000/svg',red='#bd293b',ink='#233652';
   const create=(tag,attrs,parent)=>{const x=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,String(v));if(parent)parent.append(x);return x;};
-  const img=create('svg',{viewBox:'0 0 360 295',role:'img','aria-label':'Náčrtek k úloze '+p.title});
+  const img=create('svg',{viewBox:'0 0 360 295',role:'img','aria-label':'Náčrtek k úloze '+titleText(p.title)});
   const pts=new Map(p.sketch.points.map(([k,x,y,label])=>[k,{x:180+x*246,y:146+y*246,label}]));
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   for(const [a,b] of p.sketch.circles){const A=pts.get(a),B=pts.get(b);create('circle',{cx:A.x,cy:A.y,r:dist(A,B),fill:'none',stroke:red,'stroke-width':2.6},img);}
@@ -170,7 +171,7 @@
   $('exercisesTitle').textContent='Seznam úloh';
   content.replaceChildren(button('← Zpět na seznam',list,'btn exercise-back'));
   const detailGrid=node('div','','exercise-detail'),prompt=node('section','','exercise-statement');
-  const title=node('h3',p.title);title.tabIndex=-1;
+  const title=fill(node('h3'),p.title);title.tabIndex=-1;
   prompt.append(node('p',families[p.id.split('-')[0]]+' · '+p.cat,'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
   const actions=node('div','','exercise-actions');
   actions.append(button('Zkusit vyřešit sám',()=>start(p,'practice'),'btn primary'));

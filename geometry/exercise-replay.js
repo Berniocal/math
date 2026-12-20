@@ -1,7 +1,7 @@
 /* Translate the exercise's geometric stages into Geometry's own replay patches. */
 ((root,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryExerciseReplay=api;})(globalThis,()=>{
  'use strict';
- const styles={given:2,result:2.4,helper:1.10};
+ const styles={given:2,result:2.4,helper:1.10,thinCircle:1.10};
  const tau=Math.PI*2;
  const radial=(p,r,a)=>({x:p.x+r*Math.cos(a),y:p.y+r*Math.sin(a)});
  function curveSegments(center,r,start,sweep){
@@ -125,7 +125,7 @@
    }
    const margin=Math.max(Math.PI/15,Math.min(Math.PI/7,.65/r));
    const span=tau-gap+2*margin;
-   return span>=tau*.80?entry:[x,y,r,mode,normAngle(start-margin),span];
+   return span>=tau*.80?entry:[x,y,r,mode,normAngle(start-margin),span,entry[4],entry[5]];
   };
   return frames.map(f=>{
    for(const c of f.circles){
@@ -139,7 +139,8 @@
  // Three atlas items had a final diagram missing vertices or did not use
  // the quantities printed in the assignment. Construct them from exact
  // quantities instead of giving names to inconsistent geometry.
- function exactStages(id){
+ function exactStages(id,source){
+  const audited=auditedStages(id,source);if(audited)return audited;
   const alternatives=alternativeStages(id);if(alternatives)return alternatives;
   const pt=(x,y)=>({x,y}),sub=(a,b)=>pt(a.x-b.x,a.y-b.y),dot=(a,b)=>a.x*b.x+a.y*b.y,add=(a,b)=>pt(a.x+b.x,a.y+b.y),mul=(a,n)=>pt(a.x*n,a.y*n);
   const cross=(a,b)=>a.x*b.y-a.y*b.x;
@@ -226,6 +227,149 @@
  }
  // Rebuild these worksheets from the givens so both intersections generate
  // separate solutions, not a reflected copy of the first outline.
+ // A worksheet may use the atlas coordinates as a witness, not its order.
+ // Author each dependency explicitly before showing the point it determines.
+ function auditedStages(id,source){
+  if(!source?.length)return null;
+  const P=new Map(),edges=[],circles=[],arcs=[],stages=[];
+  const old=Object.fromEntries(source.flatMap(f=>f.points.filter(p=>p[2]).map(([x,y,l])=>[l,[x,y]])));
+  const at=n=>P.get(n)||old[n], put=(n,p=at(n))=>P.set(n,p);
+  const mid=(a,b)=>a.map((v,i)=>(v+b[i])/2),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const stage=()=>stages.push({points:[...P].map(([l,[x,y]])=>[x,y,l]),edges:[...edges],circles:[...circles],arcs:[...arcs]});
+  const marker=(n,p=at(n))=>{put(n,p);stage();};
+  const edge=(a,b,mode='given')=>[...at(a),...at(b),mode];
+  const seg=(a,b,mode='given')=>{put(a);put(b);edges.push(edge(a,b,mode));stage();};
+  const guide=(through,towards,recipe)=>{const a=at(through),b=typeof towards==='string'?at(towards):towards;
+   edges.push([...a,...b,'helper',recipe]);stage();};
+  const line=(a,b)=>{edges.push([...at(a),...at(b),'helper','line-through']);stage();};
+  const circle=(a,r,mode='helper',ref=null,reason=null)=>{circles.push([...at(a),r,mode,ref,reason]);stage();};
+  const thales=(n,a,b)=>{marker(n,mid(at(a),at(b)));circle(n,d(at(a),at(b))/2,'thinCircle',a,'Thaletova kružnice nad '+a+b);};
+  const angle=(a,b,c,through=at(c),reason=null)=>{
+   const [x,y]=at(b),u=Math.atan2(at(a)[1]-y,at(a)[0]-x),v=Math.atan2(through[1]-y,through[0]-x);
+   arcs.push([x,y,.58,u,delta(v,u),'helper',false,true,a+b+c,reason]);stage();
+  };
+  const close=(...names)=>{names.forEach((v,i)=>edges.push(edge(v,names[(i+1)%names.length],'result')));stage();};
+  const loc=(a,b,o,side,deg)=>{
+   const A=at(a),B=at(b),dx=B[0]-A[0],dy=B[1]-A[1],t=side*Math.tan((90-deg)*Math.PI/180);
+   const O=[(A[0]+B[0]-t*dy)/2,(A[1]+B[1]+t*dx)/2];
+   const why='90° − '+deg+'°';
+   angle(b,a,'X',O,why);angle(a,b,'Y',O,why);
+   marker(o,O);circle(o,d(O,A),'thinCircle',a);
+  };
+  if(id==='tri-b-alpha-va'||id==='tri-b-beta-va'){
+   seg('A','C');
+   if(id==='tri-b-alpha-va')angle('C','A','X',at('B'));
+   else {const A=at('A'),C=at('C'),B=at('B');loc('A','C','O',Math.sign((C[0]-A[0])*(B[1]-A[1])-(C[1]-A[1])*(B[0]-A[0])),69);}
+   thales('N','A','C');circle('A',3.3);marker('H');seg('A','H','helper');
+   guide('C','H','perp-to-AH');marker('B');close('A','B','C');return stages;
+  }
+  if(id==='tri-a-alpha-va'||id==='tri-a-alpha-ta'||id==='tri-b-beta-ta'){
+   if(id==='tri-b-beta-ta'){seg('A','C');loc('A','C','O',-1,69);marker('C′');circle('C′',7.2,'helper',null,'2 · 3,6 cm');marker('B');}
+   else{
+    seg('B','C');loc('B','C','O',-1,74);
+    const B=at('B'),C=at('C'),A=at('A'),other=[B[0]+C[0]-A[0],A[1]];
+    if(id.endsWith('-va'))guide('A',[A[0]+2,A[1]],'parallel-to-BC');
+    else{marker('M');circle('M',3.5);}
+    for(const [name,q] of [['A_1',A],['A_2',other]]){marker(name,q);close(name,'B','C');}
+    return stages;
+   }
+   close('A','B','C');return stages;
+  }
+  if(id==='tri-a-tb-tc'){
+   seg('B','C');marker('M');circle('B',10/3,'helper',null,'⅔ · 5 cm');circle('C',3.2,'helper',null,'⅔ · 4,8 cm');marker('G');line('M','G');
+   circle('G',2*d(at('M'),at('G')),'helper','M','2 · |GM|');
+   marker('A');close('A','B','C');return stages;
+  }
+  if(id==='tri-circum-a-va'){
+   const [x,y]=at('B'),[X,Y]=at('C');
+   marker('O',[(x+X)/2,y-Math.sqrt(16-9)]);circle('O',4,'given');marker('B');
+   circle('B',6);marker('C');seg('B','C');guide('A',[x+1,at('A')[1]],'parallel-to-BC');
+   marker('A');close('A','B','C');return stages;
+  }
+  if(id==='tri-circum-angles'){
+   marker('O');circle('O',4,'given');marker('B');
+   angle('B','O','X',at('C'),'2 · (180° − 55° − 65°)');
+   marker('C');angle('B','O','Y',at('A'),'2 · 65°');marker('A');close('A','B','C');return stages;
+  }
+  if(id==='quad-sq-e'||id==='quad-rho-ef'||id==='quad-rec-ew'||id==='quad-par-efw'){
+   const par=id==='quad-par-efw',rec=id==='quad-rec-ew';
+   seg('A','C');marker('S');
+   if(rec||par){
+    if(par){const [x,y]=at('S'),theta=70*Math.PI/180;old.B=[x+4.8*Math.cos(theta),y+4.8*Math.sin(theta)];old.D=[2*x-old.B[0],2*y-old.B[1]];}
+    const S=at('S'),B=at('B');angle('A','S','X',B);
+    // X is the named endpoint of the angle arm, not an arbitrary extra point.
+    put('X',[S[0]+Math.max(.85,.58*1.72)*(B[0]-S[0])/d(S,B),S[1]+Math.max(.85,.58*1.72)*(B[1]-S[1])/d(S,B)]);
+    line('S','X');
+   }else guide('S','B','perp-to-AC');
+   circle('S',d(at('S'),at('B')),'helper',id==='quad-sq-e'||rec?'A':null,par?'9,6 cm : 2':id==='quad-rho-ef'?'6 cm : 2':null);
+   marker('B');marker('D');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-kite-abf'){
+   seg('B','D');marker('S');guide('S','A','perp-to-BD');circle('B',5);marker('A');circle('B',4);marker('C');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-rtrap-acv'){
+   seg('A','B');guide('A','D','perp-to-AB');circle('A',4);marker('D');guide('D','C','parallel-to-AB');circle('D',5);marker('C');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-par-abe'){
+   seg('A','B');circle('A',7);circle('B',2.5);marker('C');seg('B','C','helper');guide('C','D','parallel-to-AB');guide('A','D','parallel-to-BC');marker('D');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-trap-acba'||id==='quad-trap-abcd'||id.startsWith('quad-itrap-ac')){
+   if(!['quad-trap-acba','quad-trap-abcd','quad-itrap-acv','quad-itrap-acb','quad-itrap-acbeta'].includes(id))return null;
+   const it=id.startsWith('quad-itrap'),A=at('A'),B=at('B'),D=at('D'),C=at('C'),a=d(A,B),c=d(D,C);
+   const offset=(a-c)/(it?2:1),E=[A[0]+offset,A[1]],length=n=>n.toLocaleString('cs-CZ',{maximumFractionDigits:2})+' cm';
+   seg('A','B');circle('A',offset,'helper',null,it?'('+length(a)+' − '+length(c)+') : 2':length(a)+' − '+length(c));
+   marker('E',E);
+   if(id==='quad-trap-acba'||id==='quad-itrap-acbeta')angle('B','A','X',D);
+   else if(id==='quad-trap-abcd'||id==='quad-itrap-acb')circle('A',d(A,D));
+   else guide('E',[E[0],D[1]],'perp-to-AB');
+   if(id==='quad-itrap-acbeta'||id==='quad-itrap-acb')guide('E',[E[0],D[1]],'perp-to-AB');
+   if(id==='quad-itrap-acv')guide('D',[D[0]+1,D[1]],'parallel-to-AB');
+   else if(!it)circle('E',d(B,C));
+   marker('D');
+   if(id!=='quad-itrap-acv')guide('D','C','parallel-to-AB');
+   circle('D',c);marker('C');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-quad-abcag'){
+   seg('B','C');angle('B','C','X',at('D'));circle('C',7.5);marker('D');seg('B','D','helper');
+   thales('E','B','D');circle('B',6);marker('A');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-quad-rightv'){
+   seg('U','X');circle('U',6.5);circle('X',2);marker('T');thales('S','U','X');
+   circle('T',4);marker('V');close('T','U','V','X');return stages;
+  }
+  if(id==='quad-trap-acvdelta'){
+   const A=at('A'),D=at('D');seg('A','B');guide('D',[D[0]+1,D[1]],'parallel-to-AB');
+   angle('B','A','X',D,'180° − 106°');marker('D');circle('D',d(at('C'),D));marker('C');close('A','B','C','D');return stages;
+  }
+  if(id==='quad-rho-ev'){
+   const f=exactStages(id).at(-1);for(const [x,y,l] of f.points)old[l]=[x,y];
+   seg('X','Y');thales('S','X','Y');circle('Y',3.7);marker('Z');angle('Y','X','Z');
+   seg('A','C');angle('C','A','V',at('V'),'|∡CAV| = |∡YXZ|');angle('C','A','W',at('W'),'|∡CAW| = |∡YXZ|');
+   guide('C','B','helper');guide('C','D','helper');marker('B');marker('D');close('A','B','C','D');return stages;
+  }
+  if(id==='tri-r-a-beta'){
+   const B=at('B'),C=at('C'),I=at('I'),A=at('A'),theta=Math.PI/180;
+   seg('B','C');angle('C','B','X',[B[0]+Math.cos(50*theta),B[1]-Math.sin(50*theta)]);
+   angle('C','B','Y',[B[0]+Math.cos(25*theta),B[1]-Math.sin(25*theta)],'50° : 2');
+   guide('I',[I[0]+1,I[1]],'parallel-to-BC');marker('I');circle('I',1.4,'given');seg('C','I','helper');thales('M','C','I');
+   const u=[A[0]-C[0],A[1]-C[1]],t=((I[0]-C[0])*u[0]+(I[1]-C[1])*u[1])/(u[0]**2+u[1]**2);
+   marker('T',[C[0]+t*u[0],C[1]+t*u[1]]);line('C','T');marker('A');close('A','B','C');return stages;
+  }
+  if(id==='tri-r-angles'){
+   const I=[0,0],P=[0,1.5],polar=a=>[1.5*Math.cos(a),1.5*Math.sin(a)];
+   const contact=(angle,side)=>polar((90+side*(180-angle))*Math.PI/180);
+   const sequence=[['Q','X',contact(55,1),'180° − 55°'],['R','Y',contact(65,-1),'180° − 65°']];
+   const tangent=n=>{const [x,y]=at(n);guide(n,[x+y,y-x],'perp-to-I'+n);};
+   put('I',I);put('P',P);seg('I','P');circle('I',1.5,'thinCircle','P');tangent('P');
+   for(const [name,ray,q,reason] of sequence){
+    angle('P','I',ray,q,reason);marker(name,q);seg('I',name,'helper');tangent(name);
+   }
+   const intersect=([x,y],[X,Y])=>{const t=2.25/(x*Y-y*X);return [(Y-y)*t,(x-X)*t];};
+   marker('A',intersect(at('Q'),at('R')));marker('B',intersect(P,at('Q')));marker('C',intersect(P,at('R')));
+   close('A','B','C');return stages;
+  }
+  return null;
+ }
  function alternativeStages(id){
   const pt=(x,y)=>[x,y],P=new Map(),edges=[],circles=[],arcs=[],stages=[];
   const stage=()=>stages.push({points:[...P].map(([l,[x,y]])=>[x,y,l]),edges:[...edges],circles:[...circles],arcs:[...arcs]});
@@ -238,7 +382,7 @@
    const h=3.3,x=Math.sqrt(25-h*h),y=h/2,isA=id.endsWith('-ta'),isB=id.endsWith('-tb');
    put('A',[0,-y]);put('C',[x,y]);edges.push(edge('A','C'));stage();
    put('N',[x/2,0]);stage();
-   circle('N',2.5);circle('A',h);
+   circles.push([...P.get('N'),2.5,'thinCircle','A','Thaletova kružnice nad AC']);stage();circle('A',h);
    put('H',[0,y]);stage();
    edges.push(edge('A','H','helper'));stage();
    line('C','H','perp-to-AH');
@@ -258,7 +402,7 @@
   if(id==='tri-a-va-tb'){
    put('B',[0,0]);put('C',[6,0]);edges.push(edge('B','C'));stage();
    // The midpoint of AC is halfway between BC and the line of height 4.
-   edges.push([-6,2,7,2,'helper','parallel-to-BC']);stage();circle('B',5);
+   edges.push([-6,2,7,2,'helper','parallel-to-BC','4 cm : 2']);stage();circle('B',5);
    for(const [j,sign] of [[1,1],[2,-1]]){
     const N='N_'+j,A='A_'+j,x=sign*Math.sqrt(25-4);
     put(N,[x,2]);stage();put(A,[2*x-6,4]);stage();
@@ -326,7 +470,6 @@
   const seeded={
    'tri-ssu':[['CAX',35,1]],
    'tri-a-beta-va':[['CBX',50,1]],
-   'tri-r-a-beta':[['CBY',25,2]],
   }[id]||[];
   const result=frames.map(f=>({...f,arcs:f.arcs.slice(),edges:f.edges.slice(),circles:f.circles.slice()}));
   for(const [tag,degrees,index] of seeded){
@@ -337,7 +480,7 @@
    if(!guide)continue;
    const toward=angleDir(A,{x:guide[2],y:guide[3]}),sweep=delta(toward,start)<0?-a:a;
    if(Math.abs(Math.abs(delta(toward,start))-a)>.003)continue;
-   const arc=[A.x,A.y,.48,start,sweep,'helper',false,true,tag];
+   const arc=[A.x,A.y,.48,start,sweep,'helper',false,true,tag,null];
    for(const g of result.slice(index))g.arcs.push(arc);
   }
   if(id==='tri-bc-ta'||id==='tri-3tez'){
@@ -352,6 +495,14 @@
    for(const f of result.slice(1,-1))f.edges=base.slice();
    result.at(-1).edges=[...base,...frames.flatMap(f=>f.edges).filter(e=>e[4]==='result')];
   }
+  if(id==='tri-3tez'||id==='tri-a-ta-tb'||id==='tri-bc-ta'){
+   for(const f of result)f.circles=f.circles.map(c=>{
+    const v=c[2],near=y=>Math.abs(v-y)<.001;
+    const why=id==='tri-3tez'?(near(4.7*2/3)?'⅔ · 4,7 cm':near(4.1*2/3)?'⅔ · 4,1 cm':null):
+     id==='tri-a-ta-tb'&&near(2.1)?'4,2 cm : 2':null;
+    return why?[...c.slice(0,4),null,why]:c;
+   });
+  }
   if(id==='quad-cyclic-rabc'){
    const A=result[1].points.find(p=>p[2]==='A');
    if(A)result[1].circles.push([A[0],A[1],6,'helper']);
@@ -362,7 +513,7 @@
  }
  function build(exercise,frames,base,diff,nextId,makeAngle,names={}){
   if(!Array.isArray(frames)||frames.length!==exercise.steps.length||!frames.length)throw Error('Chybí kroky konstrukce.');
-  frames=compassStages(reviewedFrames(exercise.id,exactStages(exercise.id)||frames));
+  frames=compassStages(reviewedFrames(exercise.id,exactStages(exercise.id,frames)||frames));
   const pointIds=new Map(),pointLabels=new Map(),sideLabels=new Map(),usedSides=new Set(),objectIds=new Map(),objectNames=new Map(),reserved=new Map(),angleNames=new Map();
   const stable=(map,key,id)=>{if(!map.has(key))map.set(key,id+(nextId++));return map.get(key);};
   const coord=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000;
@@ -422,13 +573,13 @@
    for(const [x,y,l] of f.points)pid(x,y,clean(l).replace(/^([A-Z])(\d+)$/,'$1_$2'));
    const native=f.arcs.map(entry=>({entry,spec:nativeAngle(entry)})).filter(a=>a.spec);
    const guides=[];
-   for(const [x,y,X,Y,mode,recipe] of f.edges){
-    if(sameAngleRay([x,y,X,Y,mode],native.map(x=>x.spec)))continue;
+   for(const [x,y,X,Y,mode,recipe,reason] of f.edges){
+    if(recipe!=='line-through'&&sameAngleRay([x,y,X,Y,mode],native.map(x=>x.spec)))continue;
     let a=pid(x,y),b=pid(X,Y);if(a===b)continue;
     const A=byId.get(a),B=byId.get(b),key=pair(a,b);
     // Atlas helper lines have artificial, unnamed endpoints. They are lines,
     // not segments whose artificial lengths could be written into the solution.
-    if(mode==='helper'&&(guideKeys.has(key)||!A.label||!B.label)){
+    if(mode==='helper'&&(recipe||guideKeys.has(key)||!A.label||!B.label)){
      guideKeys.add(key);
      const length=distance(A,B),t=angleDir(A,B);
      const on=entry=>{const P=byId.get(entry.a),Q=byId.get(entry.b);
@@ -440,7 +591,7 @@
      if(drawn)continue;
      const existing=guides.find(q=>q.on({a,b}));
      if(existing)continue;
-     guides.push({a,b,key,mode,on,recipe});continue;
+     guides.push({a,b,key,mode,on,recipe,reason});continue;
     }
     if(A.label&&B.label&&compare(A.label,B.label)>0)[a,b]=[b,a];
     const root=knownSides.get(pair(letter(A.label),letter(B.label)))||'';
@@ -454,13 +605,13 @@
     if(A.label&&B.label)edges.set(key,side);
    }
    const rightEvidence=f.arcs.filter(x=>x[6]),represented=new Set();
-   for(const {a,b,key,mode,on,recipe} of guides){
+   for(const {a,b,key,mode,on,recipe,reason} of guides){
     const A=byId.get(a),B=byId.get(b);
     const line=curveLabel('l:'+key,'line');
     if(recipe){
      const relation=recipe.match(/^(parallel|perp)-to-([A-Z])([A-Z])$/);
      const side=relation&&[...edges.values()].find(o=>pair(byId.get(o.a).label,byId.get(o.b).label)===pair(relation[2],relation[3]));
-     if(side){object('l:'+key,mode,{type:relation[1],base:side.id,through:a,label:line,labelOverride:true});continue;}
+     if(side){object('l:'+key,mode,{type:relation[1],base:side.id,through:a,label:line,labelOverride:true,worksheetReason:reason||undefined});continue;}
     }
     const contacts=rightEvidence.filter(e=>on({a:pid(e[0],e[1]),b}));
     // Build an actual native perpendicular only if the drawn line and the
@@ -504,7 +655,8 @@
     object('l:'+key,mode,{...(related&&(S.objects.some(q=>q.id===ref)||native.some(n=>objectIds.get('angle:'+n.entry.slice(0,5).join(':'))===ref))?related:{type:'line',a,b}),label:line,labelOverride:true});
 
    }
-   for(const [x,y,r,mode,start,sweep] of f.circles){
+   for(const [x,y,r,mode,v,w,sourceRef,reasonRef] of f.circles){
+    const start=typeof v==='number'?v:null,sweep=typeof w==='number'?w:null,sourceName=start===null?v:sourceRef,why=start===null?w:reasonRef;
     if(!coord(r)||r<=0)continue;
     const nearby=S.points.find(p=>!p.sketch&&p.label&&distance(p,{x,y})<.0001);
     const centerKey=x.toFixed(5)+'/'+y.toFixed(5);
@@ -512,7 +664,8 @@
     const arc=Number.isFinite(sweep),end=radial({x,y},r,start||0),through=pid(end.x,end.y);
     const key='c:'+center+':'+r.toFixed(5),kind=arc?'arc':'circle';
     if(center!==through)object(key,mode,{type:kind,center,through,...(arc?{start,sweep,startFromThrough:true}:{}),
-     label:curveLabel(key,kind),labelOverride:true});
+     label:curveLabel(key,kind),labelOverride:true,worksheetReason:why||undefined,
+     worksheetRadiusRef:sourceName?S.points.find(p=>p.label===sourceName&&!p.sketch)?.id:undefined});
    }
    for(const {entry,spec:{c,u,v,mode,r}} of native){
     const key='angle:'+entry.slice(0,5).join(':');
@@ -548,7 +701,7 @@
     const pointFrom=p=>pid(p.x,p.y,p.label);
     const a=pointFrom(recipe.arm),b=pointFrom(recipe.end),vertex=pointFrom(recipe.vertex);
     const o=makeAngle(vertex,a,b,delta(angleDir(recipe.vertex,recipe.end),angleDir(recipe.vertex,recipe.arm)),{showAngles:false});
-    object(key,mode,o);
+    object(key,mode,{...o,worksheetReason:entry[9]||undefined});
    }
    for(const entry of f.arcs){
     const [x,y,r,start,sweep,mode,right]=entry;

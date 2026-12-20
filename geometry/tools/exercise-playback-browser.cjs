@@ -60,6 +60,17 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(await drawn()>startCount);
   await tab.locator('#replayEnd').click();
   assert.deepEqual(await arcs(),preserved);
+  await tab.locator('#exerciseList').click();
+  await tab.locator('.exercise-choice').first().waitFor();
+  const names=await tab.locator('.exercise-choice strong').evaluateAll(ns=>ns.map(n=>[n.textContent,n.querySelectorAll('sub').length]));
+  assert.equal(names.length,31);
+  assert.ok(names.every(([t])=>!/<\/?sub>/i.test(t)),names);
+  assert.ok(names.find(([t])=>t.startsWith('24.'))?.[1]>=3,names);
+  await tab.locator('.exercise-choice').filter({hasText:'24. Tři těžnice'}).click();
+  const title=tab.locator('.exercise-detail h3');
+  assert.equal(await title.locator('sub').count(),3);
+  assert.ok(!/<\/?sub>/i.test(await title.textContent()));
+  await tab.locator('#exercisesClose').click();
   const variants={
    'tri-b-va-ta':['△AB₁C','△AB₂C'],'tri-b-va-tb':['△AB₁C','△AB₂C'],'tri-b-va-tc':['△AB₁C','△AB₂C'],
    'tri-circum-ab':['△A₁BC','△A₂BC'],'tri-a-va-tb':['△A₁BC','△A₂BC'],'tri-b-gamma-ta':['△AB₁C','△AB₂C'],'quad-par-ave':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
@@ -93,7 +104,13 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    }
    if(id==='tri-b-va-tc'){
     const mid=math.indexOf('N; střed úsečky AC'),perp=math.findIndex(x=>/⟂ AH; N ∈/.test(x));
-    assert.ok(mid>=0&&mid<perp,math);
+    const thales=math.findIndex(x=>x==='k₁; (N; |NA|); Thaletova kružnice nad AC');
+    const height=math.findIndex(x=>/\(A; 3,3 cm\)/.test(x)),foot=math.findIndex(x=>/^H; H ∈ k₁ ∩ l₁/.test(x));
+    const side=math.indexOf('p; p ⟂ AH; C ∈ p'),aux=math.findIndex(x=>/\(C; 5,2 cm\)/.test(x));
+    assert.ok(mid>=0&&mid<thales&&thales<height&&height<foot&&foot<side&&side<perp&&perp<aux,math);
+    const hasFoot=()=>tab.locator('#plot text[data-label]').evaluateAll(nodes=>nodes.some(n=>n.textContent==='H'&&n.getAttribute('fill')==='#000000'));
+    await controls.nth(height).click();assert.equal(await hasFoot(),false);
+    await tab.keyboard.press('ArrowRight');assert.equal(await hasFoot(),true);
    }
   }
   await tab.goto(URL+'?reseni=quad-par-abalpha');await expectGeometry();
@@ -108,7 +125,20 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    await tab.goto(URL+'?reseni='+id);await expectGeometry();
    assert.equal(await tab.locator('#plot [data-point]:not([data-sketch])').count(),0,id);
    const labels=await tab.locator('#constructionSteps button').allTextContents();
-   assert.ok(labels.length>=2&&labels.every(row=>row&&!row.includes(' · ')&&!/najdi|souměr|posunutí|otočení|stejnolehl|\|\|/i.test(row)),id);
+   assert.ok(labels.length>=2&&labels.every(row=>row&&!/najdi|souměr|posunutí|otočení|stejnolehl|\|\|/i.test(row)),id);
+   const knownCurves=new Set();
+   for(const row of labels){
+    const [head,...tail]=row.split('; ');
+    assert.ok(!/^[p-z](?:[₀-₉]+)?; (?:přímka|[A-Z][₀-₉]* ∈ [p-z][₀-₉]*)$/.test(row),id+' '+row);
+    if(tail[0]?.includes(' ∩ ')){
+     for(const carrier of tail[0].split(' ∈ ').at(-1).split(' ∩ '))
+      assert.ok(knownCurves.has(carrier),id+' '+row+' used before '+carrier);
+    }
+    if(tail[0]?.startsWith('ramena ')||tail[1]?.startsWith('ramena ')){
+     const rays=tail.find(t=>t.startsWith('ramena ')).slice(7).split(' a ');
+     rays.forEach(x=>knownCurves.add(x.trim()));
+    }else if(!/^[A-Z][₀-₉′]?$/.test(head)||head.length>=2)knownCurves.add(head);
+   }
    await tab.locator('#replayEnd').click();
    assert.ok(await drawn()>0,id);
   }
