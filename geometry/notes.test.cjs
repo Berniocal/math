@@ -39,3 +39,9 @@ test('editing repeated letters preserves the formatting on the intended position
  runs=N.updateText(runs,'AAA',{start:2,end:2,type:'deleteContentBackward'});
  assert.deepEqual(runs.map(({text,script})=>[text,script]),[['A',''],['A','sup'],['A','']]);
 });
+test('italic side names in exercise text survive the normal note round-trip',()=>{
+ const N=require('./notes.js');
+ const draft={...N.box(),x:2,y:3,left:false,id:'n1',runs:[{text:'Strana '},{text:'b',italic:true},{text:' měří 5 cm.'}]};
+ const [next]=N.normalize([draft]);assert.equal(next.runs[1].italic,true);
+ const placed=N.layout(next,300,()=>7);assert.equal(placed.fragments.find(f=>f.text==='b').italic,true);
+});
