@@ -72,6 +72,35 @@
  const letter=s=>String(s||'').match(/^[A-Z]/)?.[0]||'';
  const pair=(a,b)=>[a,b].sort().join(':');
  const compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
+ const normAngle=a=>(a%tau+tau)%tau;
+ // Keep compass construction visible. A helper circle is drawn as a native
+ // arc only when named points establish which part of the locus is needed.
+ function compassStages(frames){
+  const witnesses=frames.flatMap(f=>f.points.filter(p=>p[2])),circles=new Map(),arcs=new Map();
+  const cut=(entry)=>{
+   const [x,y,r,mode]=entry;
+   if(mode!=='helper')return entry;
+   const angles=[...new Set(witnesses.filter(([a,b])=>Math.abs(Math.hypot(a-x,b-y)-r)<.002)
+    .map(([a,b])=>+normAngle(Math.atan2(b-y,a-x)).toFixed(7)))].sort((a,b)=>a-b);
+   if(!angles.length)return entry;
+   let gap=-1,start=angles[0];
+   for(let i=0;i<angles.length;i++){
+    const next=i+1<angles.length?angles[i+1]:angles[0]+tau,diff=next-angles[i];
+    if(diff>gap){gap=diff;start=next;}
+   }
+   const margin=Math.max(Math.PI/15,Math.min(Math.PI/7,.65/r));
+   const span=tau-gap+2*margin;
+   return span>=tau*.80?entry:[x,y,r,mode,normAngle(start-margin),span];
+  };
+  return frames.map(f=>{
+   for(const c of f.circles){
+    const key=c.slice(0,3).join(':');
+    if(!circles.has(key)||c[3]!=='helper')circles.set(key,cut(c));
+   }
+   for(const a of f.arcs)if(!a[6]&&!nativeAngle(a))arcs.set(a.slice(0,5).join(':'),a);
+   return {...f,circles:[...circles.values()],arcs:[...arcs.values(),...f.arcs.filter(a=>a[6]||nativeAngle(a))]};
+  });
+ }
  // Three atlas items had a final diagram missing vertices or did not use
  // the quantities printed in the assignment. Construct them from exact
  // quantities instead of giving names to inconsistent geometry.
@@ -84,6 +113,17 @@
    const u=angleDir(P,a),v=angleDir(P,b);
    return [P.x,P.y,.48,u,delta(v,u),'helper',false,true,tag];
   };
+  if(id==='tri-abva'||id==='tri-acva'){
+   const B=pt(0,0),C=pt(6,0),center=id==='tri-abva'?C:B;
+   const A=pt(center.x+(center===C?-3:3),-4),Q=pt(center.x+(center===C?3:-3),-4);
+   const names=[['B',B],['C',C]],base=[[0,0,6,0,'given']],guide=[-5,-4,11,-4,'helper','parallel-to-BC'];
+   const circle=[center.x,0,5,'helper'];
+   const frame=(points,edges,circles=[])=>({points:points.map(([l,p])=>[p.x,p.y,l]),edges,circles,arcs:[]});
+   const result=p=>[[p.x,p.y,B.x,B.y,'result'],[p.x,p.y,C.x,C.y,'result']];
+   const both=[...names,['A_1',A],['A_2',Q]],support=[...base,guide];
+   return [frame(names,base),frame(names,support),frame(names,support,[circle]),
+    frame(both,support,[circle]),frame(both,[...support,...result(A),...result(Q)],[circle])];
+  }
   if(id==='tri-r-angles'){
    const r=1.5,I=pt(0,0),P=pt(0,r),beta=55*Math.PI/180,gamma=65*Math.PI/180;
    const B=pt(-r/Math.tan(beta/2),r),C=pt(r/Math.tan(gamma/2),r);
@@ -132,7 +172,7 @@
  }
  function build(exercise,frames,base,diff,nextId,makeAngle,names={}){
   if(!Array.isArray(frames)||frames.length!==exercise.steps.length||!frames.length)throw Error('Chybí kroky konstrukce.');
-  frames=exactStages(exercise.id)||frames;
+  frames=compassStages(exactStages(exercise.id)||frames);
   const pointIds=new Map(),pointLabels=new Map(),sideLabels=new Map(),usedSides=new Set(),objectIds=new Map(),objectNames=new Map(),reserved=new Map(),angleNames=new Map();
   const stable=(map,key,id)=>{if(!map.has(key))map.set(key,id+(nextId++));return map.get(key);};
   const coord=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000;
@@ -192,7 +232,7 @@
    for(const [x,y,l] of f.points)pid(x,y,clean(l));
    const native=f.arcs.map(entry=>({entry,spec:nativeAngle(entry)})).filter(a=>a.spec);
    const guides=[];
-   for(const [x,y,X,Y,mode] of f.edges){
+   for(const [x,y,X,Y,mode,recipe] of f.edges){
     if(sameAngleRay([x,y,X,Y,mode],native.map(x=>x.spec)))continue;
     let a=pid(x,y),b=pid(X,Y);if(a===b)continue;
     const A=byId.get(a),B=byId.get(b),key=pair(a,b);
@@ -209,7 +249,7 @@
      if(drawn)continue;
      const existing=guides.find(q=>q.on({a,b}));
      if(existing)continue;
-     guides.push({a,b,key,mode,on});continue;
+     guides.push({a,b,key,mode,on,recipe});continue;
     }
     if(A.label&&B.label&&compare(A.label,B.label)>0)[a,b]=[b,a];
     const root=knownSides.get(pair(letter(A.label),letter(B.label)))||'';
@@ -223,9 +263,13 @@
     if(A.label&&B.label)edges.set(key,side);
    }
    const rightEvidence=f.arcs.filter(x=>x[6]),represented=new Set();
-   for(const {a,b,key,mode,on} of guides){
+   for(const {a,b,key,mode,on,recipe} of guides){
     const A=byId.get(a),B=byId.get(b);
     const line=curveLabel('l:'+key,'line');
+    if(recipe==='parallel-to-BC'){
+     const side=[...edges.values()].find(o=>pair(byId.get(o.a).label,byId.get(o.b).label)==='B:C');
+     if(side){object('l:'+key,mode,{type:'parallel',base:side.id,through:a,label:line,labelOverride:true});continue;}
+    }
     const contacts=rightEvidence.filter(e=>on({a:pid(e[0],e[1]),b}));
     // Build an actual native perpendicular only if the drawn line and the
     // recorded right-angle vertex identify an unambiguous base.
@@ -241,13 +285,15 @@
     }
     if(!constructed)object('l:'+key,mode,{type:'line',a,b,label:line,labelOverride:true});
    }
-   for(const [x,y,r,mode] of f.circles){
+   for(const [x,y,r,mode,start,sweep] of f.circles){
     if(!coord(r)||r<=0)continue;
     const nearby=S.points.find(p=>!p.sketch&&p.label&&distance(p,{x,y})<.0001);
     const centerKey=x.toFixed(5)+'/'+y.toFixed(5);
-    const center=nearby?.id||pid(x,y,pointLabels.get(centerKey)||pointName()),through=pid(x+r,y);
-    const key='c:'+center+':'+r.toFixed(5);
-    if(center!==through)object(key,mode,{type:'circle',center,through,label:curveLabel(key,'circle'),labelOverride:true});
+    const center=nearby?.id||pid(x,y,pointLabels.get(centerKey)||pointName());
+    const arc=Number.isFinite(sweep),end=radial({x,y},r,start||0),through=pid(end.x,end.y);
+    const key='c:'+center+':'+r.toFixed(5),kind=arc?'arc':'circle';
+    if(center!==through)object(key,mode,{type:kind,center,through,...(arc?{start,sweep,startFromThrough:true}:{}),
+     label:curveLabel(key,kind),labelOverride:true});
    }
    for(const {entry,spec:{c,u,v,mode,r}} of native){
     const key='angle:'+entry.slice(0,5).join(':');
@@ -315,5 +361,5 @@
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,nativeAngle,hitsBox,exactStages};
+ return {build,curveSegments,placeLabels,nativeAngle,hitsBox,exactStages,compassStages};
 });

@@ -87,3 +87,163 @@ test('the three repaired source drawings meet the problem measurements',()=>{
  const z=R.exactStages('quad-quad-3s2d').at(-1),A2=pos(z,'A'),B2=pos(z,'B'),C2=pos(z,'C'),D2=pos(z,'D');
  near(len(A2,B2),5);near(len(B2,C2),4);near(len(C2,D2),5);near(len(A2,C2),7);near(len(B2,D2),6);
 });
+
+test('required measurements and final boundaries match all 71 assignments',()=>{
+ // Read the measurements independently from the displayed assignments.
+ const spec={
+  'tri-sss':'a6 b5 c4.5',
+  'tri-sus':'b5 c4 BAC70',
+  'tri-usu':'a6 ABC55 BCA65',
+  'tri-ssu':'a5 b7 BAC35',
+  'tri-abva':'a6 b5 va4',
+  'tri-acva':'a6 c5 va4',
+  'tri-ab-ta':'a6 b5 ta4.5',
+  'tri-a-beta-va':'a6 ABC50 va4',
+  'tri-a-alpha-va':'a6 BAC74 va3.5',
+  'tri-b-alpha-va':'b5 BAC69 va3.3',
+  'tri-b-beta-va':'b5 ABC69 va3.3',
+  'tri-a-beta-ta':'a6 ABC50 ta4.5',
+  'tri-a-alpha-ta':'a6 BAC74 ta3.5',
+  'tri-b-alpha-ta':'b5 BAC69 ta3.6',
+  'tri-b-beta-ta':'b5 ABC69 ta3.6',
+  'tri-b-gamma-ta':'b5 BCA40 ta3.6',
+  'tri-a-va-ta':'a6 va4 ta5',
+  'tri-a-va-tb':'a6 va4 tb5',
+  'tri-b-va-ta':'b5 va3.3 ta3.6',
+  'tri-b-va-tb':'b5 va3.3 tb5',
+  'tri-b-va-tc':'b5 va3.3 tc5.2',
+  'tri-a-tb-tc':'a6 tb5 tc4.8',
+  'tri-a-ta-tb':'a6 ta4.2 tb4.8',
+  'tri-3tez':'ta4.1 tb4.7 tc5',
+  'tri-circum-ab':'a6 b5 R4',
+  'tri-circum-angles':'R4 ABC55 BCA65',
+  'tri-r-angles':'r1.5 ABC55 BCA65',
+  'tri-r-a-beta':'a6 r1.4 ABC50',
+  'tri-circum-a-va':'a6 R4 va3.5',
+  'tri-bc-va':'b5 c4.5 va3.5',
+  'tri-bc-ta':'b5 c4.5 ta4',
+  'quad-sq-a':'a5 square',
+  'quad-sq-e':'e4 square',
+  'quad-rec-ab':'a7 b4 rectangle',
+  'quad-rtrap-acv':'a9 c5 va4 righttrap',
+  'quad-itrap-acv':'a10 c6 va4 itrap',
+  'quad-rec-ae':'a2.6 e7.8 rectangle',
+  'quad-rho-ae':'a4 e7 rho',
+  'quad-rho-ef':'e8 f6 rho',
+  'quad-par-abalpha':'a7 b4.5 DAB65 par',
+  'quad-rho-aalpha':'a5 DAB60 rho',
+  'quad-par-ave':'a4.5 e3 va2 par',
+  'quad-rec-ew':'e6 w120 rectangle',
+  'quad-par-efw':'e4.2 f9.6 w110 par',
+  'quad-par-aef':'a4 e8 f7 par',
+  'quad-par-abe':'a6 b2.5 e7 par',
+  'quad-itrap-adbeta':'a4.6 d6 ABC70 itrap',
+  'quad-itrap-acbeta':'a4.6 c4 ABC72 itrap',
+  'quad-itrap-abalpha':'a10 b5 DAB60 itrap',
+  'quad-itrap-acb':'a10 c6 b5 itrap',
+  'quad-trap-acvb':'a9 c5 b4.5 va3.5 trap',
+  'quad-trap-acvdelta':'a4.8 c1.8 va3.2 CDA106 trap',
+  'quad-trap-acba':'a9 c5 b4.5 DAB60 trap',
+  'quad-trap-abcd':'a8 b2.8 c4.7 d4 trap',
+  'quad-rtrap-efehfh':'a7.3 d2.5 f6.8 ABC90 trap',
+  'quad-trap-aad-e':'a6 d4 e5.7 DAB52 trap',
+  'quad-trap-cvef':'c7.5 e4.8 f7.8 va4 trap',
+  'quad-kite-abe':'a5 b4 e6 kite',
+  'quad-kite-abf':'a5 b4 f6 kite',
+  'quad-quad-bcdgd':'b3 c7 d8.2 BCD120 CDA38',
+  'quad-quad-mnop':'d6 c4 ADC95 DAB45 BCD66',
+  'quad-quad-4se':'a5 b4 c6 d5.5 e7',
+  'quad-quad-4sf':'a4.7 b2.4 c4.6 d3.6 f3.8',
+  'quad-quad-acdeef':'a7.6 c5 d2 e6.7 f7',
+  'quad-quad-3s2d':'a5 b4 c5 e7 f6',
+  'quad-quad-adeg-dac':'a3.6 d4 e7 BCD59 DAC60',
+  'quad-quad-de-angles-f':'d6.5 e7.5 f6 DAC35 CAB23',
+  'quad-quad-rightv':'d2 f8 a6.5 e4 BCD90',
+  'quad-quad-abcag':'a6 b5 c7.5 DAB90 BCD78',
+  'quad-rho-ev':'e4 va3.7 rho',
+  'quad-cyclic-rabc':'a6 b5 c4 R5',
+ };
+ const diff=(a,b)=>[a.x-b.x,a.y-b.y],mag=([x,y])=>Math.hypot(x,y);
+ const dist=(a,b)=>mag(diff(a,b)),cross=([x,y],[X,Y])=>x*Y-y*X,dot=([x,y],[X,Y])=>x*X+y*Y;
+ const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+ const angle=(a,b,c)=>{const u=diff(a,b),v=diff(c,b);return Math.atan2(Math.abs(cross(u,v)),dot(u,v))*180/Math.PI;};
+ const h=(a,b,c)=>Math.abs(cross(diff(a,b),diff(c,b)))/dist(a,b);
+ const approx=(a,b,tol=.004)=>Math.abs(a-b)<tol;
+ const parallel=(a,b,c,d)=>Math.abs(cross(diff(a,b),diff(c,d)))<.001;
+ const crosses=(a,b,c,d)=>{
+  const side=(a,b,c)=>cross(diff(b,a),diff(c,a));
+  return side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0;
+ };
+ for(const [catalog] of fixtures)for(const e of catalog.exercises){
+  const [p,f]=get(e.id),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const pts=new Map(r.scene.points.map(p=>[p.id,p]));
+  const outlines=r.construction.steps.flatMap(s=>s.outlines);
+  assert.ok(outlines.length&&spec[e.id],e.id);
+  for(const {vertices,edges} of outlines){
+   assert.ok(edges.every(id=>r.scene.objects.some(o=>o.id===id)),e.id);
+   const v=vertices.map(id=>pts.get(id)),[a,b,c,d]=v;
+   const byName=Object.fromEntries(v.map((p,i)=>['ABCD'[i],p]));
+   const AB=dist(a,b),BC=dist(b,c),AC=dist(a,c),area2=Math.abs(cross(diff(b,a),diff(c,a)));
+   const values={a:BC,b:AC,c:AB,va:h(b,c,a),ta:dist(a,mid(b,c)),tb:dist(b,mid(a,c)),tc:dist(c,mid(a,b)),
+    R:AB*BC*AC/(2*area2),r:area2/(AB+BC+AC)};
+   const types={};
+   if(d){
+    assert.ok(!crosses(a,b,c,d)&&!crosses(a,d,b,c),e.id);
+    const CD=dist(c,d),AD=dist(a,d),BD=dist(b,d),u=diff(c,a),w=diff(d,b);
+    Object.assign(values,{a:AB,b:BC,c:CD,d:AD,e:AC,f:BD,va:h(a,b,d),w:Math.atan2(Math.abs(cross(u,w)),dot(u,w))*180/Math.PI});
+    const trap=parallel(a,b,c,d),par=trap&&parallel(a,d,b,c),right=approx(angle(d,a,b),90,.05);
+    Object.assign(types,{trap,par,rho:par&&approx(AB,BC),square:par&&right&&approx(AB,BC),rectangle:par&&right,
+     itrap:trap&&approx(BC,AD),righttrap:trap&&(right||approx(angle(a,b,c),90,.05)),
+     kite:(approx(AB,AD)&&approx(BC,CD))||(approx(AB,BC)&&approx(AD,CD))});
+    if(e.id==='quad-cyclic-rabc'){
+     const center=r.scene.points.find(p=>p.label==='O');
+     assert.ok(v.every(p=>approx(dist(p,center),5)),e.id);
+     values.R=dist(a,center);
+    }
+   }
+   for(const term of spec[e.id].split(' ')){
+    const pair=term.match(/^([A-Za-z]+)([\d.]+)$/);
+    if(!pair){assert.ok(types[term],e.id+' '+term);continue;}
+    const [,key,raw]=pair,expected=Number(raw);
+    let actual=key.length===3?angle(...[...key].map(n=>byName[n])):values[key];
+    if(key==='w'&&Math.abs(180-actual-expected)<Math.abs(actual-expected))actual=180-actual;
+    assert.ok(approx(actual,expected,key.length===3||key==='w'?.055:.004),e.id+' '+key+' '+actual+' ≠ '+expected);
+   }
+  }
+ }
+});
+test('radius-transfer arcs retain all their named contacts and persist in every catalogue replay',()=>{
+ const mod=a=>(a%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ let arcCount=0,fullCount=0;
+ for(const [catalog] of fixtures)for(const e of catalog.exercises){
+  const [p,f]=get(e.id),source=R.exactStages(e.id)||f,frames=R.compassStages(source);
+  const end=frames.at(-1),witnesses=source.flatMap(f=>f.points.filter(q=>q[2]));
+  for(const frame of source)for(const [x,y,r] of frame.circles)assert.ok(end.circles.some(c=>c[0]===x&&c[1]===y&&c[2]===r),e.id);
+  for(const [x,y,r,mode,start,sweep] of end.circles){
+   if(mode==='given'){assert.equal(sweep,undefined,e.id);fullCount++;}
+   if(!sweep)continue;
+   arcCount++;
+   const on=witnesses.filter(([a,b])=>Math.abs(Math.hypot(a-x,b-y)-r)<.002);
+   assert.ok(on.length&&on.every(([a,b])=>mod(Math.atan2(b-y,a-x)-start)<sweep),e.id);
+  }
+  const r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject),last=new Set(r.scene.objects.map(o=>o.id));
+  for(const step of r.construction.steps)for(const o of step.patch.o)if((o.type==='circle'||o.type==='arc')&&!o.exerciseRightMark)assert.ok(last.has(o.id),e.id);
+ }
+ assert.ok(arcCount>50&&fullCount>0);
+});
+test('two noncongruent solutions are closed in order in each of the three base-height examples',()=>{
+ for(const id of ['tri-bc-va','tri-abva','tri-acva']){
+  const [p,f]=get(id),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const outlines=r.construction.steps.flatMap(s=>s.outlines),at=x=>r.scene.points.find(p=>p.id===x);
+  assert.equal(outlines.length,2,id);
+  const labels=outlines.map(out=>out.vertices.map(v=>at(v).label).join(''));
+  const sides=outlines.map(({vertices})=>{
+   const vs=vertices.map(at);return vs.map((v,i)=>Math.hypot(v.x-vs[(i+1)%3].x,v.y-vs[(i+1)%3].y)).sort((a,b)=>a-b).map(a=>a.toFixed(5)).join();
+  });
+  assert.equal(new Set(sides).size,2,id);
+  if(id==='tri-bc-va'){
+   assert.deepEqual(labels,['AB₁C₁','AB₂C₁']);
+   assert.equal(r.scene.objects.filter(o=>o.type==='arc'&&!o.exerciseRightMark).length,2);
+  }
+ }
+});
