@@ -88,3 +88,5 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
 - Jeden řádek znamená jeden krok. Průsečík zapiš až po jeho nositelích;
   závěrečným `△ABC` nebo `Čtyřúhelník ABCD` pouze spoj již sestrojené vrcholy.
   Slovní pokyny z původních atlasů nenahrazují tento zápis.
+- Každé neshodné řešení dokonči v samostatném kroku. Správné rozměry
+  jednoho výsledku samy o sobě neověřují, že žádné řešení nechybí.

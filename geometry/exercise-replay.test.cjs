@@ -260,9 +260,9 @@ test('screen label placement keeps clear of strokes, notes, and previous labels'
 
 test('midpoint extensions use a real line and a compass arc, not a transform',()=>{
  const cases=[
-  ['tri-bc-ta','C','M','B'],['tri-b-va-ta','B','M','C'],['tri-b-alpha-ta','B','M','C'],
+  ['tri-bc-ta','C','M','B'],['tri-b-va-ta','B_1','M_1','C'],['tri-b-va-ta','B_2','M_2','C'],['tri-b-alpha-ta','B','M','C'],
   ['tri-a-va-tb','A','N','C'],['tri-a-ta-tb','A','N','C'],['tri-b-beta-ta','C′','A','C'],
-  ['tri-b-va-tc','B','P','A'],['tri-3tez','A','S','B'],['tri-3tez','T′','S','T'],
+  ['tri-b-va-tc','B_1','M_1','A'],['tri-b-va-tc','B_2','M_2','A'],['tri-3tez','A','S','B'],['tri-3tez','T′','S','T'],
   ['quad-par-aef','C','S','A'],['quad-par-aef','D','S','B']
  ];
  for(const [id,target,middle,source] of cases){
@@ -272,9 +272,33 @@ test('midpoint extensions use a real line and a compass arc, not a transform',()
   const M=pts.get(d.center),X=pts.get(d.source);
   assert.equal(M.label,middle,id);assert.equal(X.label,source,id);
   const line=r.scene.objects.find(o=>o.id===d.line),arc=r.scene.objects.find(o=>o.id===d.arc);
-  assert.deepEqual([line.type,arc.type],['line','arc'],id);
+  assert.ok(['line','perp','parallel'].includes(line.type),id);assert.equal(arc.type,'arc',id);
   assert.equal(arc.worksheetRadiusRef,X.id,id);
   assert.ok(Math.hypot(P.x+X.x-2*M.x,P.y+X.y-2*M.y)<.003,id);
   assert.ok(arc.sweep<Math.PI&&arc.sweep>0,id);
+ }
+});
+
+test('both analytic roots close separately and give different side lengths in six additional worksheets',()=>{
+ const expected={
+  'tri-b-va-ta':[4.635,10.390],'tri-b-va-tb':[2.842,6.598],'tri-b-va-tc':[6.106,13.619],
+  'tri-circum-ab':[1.377,7.991],'quad-par-ave':[3.021,7.027],'quad-trap-acvb':[3.691,7.673],
+ };
+ for(const [id,lengths] of Object.entries(expected)){
+  const [p,f]=get(id),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const completed=r.construction.steps.filter(s=>s.outlines.length);
+  assert.deepEqual(completed.map(s=>s.outlines.length),[1,1],id);
+  const points=new Map(r.scene.points.map(q=>[q.id,q]));
+  const measured=completed.map(s=>{
+   const [a,b,c,d]=s.outlines[0].vertices.map(key=>points.get(key));
+   const [x,y]=id==='quad-trap-acvb'?[a,d]:id==='tri-circum-ab'?[a,b]:[b,c];
+   return Math.hypot(x.x-y.x,x.y-y.y);
+  }).sort((a,b)=>a-b);
+  measured.forEach((value,i)=>assert.ok(Math.abs(value-lengths[i])<.001,id+' '+value));
+  if(id==='tri-b-va-tc'){
+   const mid=points.values().find(p=>p.label==='N');
+   const i=r.construction.steps.findIndex(s=>s.patch.p.some(p=>p.id===mid.id&&p.label));
+   assert.ok(i>=0&&i<r.construction.steps.findIndex(s=>s.patch.o.some(o=>o.type==='perp'&&o.through===mid.id)),id);
+  }
  }
 });

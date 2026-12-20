@@ -140,6 +140,7 @@
  // the quantities printed in the assignment. Construct them from exact
  // quantities instead of giving names to inconsistent geometry.
  function exactStages(id){
+  const alternatives=alternativeStages(id);if(alternatives)return alternatives;
   const pt=(x,y)=>({x,y}),sub=(a,b)=>pt(a.x-b.x,a.y-b.y),dot=(a,b)=>a.x*b.x+a.y*b.y,add=(a,b)=>pt(a.x+b.x,a.y+b.y),mul=(a,n)=>pt(a.x*n,a.y*n);
   const cross=(a,b)=>a.x*b.y-a.y*b.x;
   const intersection=(a,u,b,v)=>add(a,mul(u,cross(sub(b,a),v)/cross(u,v)));
@@ -223,12 +224,69 @@
   }
   return null;
  }
+ // Rebuild these worksheets from the givens so both intersections generate
+ // separate solutions, not a reflected copy of the first outline.
+ function alternativeStages(id){
+  const pt=(x,y)=>[x,y],P=new Map(),edges=[],circles=[],arcs=[],stages=[];
+  const stage=()=>stages.push({points:[...P].map(([l,[x,y]])=>[x,y,l]),edges:[...edges],circles:[...circles],arcs:[...arcs]});
+  const put=(name,[x,y])=>{P.set(name,pt(x,y));};
+  const edge=(a,b,mode='given')=>[...P.get(a),...P.get(b),mode];
+  const line=(a,b,recipe)=>{const [x,y]=P.get(a),[X,Y]=P.get(b);edges.push([x,y,X+(X-x)*.2,Y+(Y-y)*.2,'helper',recipe]);stage();};
+  const circle=(a,r,mode='helper')=>{circles.push([...P.get(a),r,mode]);stage();};
+  const close=(...names)=>{names.forEach((v,i)=>edges.push(edge(v,names[(i+1)%names.length],'result')));stage();};
+  if(['tri-b-va-ta','tri-b-va-tb','tri-b-va-tc'].includes(id)){
+   const h=3.3,x=Math.sqrt(25-h*h),y=h/2,isA=id.endsWith('-ta'),isB=id.endsWith('-tb');
+   put('A',[0,-y]);put('C',[x,y]);edges.push(edge('A','C'));stage();
+   put('N',[x/2,0]);stage();
+   circle('N',2.5);circle('A',h);
+   put('H',[0,y]);stage();
+   edges.push(edge('A','H','helper'));stage();
+   line('C','H','perp-to-AH');
+   if(!isA&&!isB){edges.push([x/2,0,x/2+2,0,'helper','perp-to-AH']);stage();}
+   if(isA)circle('A',3.6);
+   else if(isB)circle('N',5);
+   else circle('C',5.2);
+   for(const [j,s] of [[1,-1],[2,1]]){
+    const B='B_'+j;
+    if(isB){put(B,[x/2+s*Math.sqrt(25-y*y),y]);stage();}
+    else if(isA){const M='M_'+j,m=s*Math.sqrt(3.6**2-h*h);put(M,[m,y]);stage();put(B,[2*m-x,y]);stage();}
+    else{const M='M_'+j,m=x+s*Math.sqrt(5.2**2-y*y);put(M,[m,0]);stage();put(B,[2*m,y]);stage();}
+    close('A',B,'C');
+   }
+   return stages;
+  }
+  if(id==='tri-circum-ab'){
+   const h=Math.sqrt(16-9),C=pt(3,h),theta=Math.atan2(h,3),alpha=2*Math.asin(5/8);
+   put('O',[0,0]);stage();circle('O',4,'given');put('C',C);stage();
+   circle('C',6);put('B',[-3,h]);stage();
+   edges.push(edge('B','C'));stage();circle('C',5);
+   for(const [i,s] of [[1,-1],[2,1]]){
+    const A='A_'+i;put(A,[4*Math.cos(theta+s*alpha),4*Math.sin(theta+s*alpha)]);stage();
+    close(A,'B','C');
+   }
+   return stages;
+  }
+  if(id==='quad-par-ave'||id==='quad-trap-acvb'){
+   const par=id==='quad-par-ave',a=par?4.5:9,h=par?2:3.5,c=par?a:5;
+   put('A',[0,h/2]);put('B',[a,h/2]);edges.push(edge('A','B'));stage();
+   edges.push([-4,-h/2,a+4,-h/2,'helper','parallel-to-AB']);stage();
+   circle(par?'A':'B',par?3:4.5);
+   for(const [i,s] of [[1,par?1:-1],[2,par?-1:1]]){
+    const C='C_'+i,D='D_'+i,x=par?s*Math.sqrt(9-h*h):a+s*Math.sqrt(4.5**2-h*h);
+    put(C,[x,-h/2]);stage();circle(C,c);
+    put(D,[x-c,-h/2]);stage();
+    close('A','B',C,D);
+   }
+   return stages;
+  }
+  return null;
+ }
  const compassTransfers={
   'tri-b-beta-ta':[['C′','A','C']],
   'tri-a-va-tb':[['A','N','C']],
   'tri-b-alpha-ta':[['B','M','C']],
-  'tri-b-va-ta':[['B','M','C']],
-  'tri-b-va-tc':[['B','P','A']],
+  'tri-b-va-ta':[['B_1','M_1','C'],['B_2','M_2','C']],
+  'tri-b-va-tc':[['B_1','M_1','A'],['B_2','M_2','A']],
   'tri-a-ta-tb':[['A','N','C']],
   'tri-3tez':[['T′','S','T'],['A','S','B']],
   'tri-bc-ta':[['C','M','B']],
@@ -375,9 +433,10 @@
    for(const {a,b,key,mode,on,recipe} of guides){
     const A=byId.get(a),B=byId.get(b);
     const line=curveLabel('l:'+key,'line');
-    if(recipe==='parallel-to-BC'){
-     const side=[...edges.values()].find(o=>pair(byId.get(o.a).label,byId.get(o.b).label)==='B:C');
-     if(side){object('l:'+key,mode,{type:'parallel',base:side.id,through:a,label:line,labelOverride:true});continue;}
+    if(recipe){
+     const relation=recipe.match(/^(parallel|perp)-to-([A-Z])([A-Z])$/);
+     const side=relation&&[...edges.values()].find(o=>pair(byId.get(o.a).label,byId.get(o.b).label)===pair(relation[2],relation[3]));
+     if(side){object('l:'+key,mode,{type:relation[1],base:side.id,through:a,label:line,labelOverride:true});continue;}
     }
     const contacts=rightEvidence.filter(e=>on({a:pid(e[0],e[1]),b}));
     // Build an actual native perpendicular only if the drawn line and the
@@ -486,7 +545,15 @@
     const P=named(label),A=named(centerName),B=named(sourceName);
     if(!P||!A||!B||distance(P,{x:2*A.x-B.x,y:2*A.y-B.y})>.003)continue;
     const lineKey='transfer-line:'+pair(A.id,B.id),arcKey='transfer-arc:'+P.id;
-    const line=object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
+    const common=piece=>{
+     const u=byId.get(piece.a||piece.through),v=byId.get(piece.b);
+     const on=angle=>Math.abs(Math.sin(delta(angle,angleDir(B,A))))<.0002;
+     if(!u||(!on(angleDir(B,u))&&distance(B,u)>.0001))return false;
+     if(piece.type==='line'&&v)return on(angleDir(u,v));
+     const ref=['parallel','perp'].includes(piece.type)&&S.objects.find(o=>o.id===piece.base&&o.type==='segment');
+     return ref&&on(angleDir(byId.get(ref.a),byId.get(ref.b))+(piece.type==='perp'?Math.PI/2:0));
+    };
+    const line=(exercise.id==='tri-b-va-ta'&&S.objects.find(common))||object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
     const r=distance(A,B),start=angleDir(A,P)-Math.PI/8,sweep=Math.PI/4,V=radial(A,r,start);
     const arc=object(arcKey,'helper',{type:'arc',center:A.id,through:pid(V.x,V.y),start,sweep,startFromThrough:true,
      label:curveLabel(arcKey,'arc'),labelOverride:true,worksheetRadiusRef:B.id});
