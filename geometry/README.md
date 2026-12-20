@@ -96,3 +96,5 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
   nestačí zápis typu `p; A ∈ p`.
 - Pokud je délka nebo úhel odvozený, uveď vztah k údajům ze zadání.
   Thaletovu kružnici uveď před jejím průsečíkem s druhou křivkou.
+- U úhlu vypiš označení a velikost, např. `∡CBX; |∡CBX| = 55°`.
+  Ramena už vyplývají z označení, proto je za středníkem neopakuj.

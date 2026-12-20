@@ -119,7 +119,9 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(c>2&&parallel[c-2].startsWith('p; p ∥')&&parallel[c-1].startsWith('q; q ∥'),parallel);
   assert.equal(parallel[c+1],'Čtyřúhelník ABCD');
   await tab.goto(URL+'?reseni=tri-sus');await expectGeometry();
-  assert.match((await tab.locator('#constructionSteps button').allTextContents()).join('\n'),/∡BAX/);
+  assert.ok((await tab.locator('#constructionSteps button').allTextContents()).includes('∡BAX; |∡BAX| = 70°'));
+  await tab.goto(URL+'?reseni=tri-usu');await expectGeometry();
+  assert.ok((await tab.locator('#constructionSteps button').allTextContents()).includes('∡CBX; |∡CBX| = 55°'));
   const ids=(await Promise.all(['tri','quad'].map(group=>tab.evaluate(async (group)=>(await (await fetch('exercises/'+group+'.json')).json()).exercises.map(x=>x.id),group)))).flat();
   for(const id of ids){
    await tab.goto(URL+'?reseni='+id);await expectGeometry();
@@ -134,9 +136,12 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
      for(const carrier of tail[0].split(' ∈ ').at(-1).split(' ∩ '))
       assert.ok(knownCurves.has(carrier),id+' '+row+' used before '+carrier);
     }
-    if(tail[0]?.startsWith('ramena ')||tail[1]?.startsWith('ramena ')){
-     const rays=tail.find(t=>t.startsWith('ramena ')).slice(7).split(' a ');
-     rays.forEach(x=>knownCurves.add(x.trim()));
+    if(head.startsWith('∡')){
+     const angle=head.match(/^∡([A-Z][₀-₉′]*)([A-Z][₀-₉′]*)([A-Z][₀-₉′]*)$/);
+     assert.ok(angle,id+' '+row);
+     const [,a,v,b]=angle;
+     assert.ok(tail[0]?.startsWith('|'+head+'| = ')&&!tail.some(x=>x.startsWith('ramena ')),id+' '+row);
+     knownCurves.add('↦'+v+a);knownCurves.add('↦'+v+b);
     }else if(!/^[A-Z][₀-₉′]?$/.test(head)||head.length>=2)knownCurves.add(head);
    }
    await tab.locator('#replayEnd').click();
