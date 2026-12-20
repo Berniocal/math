@@ -42,7 +42,7 @@
  #app[data-mobile-page=steps] #constructionSection summary{pointer-events:none;list-style:none;padding:12px 14px}
  #app[data-mobile-page=steps] .replay-controls .btn{min-width:44px;min-height:44px;padding:3px}
  #app[data-mobile-page=steps] .replay-controls{grid-template-columns:repeat(2,minmax(35px,1fr)) minmax(48px,1fr) repeat(2,minmax(35px,1fr))}
- #app[data-mobile-page=steps] .construction-steps{max-height:none;overflow:visible}
+ #app[data-mobile-page=steps] .construction-steps{max-height:min(52dvh,480px);overflow-y:auto;overscroll-behavior:contain}
  #app[data-mobile-page=steps] .construction-steps button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
  #app[data-mobile-page=project] #mobileOptionsTitle,#app[data-mobile-page=properties] #mobileOptionsTitle,#app[data-mobile-page=objects] #mobileOptionsTitle{display:block;padding:10px 10px 4px;color:#17263e}
  #app[data-mobile-page=project] #mobileExtras{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 3px}

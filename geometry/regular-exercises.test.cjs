@@ -50,3 +50,27 @@ test('each intersection has both tools already drawn; every numbered constructio
 test('seven and nine are not available as worksheets',()=>{
  for(const n of [7,9])assert.throws(()=>R.build({id:'reg-'+n,n},{points:[],objects:[]},1),/Neplatná konstrukce/);
 });
+
+test('chord transfer revisits diametrically opposite anchors instead of drifting around the full circle',()=>{
+ const expected={
+  3:[['A','U'],['U','B'],['A','V'],['V','C']],
+  5:[['A','B'],['B','C'],['A','E'],['E','D']],
+  6:[['A','B'],['D','C'],['A','F'],['D','E']],
+  10:[['A','B'],['B','C'],['F','E'],['E','D'],['A','J'],['J','I'],['F','G'],['G','H']],
+ };
+ for(const [key,pairs] of Object.entries(expected)){
+  const n=Number(key),p=R.catalogue.find(x=>x.n===n);
+  const b=R.build(p,{points:[],objects:[]},1);
+  const get=id=>b.scene.points.find(x=>x.id===id);
+  const arcs=b.construction.steps.filter(step=>step.text.endsWith('|'+(n===5?'QT':n===10?'ST':'SA')+'|)')&&step.patch.o[0]?.type==='arc');
+  assert.deepEqual(arcs.map(({patch})=>{
+   const arc=patch.o[0];
+   const p=b.scene.points.find(p=>p.dep?.kind==='intersection'&&p.dep.b===arc.id);
+   return [get(arc.center).label,p.label];
+  }),pairs);
+  if(n%2===0){
+   const A=b.scene.points.find(x=>x.label==='A'),B=b.scene.points.find(x=>x.label===({6:'D',10:'F'}[n]));
+   assert.ok(B.dep.kind==='intersection'&&B.x===-A.x&&B.y===A.y);
+  }
+ }
+});
