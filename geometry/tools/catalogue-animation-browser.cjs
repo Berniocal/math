@@ -12,7 +12,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    window.requestAnimationFrame=cb=>real(t=>cb(t*120));
   });
   await tab.goto(URL);
-  const ids=(await Promise.all(['tri','quad'].map(group=>tab.evaluate(async (group)=>(await (await fetch('exercises/'+group+'.json')).json()).exercises.map(x=>x.id),group)))).flat();
+  const ids=(await Promise.all(['tri','quad'].map(group=>tab.evaluate(async (group)=>(await (await fetch('exercises/'+group+'.json')).json()).exercises.map(x=>x.id),group)))).flat().concat(await tab.evaluate(()=>window.GeometryRegularExercises.catalogue.map(x=>x.id)));
   let steps=0;const kinds={},instant=[];
   for(const id of ids){
    await tab.goto(URL+'?reseni='+id);

@@ -12,13 +12,13 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const practiceKey=/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -122,7 +122,7 @@ function point(id,seen=new Set(),lookup=liveGeometry){
 function curve(key,seen=new Set(),lookup=liveGeometry){
  if(!key)return null;const [id,index]=key.split(':'),o=lookup.object(id);if(!o)return null;let a,b;
  if(o.type==='measure')return null;
- if(o.type==='angle'){a=point(o.vertex,new Set(seen),lookup);b=point(index==='arm'?o.arm:o.end,new Set(seen),lookup);return a&&b?{type:'ray',a,b,key}:null;}
+ if(o.type==='angle'){a=point(o.vertex,new Set(seen),lookup);b=point(index==='arm'?o.arm:o.end,new Set(seen),lookup);return a&&b?{type:'ray',a,b,key,visualLength:o.worksheetRayLimit}:null;}
  if(o.type==='polygon'){if(index===undefined)return null;const i=Number(index);a=point(o.vertices[i],new Set(seen),lookup);b=point(o.vertices[(i+1)%o.vertices.length],new Set(seen),lookup);return a&&b?{type:'segment',a,b,key}:null;}
  if(o.type==='circle'||o.type==='arc'){a=point(o.center,new Set(seen),lookup);b=point(o.through,new Set(seen),lookup);if(!a||!b)return null;return {type:o.type,c:a,r:G.dist(a,b),start:o.startFromThrough?Math.atan2(b.y-a.y,b.x-a.x):(o.start||0),sweep:o.sweep??G.TAU,key};}
  if(o.type==='parallel'||o.type==='perp'){if(seen.has('curve'+id))return null;seen.add('curve'+id);const base=curve(o.base,new Set(seen),lookup);a=point(o.through,new Set(seen),lookup);if(!a||!base?.a)return null;const v=G.sub(base.b,base.a);b=G.add(a,o.type==='perp'?{x:-v.y,y:v.x}:v);return {type:'line',a,b,key};}
@@ -329,7 +329,8 @@ function straightEnds(c){
  let a=c.a,b=c.b;
  if(c.type!=='segment'){
   const v=G.sub(b,a),n=G.len(v);if(n<G.EPS)return null;
-  const reach=(Math.hypot(size.w,size.h)/view.scale+G.dist(a,view))*2,u=G.mul(v,reach/n);
+  const limit=c.type==='ray'&&Number.isFinite(c.visualLength)&&c.visualLength>0?c.visualLength:null;
+  const reach=limit??(Math.hypot(size.w,size.h)/view.scale+G.dist(a,view))*2,u=G.mul(v,reach/n);
   if(c.type!=='ray')a=G.sub(c.a,u);
   b=G.add(c.a,u);
  }
@@ -1721,7 +1722,8 @@ const exerciseNames={
  line:entries=>sequenceLabel('pqrstuvwxyz',entries),
 };
 function buildExercise(p,frames,base,nextId){
- return window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames);
+ if(p.id.startsWith("reg-"))return window.GeometryRegularExercises.build(p,base,nextId);
+ return nativeExerciseSteps(window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames));
 }
 function nativeExerciseSteps(baked){
  const final=state,steps=[],source=baked.construction;
@@ -1894,7 +1896,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
  const guide=Array.isArray(frames),beforeState=replaySource||state,preferences=exerciseOpeningPreferences(isolated,beforeState);
  let previewSteps=[];
  if(guide){
-  const test=nativeExerciseSteps(buildExercise(p,frames,{points:[],objects:[]},1));
+  const test=buildExercise(p,frames,{points:[],objects:[]},1);
   if(!validConstruction(test.construction,{...initial(),...test.scene}))throw Error('Konstrukční postup se nepodařilo načíst.');
   previewSteps=test.construction.steps;
  }
@@ -1916,7 +1918,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   }
   exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null);
   if(guide){
-   const baked=nativeExerciseSteps(buildExercise(p,frames,A.scene(state),state.nextId));
+   const baked=buildExercise(p,frames,A.scene(state),state.nextId);
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
    recordedScene=A.scene(state);invalidate();openConstructionPlayback();saveLocal();
   }else{
@@ -2571,7 +2573,7 @@ function refreshAdvancedUI(){
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
-async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.searchParams.delete('reseni');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
+async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.searchParams.delete('reseni');url.searchParams.delete('ulohy');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 let sharedRead=0;
 async function loadShared(){
  const hash=location.hash,ticket=++sharedRead;
