@@ -19,8 +19,18 @@ await desk.mouse.click(originalBox.x+originalBox.width*.30,originalBox.y+origina
 await desk.mouse.click(originalBox.x+originalBox.width*.55,originalBox.y+originalBox.height*.67);
 const original=await snapshot(desk);
 assert.ok(JSON.parse(original).state.objects.some(o=>o.type==='segment'));
+assert.equal(await desk.locator('#plot #grid').count(),1);
 await desk.locator('#exerciseList').click();
 await desk.locator('.exercise-choice').nth(1).click();
+const listedSolution=desk.getByRole('link',{name:'Postup krok po kroku'});
+assert.equal(await listedSolution.getAttribute('target'),'_blank');
+const [guideFromList]=await Promise.all([desk.waitForEvent('popup'),listedSolution.click()]);
+await guideFromList.locator('#constructionSteps li').first().waitFor();
+assert.match(guideFromList.url(),/reseni=tri-sus/);
+assert.equal(await guideFromList.locator('#plot #grid').count(),0);
+assert.equal(await desk.locator('#newTaskDialog').isVisible(),false);
+assert.equal(await snapshot(desk),original);
+await guideFromList.close();
 const practiceLink=desk.getByRole('link',{name:'Zkusit vyřešit sám'});
 assert.equal(await practiceLink.getAttribute('target'),'_blank');
 const [practice]=await Promise.all([desk.waitForEvent('popup'),practiceLink.click()]);
@@ -29,6 +39,7 @@ assert.match(practice.url(),/cviceni=tri-sus/);
 assert.equal(await desk.locator('#newTaskDialog').isVisible(),false);
 assert.equal(await practice.locator('#newTaskDialog').isVisible(),false);
 assert.equal(await practice.locator('#plot [data-note="n1"]').count(),1);
+assert.equal(await practice.locator('#plot #grid').count(),0);
 assert.ok(await practice.locator('#plot [data-sketch]').count()>0);
 const key='bernio.geometry.v1.cviceni.tri-sus';
 const beforePractice=JSON.parse(await snapshot(practice,key,'sessionStorage'));
@@ -47,7 +58,7 @@ await worked.locator('#constructionSteps li').first().waitFor();
 assert.equal(await snapshot(desk),original);
 assert.deepEqual(JSON.parse(await snapshot(practice,key,'sessionStorage')).state.objects,attempt.state.objects);
 assert.equal(desk.url(),URL);
-console.log('Opening practice goes straight to its own editable tab, without any save prompt or overlap with the original.');
+console.log('Both exercise links open in separate tabs with grid off; the original draft and grid stay unchanged.');
 await worked.close();await practice.close();
 for(const [w,h] of [[320,568],[360,740],[393,852],[844,390]]){
  const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -67,7 +78,7 @@ for(const [w,h] of [[320,568],[360,740],[393,852],[844,390]]){
  await go('project');await has('#exerciseList');await has('#plot',false);await p.locator('#exerciseList').tap();await has('#exercisesDialog');await p.locator('#exercisesClose').tap();
  for(const x of ['properties','objects']){await go('canvas');await go('project');await p.locator('#mobileExtras [data-mobile-page='+x+']').tap();await has('#mobileOptionsTitle');await has('#plot',false);}
  await p.goto(URL+'?cviceni=tri-sus');await p.waitForSelector('#exerciseShowSolution');await has('#plot');
- await has('#newTaskDialog',false);await has('#exercisesDialog',false);
+ await has('#newTaskDialog',false);await has('#exercisesDialog',false);assert.equal(await p.locator('#plot #grid').count(),0);
  const frame=await p.locator('#plot').boundingBox();assert.ok(frame.height>h*.55,[w,h,frame.height]);assert.ok(frame.width>w*.9);
  await go('tools');await has('#toolDrawer');await p.locator('#basicSection [data-tool=segment]').tap();await has('#plot');await has('#toolDrawer',false);
  await p.touchscreen.tap(frame.x+frame.width*.35,frame.y+frame.height*.52);await p.touchscreen.tap(frame.x+frame.width*.67,frame.y+frame.height*.64);assert.ok(await p.locator('#plot [data-object]').count()>0);

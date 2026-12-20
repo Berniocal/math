@@ -1861,7 +1861,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
   const fresh=initial(),userShowGrid=beforeState.exerciseAssignment?.userShowGrid??beforeState.settings.showGrid;
-  state={...fresh,settings:{...beforeState.settings,showGrid:guide?false:userShowGrid},defaults:{...beforeState.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid}};
+  state={...fresh,settings:{...beforeState.settings,showGrid:guide||isolated?false:userShowGrid},defaults:{...beforeState.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid}};
   undoStack=[];redoStack=[];setTool('select');
   $('app').classList.toggle('exercise-guide',guide);
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',guide,guide?'construction':'');
