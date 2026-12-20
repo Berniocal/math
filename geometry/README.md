@@ -98,3 +98,12 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
   Thaletovu kružnici uveď před jejím průsečíkem s druhou křivkou.
 - U úhlu vypiš označení a velikost, např. `∡CBX; |∡CBX| = 55°`.
   Ramena už vyplývají z označení, proto je za středníkem neopakuj.
+
+### Zkušební animace: SSS
+
+U první úlohy v Trojúhelnících lze použít **Přehrát animaci** nebo přejít
+šipkou na následující krok. Pravítko a kružítko se nejprve usadí a potom
+vykreslí skutečnou úsečku nebo oblouk. Nákres se dokončuje původními kroky;
+zastavení animace, krok zpět a skok na konec je možné kdykoli. Pokud jsou
+vypnuté pomůcky nebo je zapnuté omezení pohybu, přehrávání to respektuje.
+Ostatní úlohy i vlastní výkresy zůstávají bez animace.

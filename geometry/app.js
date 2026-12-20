@@ -695,15 +695,15 @@ function renderBoard(sketchOnly){
 }
 function requestRender(){if(!frame)frame=requestAnimationFrame(render);}
 function previewPath(c,drawing=false){return el('path',{d:pathFor(c),...style(state.defaults),...(drawing?{'data-drawing-preview':c.type}:{'stroke-dasharray':'6 5'}),opacity:.7,'pointer-events':'none'});}
-function instrumentFrame(anchor,direction,attrs){
+function instrumentFrame(anchor,direction,attrs,parent=svg){
  const start=toScreen(anchor),angle=Math.atan2(direction.y,direction.x)*180/Math.PI;
- return el('g',{transform:`translate(${start.x} ${start.y}) rotate(${angle})`,'pointer-events':'none',...attrs});
+ return el('g',{transform:`translate(${start.x} ${start.y}) rotate(${angle})`,'pointer-events':'none',...attrs},parent);
 }
 function rulerLength(length){return Math.min(30,Math.max(15,Math.ceil((length-G.EPS)/5)*5));}
-function drawRuler(anchor,direction,guide=null){
+function drawRuler(anchor,direction,guide=null,parent=svg,shortLength=null){
  const n=G.len(direction);if(n<G.EPS)return;
- const cm=guide?.extent??rulerLength(n),start=guide?-cm:0;
- const g=instrumentFrame(anchor,direction,{'data-ruler-cm':cm-start,'data-parallel-guide':guide?'true':null});
+ const cm=guide?.extent??shortLength??rulerLength(n),start=guide?-cm:0;
+ const g=instrumentFrame(anchor,direction,{'data-ruler-cm':cm-start,'data-parallel-guide':guide?'true':null},parent);
  el('rect',{x:start*view.scale-7,y:0,width:(cm-start)*view.scale+14,height:43,rx:guide?0:4,fill:'#b5deec',stroke:'#66a5be','fill-opacity':.32,'stroke-width':1.2},g);
  const ticks=[],from=guide?Math.max(-cm,Math.floor(guide.low)-2):0,to=guide?Math.min(cm,Math.ceil(guide.high)+2):cm;
  for(let i=from*10;i<=to*10;i++){
@@ -758,7 +758,7 @@ function drawParallelInstruments(base,target,anchor){
  drawRuler(f.origin,f.guide,{extent,low,high});
  scaledSetSquare(f.corner,f.leg,setSquareSize(),'parallel');
 }
-function drawCompass(center,tip){const c=toScreen(center),t=toScreen(tip),v=G.sub(t,c),n=G.len(v);if(n<2)return;const mid=G.mul(G.add(c,t),.5),h=Math.min(105,Math.max(45,n*.6)),perp={x:v.y/n*h,y:-v.x/n*h},hinge=G.add(mid,perp);const g=el('g',{'pointer-events':'none'});el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#60738c','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.75},g);el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#cbd7e6','stroke-width':3},g);el('circle',{cx:hinge.x,cy:hinge.y,r:6,fill:'#e7edf6',stroke:'#61748d','stroke-width':2},g);el('path',{d:`M${c.x} ${c.y-6}v12`,stroke:'#233a59','stroke-width':2},g);el('path',{d:`M${t.x-2} ${t.y-2}l4 4`,stroke:state.defaults.color,'stroke-width':4},g);el('path',{d:`M${c.x} ${c.y}L${t.x} ${t.y}`,stroke:'#a2b3c9','stroke-width':1,'stroke-dasharray':'4 4'},g);}
+function drawCompass(center,tip,parent=svg){const c=toScreen(center),t=toScreen(tip),v=G.sub(t,c),n=G.len(v);if(n<2)return;const mid=G.mul(G.add(c,t),.5),h=Math.min(105,Math.max(45,n*.6)),perp={x:v.y/n*h,y:-v.x/n*h},hinge=G.add(mid,perp);const g=el('g',{'pointer-events':'none'},parent);el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#60738c','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.75},g);el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#cbd7e6','stroke-width':3},g);el('circle',{cx:hinge.x,cy:hinge.y,r:6,fill:'#e7edf6',stroke:'#61748d','stroke-width':2},g);el('path',{d:`M${c.x} ${c.y-6}v12`,stroke:'#233a59','stroke-width':2},g);el('path',{d:`M${t.x-2} ${t.y-2}l4 4`,stroke:state.defaults.color,'stroke-width':4},g);el('path',{d:`M${c.x} ${c.y}L${t.x} ${t.y}`,stroke:'#a2b3c9','stroke-width':1,'stroke-dasharray':'4 4'},g);}
 // Preserve snaps to existing geometry; only free measurements have the half-centimetre detents.
 function measurementDetent(value){
  if(!state.settings.snapLength)return value;
@@ -2361,9 +2361,113 @@ function recordConstruction(){
  }
  recordedScene=now;
 }
-function showReplay(index){finishEdit();cancel(false);if(!replaySource)replaySource=clone(state);const c=replaySource.construction;replayCursor=Math.max(0,Math.min(c.steps.length,index));const scene=A.at(c,replayCursor);state={...clone(replaySource),...scene};selected=null;invalidate();refreshUI();render();status(replayCursor?printedIndices(c.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');if(state.exerciseAssignment)exerciseEvent();}
+// Opt-in classroom demonstration; the authored replay remains the source of truth.
+let demoMotion=null,demoPlaying=false,demoDelay=0;
+const replayDemo=()=>window.GeometryReplayDemo;
+const hasReplayDemo=()=>!!replaySource&&replaySource.exerciseAssignment?.id==='tri-sss'&&
+ replaySource.exerciseAssignment?.mode==='guide'&&sharedMode==='view'&&!!replayDemo();
+function updateReplayDemo(){
+ const visible=hasReplayDemo();
+ for(const id of ['replayAnimate','mobileReplayAnimate']){
+  const b=$(id);b.hidden=!visible;
+  b.textContent=id==='replayAnimate'?(demoPlaying?'Zastavit animaci':'Přehrát animaci'):(demoPlaying?'■':'▷');
+  b.setAttribute('aria-label',demoPlaying?'Zastavit animaci':'Přehrát animaci');
+  b.setAttribute('aria-pressed',String(demoPlaying));
+ }
+}
+function stopReplayDemo(clear=true){
+ if(demoDelay)clearTimeout(demoDelay);
+ demoDelay=0;demoPlaying=false;
+ if(clear&&demoMotion){
+  cancelAnimationFrame(demoMotion.frame);demoMotion=null;
+  svg.querySelector('[data-replay-preview]')?.remove();
+  status(replayCursor?printedIndices(replaySource.construction.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');
+ }
+ updateReplayDemo();
+}
+function renderReplayDemo(part){
+ svg.querySelector('[data-replay-preview]')?.remove();
+ if(exportAll||onMobile()&&mobilePage!=='canvas')return;
+ const {done,item,settle,progress,t}=part,api=replayDemo();
+ const layer=el('g',{'data-replay-preview':item.type,'pointer-events':'none','aria-hidden':'true'});
+ const draw=(shape,amount)=>{
+  if(amount<=0||shape.type==='point')return;
+  el('path',{d:pathFor(api.trace(shape,amount)),fill:'none',stroke:'#000','stroke-width':shape.width||1.1,'stroke-linecap':'round','data-replay-stroke':shape.type},layer);
+ };
+ done.forEach(item=>draw(item,1));draw(item,progress);
+ if(item.type==='point'){
+  for(const p of item.points){
+   const q=toScreen(p);
+   el('circle',{cx:q.x,cy:q.y,r:4+8*t,fill:'none',stroke:'#426ee8','stroke-width':2,opacity:.85*(1-t)},layer);
+  }
+  return;
+ }
+ if(!state.settings.showInstruments)return;
+ if(item.type==='segment'){
+  const {a,b}=item,dir=G.sub(b,a),length=G.len(dir),unit=G.mul(dir,1/length);
+  // A brief approach from below the edge, followed by the moving pencil.
+  const approach=G.mul({x:-unit.y,y:unit.x},px(28)*(1-settle));
+  drawRuler(G.add(a,approach),dir,null,layer,Math.max(4,Math.ceil(length+1)));
+  if(progress>0){
+   const tip=toScreen(G.add(a,G.mul(dir,progress))),shaft=el('g',{'data-replay-pencil':'true'},layer);
+   el('path',{d:`M${tip.x} ${tip.y}l8 -16 4 2 -12 14Z`,fill:'#dda551',stroke:'#825628','stroke-width':.85},shaft);
+   el('circle',{cx:tip.x,cy:tip.y,r:1.55,fill:'#242932'},shaft);
+  }
+ }else{
+  const c=G.add(item.c,{x:px(18)*(1-settle),y:-px(33)*(1-settle)});
+  const tip=G.radial(c,item.r,item.start+item.sweep*progress);
+  drawCompass(c,tip,layer);
+  if(settle>=1){const pin=toScreen(c);el('circle',{cx:pin.x,cy:pin.y,r:2.3,fill:'#273e5a','data-replay-pivot':'true'},layer);}
+ }
+}
+function scheduleReplayDemo(){
+ if(!demoPlaying)return;
+ if(!hasReplayDemo()||replayCursor>=replaySource.construction.steps.length){stopReplayDemo(false);return;}
+ demoDelay=setTimeout(()=>showReplay(replayCursor+1,{fromDemo:true}),430);
+}
+function startReplayMotion(index,scene){
+ if(!hasReplayDemo()||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return false;
+ const items=replayDemo().plan(A.at(replaySource.construction,replayCursor),scene);
+ if(!items.length)return false;
+ const demo={index,items,start:null,frame:0};demoMotion=demo;
+ status(printedIndices(replaySource.construction.steps[index-1].text));
+ const draw=now=>{
+  if(demoMotion!==demo)return;
+  demo.start??=now;
+  const part=replayDemo().sample(items,now-demo.start);
+  if(!part.item){demoMotion=null;commitReplay(index,scene);scheduleReplayDemo();return;}
+  renderReplayDemo(part);demo.frame=requestAnimationFrame(draw);
+ };
+ demo.frame=requestAnimationFrame(draw);return true;
+}
+function toggleReplayDemo(){
+ if(demoPlaying){stopReplayDemo();return;}
+ if(!hasReplayDemo())return;
+ demoPlaying=true;
+ if(demoMotion){updateReplayDemo();return;}
+ if(replayCursor>=replaySource.construction.steps.length)showReplay(0,{fromDemo:true,skipDemo:true});
+ else showReplay(replayCursor+1,{fromDemo:true});
+ updateReplayDemo();
+}
+function showReplay(index,{fromDemo=false,skipDemo=false}={}){
+ const jumping=demoMotion?.index===index;
+ if(!fromDemo)stopReplayDemo();
+ else{if(demoDelay)clearTimeout(demoDelay);demoDelay=0;}
+ if(!replaySource){finishEdit();cancel(false);replaySource=clone(state);}
+ const c=replaySource.construction,target=Math.max(0,Math.min(c.steps.length,index)),scene=A.at(c,target);
+ if(!skipDemo&&!jumping&&target===replayCursor+1&&startReplayMotion(target,scene))return;
+ commitReplay(target,scene);scheduleReplayDemo();
+}
+function commitReplay(index,scene){
+ finishEdit();cancel(false);const c=replaySource.construction;
+ replayCursor=index;state={...clone(replaySource),...scene};
+ selected=null;invalidate();refreshUI();render();
+ status(replayCursor?printedIndices(c.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');
+ if(state.exerciseAssignment)exerciseEvent();
+}
 function leaveReplay(){
  if(!replaySource)return;
+ stopReplayDemo();
  const fromLink=sharedMode==='view';
  if(fromLink){
   if(typeof history==='undefined')return;
@@ -2406,7 +2510,7 @@ function refreshAdvancedUI(){
  lengthToggle.disabled=!!replaySource||!useful;
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
- updateMobileUI();
+ updateMobileUI();updateReplayDemo();
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{showReplay(i+1);if(onMobile())setMobilePage('canvas');});li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
@@ -2438,7 +2542,9 @@ function setupAdvanced(){$('showLengths').addEventListener('change',()=>{
 });$('segmentMode').addEventListener('change',()=>{$('segmentLengthField').hidden=$('segmentMode').value!=='fixed';requestRender();});for(const id of ['angleValue','segmentLength'])$(id).addEventListener('input',requestRender);
 for(const [id,mode] of [['angleFree','free'],['angleFixed','fixed']])$(id).addEventListener('click',()=>{angleMode=mode;updateAngleToolbar();positionCompassToolbar();updatePendingStatus();requestRender();if(mode==='fixed'){$('angleValue').focus();$('angleValue').select();}else svg.focus({preventScroll:true});});
 $('angleValue').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(fixedAngleValue()!==null){svg.focus({preventScroll:true});updatePendingStatus();}else status('Zadej velikost v rozsahu od 0° do 180°.');}});
- for(const key of ['snapLength','lengthStep','angleStep'])$(key).addEventListener('change',()=>{state.settings[key]=key==='snapLength'?$(key).checked:Number($(key).value);changed();});$('replayStart').addEventListener('click',()=>showReplay(0));$('replayPrev').addEventListener('click',()=>showReplay((replaySource?replayCursor:state.construction.steps.length)-1));$('replayNext').addEventListener('click',()=>showReplay((replaySource?replayCursor:0)+1));$('replayEnd').addEventListener('click',()=>showReplay((replaySource||state).construction.steps.length));$('replayEdit').addEventListener('click',leaveReplay);$('share').addEventListener('click',shareDrawing);$('shareSteps').addEventListener('click',shareDrawing);$('closeShare').addEventListener('click',()=>$('shareDialog').close());$('copyShare').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareInfo').textContent='Odkaz je zkopírovaný.';}catch(e){$('shareUrl').focus();$('shareUrl').select();$('shareInfo').textContent='Odkaz je označený. Zkopíruj jej klávesami Ctrl+C nebo podržením.';}});
+ for(const key of ['snapLength','lengthStep','angleStep'])$(key).addEventListener('change',()=>{state.settings[key]=key==='snapLength'?$(key).checked:Number($(key).value);changed();});$('replayStart').addEventListener('click',()=>showReplay(0));$('replayPrev').addEventListener('click',()=>showReplay((replaySource?replayCursor:state.construction.steps.length)-1));$('replayNext').addEventListener('click',()=>showReplay((replaySource?replayCursor:0)+1));$('replayEnd').addEventListener('click',()=>showReplay((replaySource||state).construction.steps.length,{skipDemo:true}));
+ for(const id of ['replayAnimate','mobileReplayAnimate'])$(id).addEventListener('click',toggleReplayDemo);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(demoMotion||demoPlaying))stopReplayDemo();});$('replayEdit').addEventListener('click',leaveReplay);$('share').addEventListener('click',shareDrawing);$('shareSteps').addEventListener('click',shareDrawing);$('closeShare').addEventListener('click',()=>$('shareDialog').close());$('copyShare').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareInfo').textContent='Odkaz je zkopírovaný.';}catch(e){$('shareUrl').focus();$('shareUrl').select();$('shareInfo').textContent='Odkaz je označený. Zkopíruj jej klávesami Ctrl+C nebo podržením.';}});
  try{const panels=JSON.parse(localStorage.getItem(STORAGE+'.panels'));if(panels)for(const el of document.querySelectorAll('details[id]'))if(el.id in panels)el.open=panels[el.id];}catch(e){}for(const el of document.querySelectorAll('details[id]'))el.addEventListener('toggle',()=>{try{const panels={};for(const d of document.querySelectorAll('details[id]'))panels[d.id]=d.open;localStorage.setItem(STORAGE+'.panels',JSON.stringify(panels));}catch(e){}});window.addEventListener('hashchange',loadShared);loadShared();}
 
 function validData(data){
@@ -2541,6 +2647,7 @@ document.addEventListener('keydown',e=>{
   const note=noteBy(focusedNote.dataset.note);
   if(note){e.preventDefault();openNote(note);return;}
  }
+ if(key==='escape'&&(demoMotion||demoPlaying))stopReplayDemo();
  const nativeText=target.isContentEditable||target.matches('textarea,input:not([type]),input:is([type=text],[type=number],[type=search],[type=email],[type=url],[type=password],[type=tel])');
  if(replaySource&&!modifier&&!e.altKey&&!nativeText&&!target.matches('select')&&(key==='arrowleft'||key==='arrowright')){
   e.preventDefault();const direction=key==='arrowleft'?-1:1;
@@ -2663,6 +2770,7 @@ function updateMobileUI(){
 }
 function setMobilePage(page){
  if(!onMobile())return;
+ if(page!=='canvas'&&(demoMotion||demoPlaying))stopReplayDemo();
  const prev=mobilePage,app=$('app');
  mobilePage=prev===page&&page!=='canvas'?'canvas':page;
  const pane=mobilePage==='tools'||mobilePage==='steps',drawer=$('toolDrawer');
