@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
   <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="mobile.css?v=1">
 </head>
 <body>
 <div id="app">
@@ -79,7 +80,7 @@
       <button class="tool" data-quad="kite"><span>♢ Deltoid</span></button><button class="tool" data-quad="trapezoid"><span>⏢ Lichoběžník</span></button>
     </div><select id="quadType" hidden><option value="square">Čtverec</option><option value="rectangle">Obdélník</option><option value="parallelogram">Kosodélník</option><option value="rhombus">Kosočtverec</option><option value="kite">Deltoid</option></select><div id="trapezoidOptions" hidden><label class="field">Lichoběžník<select id="trapezoidType"><option value="trapezoid">Obecný</option><option value="trapezoid-isosceles">Rovnoramenný</option><option value="trapezoid-right">Pravoúhlý</option></select></label></div></details>
     <details class="section accordion" id="regularSection"><summary>Pravidelné mnohoúhelníky</summary><label class="field" id="vertexCountField">Počet stran pravidelného mnohoúhelníku<select id="vertexCount"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option></select></label><button data-insert="regular" class="tool full"><span>⬠ Připravit k vložení</span><small>Pak klikni do rýsovací plochy</small></button></details>
-    <section class="section placement-settings" id="shapeOptions" hidden><strong id="shapeTitle">Nový útvar</strong><label class="check"><input id="exactSizes" type="checkbox"> Zadat rozměry v cm</label><div id="shapeDimensions" class="shape-dimensions" hidden></div><p id="shapeError" class="error" role="status" hidden></p><button class="btn small full" id="randomShape">Jiný náhodný tvar</button><p class="hint">Na počítači klikni na plochu. Na mobilu podrž, posuň a pusť. Natočení nastavíš u plochy.</p></section>
+    <section class="section placement-settings" id="shapeOptions" hidden><strong id="shapeTitle">Nový útvar</strong><label class="check"><input id="exactSizes" type="checkbox"> Zadat rozměry v cm</label><div id="shapeDimensions" class="shape-dimensions" hidden></div><p id="shapeError" class="error" role="status" hidden></p><button class="btn small full" id="randomShape">Jiný náhodný tvar</button><button class="btn primary full mobile-only" type="button" id="mobilePlaceShape">Umístit do výkresu</button><p class="hint">Na počítači klikni na plochu. Na mobilu podrž, posuň a pusť. Natočení nastavíš u plochy.</p></section>
     <details class="section accordion" id="measureSection"><summary>Měření</summary><div class="tools"><button class="tool" data-tool="measureLength"><span>↔ Délka</span><small>Úsečka nebo dva body</small></button><button class="tool" data-tool="measureAngle"><span>∡ Velikost úhlu</span><small>Tři body: rameno, vrchol, rameno</small></button><button class="tool wide" data-tool="measureArea"><span>▱ Obsah</span><small>Klikni na uzavřený útvar</small></button></div></details>
     <details class="section accordion" id="precisionSection"><summary>Centimetry a přesnost</summary><p class="hint">1 jednotka nákresu = 1 cm. Velikost na obrazovce závisí na přiblížení.</p><label class="field">Velikost oka mřížky<select id="gridStep"><option value="0.1">1 mm (0,1 cm)</option><option value="0.5">5 mm (0,5 cm)</option><option value="1" selected>1 cm</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label><label class="check"><input id="snapLength" type="checkbox" checked> Délku při kreslení zaokrouhlovat</label><p class="hint">Existující bod nebo mřížka má přednost. Pro krok délky při volném tažení vypni přichytávání k mřížce.</p><label class="field">Krok délky<select id="lengthStep"><option value="0.1">1 mm</option><option value="0.5">5 mm</option><option value="1">1 cm</option></select></label><label class="field">Krok úhloměru<select id="angleStep"><option value="1">1°</option><option value="5">5°</option><option value="10">10°</option><option value="15">15°</option></select></label><div class="two"><label class="field">Počáteční velikost útvaru<input id="shapeScale" type="range" min="0.5" max="2" step="0.1" value="1"></label></div></details>
     <details class="section accordion" id="displaySection"><summary>Zobrazení a přichytávání</summary>
@@ -102,6 +103,24 @@
   </aside>
   <div class="splitter" id="sideSplitter" role="separator" aria-label="Šířka panelu" aria-orientation="vertical" tabindex="0"></div>
   <main class="workspace">
+    <div id="mobileCanvasBar" class="mobile-only">
+      <strong id="mobileToolName">Rýsovací plocha</strong>
+      <button class="btn" type="button" id="mobileUndo" aria-label="Zpět">↶</button>
+      <button class="btn" type="button" id="mobileRedo" aria-label="Dopředu">↷</button>
+      <button class="btn" type="button" id="mobileZoomOut" aria-label="Oddálit">−</button>
+      <button class="btn" type="button" id="mobileZoomIn" aria-label="Přiblížit">+</button>
+    </div>
+    <section id="mobileSketchIntro" class="mobile-only" aria-label="Zadání a náčrtek"><strong>Náčrtek</strong><p id="mobileSketchPrompt"></p></section>
+    <div id="mobileReplay" class="mobile-only" aria-label="Kroky na výkrese" hidden>
+      <button class="btn" type="button" id="mobilePrev" aria-label="Předchozí krok">‹</button>
+      <output id="mobilePosition">0 / 0</output>
+      <button class="btn" type="button" id="mobileNext" aria-label="Další krok">›</button>
+    </div>
+    <header id="mobileOptionsTitle" class="mobile-only"><strong id="mobileOptionsLabel"></strong></header>
+    <div id="mobileExtras" class="mobile-only">
+      <button class="btn" type="button" data-mobile-page="properties">Vlastnosti</button>
+      <button class="btn" type="button" data-mobile-page="objects">Prvky výkresu</button>
+    </div>
     <header class="topbar"><div><strong>Rýsovací plocha</strong><span class="muted" id="objectCount">Prázdná plocha</span></div><div class="actions"><button class="btn" id="undo" title="Zpět (Ctrl+Z)" aria-label="Zpět">↶</button><button class="btn" id="redo" title="Dopředu (Ctrl+Y nebo Ctrl+Shift+Z)" aria-label="Dopředu">↷</button><button class="btn" id="zoomOut" title="Oddálit">−</button><button class="btn" id="zoomIn" title="Přiblížit">＋</button><button class="btn note-tool" id="insertText" type="button" data-tool="text" aria-pressed="false" aria-label="Vložit text" title="Vložit text na výkres"><span aria-hidden="true">A</span></button><button class="btn" id="insertPicture" type="button" aria-label="Vložit obrázek" title="Vložit obrázek JPG, PNG nebo WebP">▧ Obrázek</button><button class="btn" id="markSketch" type="button" hidden>Označit jako náčrtek</button><button class="btn" id="exerciseList" type="button" aria-haspopup="dialog">Seznam úloh</button><button class="btn" id="newTask">Nová úloha</button><button class="btn primary" id="exerciseShowSolution" type="button" hidden>Podívat se na řešení</button><button class="btn" id="share">Sdílet odkaz</button><button class="btn" id="saveBrowserDrawing" type="button">Uložit do prohlížeče</button><button class="btn" id="browserDrawings" type="button">Moje úlohy</button><button class="btn" id="save" title="Stáhnout nákres do počítače">Uložit do PC</button><button class="btn" id="load" title="Otevřít nákres z počítače">Otevřít z PC</button><button class="btn" id="export">PNG</button><button class="btn danger" id="clear">Vymazat</button></div></header>
 
     <div class="plot-card"><div class="plot-shell" id="plotShell"><svg id="plot" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interaktivní geometrická rýsovací plocha" tabindex="0"></svg><svg id="selectionPulse" class="selection-pulse" aria-hidden="true" focusable="false"></svg><input id="inlineEdit" aria-label="Upravit popisek" hidden autocomplete="off"><div class="plot-coord" id="coords">1 jednotka = 1 cm</div><output id="objectRotation" class="object-rotation" hidden aria-label="Otočení vybraného útvaru"></output><div class="placement-toolbar" id="placementToolbar" hidden><span>Natočení</span><button class="btn small" id="placeRotateLeft" aria-label="Natočit o 15° doleva">−15°</button><input id="placementRotation" type="range" min="-180" max="180" value="0" step="1" aria-label="Natočení nového útvaru"><output id="rotationValue">0°</output><button class="btn small" id="placeRotateRight" aria-label="Natočit o 15° doprava">+15°</button></div></div><div class="plot-status"><span id="status" role="status" aria-live="polite">Vlož útvar nebo vyber rýsovací nástroj.</span><button class="btn small" id="cancel" hidden>Zrušit krok</button></div></div>
@@ -137,6 +156,13 @@
     </div>
     <div class="footer-note">Nákres se automaticky ukládá do tohoto prohlížeče.</div>
   </main>
+  <nav id="mobileNav" class="mobile-only" aria-label="Pohled rýsovací aplikace">
+    <button type="button" data-mobile-page="canvas" aria-current="page"><span aria-hidden="true">▱</span>Výkres</button>
+    <button type="button" data-mobile-page="sketch"><span aria-hidden="true">△</span>Náčrtek</button>
+    <button type="button" data-mobile-page="steps"><span aria-hidden="true">☷</span>Postup</button>
+    <button type="button" data-mobile-page="tools"><span aria-hidden="true">∡</span>Nástroje</button>
+    <button type="button" data-mobile-page="project"><span aria-hidden="true">⋯</span>Nabídka</button>
+  </nav>
 </div>
 <input id="pictureFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
 <input id="fileInput" type="file" accept="application/json,.json" hidden>
@@ -173,6 +199,6 @@
 </dialog>
 <script src="notes.js?v=34"></script>
 <script src="pictures.js?v=33"></script>
-<script src="core.js?v=33"></script><script src="advanced.js?v=35"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=3"></script><script src="dashes.js?v=1"></script><script src="app.js?v=42"></script><script src="exercises.js?v=4"></script>
+<script src="core.js?v=33"></script><script src="advanced.js?v=35"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=3"></script><script src="dashes.js?v=1"></script><script src="app.js?v=43"></script><script src="exercises.js?v=4"></script>
 </body>
 </html>
