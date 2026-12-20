@@ -173,3 +173,50 @@
 
 #plot.select [data-picture]{cursor:move}
 #plot.select [data-picture-resize]{cursor:nwse-resize}
+
+/* The atlas is a separate overlay and does not shrink the drawing board. */
+#exercisesDialog{width:min(780px,calc(100% - 24px));max-width:none;max-height:min(88dvh,900px);padding:0;overflow:hidden;border:1px solid #dfe7f3;border-radius:20px;box-shadow:0 16px 70px #1c2d4d40;background:white;color:#17263e}
+#exercisesDialog[open]{display:flex;flex-direction:column}
+#exercisesDialog::backdrop{background:#15284475}
+.exercise-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #e6edf6;background:#f8faff}
+.exercise-header h2{margin:2px 0 0;font-size:1.28rem}
+.exercise-kicker{font-size:.77rem;font-weight:650;letter-spacing:.025em;margin:0;color:#455e82}
+.exercise-close{width:38px;height:38px;border-radius:50%;font-size:1.2rem}
+.exercise-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px 20px}
+.exercise-categories,.exercise-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.exercise-tab[aria-pressed=true]{background:#e5edff;border-color:#7896ed;color:#2547ae;font-weight:650}
+.exercise-search{width:100%;margin:12px 0 2px;padding:9px 11px;border:1px solid #cdd9e7;border-radius:10px}
+.exercise-group h3{margin:15px 0 5px;color:#455e82;font-size:.81rem}
+.exercise-choice{display:grid;grid-template-columns:1.1fr 1fr;width:100%;align-items:center;gap:8px;min-height:44px;padding:7px 10px;text-align:left;background:#fff;border:1px solid #e4ecf7;border-radius:9px;margin:4px 0}
+.exercise-choice:hover,.exercise-choice:focus-visible{background:#f1f5ff;border-color:#7896ed}
+.exercise-choice span{color:#405775;font-size:.86rem}
+.exercise-back{margin-bottom:13px}
+.exercise-detail{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:18px;align-items:start}
+.exercise-statement h3,.exercise-steps h3{margin:5px 0 9px;font-size:1.19rem}
+.exercise-given,.exercise-question{line-height:1.5;margin:0 0 10px}
+.exercise-given{background:#f1f5fb;border-radius:9px;padding:9px 10px}
+.exercise-actions a{text-decoration:none;display:inline-flex;align-items:center}
+.exercise-sketch{margin:0;padding:9px;border:1px solid #dfe7f3;border-radius:12px;text-align:center;background:#fff}
+.exercise-sketch svg{width:100%;height:auto;max-height:250px;object-fit:contain;display:block}
+.exercise-sketch figcaption{font-weight:700;font-size:.93rem}
+.exercise-legend{display:flex;justify-content:center;align-items:center;gap:6px;color:#25583b;font-size:.79rem}
+.exercise-legend i{width:14px;height:3px;background:#137a43;border-radius:3px}
+.exercise-steps{margin-top:15px;border-top:1px solid #dfe7f3;padding-top:12px}
+.exercise-notation{margin-top:12px}
+.exercise-notation summary{cursor:pointer;color:#27447e;font-weight:650}
+.exercise-notation ol{padding-left:1.55rem}
+.exercise-notation li{margin:5px 0}
+.exercise-practice:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 9px;border:1px solid #cad9f4;background:#edf3ff;border-radius:9px;min-width:0;flex:none}
+.exercise-practice div{display:grid;gap:1px;min-width:0}
+.exercise-practice strong,.exercise-practice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exercise-practice span{font-size:.8rem}
+.exercise-practice button{flex:none}
+@media(max-width:600px){
+ #exercisesDialog{max-height:94dvh;width:calc(100% - 12px)}
+ .exercise-header,.exercise-content{padding:10px 12px}
+ .exercise-detail{grid-template-columns:minmax(0,1fr);gap:10px}
+ .exercise-sketch{display:grid;justify-items:center}
+ .exercise-sketch svg{max-height:34dvh}
+ .exercise-choice{grid-template-columns:minmax(0,1fr);gap:2px}
+ .exercise-practice button{font-size:.72rem}
+}
