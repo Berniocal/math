@@ -405,7 +405,7 @@ function drawNotes(){
   const g=el('g',{'data-note':n.id,'pointer-events':interactive?'all':'none',tabindex:interactive?0:null,role:interactive?'button':null,'aria-label':n.runs.map(r=>r.text).join('')});
   el('rect',{x,y,width,height:h,rx:3,fill:n.background||'transparent',stroke:n.borderWidth?n.borderColor:'none','stroke-width':n.borderWidth},g);
   for(const f of layout.fragments){
-   const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,'xml:space':'preserve'},g);
+   const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,style:'white-space:pre'},g);
    if(f.italic)t.setAttribute('font-style','italic');
    t.textContent=f.text;
   }
@@ -510,13 +510,13 @@ function drawingDashCrossings(){
  }
  return map;
 }
-function protectDash(o,c,layer,map){
+function protectDash(o,c,layer,map,clip={}){
  const D=window.GeometryDashes,hits=map?.get(c.key);
  if(!D||!hits?.length)return;
  const full=!c.a&&(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01);
  const r=c.r*view.scale,closedLength=full?r*G.TAU:0,recipe=dashPattern(o,closedLength);
  if(!recipe)return;
- const cap={...style(o),'stroke-dasharray':null,'stroke-dashoffset':null,'pointer-events':'none','data-dash-crossing':c.key};
+ const cap={...style(o),...clip,'stroke-dasharray':null,'stroke-dashoffset':null,'pointer-events':'none','data-dash-crossing':c.key};
  if(c.a){
   const ends=straightEnds(c);if(!ends)return;
   for(const [a,b] of D.straightSpans(...ends,hits,recipe,o.width))el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,...cap},layer);
@@ -567,22 +567,53 @@ function render(){
   try{renderBoard(true);}finally{view=beforeView;}
  }else renderBoard(false);
 }
+// Protect the worksheet areas without changing the geometry of the lines.
+function exerciseLineMask(){
+ const sketchPoints=state.points.filter(p=>p.exerciseSketch&&!p.hidden);
+ if(!sketchPoints.length||onMobile()&&!exportAll)return {};
+ const boxes=(state.notes||[]).filter(n=>['n1','n2'].includes(n.id)).map(n=>{
+  const {x,y,width,h}=noteFrame(n);return {x,y,w:width,h};
+ });
+ const pts=sketchPoints.map(p=>point(p.id)).filter(Boolean).map(toScreen);
+ for(const o of state.objects.filter(o=>o.exerciseSketch&&!o.hidden)){
+  const c=curve(o.id);
+  if(c?.type==='circle'){
+   const at=toScreen(c.c),r=c.r*view.scale;
+   pts.push({x:at.x-r,y:at.y-r},{x:at.x+r,y:at.y+r});
+  }
+ }
+ for(const entry of [...sketchPoints,...state.objects.filter(o=>o.exerciseSketch&&!o.hidden)]){
+  const d=labelDescriptor(entry.id);if(!d?.text||!labelVisible(d))continue;
+  const at=G.add(toScreen(d.pos),d.offset),w=measureNote(d.text,d.size,false,!d.point)/2+4;
+  pts.push({x:at.x-w,y:at.y-11},{x:at.x+w,y:at.y+11});
+ }
+ if(pts.length){
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);
+  boxes.push({x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y});
+ }
+ if(!boxes.length)return {};
+ const mask=el('mask',{id:'worksheetLineMask',maskUnits:'userSpaceOnUse',x:0,y:0,width:size.w,height:size.h},el('defs'));
+ el('rect',{width:size.w,height:size.h,fill:'white'},mask);
+ for(const {x,y,w,h} of boxes)el('rect',{x:x-5,y:y-5,width:w+10,height:h+10,fill:'black'},mask);
+ return {mask:'url(#worksheetLineMask)'};
+}
 function renderBoard(sketchOnly){
  frame=0;measurementLabels.clear();svg.replaceChildren();svg.setAttribute('viewBox',`0 0 ${size.w} ${size.h}`);svg.classList.toggle('select',tool==='select');svg.classList.toggle('placing-text',tool==='text');svg.classList.toggle('pan',space||drag?.type==='pan');
  if(!sketchOnly&&state.settings.showGrid){let step=state.settings.gridStep*view.scale;while(step<12)step*=2;while(step>180)step/=2;const origin=toScreen({x:0,y:0});const defs=el('defs'),pattern=el('pattern',{id:'grid',width:step,height:step,patternUnits:'userSpaceOnUse',x:G.mod(origin.x,step),y:G.mod(origin.y,step)},defs);el('path',{d:`M${step} 0H0V${step}`,fill:'none',stroke:'#e6ecf5','stroke-width':1},pattern);el('rect',{width:size.w,height:size.h,fill:'url(#grid)','pointer-events':'none'});}
  if(!sketchOnly){renderPictures();drawRotationProtractor();}
+ const lineMask=sketchOnly?{}:exerciseLineMask();
  const objectsLayer=el('g'),marks=el('g',{'pointer-events':'none'}),pointLayer=el('g'),labels=el('g'),measureValues=el('g');
  const dashCrossings=state.objects.some(o=>o.dash&&o.dash!=='solid'&&!o.hidden)?drawingDashCrossings():null;
  for(const o of state.objects){
   if(o.hidden||!visibleOnBoard(o))continue;
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer,measureValues);continue;}
-  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings);}}
+  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,...lineMask,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...lineMask,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,lineMask);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);
    const length=coords.reduce((sum,p,i)=>sum+G.dist(p,coords[(i+1)%coords.length]),0);
    if(isSelected(o.id))el('polygon',{points,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'stroke-linejoin':'round','pointer-events':'none'},objectsLayer);
    el('polygon',{points,...style(o,length),'pointer-events':'none'},objectsLayer);protectPolygonDash(o,coords,objectsLayer,dashCrossings);
    o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);});
-  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c);if(isSelected(o.id))el('path',{d,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...style(o,!c.a&&(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01)?G.TAU*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
+  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c),clip=c.a&&c.type!=='segment'&&!isSketch(o)?lineMask:{};if(isSelected(o.id))el('path',{d,...clip,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...clip,...style(o,!c.a&&(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01)?G.TAU*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,clip);el('path',{d,...clip,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
    if(o.type==='arc'&&o.exerciseRightMark){
     const pt=toScreen(G.radial(c.c,c.r*.60,c.start+c.sweep/2));
     el('circle',{cx:pt.x,cy:pt.y,r:2,fill:o.color,'pointer-events':'none','data-right-angle':'dot'},marks);
@@ -1638,40 +1669,60 @@ function buildExercise(p,frames,base,nextId){
 }
 function nativeExerciseSteps(baked){
  const final=state,steps=[],source=baked.construction;
- let current=source.base,carry=source.base;
- const known=new Set([...current.points,...current.objects].map(o=>o.id));
+ const raw=clone(source.base),shown=clone(source.base);
+ const lookup=(scene,id)=>[...scene.points,...scene.objects].find(o=>o.id===id);
+ const real=o=>!isSketch(o)&&!o.helper&&!o.exerciseRightMark;
+ const refs=o=>[...objectPointIds(o),o.base?.split(':')[0]].filter(Boolean);
+ let lastStart=clone(shown);
  try{
-  for(const entry of source.steps){
-   current=A.apply(current,entry.patch);
-   state={...final,...current};invalidate();
-   const newPoints=entry.patch.p.filter(p=>!known.has(p.id)&&!p.helper&&p.label&&!isSketch(p));
-   const objects=entry.patch.o.filter(o=>!known.has(o.id)&&!o.exerciseRightMark&&!isSketch(o));
-   for(const e of [...entry.patch.p,...entry.patch.o])if(!e.helper)known.add(e.id);
+  for(const [index,entry] of source.steps.entries()){
+   A.apply(raw,entry.patch);
+   const target=clone(raw),next=source.steps[index+1]?.patch;
+   const born=o=>!lookup(shown,o.id);
+   // A free endpoint drawn immediately before its first segment belongs to
+   // that segment's row, not to an extra standalone point step.
+   target.points=target.points.filter(p=>!(real(p)&&born(p)&&
+    !target.objects.some(o=>refs(o).includes(p.id))&&
+    next?.o.some(o=>o.type==='segment'&&!lookup(raw,o.id)&&refs(o).includes(p.id))));
+   const newPoints=target.points.filter(p=>real(p)&&p.label&&born(p));
+   const objects=target.objects.filter(o=>real(o)&&born(o));
    const covered=new Set(entry.outlines.flatMap(out=>out.edges));
    const attached=new Set(objects.flatMap(objectPointIds));
-   // Construction points created by the very same angle/segment tool are
-   // already introduced by that tool, just like in a manual drawing.
-   const before=newPoints.filter(p=>attached.has(p.id)&&objects.some(o=>o.type==='circle'&&o.center===p.id));
-   const tools=objects.filter(o=>!covered.has(o.id));
-   const rows=[
-    ...before.map(p=>describeConstructionPoint(p)),
-    ...tools.map(o=>describeStep({o:[o],p:[]})),
-    ...newPoints.filter(p=>!attached.has(p.id)||entry.outlines.some(x=>x.vertices.includes(p.id))).map(p=>describeConstructionPoint(p,exercisePointFacts(p))),
-    ...entry.outlines.map(out=>constructionOutlineTitle(out.vertices)),
-   ].filter(Boolean);
-   if(rows.length){
-    steps.push({text:rows.join(' · ').slice(0,1000),patch:A.diff(carry,current)});
-    carry=current;
+   const useScene=scene=>{state={...final,...scene};invalidate();};
+   const append=(ids,label)=>{
+    const start=clone(shown);
+    const add=id=>{
+     if(lookup(shown,id))return;
+     const o=lookup(target,id);if(!o)return;
+     // Add tool dependencies before the tool itself; they are part of the
+     // same drawing action, not an already visible later construction.
+     for(const dep of refs(o))add(dep);
+     (target.points.includes(o)?shown.points:shown.objects).push(o);
+    };
+    ids.forEach(add);
+    useScene(shown);
+    const patch=A.diff(start,shown);
+    if(patch.p.length||patch.o.length||patch.r.length){
+     steps.push({text:label().slice(0,1000),patch});lastStart=start;
+    }
+   };
+   const showPoint=p=>append([p.id],()=>describeConstructionPoint(p,exercisePointFacts(p)));
+   const centers=new Set(objects.filter(o=>o.type==='circle').map(o=>o.center));
+   for(const p of newPoints)if(centers.has(p.id)&&!objects.some(o=>o.type==='segment'&&refs(o).includes(p.id)))showPoint(p);
+   for(const o of objects)if(!covered.has(o.id))append([o.id],()=>describeStep({o:[o],p:[]}));
+   for(const p of newPoints)if(!attached.has(p.id)||entry.outlines.some(x=>x.vertices.includes(p.id)))showPoint(p);
+   for(const out of entry.outlines)append(out.edges,()=>constructionOutlineTitle(out.vertices));
+   const pending=A.diff(shown,target);
+   if(pending.p.length||pending.o.length||pending.r.length){
+    // Decorations, removals and style corrections do not create a text row.
+    // Apply them at the end of their stage, not at the start of the replay.
+    if(!steps.length)continue;
+    A.apply(shown,pending);
+    steps.at(-1).patch=A.diff(lastStart,shown);
    }
   }
-  // Old atlas stages may clear decorations without making any new construction.
-  // Keep the last final drawing, but do not invent a separate written operation.
-  if(steps.length&&carry!==current){
-   let prev=source.base;
-   for(const step of steps.slice(0,-1))prev=A.apply(prev,step.patch);
-   steps.at(-1).patch=A.diff(prev,current);
-  }
-  if(!steps.length)throw Error('Chybí kroky konstrukce.');
+  const remainder=A.diff(shown,baked.scene);
+  if(!steps.length||remainder.p.length||remainder.o.length||remainder.r.length)throw Error('Chybí kroky konstrukce.');
   return {...baked,construction:{base:source.base,steps}};
  }finally{state=final;invalidate();}
 }
