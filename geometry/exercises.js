@@ -4,11 +4,11 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={tri:'Trojúhelníky',quad:'Čtyřúhelníky'};
+ const families={tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
  const cache=new Map(), replayCache=new Map();
- const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
- const reviewId=new URLSearchParams(location.search).get('reseni')||'';
- const practiceId=/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
+ const params=new URLSearchParams(location.search);
+ const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
+ const practiceId=/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
  function node(tag,text='',cls=''){
   const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
@@ -26,6 +26,7 @@
  }
  function setText(e,lead,text){e.replaceChildren(node('strong',lead+' '));fill(e,text);}
  function read(kind){
+  if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
   if(cache.has(kind))return cache.get(kind);
   const loaded=fetch('exercises/'+kind+'.json?v=3').then(r=>{
    if(!r.ok)throw Error('Chybí soubor s úlohami.');
@@ -56,7 +57,7 @@
    const tab=button(families[kind],()=>{category=kind;query='';list();},'btn exercise-tab');
    tab.setAttribute('aria-pressed',String(kind===category));tabs.append(tab);
   }
-  const input=node('input','','exercise-search');input.type='search';input.placeholder='Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
+  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
@@ -68,7 +69,7 @@
   const showResults=()=>{
    query=input.value;results.replaceChildren();
    const needle=clean(query);
-   const filtered=rows.filter(p=>clean(titleText(p.title+' '+p.cat+' '+p.prompt)).includes(needle));
+   const filtered=rows.filter(p=>clean(titleText(p.title+' '+p.cat+' '+p.prompt+' '+(p.n??''))).includes(needle));
    if(!filtered.length){results.append(node('p','Žádná odpovídající úloha.'));return;}
    const groups=new Map();
    for(const p of filtered){
@@ -79,7 +80,7 @@
     const group=node('section','','exercise-group'); group.append(node('h3',name));
     for(const p of items){
      const choice=button('',()=>{selected=p;detail(true);},'exercise-choice');
-     choice.append(fill(node('strong'),p.title),fill(node('span'),p.prompt));group.append(choice);
+     choice.append(fill(node('strong'),p.title),fill(node('span'),p.method||p.prompt));group.append(choice);
     }
     results.append(group);
    }
@@ -141,6 +142,7 @@
  }
  function guideFor(p){
   const kind=p.id.split('-')[0];
+  if(kind==='reg')return Promise.resolve({frames:window.GeometryRegularExercises.framing(),exercise:p});
   if(!replayCache.has(kind)){
    replayCache.set(kind,fetch('replays/'+kind+'.json?v=1').then(r=>{if(!r.ok)throw Error('Chybí kroky konstrukce.');return r.json();}).then(r=>r.replays).catch(e=>{replayCache.delete(kind);throw e;}));
   }
@@ -157,7 +159,7 @@
  }
  const focusPlot=()=>$('plot').focus({preventScroll:true});
  function exerciseUrl(id,mode){
-  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');
+  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');u.searchParams.delete('ulohy');
   u.searchParams.set(mode,id);
   u.hash=new URLSearchParams({nastaveni:JSON.stringify(board().preferences())});return u.href;
  }
@@ -173,6 +175,7 @@
   const detailGrid=node('div','','exercise-detail'),prompt=node('section','','exercise-statement');
   const title=fill(node('h3'),p.title);title.tabIndex=-1;
   prompt.append(node('p',families[p.id.split('-')[0]]+' · '+p.cat,'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
+  if(p.note)prompt.append(node('p',p.note,'hint'));
   const actions=node('div','','exercise-actions');
   actions.append(exerciseLink('Zkusit vyřešit sám',p.id,'cviceni','btn primary'),
    exerciseLink('Postup krok po kroku',p.id,'reseni'));
@@ -201,7 +204,7 @@
  window.addEventListener('geometry:exercise',sync);
  sync();
  // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
- if(/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
+ if(/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
   read(kind).then(rows=>{
    const p=rows.find(x=>x.id===reviewId);if(!p)throw Error('Zadání nebylo nalezeno.');
@@ -214,5 +217,7 @@
    if(!p)throw Error('Zadání nebylo nalezeno.');
    board().open(p,null,focusPlot,{isolated:true});
   }).catch(bannerError);
+ }else if(!practiceId&&!location.hash.startsWith('#g2=')&&Object.hasOwn(families,requestedList)){
+  category=requestedList;open($('exerciseList'));list();
  }
 })();

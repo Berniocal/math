@@ -42,6 +42,7 @@ test('guide animation resolves actual parallels, perpendiculars and both angle r
  assert.deepEqual(D.visibleStraight(plan[0],box),[{x:-5,y:2},{x:5,y:2}]);
  assert.deepEqual(D.visibleStraight(plan[1],box),[{x:3,y:-4},{x:3,y:4}]);
  assert.deepEqual(D.visibleStraight(plan[2].end,box),[{x:0,y:0},{x:2,y:4}]);
+ assert.deepEqual(D.visibleStraight({...plan[2].end,visualLength:Math.sqrt(5)},box),[{x:0,y:0},{x:1,y:2}]);
  assert.equal(D.visibleStraight(plan[0],{...box,b:1}),null);
 });
 

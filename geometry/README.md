@@ -102,3 +102,7 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
 ### Animovaný postup úloh
 
 V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Přehrát animaci** nebo přehrát jeden krok šipkou doprava. Aplikace využívá původní konstrukční kroky a ukazuje pravítko, kružítko, trojúhelník s ryskou nebo úhloměr podle nástroje. Přechod zpět nebo skok na jiný krok funguje i během animace. Nastavení „Zobrazit pravítka, úhloměry a kružítko“ a omezení pohybu v prohlížeči zůstávají v platnosti. Přehrávání se samo nespouští a nemění rozpracovaný výkres příjemce odkazu. Popisky na rýsovací ploše se při kolizi odsunou od čar a křivek; jejich ručně zvolená poloha zůstává výchozí.
+
+### Pravidelné mnohoúhelníky
+
+Kategorie v seznamu úloh obsahuje dělení kružnice na 3 až 10 dílů. Šest návodů provádí přesné konstrukce pravítkem a kružítkem (3, 4, 5, 6, 8 a 10). Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U 7 a 9 je použitý úhloměr: u 7 se každý úhel od jednoho ramene zaokrouhluje zvlášť, u 9 je základní úhel přesně 40°. Nedosažitelnost přesné konstrukce jen neoznačeným pravítkem a kružítkem vyplývá z Gaussova–Wantzelova kritéria. Náčrtky zobrazují pouze danou kružnici a poloměr. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy.

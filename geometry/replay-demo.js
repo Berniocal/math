@@ -28,7 +28,7 @@
    else if(o.type==='polygon'){
     const i=Number(part);a=pos(o.vertices[i]);b=pos(o.vertices[(i+1)%o.vertices.length]);
    }else{a=pos(o.a);b=pos(o.b);}
-   return two(a,b)?{type:o.type==='angle'?'ray':o.type==='polygon'?'segment':o.type,a,b}:null;
+   return two(a,b)?{type:o.type==='angle'?'ray':o.type==='polygon'?'segment':o.type,a,b,visualLength:o.worksheetRayLimit}:null;
   }
   const items=[];
   for(const o of next.objects){
@@ -82,7 +82,7 @@
  function visibleStraight(shape,box){
   if(shape.type==='segment')return [shape.a,shape.b];
   const {a,b,type}=shape,dx=b.x-a.x,dy=b.y-a.y;
-  let lo=type==='ray'?0:-Infinity,hi=Infinity;
+  let lo=type==='ray'?0:-Infinity,hi=type==='ray'&&Number.isFinite(shape.visualLength)&&shape.visualLength>0?shape.visualLength/Math.hypot(dx,dy):Infinity;
   for(const [p,d,min,max] of [[a.x,dx,box.l,box.r],[a.y,dy,box.t,box.b]]){
    if(Math.abs(d)<1e-9){if(p<min||p>max)return null;continue;}
    const u=(min-p)/d,v=(max-p)/d;
