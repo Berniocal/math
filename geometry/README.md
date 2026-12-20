@@ -105,4 +105,4 @@ V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Př
 
 ### Pravidelné mnohoúhelníky
 
-Kategorie v seznamu úloh obsahuje dělení kružnice na 3 až 10 dílů. Šest návodů provádí přesné konstrukce pravítkem a kružítkem (3, 4, 5, 6, 8 a 10). Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U 7 a 9 je použitý úhloměr: u 7 se každý úhel od jednoho ramene zaokrouhluje zvlášť, u 9 je základní úhel přesně 40°. Nedosažitelnost přesné konstrukce jen neoznačeným pravítkem a kružítkem vyplývá z Gaussova–Wantzelova kritéria. Náčrtky zobrazují pouze danou kružnici a poloměr. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy.
+V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 a 10 dílů pravítkem a kružítkem. Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. Náčrtky zobrazují pouze danou kružnici a poloměr. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy.

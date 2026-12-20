@@ -4,14 +4,14 @@ const G=require('./core.js');
 const A=require('./advanced.js');
 const R=require('./regular-exercises.js');
 
-test('3 to 10: actual vertices divide the circle equally, with an explicit protractor rounding tolerance for 7',()=>{
- assert.deepEqual(R.catalogue.map(p=>p.n),[3,4,5,6,7,8,9,10]);
+test('all six compass-and-straightedge worksheets divide the circle equally',()=>{
+ assert.deepEqual(R.catalogue.map(p=>p.n),[3,4,5,6,8,10]);
  for(const p of R.catalogue){
   const n=p.n,b=R.build(p,{points:[],objects:[]},1);
   const scene=A.at(b.construction,b.construction.steps.length);
   assert.deepEqual(scene,b.scene);
   const poly=scene.objects.at(-1),points=poly.vertices.map(id=>scene.points.find(x=>x.id===id));
-  const tolerance=n===7?.011:1e-8,mid={x:0,y:0};
+  const tolerance=1e-8,mid={x:0,y:0};
   assert.equal(new Set(poly.vertices).size,n);
   assert.equal(points.map(x=>x.label).join(''),p.labels);
   for(let i=0;i<n;i++){
@@ -20,9 +20,8 @@ test('3 to 10: actual vertices divide the circle equally, with an explicit protr
    const phi=G.mod(Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x),G.TAU)*180/Math.PI;
    assert.ok(Math.abs(phi-360/n)<tolerance,p.id+': '+phi);
   }
-  assert.equal(scene.objects.some(o=>o.type==='angle'),[7,9].includes(n));
-  if(n===7){assert.equal(poly.kind,'polygon');assert.match(p.method,/přibližně/);assert.match(p.note,/51,43°/);}
-  if(n===9)assert.match(p.note,/přesně 40°/);
+  assert.ok(scene.objects.every(o=>o.type!=='angle'));
+  assert.match(p.method,/Pravítko a kružítko/);
  }
 });
 
@@ -43,8 +42,11 @@ test('each intersection has both tools already drawn; every numbered constructio
     names.set(o.id,o.label);
    }
   }
-  for(const angle of b.scene.objects.filter(o=>o.type==='angle'))assert.equal(angle.worksheetRayLimit,4);
   const compact=A.compact({...b.scene,construction:b.construction},{x:0,y:0,scale:42});
   assert.deepEqual(A.expand(compact).state.objects,b.scene.objects);
  }
+});
+
+test('seven and nine are not available as worksheets',()=>{
+ for(const n of [7,9])assert.throws(()=>R.build({id:'reg-'+n,n},{points:[],objects:[]},1),/Neplatná konstrukce/);
 });
