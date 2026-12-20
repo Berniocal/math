@@ -16,7 +16,8 @@ function run(family){
  }
  return add(`P.map((p,i)=>{
   const world=typeof triWorld==='function'?triWorld(p):worldShape(p);
-  return {id:p.id,diagram:p.diagram,title:p.title,cat:p.cat,given:fmtSegments(p.given),find:fmtSegments(p.find),existence:fmtSegments(p.existence),steps:p.steps,construction:(typeof czConstructionForProblem==="function"?czConstructionForProblem(p):p.construction),world}
+  const frames=p.steps.map((_,i)=>draw(p,i));
+  return {id:p.id,diagram:p.diagram,title:p.title,cat:p.cat,given:fmtSegments(p.given),find:fmtSegments(p.find),existence:fmtSegments(p.existence),steps:p.steps,construction:(typeof czConstructionForProblem==="function"?czConstructionForProblem(p):p.construction),world,frames}
  })`,'export');
 }
 let d={tri:run('tri'),quad:run('quad')};
