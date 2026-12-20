@@ -99,11 +99,6 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
 - U úhlu vypiš označení a velikost, např. `∡CBX; |∡CBX| = 55°`.
   Ramena už vyplývají z označení, proto je za středníkem neopakuj.
 
-### Zkušební animace: SSS
+### Animovaný postup úloh
 
-U první úlohy v Trojúhelnících lze použít **Přehrát animaci** nebo přejít
-šipkou na následující krok. Pravítko a kružítko se nejprve usadí a potom
-vykreslí skutečnou úsečku nebo oblouk. Nákres se dokončuje původními kroky;
-zastavení animace, krok zpět a skok na konec je možné kdykoli. Pokud jsou
-vypnuté pomůcky nebo je zapnuté omezení pohybu, přehrávání to respektuje.
-Ostatní úlohy i vlastní výkresy zůstávají bez animace.
+Ve všech úlohách v seznamu lze v postupu použít **Přehrát animaci** nebo přehrát jeden krok šipkou doprava. Aplikace využívá původní konstrukční kroky a ukazuje pravítko, kružítko, trojúhelník s ryskou nebo úhloměr podle nástroje. Přechod zpět nebo skok na jiný krok funguje i během animace. Nastavení „Zobrazit pravítka, úhloměry a kružítko“ a omezení pohybu v prohlížeči zůstávají v platnosti. Vlastní výkresy a režim „Zkusit vyřešit sám“ animaci nespouštějí.

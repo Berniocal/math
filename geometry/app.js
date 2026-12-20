@@ -718,8 +718,8 @@ function drawRuler(anchor,direction,guide=null,parent=svg,shortLength=null){
  const unit=el('text',{x:10,y:39,fill:'#315f78','font-size':8},g);unit.textContent='cm';
 }
 function setSquareSize(){return Math.min(145,Math.max(82,Math.min(size.w,size.h)*.28));}
-function scaledSetSquare(corner,leg,d,mode){
- const g=instrumentFrame(corner,leg,{'data-set-square':'true','data-set-square-mode':mode});
+function scaledSetSquare(corner,leg,d,mode,parent=svg){
+ const g=instrumentFrame(corner,leg,{'data-set-square':'true','data-set-square-mode':mode},parent);
  // The 45° school set square has the scale on one leg and two separate cut-outs.
  const k=n=>n*d;
  const frame=`M0 0H${d}L0 ${d}Z M${k(.25)} ${k(.12)}Q${k(.41)} ${k(.07)} ${k(.61)} ${k(.12)}L${k(.34)} ${k(.36)}Z M${k(.12)} ${k(.25)}Q${k(.07)} ${k(.41)} ${k(.12)} ${k(.61)}L${k(.36)} ${k(.34)}Z`;
@@ -734,11 +734,11 @@ function scaledSetSquare(corner,leg,d,mode){
  el('path',{d:`M0 0L${d/2} ${d/2}`,stroke:'#85455a','stroke-width':1.5,'data-set-square-guide':'true'},g);
  el('path',{d:`M${d*.11} 0V${d*.11}H0`,stroke:'#557789','stroke-width':.85,fill:'none'},g);
 }
-function drawSetSquare(foot,direction){
+function drawSetSquare(foot,direction,parent=svg){
  const l=G.len(direction);if(l<G.EPS)return;
  const d=setSquareSize(),edge=G.mul(direction,1/l),axis={x:edge.y,y:-edge.x};
  const firstLeg={x:(axis.x+axis.y)/Math.SQRT2,y:(axis.y-axis.x)/Math.SQRT2};
- scaledSetSquare(G.sub(foot,G.mul(axis,px(d/Math.SQRT2))),firstLeg,d,'perpendicular');
+ scaledSetSquare(G.sub(foot,G.mul(axis,px(d/Math.SQRT2))),firstLeg,d,'perpendicular',parent);
 }
 function parallelInstrumentGeometry(base,target,anchor){
  const raw=G.sub(base.b,base.a),length=G.len(raw);if(length<G.EPS)return null;
@@ -749,14 +749,14 @@ function parallelInstrumentGeometry(base,target,anchor){
  const offset=G.dot(G.sub(target,origin),guide);
  return {origin,leg,guide,corner:G.add(origin,G.mul(guide,offset)),offset};
 }
-function drawParallelInstruments(base,target,anchor){
+function drawParallelInstruments(base,target,anchor,parent=svg){
  const f=parallelInstrumentGeometry(base,target,anchor);if(!f)return;
  const corners=[{x:0,y:0},{x:size.w,y:0},{x:0,y:size.h},{x:size.w,y:size.h}].map(fromScreen);
  const positions=corners.map(p=>G.dot(G.sub(p,f.origin),f.guide));
  const low=Math.min(...positions),high=Math.max(...positions);
  const extent=Math.max(15,Math.ceil(Math.max(-low,high,Math.abs(f.offset))/5)*5);
- drawRuler(f.origin,f.guide,{extent,low,high});
- scaledSetSquare(f.corner,f.leg,setSquareSize(),'parallel');
+ drawRuler(f.origin,f.guide,{extent,low,high},parent);
+ scaledSetSquare(f.corner,f.leg,setSquareSize(),'parallel',parent);
 }
 function drawCompass(center,tip,parent=svg){const c=toScreen(center),t=toScreen(tip),v=G.sub(t,c),n=G.len(v);if(n<2)return;const mid=G.mul(G.add(c,t),.5),h=Math.min(105,Math.max(45,n*.6)),perp={x:v.y/n*h,y:-v.x/n*h},hinge=G.add(mid,perp);const g=el('g',{'pointer-events':'none'},parent);el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#60738c','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round',opacity:.75},g);el('path',{d:`M${c.x} ${c.y}L${hinge.x} ${hinge.y}L${t.x} ${t.y}`,fill:'none',stroke:'#cbd7e6','stroke-width':3},g);el('circle',{cx:hinge.x,cy:hinge.y,r:6,fill:'#e7edf6',stroke:'#61748d','stroke-width':2},g);el('path',{d:`M${c.x} ${c.y-6}v12`,stroke:'#233a59','stroke-width':2},g);el('path',{d:`M${t.x-2} ${t.y-2}l4 4`,stroke:state.defaults.color,'stroke-width':4},g);el('path',{d:`M${c.x} ${c.y}L${t.x} ${t.y}`,stroke:'#a2b3c9','stroke-width':1,'stroke-dasharray':'4 4'},g);}
 // Preserve snaps to existing geometry; only free measurements have the half-centimetre detents.
@@ -2036,7 +2036,12 @@ function drawAngleAnchor(q){
  anglePreviewMarker(a,'arm');
 }
 function makeAngle(vq,aq,choice){const arm=createPoint(aq),vertex=createPoint(vq),end=addPoint(choice.point,{dep:{kind:'angle',vertex,arm,angle:choice.angle,radius:choice.radius}});return addObject(A.angleObject(vertex,arm,end,choice.angle));}
-function drawProtractor(){const v=pending.first,a=pending.angleArm,u=G.sub(a,v);if(G.len(u)<1e-8)return;const s=toScreen(v),rotation=Math.atan2(u.y,u.x)*180/Math.PI,r=protractorRadius();const choice=angleChoice(mouse||a),side=choice.side;if(state.settings.showInstruments){const g=el('g',{transform:`translate(${s.x} ${s.y}) rotate(${rotation})`,'pointer-events':'none','data-protractor':'true','data-angle-side':side});el('path',{d:`M${-r} 0A${r} ${r} 0 0 ${side<0?1:0} ${r} 0Z`,fill:'#b0dce8','fill-opacity':.32,stroke:'#65a3bb','stroke-width':1.4},g);el('path',{d:`M${-r*.72} 0A${r*.72} ${r*.72} 0 0 ${side<0?1:0} ${r*.72} 0`,fill:'none',stroke:'#90becf','stroke-width':1},g);for(let d=0;d<=180;d++){const angle=d*Math.PI/180,inner=r-(d%10===0?16:d%5===0?10:5),x=Math.cos(angle),y=side*Math.sin(angle);el('path',{d:`M${x*inner} ${y*inner}L${x*r} ${y*r}`,stroke:'#527f98','stroke-width':d%10===0?1.1:.55},g);if(d%10===0){const t=el('text',{x:x*(r-29),y:y*(r-29),fill:'#456c86','font-size':10,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=d;}}el('path',{d:'M-8 0H8M0 -8V8',stroke:'#af6274','stroke-width':1.4},g);if(choice.degrees!==null){const rad=choice.degrees*Math.PI/180;el('circle',{cx:Math.cos(rad)*r,cy:side*Math.sin(rad)*r,r:5,fill:'#426ee8'},g);}}
+function drawAngleInstrument(v,a,side,degrees,parent=svg){
+ const u=G.sub(a,v);if(G.len(u)<1e-8)return;
+ const s=toScreen(v),rotation=Math.atan2(u.y,u.x)*180/Math.PI,r=protractorRadius();
+ const g=el('g',{transform:`translate(${s.x} ${s.y}) rotate(${rotation})`,'pointer-events':'none','data-protractor':'true','data-angle-side':side},parent);el('path',{d:`M${-r} 0A${r} ${r} 0 0 ${side<0?1:0} ${r} 0Z`,fill:'#b0dce8','fill-opacity':.32,stroke:'#65a3bb','stroke-width':1.4},g);el('path',{d:`M${-r*.72} 0A${r*.72} ${r*.72} 0 0 ${side<0?1:0} ${r*.72} 0`,fill:'none',stroke:'#90becf','stroke-width':1},g);for(let d=0;d<=180;d++){const angle=d*Math.PI/180,inner=r-(d%10===0?16:d%5===0?10:5),x=Math.cos(angle),y=side*Math.sin(angle);el('path',{d:`M${x*inner} ${y*inner}L${x*r} ${y*r}`,stroke:'#527f98','stroke-width':d%10===0?1.1:.55},g);if(d%10===0){const t=el('text',{x:x*(r-29),y:y*(r-29),fill:'#456c86','font-size':10,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=d;}}el('path',{d:'M-8 0H8M0 -8V8',stroke:'#af6274','stroke-width':1.4},g);if(degrees!==null){const rad=degrees*Math.PI/180;el('circle',{cx:Math.cos(rad)*r,cy:side*Math.sin(rad)*r,r:5,fill:'#426ee8'},g);}
+}
+function drawProtractor(){const v=pending.first,a=pending.angleArm,u=G.sub(a,v);if(G.len(u)<1e-8)return;const choice=angleChoice(mouse||a);if(state.settings.showInstruments)drawAngleInstrument(v,a,choice.side,choice.degrees);
  previewPath({type:'ray',a:v,b:a});
  if(choice.point){previewPath({type:'ray',a:v,b:choice.point});const badgeAt=G.radial(v,px(44),Math.atan2(u.y,u.x)+choice.angle/2);textAt(badgeAt,fmtCm(choice.degrees)+'°',{x:0,y:0},svg,state.defaults.color,{'font-size':17,'data-angle-preview':'true'});}
  anglePreviewMarker(a,'arm');anglePreviewMarker(v,'vertex');
@@ -2361,11 +2366,10 @@ function recordConstruction(){
  }
  recordedScene=now;
 }
-// Opt-in classroom demonstration; the authored replay remains the source of truth.
+// Animated catalogue replay; the authored steps remain the source of truth.
 let demoMotion=null,demoPlaying=false,demoDelay=0;
 const replayDemo=()=>window.GeometryReplayDemo;
-const hasReplayDemo=()=>!!replaySource&&replaySource.exerciseAssignment?.id==='tri-sss'&&
- replaySource.exerciseAssignment?.mode==='guide'&&sharedMode==='view'&&!!replayDemo();
+const hasReplayDemo=()=>!!replaySource&&replaySource.exerciseAssignment?.mode==='guide'&&sharedMode==='view'&&!!replayDemo();
 function updateReplayDemo(){
  const visible=hasReplayDemo();
  for(const id of ['replayAnimate','mobileReplayAnimate']){
@@ -2390,9 +2394,30 @@ function renderReplayDemo(part){
  if(exportAll||onMobile()&&mobilePage!=='canvas')return;
  const {done,item,settle,progress,t}=part,api=replayDemo();
  const layer=el('g',{'data-replay-preview':item.type,'pointer-events':'none','aria-hidden':'true'});
+ const low=fromScreen({x:0,y:0}),high=fromScreen({x:size.w,y:size.h});
+ const bounds={l:low.x,t:low.y,r:high.x,b:high.y};
+ const bottom=shape=>api.visibleStraight(shape,bounds);
+ const ink=(shape,curve,mask=false)=>{
+  if(!curve)return;
+  el('path',{d:pathFor(curve),fill:'none',stroke:'#000','stroke-width':shape.width||1.1,'stroke-linecap':'round','data-replay-stroke':shape.type,
+   mask:mask&&svg.querySelector('#worksheetLineMask')?'url(#worksheetLineMask)':null},layer);
+ };
  const draw=(shape,amount)=>{
   if(amount<=0||shape.type==='point')return;
-  el('path',{d:pathFor(api.trace(shape,amount)),fill:'none',stroke:'#000','stroke-width':shape.width||1.1,'stroke-linecap':'round','data-replay-stroke':shape.type},layer);
+  if(shape.type==='angle'){
+   const arm=bottom(shape.arm),end=bottom(shape.end);
+   if(arm)ink(shape,api.trace({type:'segment',a:arm[0],b:arm[1]},Math.min(1,amount*2)),true);
+   if(end&&amount>.5)ink(shape,api.trace({type:'segment',a:end[0],b:end[1]},2*amount-1),true);
+  }else if(shape.a){
+   const ends=bottom(shape);
+   if(ends)ink(shape,api.trace({type:'segment',a:ends[0],b:ends[1]},amount),shape.type!=='segment');
+  }else{
+   ink(shape,api.trace(shape,amount));
+   if(shape.rightMark&&amount>=.9){
+    const mark=toScreen(G.radial(shape.c,shape.r*.60,shape.start+shape.sweep/2));
+    el('circle',{cx:mark.x,cy:mark.y,r:2,fill:'#000'},layer);
+   }
+  }
  };
  done.forEach(item=>draw(item,1));draw(item,progress);
  if(item.type==='point'){
@@ -2402,12 +2427,25 @@ function renderReplayDemo(part){
   }
   return;
  }
- if(!state.settings.showInstruments)return;
- if(item.type==='segment'){
-  const {a,b}=item,dir=G.sub(b,a),length=G.len(dir),unit=G.mul(dir,1/length);
+ if(!state.settings.showInstruments||item.rightMark)return;
+ if(item.type==='angle'){
+  const v=G.add(item.arm.a,{x:0,y:-px(28)*(1-settle)});
+  const a=G.add(v,G.sub(item.arm.b,item.arm.a));
+  const angle=Number.isFinite(item.angle)?item.angle:Math.atan2(item.end.b.y-item.end.a.y,item.end.b.x-item.end.a.x)-Math.atan2(item.arm.b.y-item.arm.a.y,item.arm.b.x-item.arm.a.x);
+  drawAngleInstrument(v,a,angle<0?-1:1,Math.abs(angle)*180/Math.PI,layer);
+ }else if(item.a){
+  const ends=bottom(item);if(!ends)return;
+  const [a,b]=ends,dir=G.sub(b,a),length=G.len(dir),unit=G.mul(dir,1/length);
   // A brief approach from below the edge, followed by the moving pencil.
   const approach=G.mul({x:-unit.y,y:unit.x},px(28)*(1-settle));
-  drawRuler(G.add(a,approach),dir,null,layer,Math.max(4,Math.ceil(length+1)));
+  if(item.tool==='perp'){
+   const foot=G.project(item.a,item.base.a,item.base.b);
+   drawSetSquare(G.add(foot,approach),dir,layer);
+  }
+  else if(item.tool==='parallel'){
+   const base=item.base,foot=G.project(item.a,base.a,base.b);
+   drawParallelInstruments(base,G.add(foot,G.mul(G.sub(item.a,foot),settle)),item.a,layer);
+  }else drawRuler(G.add(a,approach),dir,null,layer,item.type==='segment'?Math.max(4,Math.min(30,Math.ceil(length+1))):rulerLength(length));
   if(progress>0){
    const tip=toScreen(G.add(a,G.mul(dir,progress))),shaft=el('g',{'data-replay-pencil':'true'},layer);
    el('path',{d:`M${tip.x} ${tip.y}l8 -16 4 2 -12 14Z`,fill:'#dda551',stroke:'#825628','stroke-width':.85},shaft);
@@ -2511,7 +2549,7 @@ function refreshAdvancedUI(){
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
  updateMobileUI();updateReplayDemo();
- const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{showReplay(i+1);if(onMobile())setMobilePage('canvas');});li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
+ const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.searchParams.delete('reseni');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
