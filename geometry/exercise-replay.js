@@ -144,6 +144,7 @@
   const cross=(a,b)=>a.x*b.y-a.y*b.x;
   const intersection=(a,u,b,v)=>add(a,mul(u,cross(sub(b,a),v)/cross(u,v)));
   const projection=(p,a,b)=>add(a,mul(sub(b,a),dot(sub(p,a),sub(b,a))/dot(sub(b,a),sub(b,a))));
+  const midpointForGuide=(a,b)=>mul(add(a,b),.5);
   const angleEntry=(P,a,b,tag)=>{
    const u=angleDir(P,a),v=angleDir(P,b);
    return [P.x,P.y,.48,u,delta(v,u),'helper',false,true,tag];
@@ -192,6 +193,23 @@
     frame(['A','C','S','X'],[...base,guide],circle,arcs),frame(['A','B','C','D','S','X'],[...base,guide,e('B','D','given')],circle,arcs),
     frame(['A','B','C','D','S','X'],[...base,e('B','D','given'),...result],circle,arcs)];
   }
+  if(id==='quad-rho-ev'){
+   const theta=Math.asin(3.7/4);
+   const X=pt(-9,2),Y=pt(-5,2),S=midpointForGuide(X,Y);
+   const Z=radial(X,4*Math.cos(theta),-theta);
+   const A=pt(-2,0),C=pt(2,0),B=pt(0,2*Math.tan(theta)),D=pt(0,-2*Math.tan(theta));
+   const V=radial(A,1.3,theta),W=radial(A,1.3,-theta);
+   const coords={X,Y,S,Z,A,B,C,D,V,W};
+   const e=([a,b],m)=>[coords[a].x,coords[a].y,coords[b].x,coords[b].y,m];
+   const base=[e('XY','given')],circles=[[S.x,S.y,2,'helper'],[Y.x,Y.y,3.7,'helper']];
+   const guide=[...base,e('AC','given')];
+   const angles=[angleEntry(A,C,V,'CAV'),angleEntry(A,C,W,'CAW')];
+   const rays=[e('AV','helper'),e('AW','helper')],parallels=[e('CB','helper'),e('CD','helper')];
+   const frame=(labels,edges,c=[],arcs=[])=>({points:[...labels].map(k=>[coords[k].x,coords[k].y,k]),edges,circles:c,arcs});
+   return [frame('XYSZ',base,circles),frame('XYSZAC',guide,circles),frame('XYSZACVW',[...guide,...rays],circles,angles),
+    frame('XYSZACVW',[...guide,...rays,...parallels],circles,angles),
+    frame('XYSZACVWBD',[...guide,...rays,...parallels,...['AB','BC','CD','DA'].map(x=>e(x,'result'))],circles,angles)];
+  }
   if(id==='quad-quad-3s2d'){
    const A=pt(0,0),C=pt(7,0),B=pt((25-16+49)/14,0);B.y=-Math.sqrt(25-B.x**2);
    const unit=mul(sub(C,B),1/4),center=add(B,mul(unit,(36-25+16)/8)),off=Math.sqrt(36-(27/8)**2);
@@ -205,9 +223,64 @@
   }
   return null;
  }
+ const compassTransfers={
+  'tri-b-beta-ta':[['C′','A','C']],
+  'tri-a-va-tb':[['A','N','C']],
+  'tri-b-alpha-ta':[['B','M','C']],
+  'tri-b-va-ta':[['B','M','C']],
+  'tri-b-va-tc':[['B','P','A']],
+  'tri-a-ta-tb':[['A','N','C']],
+  'tri-3tez':[['T′','S','T'],['A','S','B']],
+  'tri-bc-ta':[['C','M','B']],
+  'quad-par-aef':[['C','S','A'],['D','S','B']],
+ };
+ const basicRatioPoints={
+  'tri-3tez':[['T','S','C',3]],
+  'tri-a-ta-tb':[['P','M','C',2]],
+ };
+ function reviewedFrames(id,frames){
+  // The atlas places the final objects in coarse batches. Keep its verified
+  // coordinates, but make the geometric actions explicit for native replay.
+  const seeded={
+   'tri-ssu':[['CAX',35,1]],
+   'tri-a-beta-va':[['CBX',50,1]],
+   'tri-r-a-beta':[['CBY',25,2]],
+  }[id]||[];
+  const result=frames.map(f=>({...f,arcs:f.arcs.slice(),edges:f.edges.slice(),circles:f.circles.slice()}));
+  for(const [tag,degrees,index] of seeded){
+   const f=result[index],at=l=>{const p=f.points.find(p=>p[2]===l);return p&&{x:p[0],y:p[1]};};
+   const A=at(tag[1]),P=at(tag[0]);if(!A||!P)continue;
+   const start=angleDir(A,P),a=degrees*Math.PI/180;
+   const guide=f.edges.find(([x,y,X,Y,mode])=>mode==='helper'&&distance({x,y},A)<.0001&&Math.abs(Math.abs(delta(angleDir(A,{x:X,y:Y}),start))-a)<.003);
+   if(!guide)continue;
+   const toward=angleDir(A,{x:guide[2],y:guide[3]}),sweep=delta(toward,start)<0?-a:a;
+   if(Math.abs(Math.abs(delta(toward,start))-a)>.003)continue;
+   const arc=[A.x,A.y,.48,start,sweep,'helper',false,true,tag];
+   for(const g of result.slice(index))g.arcs.push(arc);
+  }
+  if(id==='tri-bc-ta'||id==='tri-3tez'){
+   // The line extension/compass transfer below replaces this atlas stroke.
+   for(const f of result)f.edges=f.edges.filter(e=>e[4]!=='helper');
+  }
+  if(id==='quad-par-aef'){
+   for(const f of result)f.edges=f.edges.filter(e=>e[4]!=='helper');
+  }
+  if(id==='quad-quad-4se'){
+   const base=result[0].edges;
+   for(const f of result.slice(1,-1))f.edges=base.slice();
+   result.at(-1).edges=[...base,...frames.flatMap(f=>f.edges).filter(e=>e[4]==='result')];
+  }
+  if(id==='quad-cyclic-rabc'){
+   const A=result[1].points.find(p=>p[2]==='A');
+   if(A)result[1].circles.push([A[0],A[1],6,'helper']);
+   for(const f of result.slice(0,-1))f.edges=[];
+   result.at(-1).edges=frames.flatMap(f=>f.edges).filter((e,i,a)=>a.findIndex(q=>q.slice(0,4).join()===e.slice(0,4).join())===i);
+  }
+  return result;
+ }
  function build(exercise,frames,base,diff,nextId,makeAngle,names={}){
   if(!Array.isArray(frames)||frames.length!==exercise.steps.length||!frames.length)throw Error('Chybí kroky konstrukce.');
-  frames=compassStages(exactStages(exercise.id)||frames);
+  frames=compassStages(reviewedFrames(exercise.id,exactStages(exercise.id)||frames));
   const pointIds=new Map(),pointLabels=new Map(),sideLabels=new Map(),usedSides=new Set(),objectIds=new Map(),objectNames=new Map(),reserved=new Map(),angleNames=new Map();
   const stable=(map,key,id)=>{if(!map.has(key))map.set(key,id+(nextId++));return map.get(key);};
   const coord=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000;
@@ -238,7 +311,7 @@
    if(!knownSides.has(pair(a,b)))knownSides.set(pair(a,b),name);
   }
   let previous=base;const steps=[];
-  const previousOutlines=new Set();
+  const previousOutlines=new Set(),guideKeys=new Set(),guideRelations=new Map();
   for(const [i,f] of frames.entries()){
    const S={points:base.points.slice(),objects:base.objects.slice()},points=new Map(),byId=new Map(),edges=new Map();
    const pid=(x,y,label='')=>{
@@ -264,7 +337,7 @@
     if(old){if(o.width>old.width)old.width=o.width;return old;}
     S.objects.push(o);return o;
    };
-   for(const [x,y,l] of f.points)pid(x,y,clean(l));
+   for(const [x,y,l] of f.points)pid(x,y,clean(l).replace(/^([A-Z])(\d+)$/,'$1_$2'));
    const native=f.arcs.map(entry=>({entry,spec:nativeAngle(entry)})).filter(a=>a.spec);
    const guides=[];
    for(const [x,y,X,Y,mode,recipe] of f.edges){
@@ -273,7 +346,8 @@
     const A=byId.get(a),B=byId.get(b),key=pair(a,b);
     // Atlas helper lines have artificial, unnamed endpoints. They are lines,
     // not segments whose artificial lengths could be written into the solution.
-    if(mode==='helper'&&(!A.label||!B.label)){
+    if(mode==='helper'&&(guideKeys.has(key)||!A.label||!B.label)){
+     guideKeys.add(key);
      const length=distance(A,B),t=angleDir(A,B);
      const on=entry=>{const P=byId.get(entry.a),Q=byId.get(entry.b);
       if(!P||!Q)return false;
@@ -318,7 +392,34 @@
      });
      if(ref){object('l:'+key,mode,{type:'perp',base:ref.id,through,label:line,labelOverride:true});represented.add(entry);constructed=true;break;}
     }
-    if(!constructed)object('l:'+key,mode,{type:'line',a,b,label:line,labelOverride:true});
+    if(constructed)continue;
+    if(!guideRelations.has(key)){
+     const onSupport=P=>Math.abs(Math.sin(delta(angleDir(A,P),angleDir(A,B)))*distance(A,P))<.00023;
+     const priorPts=new Map(previous.points.map(p=>[p.id,p]));
+     const through=[...byId.values()].find(p=>p.label&&priorPts.get(p.id)?.label&&onSupport(p));
+     const refs=[];
+     for(const o of [...previous.objects,...S.objects]){
+      if(o.sketch||o.exerciseRightMark)continue;
+      if(o.type==='segment'||o.type==='line')refs.push([o.id,o.a,o.b]);
+      if(o.type==='angle')refs.push([o.id+':arm',o.vertex,o.arm],[o.id,o.vertex,o.end]);
+     }
+     let def=null,perp=null;
+     for(const [ref,u,v] of refs){
+      if(!previous.objects.some(o=>o.id===ref.split(':')[0]))continue;
+      const P=byId.get(u)||priorPts.get(u),Q=byId.get(v)||priorPts.get(v);
+      if(!P?.label||!Q?.label||distance(P,Q)<.05)continue;
+      const h=delta(angleDir(A,B),angleDir(P,Q)),offset=Math.abs(Math.sin(delta(angleDir(A,P),angleDir(A,B)))*distance(A,P));
+      if(Math.abs(Math.sin(h))<.00025&&offset>.004){def={type:'parallel',base:ref,through:through?.id||a};break;}
+      if(!perp&&through&&Math.abs(Math.cos(h))<.00025)perp={type:'perp',base:ref,through:through.id};
+     }
+     // Choose the relationship when the tool is first used, not retrospectively
+     // once its future intersection points have appeared.
+     guideRelations.set(key,def||perp);
+    }
+    const related=guideRelations.get(key);
+    const ref=related?.base.split(':')[0];
+    object('l:'+key,mode,{...(related&&(S.objects.some(q=>q.id===ref)||native.some(n=>objectIds.get('angle:'+n.entry.slice(0,5).join(':'))===ref))?related:{type:'line',a,b}),label:line,labelOverride:true});
+
    }
    for(const [x,y,r,mode,start,sweep] of f.circles){
     if(!coord(r)||r<=0)continue;
@@ -374,6 +475,22 @@
     const key='a:'+center+':'+through+':'+sweep;
     // A right-angle marking is part of the preceding construction, not a compass arc.
     if(center!==through)object(key,mode,{type:'arc',center,through,start,sweep,exerciseRightMark:!!right,...(!right?{label:curveLabel(key,'arc'),labelOverride:true}:{})});
+   }
+   const named=k=>S.points.find(p=>p.label===k&&!p.sketch&&!p.helper);
+   for(const [label,start,end,denominator] of basicRatioPoints[exercise.id]||[]){
+    const P=named(label),A=named(start),B=named(end);
+    if(P&&A&&B&&distance(P,{x:A.x+(B.x-A.x)/denominator,y:A.y+(B.y-A.y)/denominator})<.003)
+     P.worksheetRatio={start:A.id,end:B.id,denominator};
+   }
+   for(const [label,centerName,sourceName] of compassTransfers[exercise.id]||[]){
+    const P=named(label),A=named(centerName),B=named(sourceName);
+    if(!P||!A||!B||distance(P,{x:2*A.x-B.x,y:2*A.y-B.y})>.003)continue;
+    const lineKey='transfer-line:'+pair(A.id,B.id),arcKey='transfer-arc:'+P.id;
+    const line=object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
+    const r=distance(A,B),start=angleDir(A,P)-Math.PI/8,sweep=Math.PI/4,V=radial(A,r,start);
+    const arc=object(arcKey,'helper',{type:'arc',center:A.id,through:pid(V.x,V.y),start,sweep,startFromThrough:true,
+     label:curveLabel(arcKey,'arc'),labelOverride:true,worksheetRadiusRef:B.id});
+    P.worksheetTransfer={center:A.id,source:B.id,line:line.id,arc:arc.id};
    }
    const outlines=[];
    if(order.length>=3){

@@ -75,3 +75,16 @@ Obnovení dat: použij checkout 3A8 na revizi uvedené v JSON a soubor `trojuhel
 Oba režimy teď používají stejnou rýsovací plochu a před výměnou výkresu nabídnou uložení. Samostatný pokus začíná bez objektů, se zadáním v liště a volitelným vložením náčrtku. Výklad vypne mřížku pro řešení a přehrává nativní kroky přes šipky a časovou osu; předchozí volbu mřížky zachová pro návrat k samostatné práci. Samostatné soubory `replays/tri.json` a `replays/quad.json` se načtou, až když je potřeba zobrazit postup.
 
 Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json> geometry/replays`. Generátor z podkladů 3A8 překládá jednotlivé stadia do bodů, úseček, oblouků a kružnic; žádný obrázek atlasu se v aplikaci nenačítá. Ověřené ruční opravy vybraných postupů jsou v `geometry/tools/exercise-replay-overrides.json`.
+
+### Pravidla pro zápis konstrukčních úloh
+
+- U trojúhelníků a čtyřúhelníků používej základní rýsovací nástroje: úsečku,
+  přímku, kolmici, rovnoběžku, úhel, kružnici či oblouk a průsečík.
+  Nepoužívej středovou ani osovou souměrnost, otočení, posunutí ani stejnolehlost
+  jako konstrukční krok. Zobrazení patří do samostatné kapitoly.
+- Bod na opačné straně od daného bodu sestroj prodloužením úsečky a přenesením
+  délky kružítkem. Například `p; p = ↔CM`, `l₁; (M; |MC|)`,
+  `B; B ∈ p ∩ l₁`. Pořadí musí odpovídat tomu, co už je na výkrese.
+- Jeden řádek znamená jeden krok. Průsečík zapiš až po jeho nositelích;
+  závěrečným `△ABC` nebo `Čtyřúhelník ABCD` pouze spoj již sestrojené vrcholy.
+  Slovní pokyny z původních atlasů nenahrazují tento zápis.
