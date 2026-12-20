@@ -60,15 +60,36 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(await drawn()>startCount);
   await tab.locator('#replayEnd').click();
   assert.deepEqual(await arcs(),preserved);
-  await tab.goto(URL+'?reseni=tri-b-va-ta');await expectGeometry();
-  const math=await tab.locator('#constructionSteps button').allTextContents();
-  const before=math.findIndex(x=>/^M; M ∈ /.test(x)),extension=math.findIndex(x=>/↔CM/.test(x));
-  const radius=math.findIndex(x=>/\(M; \|MC\|\)/.test(x)),intersection=math.findIndex(x=>/^B; B ∈ /.test(x));
-  assert.ok(before>=0&&extension===before+1&&radius===extension+1&&intersection===radius+1,math);
-  await tab.locator('#constructionSteps button').nth(radius).click();
-  assert.equal(await tab.locator('#plot text[data-label]').evaluateAll(nodes=>nodes.filter(n=>n.textContent==='B'&&n.getAttribute('fill')==='#000000').length),0);
-  await tab.keyboard.press('ArrowRight');
-  assert.equal(await tab.locator('#plot text[data-label]').evaluateAll(nodes=>nodes.filter(n=>n.textContent==='B'&&n.getAttribute('fill')==='#000000').length),1);
+  const variants={
+   'tri-b-va-ta':['△AB₁C','△AB₂C'],'tri-b-va-tb':['△AB₁C','△AB₂C'],'tri-b-va-tc':['△AB₁C','△AB₂C'],
+   'tri-circum-ab':['△A₁BC','△A₂BC'],'quad-par-ave':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
+   'quad-trap-acvb':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
+  };
+  for(const [id,expected] of Object.entries(variants)){
+   await tab.goto(URL+'?reseni='+id);await expectGeometry();
+   const controls=tab.locator('#constructionSteps button'),math=await controls.allTextContents();
+   assert.deepEqual(math.filter(x=>/^(△|Čtyřúhelník)/.test(x)),expected,id);
+   const one=math.indexOf(expected[0]),two=math.indexOf(expected[1]);
+   await controls.nth(one).click();
+   const preserved=await arcs(),start=await drawn();
+   assert.ok(preserved.length>0,id);
+   await controls.nth(two-1).click();
+   const before=await drawn();
+   await tab.keyboard.press('ArrowRight');
+   assert.ok(await drawn()>Math.max(start,before),id);
+   assert.ok(preserved.every(x=>x)&&(await arcs()).filter(x=>preserved.includes(x)).length===preserved.length,id);
+   await tab.keyboard.press('ArrowLeft');
+   assert.equal(await drawn(),before,id);
+   if(id==='tri-b-va-ta'||id==='tri-b-va-tc'){
+    const mid=math.findIndex(x=>/^M₁; M₁ ∈ /.test(x)),radius=math.findIndex(x=>/\(M₁; \|M₁[AC]\|\)/.test(x));
+    const intersection=math.findIndex(x=>/^B₁; B₁ ∈ /.test(x));
+    assert.ok(mid>=0&&radius>mid&&intersection===radius+1,math);
+   }
+   if(id==='tri-b-va-tc'){
+    const mid=math.indexOf('N; střed úsečky AC'),perp=math.findIndex(x=>/⟂ AH; N ∈/.test(x));
+    assert.ok(mid>=0&&mid<perp,math);
+   }
+  }
   await tab.goto(URL+'?reseni=quad-par-abalpha');await expectGeometry();
   const parallel=await tab.locator('#constructionSteps button').allTextContents();
   const c=parallel.findIndex(x=>/^C; C ∈ p ∩ q$/.test(x));
