@@ -1532,11 +1532,78 @@ function exerciseWorksheet(p,frames){
  worksheetNote('Náčrtek',x,yCaption,110);
  addExerciseSketch(p.sketch,{x,y:top,right:x+sketchW,bottom:sketchEnd});
 }
+const exerciseNames={
+ point:entries=>sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',entries),
+ circle:entries=>indexedCurveLabel('k',entries),
+ arc:entries=>indexedCurveLabel('l',entries),
+ line:entries=>sequenceLabel('pqrstuvwxyz',entries),
+};
+function buildExercise(p,frames,base,nextId){
+ return window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames);
+}
+function nativeExerciseSteps(baked){
+ const final=state,steps=[],source=baked.construction;
+ let current=source.base,carry=source.base;
+ const known=new Set([...current.points,...current.objects].map(o=>o.id));
+ try{
+  for(const entry of source.steps){
+   current=A.apply(current,entry.patch);
+   state={...final,...current};invalidate();
+   const newPoints=entry.patch.p.filter(p=>!known.has(p.id)&&!p.helper&&p.label&&!isSketch(p));
+   const objects=entry.patch.o.filter(o=>!known.has(o.id)&&!o.exerciseRightMark&&!isSketch(o));
+   for(const e of [...entry.patch.p,...entry.patch.o])if(!e.helper)known.add(e.id);
+   const covered=new Set(entry.outlines.flatMap(out=>out.edges));
+   const attached=new Set(objects.flatMap(objectPointIds));
+   // Construction points created by the very same angle/segment tool are
+   // already introduced by that tool, just like in a manual drawing.
+   const before=newPoints.filter(p=>attached.has(p.id)&&objects.some(o=>o.type==='circle'&&o.center===p.id));
+   const tools=objects.filter(o=>!covered.has(o.id));
+   const rows=[
+    ...before.map(p=>describeConstructionPoint(p)),
+    ...tools.map(o=>describeStep({o:[o],p:[]})),
+    ...newPoints.filter(p=>!attached.has(p.id)||entry.outlines.some(x=>x.vertices.includes(p.id))).map(p=>describeConstructionPoint(p,exercisePointFacts(p))),
+    ...entry.outlines.map(out=>constructionOutlineTitle(out.vertices)),
+   ].filter(Boolean);
+   if(rows.length){
+    steps.push({text:rows.join(' · ').slice(0,1000),patch:A.diff(carry,current)});
+    carry=current;
+   }
+  }
+  // Old atlas stages may clear decorations without making any new construction.
+  // Keep the last final drawing, but do not invent a separate written operation.
+  if(steps.length&&carry!==current){
+   let prev=source.base;
+   for(const step of steps.slice(0,-1))prev=A.apply(prev,step.patch);
+   steps.at(-1).patch=A.diff(prev,current);
+  }
+  if(!steps.length)throw Error('Chybí kroky konstrukce.');
+  return {...baked,construction:{base:source.base,steps}};
+ }finally{state=final;invalidate();}
+}
+function exercisePointFacts(p){
+ const hits=curves().filter(c=>{
+  const o=oBy(c.key.split(':')[0]);
+  if(!o||isSketch(o)||o.exerciseRightMark||o.type==='measure'||objectPointIds(o).includes(p.id))return false;
+  return !!(o.label||['segment','angle'].includes(o.type));
+ });
+ const nearest=hits.find(c=>{
+  if(c.type!=='segment')return false;
+  const M=G.mul(G.add(c.a,c.b),.5);return G.dist(M,p)<.00015;
+ });
+ for(let i=0;i<hits.length;i++)for(let j=i+1;j<hits.length;j++){
+  const a=hits[i],b=hits[j],names=[constructionBaseName(a.key),constructionBaseName(b.key)];
+  if(names.some(n=>!n)||names[0]===names[1])continue;
+  if(G.intersections(a,b).some(q=>G.dist(q,p)<.00015))return {intersection:names};
+ }
+ return nearest?{division:{name:constructionBaseName(nearest.key),denominator:2}}:null;
+}
 function beginExercise(p,frames,onStart,{isolated=false}={}){
  const guide=Array.isArray(frames),beforeState=replaySource||state;
+ let previewSteps=[];
  if(guide){
-  const test=window.GeometryExerciseReplay.build(p,frames,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const test=nativeExerciseSteps(buildExercise(p,frames,{points:[],objects:[]},1));
   if(!validConstruction(test.construction,{...initial(),...test.scene}))throw Error('Konstrukční postup se nepodařilo načíst.');
+  previewSteps=test.construction.steps;
  }
  const start=()=>{
   finishEdit();abortDrag();cancel(false);
@@ -1550,12 +1617,12 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   if(guide){
    // Reserve space for the actual list height even when the previous board
    // had fewer steps. At this point the drawables are still off the board.
-   state.construction.steps=Array.from({length:frames.length},(_,i)=>({text:p.steps[i].join(': '),patch:{p:[],o:[],r:[]}}));
+   state.construction.steps=previewSteps.map(({text})=>({text,patch:{p:[],o:[],r:[]}}));
    refreshAdvancedUI();state.construction.steps=[];
   }
-  exerciseWorksheet(p,frames);
+  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id)||frames):null);
   if(guide){
-   const baked=window.GeometryExerciseReplay.build(p,frames,A.scene(state),A.diff,state.nextId,A.angleObject);
+   const baked=nativeExerciseSteps(buildExercise(p,frames,A.scene(state),state.nextId));
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
    recordedScene=A.scene(state);invalidate();openConstructionPlayback();saveLocal();
   }else{
@@ -1862,10 +1929,10 @@ function constructionIntersection(p){
  if(p.helper||d?.kind!=='intersection'||!curve(d.a)||!curve(d.b))return null;
  return [constructionBaseName(d.a),constructionBaseName(d.b)];
 }
-function describeConstructionPoint(p){
- const intersection=constructionIntersection(p);
+function describeConstructionPoint(p,facts=null){
+ const intersection=constructionIntersection(p)||facts?.intersection;
  if(intersection)return p.label+'; '+p.label+' ∈ '+intersection.join(' ∩ ');
- const division=segmentDivision(p);
+ const division=segmentDivision(p)||facts?.division;
  if(division){const {name,start,numerator,denominator}=division;
   return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
  }
@@ -1913,6 +1980,13 @@ function toggleSketch(ids=selectedIds()){
 }
 $('markSketch').addEventListener('click',()=>toggleSketch());
 function describeStep(patch){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line'){const line=lineThroughPoints(o);return line?o.label+'; '+o.label+' = '+line:o.label+'; přímka';}if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+function constructionOutlineTitle(ids){
+  const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
+  const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
+  const ordered=[...labels.slice(first),...labels.slice(0,first)];
+  if(compare(ordered[1],ordered.at(-1))>0)ordered.splice(1,ordered.length-1,...ordered.slice(1).reverse());
+  return (ids.length===3?'△':'Čtyřúhelník ')+ordered.join('');
+ }
 // Recognize the perimeter in the construction log; don't replace the drawn segments by a new object.
 function groupClosedOutlines(c){
  const graph=new Map(),output=[],finishedQuads=[],outlineSteps=new WeakSet();
@@ -1943,13 +2017,6 @@ function groupClosedOutlines(c){
   if(quads.length===1&&triangles.every(triangle=>triangle.every(id=>quads[0].includes(id))))return quads[0];
   return !quads.length&&triangles.length===1?triangles[0]:null;
  };
- const title=ids=>{
-  const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
-  const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
-  const ordered=[...labels.slice(first),...labels.slice(0,first)];
-  if(compare(ordered[1],ordered.at(-1))>0)ordered.splice(1,ordered.length-1,...ordered.slice(1).reverse());
-  return (ids.length===3?'△':'Čtyřúhelník ')+ordered.join('');
- };
  const isConnection=p=>!p.p.length&&!p.r.length&&p.o.length===1&&!isSketch(p.o[0])&&p.o[0].type==='segment';
  c.base.objects.forEach(add);
  for(const step of c.steps){
@@ -1970,7 +2037,7 @@ function groupClosedOutlines(c){
     if(!sides.has(edge(prev.a,prev.b)))break;
     single.o.unshift(prev);output.pop();
    }
-   const completed={text:title(outline),patch:single};output.push(completed);outlineSteps.add(completed);
+   const completed={text:constructionOutlineTitle(outline),patch:single};output.push(completed);outlineSteps.add(completed);
   }
  }
  return {...c,steps:output};

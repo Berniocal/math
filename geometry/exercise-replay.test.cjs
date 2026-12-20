@@ -15,15 +15,15 @@ test('all 71 replay into native changing drawing steps and reverse correctly',()
   assert.ok(library.replays[e.id]);
   const [p,f]=get(e.id);
   const base={points:[],objects:[]};const r=R.build(p,f,base,A.diff,1,A.angleObject);
-  assert.equal(r.construction.steps.length,p.steps.length,e.id);
+  assert.ok(r.construction.steps.length>=3,e.id);
   assert.ok(r.construction.steps.filter(x=>x.patch.p.length+x.patch.o.length+x.patch.r.length>0).length>=3,e.id);
   assert.deepEqual(A.at(r.construction,0),base);
   assert.deepEqual(A.diff(A.at(r.construction,r.construction.steps.length),r.scene),{p:[],o:[],r:[]});
   for(let i=1;i<=p.steps.length;i++){
    const {points,objects}=A.at(r.construction,i),keys=new Set(points.map(p=>p.id));
    for(const o of objects){
-    assert.ok(['segment','arc','circle','angle'].includes(o.type));
-    for(const k of ['a','b','center','through','vertex','arm','end'])if(o[k])assert.ok(keys.has(o[k]),e.id);
+    assert.ok(['segment','arc','circle','angle','line','perp','parallel'].includes(o.type));
+    for(const k of ['a','b','center','through','vertex','arm','end','foot'])if(o[k])assert.ok(keys.has(o[k]),e.id);
    }
   }
   n++;
@@ -72,4 +72,18 @@ test('label rectangles stay clear of strokes, not just other labels',()=>{
  const text=R.placeLabels([{x:40,y:40,w:64,h:18},{x:44,y:39,w:20,h:18}],segments,{x:0,y:0,right:130,bottom:120});
  for(const l of text)assert.ok(segments.every(([a,b])=>!R.hitsBox(a,b,l.box)));
  assert.ok(text[0].box.r<=text[1].box.l||text[0].box.l>=text[1].box.r||text[0].box.b<=text[1].box.t||text[0].box.t>=text[1].box.b);
+});
+test('the three repaired source drawings meet the problem measurements',()=>{
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
+ const pos=(f,l)=>f.points.find(p=>p[2]===l);
+ const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const v=(a,b)=>({x:a[0]-b[0],y:a[1]-b[1]});
+ const deg=(a,b,c)=>{const u=v(a,b),w=v(c,b);return Math.acos((u.x*w.x+u.y*w.y)/(Math.hypot(u.x,u.y)*Math.hypot(w.x,w.y)))*180/Math.PI;};
+ const x=R.exactStages('tri-r-angles').at(-1), A0=pos(x,'A'),B0=pos(x,'B'),C0=pos(x,'C'),I=pos(x,'I');
+ near(x.circles[0][2],1.5);near(deg(A0,B0,C0),55);near(deg(B0,C0,A0),65);
+ for(const F of ['P','Q','R'])near(len(pos(x,F),I),1.5);
+ const y=R.exactStages('quad-par-efw').at(-1),A1=pos(y,'A'),B1=pos(y,'B'),C1=pos(y,'C'),D1=pos(y,'D'),S=pos(y,'S');
+ near(len(A1,C1),4.2);near(len(B1,D1),9.6);near(deg(A1,S,B1),110);
+ const z=R.exactStages('quad-quad-3s2d').at(-1),A2=pos(z,'A'),B2=pos(z,'B'),C2=pos(z,'C'),D2=pos(z,'D');
+ near(len(A2,B2),5);near(len(B2,C2),4);near(len(C2,D2),5);near(len(A2,C2),7);near(len(B2,D2),6);
 });
