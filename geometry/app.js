@@ -1889,7 +1889,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   previewSteps=test.construction.steps;
  }
  const start=()=>{
-  finishEdit();abortDrag();cancel(false);
+  stopReplayDemo();finishEdit();abortDrag();cancel(false);
   if(location.hash&&!new URLSearchParams(location.hash.slice(1)).has('nastaveni'))history.replaceState(null,'',location.pathname+location.search);
   sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
   const fresh=initial(),userShowGrid=preferences.settings.showGrid??(isolated?false:beforeState.settings.showGrid);
@@ -2381,7 +2381,7 @@ function stopReplayDemo(clear=true){
  if(clear&&demoMotion){
   cancelAnimationFrame(demoMotion.frame);demoMotion=null;
   svg.querySelector('[data-replay-preview]')?.remove();
-  status(replayCursor?printedIndices(replaySource.construction.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');
+  if(replaySource)status(replayCursor?printedIndices(replaySource.construction.steps[replayCursor-1].text):'Začátek konstrukce. Pokračuj šipkou doprava.');
  }
  updateReplayDemo();
 }
@@ -2526,7 +2526,7 @@ async function loadShared(){
   if(!validData(data))throw Error('Neplatný nákres v odkazu.');
   const next=normalize(data);
   if(!validConstruction(next.construction,next))throw Error('Neplatný postup konstrukce.');
-  finishEdit();cancel(false);
+  stopReplayDemo();finishEdit();cancel(false);
   sharedMode='view';state=next;replaySource=null;recordedScene=A.scene(state);recordConstruction();undoStack=[];redoStack=[];
   if(validSavedView(result.view))view=onMobile()?{...result.view,scale:Math.min(result.view.scale,phoneScale())}:result.view;
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',true,'construction');showReplay(0);
