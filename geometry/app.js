@@ -1846,7 +1846,7 @@ function exercisePointFacts(p){
   }
   return Math.abs(G.dist(p,c.c)-c.r)<.00025&&G.onArc(p,c);
  });
- return support?{on:constructionBaseName(support.key)}:null;
+ return support?{on:constructionBaseName(support.key),free:hits.length===1&&support.type==='circle'}:null;
 }
 function beginExercise(p,frames,onStart,{isolated=false}={}){
  const guide=Array.isArray(frames),beforeState=replaySource||state;
@@ -1871,7 +1871,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
    state.construction.steps=previewSteps.map(({text})=>({text,patch:{p:[],o:[],r:[]}}));
    refreshAdvancedUI();state.construction.steps=[];
   }
-  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id)||frames):null);
+  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null);
   if(guide){
    const baked=nativeExerciseSteps(buildExercise(p,frames,A.scene(state),state.nextId));
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
@@ -2190,7 +2190,7 @@ function describeConstructionPoint(p,facts=null){
  if(division){const {name,start,numerator,denominator}=division;
   return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
  }
- if(facts?.on)return p.label+'; '+p.label+' ∈ '+facts.on;
+ if(facts?.on)return p.label+'; '+p.label+' ∈ '+facts.on+(facts.free?' (libovolně)':'');
  return p.label+'; bod'+(p.dep?.kind==='ratio'?' na '+constructionBaseName(p.dep.edge):'');
 }
 function isSketch(e){return !!(e?.sketch||e?.sketchAuto);}
@@ -2250,11 +2250,13 @@ function describeStep(patch,{worksheet=false}={}){const objects=patch.o.filter(o
  return o.label+'; přímka';
  }if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel'){
  const p=worksheet&&pBy(o.through),name=constructionBaseName(o.base);
- return p?.label&&!p.helper?o.label+'; '+o.label+' ∥ '+name+'; '+p.label+' ∈ '+o.label:describeParallel(o);
+ return (p?.label&&!p.helper?o.label+'; '+o.label+' ∥ '+name+'; '+p.label+' ∈ '+o.label:describeParallel(o))+(worksheet&&o.worksheetReason?'; '+o.worksheetReason:'');
  }if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){
  const center=pBy(o.center).label,r=curve(o.id)?.r,radius=worksheet&&pBy(o.worksheetRadiusRef)?.label;
- return o.label+'; ('+center+(radius?'; |'+center+radius+'|':Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';
- }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+ const formula=o.worksheetReason&&/^2 · \|/.test(o.worksheetReason);
+ return o.label+'; ('+center+(formula?'; '+o.worksheetReason:radius?'; |'+center+radius+'|':Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')'+
+  (worksheet&&o.worksheetReason&&!formula?'; '+o.worksheetReason:'');
+ }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id)+(worksheet&&o.worksheetReason?'; '+o.worksheetReason:'');if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
 function constructionOutlineTitle(ids){
   const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
   const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
