@@ -5,7 +5,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
  try{
-  const open=async settings=>{const p=await b.newPage(settings);p.setDefaultTimeout(7500);return p;};
+  const open=async settings=>{const p=await b.newPage({reducedMotion:"reduce",...settings});p.setDefaultTimeout(7500);return p;};
   const desktop=await open({viewport:{width:1280,height:850}});
   const load=async(p,id)=>{await p.goto(URL+'?reseni='+id);await p.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0);};
   const scan=async(p,id)=>await p.evaluate(()=>{

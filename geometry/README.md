@@ -101,4 +101,4 @@ Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json
 
 ### Animovaný postup úloh
 
-Ve všech úlohách v seznamu lze v postupu použít **Přehrát animaci** nebo přehrát jeden krok šipkou doprava. Aplikace využívá původní konstrukční kroky a ukazuje pravítko, kružítko, trojúhelník s ryskou nebo úhloměr podle nástroje. Přechod zpět nebo skok na jiný krok funguje i během animace. Nastavení „Zobrazit pravítka, úhloměry a kružítko“ a omezení pohybu v prohlížeči zůstávají v platnosti. Vlastní výkresy a režim „Zkusit vyřešit sám“ animaci nespouštějí.
+V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Přehrát animaci** nebo přehrát jeden krok šipkou doprava. Aplikace využívá původní konstrukční kroky a ukazuje pravítko, kružítko, trojúhelník s ryskou nebo úhloměr podle nástroje. Přechod zpět nebo skok na jiný krok funguje i během animace. Nastavení „Zobrazit pravítka, úhloměry a kružítko“ a omezení pohybu v prohlížeči zůstávají v platnosti. Přehrávání se samo nespouští a nemění rozpracovaný výkres příjemce odkazu. Popisky na rýsovací ploše se při kolizi odsunou od čar a křivek; jejich ručně zvolená poloha zůstává výchozí.

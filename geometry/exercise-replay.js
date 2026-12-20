@@ -51,8 +51,10 @@
   for(const label of labels){
    const {x:ox,y:oy,w,h}=label;
    const box=(x,y)=>({l:x-w/2,r:x+w/2,t:y-h/2,b:y+h/2});
+   const searchBox=grow(box(ox,oy),160),near=segments.filter(({box})=>touching(box,searchBox));
+   let candidates=near;
    const free=z=>!occupied.some(o=>touching(grow(z,2),o))&&
-    !segments.some(({a,b,pad,box})=>touching(box,z)&&hitsBox(a,b,grow(z,pad)));
+    !candidates.some(({a,b,pad,box})=>touching(box,z)&&hitsBox(a,b,grow(z,pad)));
    const seen=new Set();
    let best=null,dist=Infinity;
    const tryAt=(u,v)=>{
@@ -61,7 +63,10 @@
     const d=(x-ox)**2+(y-oy)**2,key=Math.round(x*2)+':'+Math.round(y*2);
     if(d>=dist||seen.has(key))return;seen.add(key);
     const z=box(x,y);
-    if(free(z)){best={x,y};dist=d;}
+    if((!touching(searchBox,z)||z.l<searchBox.l||z.r>searchBox.r||z.t<searchBox.t||z.b>searchBox.b)&&candidates===near){
+     candidates=segments;const clear=free(z);candidates=near;if(!clear)return;
+    }else if(!free(z))return;
+    best={x,y};dist=d;
    };
    tryAt(ox,oy);
    if(dist>0)for(let r=5;r<=145;r+=5){
@@ -70,7 +75,10 @@
     }
     if(best)break;
    }
-   if(!best)for(let y=bounds.y;y<=bounds.bottom;y+=8)for(let x=bounds.x;x<=bounds.right;x+=8)tryAt(x,y);
+   if(!best){
+    candidates=segments;seen.clear();
+    for(let y=bounds.y;y<=bounds.bottom;y+=8)for(let x=bounds.x;x<=bounds.right;x+=8)tryAt(x,y);
+   }
    if(best)occupied.push(box(best.x,best.y));
    out.push(best);
   }
