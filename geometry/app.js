@@ -1848,8 +1848,40 @@ function exercisePointFacts(p){
  });
  return support?{on:constructionBaseName(support.key),free:hits.length===1&&support.type==='circle'}:null;
 }
+// New tabs copy only editor preferences, never scene objects or clipboard data.
+function exercisePreferences(source){
+ const pick=(data,keys)=>Object.fromEntries(keys.filter(k=>typeof data?.[k]==='boolean').map(k=>[k,data[k]]));
+ const raw=source?.settings,style=source?.defaults;
+ const settings=pick(raw,['showGrid','snapGrid','mobileSnapGrid','snapPoints','snapParts','snapObjects',
+  'snapArcFractions','showInstruments','autoNames','snapLength','compassHasRadius']);
+ const defaults=pick(style,['labelVisible','hideSideNames','pointLabelsVisible','fill']);
+ const range=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
+ if(range(raw?.gridStep,.1,10))settings.gridStep=raw.gridStep;
+ if(range(raw?.compassRadius,.1,1000))settings.compassRadius=raw.compassRadius;
+ if(['free','fixed'].includes(raw?.compassMode))settings.compassMode=raw.compassMode;
+ if([.1,.5,1].includes(raw?.lengthStep))settings.lengthStep=raw.lengthStep;
+ if([1,5,10,15].includes(raw?.angleStep))settings.angleStep=raw.angleStep;
+ if(typeof style?.color==='string'&&/^#[a-f\d]{6}$/i.test(style.color))defaults.color=style.color;
+ if(range(style?.width,.5,12))defaults.width=style.width;
+ if(['solid','dashed','dashdot'].includes(style?.dash))defaults.dash=style.dash;
+ return {settings,defaults};
+}
+function exerciseOpeningPreferences(isolated,previous){
+ if(!isolated)return exercisePreferences(previous);
+ const transfer=new URLSearchParams(location.hash.slice(1)).get('nastaveni');
+ if(transfer&&transfer.length<=2000){
+  try{
+   const p=exercisePreferences(JSON.parse(transfer));
+   if(Object.keys(p.settings).length||Object.keys(p.defaults).length)return p;
+  }catch{}
+ }
+ try{
+  // A directly opened link can still use the local browser's normal preferences.
+  return exercisePreferences(JSON.parse(localStorage.getItem(STORAGE))?.state);
+ }catch{return exercisePreferences(null);}
+}
 function beginExercise(p,frames,onStart,{isolated=false}={}){
- const guide=Array.isArray(frames),beforeState=replaySource||state;
+ const guide=Array.isArray(frames),beforeState=replaySource||state,preferences=exerciseOpeningPreferences(isolated,beforeState);
  let previewSteps=[];
  if(guide){
   const test=nativeExerciseSteps(buildExercise(p,frames,{points:[],objects:[]},1));
@@ -1858,10 +1890,11 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
  }
  const start=()=>{
   finishEdit();abortDrag();cancel(false);
-  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  if(location.hash&&!new URLSearchParams(location.hash.slice(1)).has('nastaveni'))history.replaceState(null,'',location.pathname+location.search);
   sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
-  const fresh=initial(),userShowGrid=beforeState.exerciseAssignment?.userShowGrid??beforeState.settings.showGrid;
-  state={...fresh,settings:{...beforeState.settings,showGrid:guide||isolated?false:userShowGrid},defaults:{...beforeState.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid}};
+  const fresh=initial(),userShowGrid=preferences.settings.showGrid??(isolated?false:beforeState.settings.showGrid);
+  state={...fresh,settings:{...fresh.settings,...preferences.settings,showGrid:userShowGrid},
+   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid}};
   undoStack=[];redoStack=[];setTool('select');
   $('app').classList.toggle('exercise-guide',guide);
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',guide,guide?'construction':'');
@@ -1886,7 +1919,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
  if(isolated)start();else requestTaskReplacement(start,guide?'Otevřít řešení':'Začít samostatné rýsování');
 }
 window.GeometryExerciseBoard={
- open:beginExercise,
+ open:beginExercise,preferences:()=>exercisePreferences(replaySource||state),
  current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
 };
 let pendingReplacement=null;

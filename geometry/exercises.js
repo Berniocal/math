@@ -158,7 +158,8 @@
  const focusPlot=()=>$('plot').focus({preventScroll:true});
  function exerciseUrl(id,mode){
   const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');
-  u.searchParams.set(mode,id);u.hash='';return u.href;
+  u.searchParams.set(mode,id);
+  u.hash=new URLSearchParams({nastaveni:JSON.stringify(board().preferences())});return u.href;
  }
  function exerciseLink(label,id,mode,cls='btn'){
   const link=node('a',label,cls);
