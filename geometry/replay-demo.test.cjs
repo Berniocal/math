@@ -29,3 +29,18 @@ test('place the instrument before ink, then progress monotonically to exact outl
  assert.equal(D.sample(items,1800).item,null);
  assert.equal(D.sample(items,1800).progress,1);
 });
+
+test('guide animation resolves actual parallels, perpendiculars and both angle rays',()=>{
+ const points=[{id:'p',x:0,y:0},{id:'q',x:3,y:0},{id:'r',x:1,y:2},{id:'s',x:3,y:3}];
+ const objects=[{id:'a',type:'segment',a:'p',b:'q'}];
+ const next=[...objects,{id:'b',type:'parallel',base:'a',through:'r'},
+  {id:'c',type:'perp',base:'b',through:'s'},
+  {id:'d',type:'angle',vertex:'p',arm:'q',end:'r',angle:Math.atan2(2,1)}];
+ const plan=D.plan({points,objects},{points,objects:next});
+ assert.deepEqual(plan.map(x=>[x.type,x.tool]),[['line','parallel'],['line','perp'],['angle',undefined]]);
+ const box={l:-5,r:5,t:-4,b:4};
+ assert.deepEqual(D.visibleStraight(plan[0],box),[{x:-5,y:2},{x:5,y:2}]);
+ assert.deepEqual(D.visibleStraight(plan[1],box),[{x:3,y:-4},{x:3,y:4}]);
+ assert.deepEqual(D.visibleStraight(plan[2].end,box),[{x:0,y:0},{x:2,y:4}]);
+ assert.equal(D.visibleStraight(plan[0],{...box,b:1}),null);
+});

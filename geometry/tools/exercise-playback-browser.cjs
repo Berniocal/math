@@ -5,7 +5,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
  try{
-  const tab=await b.newPage({viewport:{width:1280,height:850}});
+  const tab=await b.newPage({viewport:{width:1280,height:850},reducedMotion:"reduce"});
   const expectGeometry=()=>tab.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0,{},{timeout:6500});
   await tab.goto(URL+'?reseni=tri-bc-va');
   await expectGeometry();
