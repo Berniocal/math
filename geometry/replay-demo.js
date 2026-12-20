@@ -4,8 +4,9 @@
  const tau=2*Math.PI;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const smooth=x=>x*x*(3-2*x);
- function plan(previous,next){
+ function plan(previous,next,resolvePoint=null){
   const was=new Set(previous.objects.map(o=>o.id)),points=new Map(next.points.map(p=>[p.id,p]));
+  const pos=resolvePoint||((id)=>points.get(id));
   const usable=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
   const two=(a,b)=>usable(a)&&usable(b)&&Math.hypot(a.x-b.x,a.y-b.y)>1e-6;
   const objects=new Map(next.objects.map(o=>[o.id,o]));
@@ -17,44 +18,53 @@
    let a,b;
    if(o.type==='perp'||o.type==='parallel'){
     const base=straight(o.base,seen);
-    a=points.get(o.through);
+    a=pos(o.through);
     if(!base||!usable(a))return null;
     const dx=base.b.x-base.a.x,dy=base.b.y-base.a.y;
     b=o.type==='perp'?{x:a.x-dy,y:a.y+dx}:{x:a.x+dx,y:a.y+dy};
     return {type:'line',a,b,base};
    }
-   if(o.type==='angle'){a=points.get(o.vertex);b=points.get(part==='arm'?o.arm:o.end);}
+   if(o.type==='angle'){a=pos(o.vertex);b=pos(part==='arm'?o.arm:o.end);}
    else if(o.type==='polygon'){
-    const i=Number(part);a=points.get(o.vertices[i]);b=points.get(o.vertices[(i+1)%o.vertices.length]);
-   }else{a=points.get(o.a);b=points.get(o.b);}
+    const i=Number(part);a=pos(o.vertices[i]);b=pos(o.vertices[(i+1)%o.vertices.length]);
+   }else{a=pos(o.a);b=pos(o.b);}
    return two(a,b)?{type:o.type==='angle'?'ray':o.type==='polygon'?'segment':o.type,a,b}:null;
   }
   const items=[];
   for(const o of next.objects){
-   if(was.has(o.id)||o.sketch||o.hidden)continue;
+   if(was.has(o.id)||o.sketch||o.sketchAuto||o.hidden)continue;
+   const appearance={color:o.color||'#000000',width:o.width||1.1,dash:o.dash||'solid'};
    if(['segment','line','parallel','perp','ray'].includes(o.type)){
     const c=straight(o.id);
-    if(c)items.push({...c,tool:o.type,width:o.width,duration:760,setup:.27});
+    if(c)items.push({...c,tool:o.type,appearance,duration:760,setup:.27});
    }else if(o.type==='polygon'){
     for(let i=0;i<o.vertices.length;i++){
      const c=straight(o.id+':'+i);
-     if(c)items.push({...c,tool:'segment',width:o.width,duration:430,setup:.23});
+     if(c)items.push({...c,tool:'segment',appearance,duration:430,setup:.23});
     }
    }else if(o.type==='angle'){
     const arm=straight(o.id+':arm'),end=straight(o.id);
-    if(arm&&end)items.push({type:'angle',arm,end,angle:o.angle,width:o.width,duration:1150,setup:.39});
+    if(arm&&end)items.push({type:'angle',arm,end,angle:o.angle,appearance,duration:1150,setup:.39});
+   }else if(o.type==='measure'){
+    const [a,b,c]=o.refs.map(pos);
+    if(o.mode==='distance'&&two(a,b))items.push({type:'segment',tool:'segment',a,b,appearance,duration:660,setup:.27});
+    else if(o.mode==='angle'&&two(a,b)&&two(b,c)){
+     const start=Math.atan2(a.y-b.y,a.x-b.x),end=Math.atan2(c.y-b.y,c.x-b.x);
+     const sweep=Math.atan2(Math.sin(end-start),Math.cos(end-start));
+     items.push({type:'angleMark',c:b,arm:a,start,sweep,appearance,duration:830,setup:.32});
+    }
    }else if(o.type==='arc'||o.type==='circle'){
-    const c=points.get(o.center),p=points.get(o.through);
+    const c=pos(o.center),p=pos(o.through);
     if(!usable(c)||!usable(p))continue;
     const r=Math.hypot(p.x-c.x,p.y-c.y),ray=Math.atan2(p.y-c.y,p.x-c.x);
     const start=o.startFromThrough||o.type==='circle'?ray:o.start,sweep=o.type==='circle'?tau:o.sweep;
     if(r>1e-6&&Number.isFinite(start)&&Number.isFinite(sweep)&&Math.abs(sweep)>1e-6)
-     items.push({type:o.type,c,r,start,sweep,width:o.width,rightMark:!!o.exerciseRightMark,duration:o.exerciseRightMark?380:1040,setup:o.exerciseRightMark?0:.27});
+     items.push({type:o.type,c,r,start,sweep,appearance,rightMark:!!o.exerciseRightMark,duration:o.exerciseRightMark?380:1040,setup:o.exerciseRightMark?0:.27});
    }
   }
   if(items.length)return items;
   const before=new Set(previous.points.filter(p=>p.label&&!p.helper).map(p=>p.id));
-  const born=next.points.filter(p=>p.label&&!p.sketch&&!p.helper&&!before.has(p.id)&&usable(p));
+  const born=next.points.filter(p=>p.label&&!p.sketch&&!p.sketchAuto&&!p.helper&&!p.hidden&&!before.has(p.id)).map(p=>pos(p.id)).filter(usable);
   return born.length?[{type:'point',points:born,duration:420,setup:0}]:[];
  }
  function sample(items,elapsed){

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
 (async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
 try {
-const desk=await b.newPage({viewport:{width:1280,height:850}});
+const desk=await b.newPage({reducedMotion:"reduce",viewport:{width:1280,height:850}});
 const getLayout=()=>desk.evaluate(()=>Object.fromEntries(['.tool-dock','.workspace','.topbar','.plot-card','.workbar'].map(x=>[x,[...['x','y','width','height'].map(k=>document.querySelector(x).getBoundingClientRect()[k])]])));
 if(process.env.GEOM_BASELINE_URL){
  await desk.goto(process.env.GEOM_BASELINE_URL); const before=await getLayout();await desk.goto(URL); assert.deepEqual(await getLayout(),before);
@@ -78,7 +78,7 @@ assert.equal(desk.url(),URL);
 console.log('Both exercise links preserve source preferences without changing the original, including independent grid and snapping.');
 await worked.close();await practice.close();
 for(const [w,h] of [[320,568],[360,740],[393,852],[844,390]]){
- const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const p=await b.newPage({reducedMotion:"reduce",viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  p.setDefaultTimeout(7500);
  const errors=[];p.on('pageerror',err=>errors.push(err.message));
  const tab=x=>p.locator('#mobileNav [data-mobile-page='+x+']');
@@ -107,7 +107,7 @@ for(const [w,h] of [[320,568],[360,740],[393,852],[844,390]]){
  console.log(w,h,'native sketch, full-screen panels, step, drawing, unchanged draft, separate solution passed');
  await p.close();
 }
-const phone=await b.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+const phone=await b.newPage({reducedMotion:"reduce",viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:1});
 await phone.goto(URL);
 await toggle(phone,'snapGrid',true);
 await toggle(phone,'showGrid',false);

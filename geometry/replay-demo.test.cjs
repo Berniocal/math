@@ -44,3 +44,14 @@ test('guide animation resolves actual parallels, perpendiculars and both angle r
  assert.deepEqual(D.visibleStraight(plan[2].end,box),[{x:0,y:0},{x:2,y:4}]);
  assert.equal(D.visibleStraight(plan[0],{...box,b:1}),null);
 });
+
+test('a dependent point is animated at its resolved position and ink keeps original style',()=>{
+ const A={id:'p1',x:0,y:0,label:'A'},B={id:'p2',x:-100,y:-100,label:'B',dep:{kind:'distance',from:'p1',length:5,angle:0}};
+ const before={points:[A],objects:[]},seg={id:'o1',type:'segment',a:'p1',b:'p2',color:'#cc2288',dash:'dashed',width:4};
+ const after={points:[A,B],objects:[seg]};
+ const lookup=id=>id==='p1'?{x:0,y:0}:{x:5,y:0};
+ const [stroke]=D.plan(before,after,lookup);
+ assert.deepEqual(D.trace(stroke,1).b,{x:5,y:0});
+ assert.deepEqual(stroke.appearance,{color:'#cc2288',dash:'dashed',width:4});
+ assert.deepEqual(D.plan(before,{...after,objects:[]},lookup)[0].points,[{x:5,y:0}]);
+});
