@@ -5,31 +5,32 @@
 })(globalThis,G=>{
  'use strict';
  const R=4,letters='ABCDEFGHIJ',origin={x:0,y:0};
- const titles=['Rovnostranný trojúhelník','Čtverec','Pravidelný pětiúhelník','Pravidelný šestiúhelník','Pravidelný sedmiúhelník','Pravidelný osmiúhelník','Pravidelný devítiúhelník','Pravidelný desetiúhelník'];
- const counts=['tři','čtyři','pět','šest','sedm','osm','devět','deset'];
- const fmt=n=>n.toLocaleString('cs-CZ',{maximumFractionDigits:2});
- const withProtractor=n=>n===7||n===9;
+ const entries=[
+  [3,'Rovnostranný trojúhelník','tři'],
+  [4,'Čtverec','čtyři'],
+  [5,'Pravidelný pětiúhelník','pět'],
+  [6,'Pravidelný šestiúhelník','šest'],
+  [8,'Pravidelný osmiúhelník','osm'],
+  [10,'Pravidelný desetiúhelník','deset'],
+ ];
+ const supported=new Set(entries.map(([n])=>n));
  const pointStyle={color:'#000000',width:1.55,dash:'solid'};
  const ink={color:'#000000',width:1.05,dash:'solid',fill:false};
  const clockwise=(p,q)=>G.mod(Math.atan2(p.y,p.x)-Math.atan2(q.y,q.x),G.TAU);
- const catalogue=titles.map((title,i)=>{
-  const n=i+3,approx=n===7,labels=letters.slice(0,n),count=counts[i];
+ const catalogue=entries.map(([n,title,count])=>{
+  const labels=letters.slice(0,n);
   const prompt='Je dána kružnice se středem S a poloměrem 4 cm. '+
-   (withProtractor(n)?'Pomocí úhloměru ji rozdělte na '+count+' '+(approx?'přibližně stejných':'stejných')+' oblouků.':
-     'Pravítkem a kružítkem ji rozdělte na '+count+' stejných oblouků.')+
-   ' Sousední dělicí body spojte v '+(approx?'přibližně pravidelný mnohoúhelník':'pravidelný mnohoúhelník')+'.';
-  const note=approx?'Přesně jen pravítkem a kružítkem to nejde. Středový úhel 360° ÷ 7 ≈ 51,43°; v řešení zaokrouhlujeme každý úhel od stejného ramene zvlášť.':
-   n===9?'Středový úhel je přesně 40°. Úhloměrem je to jednoduché, samotným pravítkem a kružítkem to přesně nejde.':
-   n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku.':'';
+   'Pravítkem a kružítkem ji rozdělte na '+count+' stejných oblouků. Sousední dělicí body spojte v pravidelný mnohoúhelník.';
+  const note=n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku.':'';
   return {id:'reg-'+n,n,title:title+' · '+count+' dílů',cat:'Dělení kružnice',prompt,note,
-   method:approx?'Úhloměr · přibližně':n===9?'Úhloměr · 40°':'Pravítko a kružítko · přesně',labels,
+   method:'Pravítko a kružítko · přesně',labels,
    // The sketch only supplies the circle and radius, never the division points.
    sketch:{points:[['S',0,0,'S'],['A',.46,0,'A']],edges:[['S','A',true,false,'r',R]],circles:[['S','A']],angles:[]}};
  });
  function framing(){return [{points:[[-1.42*R,-1.42*R],[1.42*R,1.42*R]],edges:[],circles:[[0,0,R]],arcs:[]}];}
  function build(problem,base,nextId){
   const n=problem.n;
-  if(!Number.isInteger(n)||n<3||n>10||problem.id!=='reg-'+n)throw Error('Neplatná konstrukce mnohoúhelníku.');
+  if(!supported.has(n)||problem.id!=='reg-'+n)throw Error('Neplatná konstrukce mnohoúhelníku.');
   const scene={points:base.points.slice(),objects:base.objects.slice()},steps=[];
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
@@ -112,21 +113,10 @@
    const target=G.intersections(axis,{type:'circle',c:M,r:d}).find(u=>u.x<0);
    const T=meet(axis,compass(M,d,target,'MQ'),'T',()=>true);
    walk(A,n-1,n===5?G.dist(Q,T):G.dist(S,T),n===5?'QT':'ST',[...letters.slice(1,n)]);
-  }else{
-   // Measure each direction from SA; no drift from repeatedly adding a
-   // rounded angle. Angle markers and rays are the same as the editor's.
-   for(let i=1;i<n;i++){
-    const signed=i<=n/2?-i:n-i,deg=Math.round(36000*Math.abs(signed)/n)/100;
-    const theta=Math.sign(signed)*deg*Math.PI/180,label='X_'+i;
-    const helper=makePoint(G.radial(S,R*.62,theta),label,{kind:'angle',vertex:S.id,arm:A.id,angle:theta,radius:R*.62});
-    const o=makeObject('angle','',{vertex:S.id,arm:A.id,end:helper.id,angle:theta,showAngles:false,worksheetRayLimit:R});
-    step('∡AS'+label+'; |∡AS'+label+'| = '+fmt(deg)+'°',[helper],[o]);
-    vertices[i]=meet(circle,{type:'ray',a:S,b:helper,key:o.id,name:'↦S'+label},letters[i],()=>true);
-   }
   }
   if(vertices.filter(Boolean).length!==n)throw Error('Konstrukce nemá všechny vrcholy.');
-  const shape=makeObject('polygon','',{vertices:vertices.map(p=>p.id),sideLabels:vertices.map(()=>''),kind:n===7?'polygon':'regular',width:2.45});
-  step((n===3?'△':n===4?'Čtverec ':n===7?'Přibližný sedmiúhelník ':'Pravidelný '+n+'-úhelník ')+letters.slice(0,n),[],[shape]);
+  const shape=makeObject('polygon','',{vertices:vertices.map(p=>p.id),sideLabels:vertices.map(()=>''),kind:'regular',width:2.45});
+  step((n===3?'△':n===4?'Čtverec ':'Pravidelný '+n+'-úhelník ')+letters.slice(0,n),[],[shape]);
   return {scene,construction:{base,steps},nextId};
  }
  return {catalogue,framing,build};
