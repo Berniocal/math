@@ -1707,7 +1707,7 @@ function nativeExerciseSteps(baked){
     }
    };
    const showPoint=p=>append([p.id],()=>describeConstructionPoint(p,exercisePointFacts(p)));
-   const centers=new Set(objects.filter(o=>o.type==='circle').map(o=>o.center));
+   const centers=new Set(objects.filter(o=>['circle','arc'].includes(o.type)).map(o=>o.center));
    for(const p of newPoints)if(centers.has(p.id)&&!objects.some(o=>o.type==='segment'&&refs(o).includes(p.id)))showPoint(p);
    for(const o of objects)if(!covered.has(o.id))append([o.id],()=>describeStep({o:[o],p:[]}));
    for(const p of newPoints)if(!attached.has(p.id)||entry.outlines.some(x=>x.vertices.includes(p.id)))showPoint(p);
