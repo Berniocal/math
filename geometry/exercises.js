@@ -153,22 +153,16 @@
  let active=null,activeTicket=0;
  const board=()=>window.GeometryExerciseBoard;
  function bannerError(e){
-  const target=dialog.open?$('exerciseActionError'):null;
-  (target||$('status')).textContent=e.message||'Úlohu se nepodařilo otevřít.';
+  $('status').textContent=e.message||'Úlohu se nepodařilo otevřít.';
  }
  const focusPlot=()=>$('plot').focus({preventScroll:true});
  function exerciseUrl(id,mode){
   const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');
   u.searchParams.set(mode,id);u.hash='';return u.href;
  }
- async function startGuide(p){
-  const stamp=++request;
-  try{
-   const ready=await guideFor(p);
-   if(stamp!==request)return;
-   if(dialog.open)close();
-   board().open(ready.exercise,ready.frames,focusPlot);
-  }catch(e){bannerError(e);}
+ function exerciseLink(label,id,mode,cls='btn'){
+  const link=node('a',label,cls);
+  link.href=exerciseUrl(id,mode);link.target='_blank';link.rel='noopener';return link;
  }
  function detail(focusHeading=false){
   if(!selected)return;
@@ -179,11 +173,9 @@
   const title=fill(node('h3'),p.title);title.tabIndex=-1;
   prompt.append(node('p',families[p.id.split('-')[0]]+' · '+p.cat,'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
   const actions=node('div','','exercise-actions');
-  const practice=node('a','Zkusit vyřešit sám','btn primary');
-  practice.href=exerciseUrl(p.id,'cviceni');practice.target='_blank';practice.rel='noopener';
-  actions.append(practice,button('Postup krok po kroku',()=>startGuide(p)));
-  const error=node('p','','exercise-error');error.id='exerciseActionError';error.setAttribute('role','status');
-  prompt.append(actions,error);detailGrid.append(prompt,figure(p));content.append(detailGrid);
+  actions.append(exerciseLink('Zkusit vyřešit sám',p.id,'cviceni','btn primary'),
+   exerciseLink('Postup krok po kroku',p.id,'reseni'));
+  prompt.append(actions);detailGrid.append(prompt,figure(p));content.append(detailGrid);
   if(focusHeading){content.scrollTop=0;title.focus({preventScroll:true});}
  }
  $('exerciseList').addEventListener('click',()=>{open($('exerciseList'));list();});
