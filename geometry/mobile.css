@@ -5,16 +5,17 @@
  #app[data-mobile-page]>.workspace{grid-area:1/1;display:flex;flex-direction:column;gap:6px;padding:6px 6px 0}
  #app[data-mobile-page] .topbar,#app[data-mobile-page] .workbar{display:none}
  #app[data-mobile-page] .plot-card{margin:0;min-height:0;flex:1}
- #app[data-mobile-page] .plot-status{padding:5px 8px;min-height:28px;max-height:66px;overflow:auto;align-items:flex-start}
+ #app[data-mobile-page] .plot-status{padding:5px 8px;flex:0 0 42px;min-height:42px;overflow:auto;align-items:flex-start}
  #app[data-mobile-page] #plotShell{min-height:0;flex:1}
+ #app[data-mobile-page=canvas] #plot{-webkit-tap-highlight-color:transparent}
  #app[data-mobile-page] .plot-coord{font-size:11px}
  #mobileNav{grid-area:2/1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;z-index:20;gap:2px;padding:4px max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));background:#fff;border-top:1px solid #dfe7f3}
  #mobileNav button{min-width:0;min-height:46px;display:grid;align-content:center;justify-items:center;gap:2px;padding:2px;border:0;border-radius:10px;background:transparent;color:#33496b;line-height:1.1;font-family:inherit;font-weight:650;font-size:clamp(10px,2.9vw,13px)}
  #mobileNav button span{font-size:21px;line-height:20px}
  #mobileNav [aria-current=page]{background:#e5edff;color:#2547ae}
  #mobileNav button:focus-visible,#app[data-mobile-page] button:focus-visible{outline:2px solid #345ccc;outline-offset:-2px}
- #app[data-mobile-page=canvas] #mobileCanvasBar{display:flex;align-items:center;gap:4px}
- #mobileCanvasBar strong{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere;padding-left:4px}
+ #app[data-mobile-page=canvas] #mobileCanvasBar{display:flex;align-items:center;gap:4px;flex:0 0 44px}
+ #mobileCanvasBar strong{flex:1;min-width:0;font-size:14px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-left:4px}
  #mobileCanvasBar button,#mobileReplay button{min-width:44px;min-height:44px;padding:4px 8px;font-size:21px}
  #app[data-mobile-page=canvas] #mobileReplay:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;order:2}
  #mobilePosition{min-width:75px;text-align:center;font-variant-numeric:tabular-nums;font-weight:650;color:#294168}
@@ -65,4 +66,7 @@
  #app[data-mobile-page=canvas] .compass-toolbar:not([hidden]){max-width:calc(100% - 16px);flex-wrap:wrap}
  #app[data-mobile-page=canvas] .compass-toolbar button{min-height:40px}
  #app[data-mobile-page=canvas]:has(.compass-toolbar:not([hidden])) .plot-coord{display:none}
+}
+@media (max-height:480px) and (pointer:coarse) and (max-width:950px){
+ #app[data-mobile-page] .plot-status{flex-basis:32px;min-height:32px;padding-block:3px}
 }
