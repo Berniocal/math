@@ -247,3 +247,13 @@ test('two noncongruent solutions are closed in order in each of the three base-h
   }
  }
 });
+
+test('screen label placement keeps clear of strokes, notes, and previous labels',()=>{
+ const A={x:0,y:50},B={x:100,y:50},note={l:0,r:45,t:0,b:70};
+ const labels=[{x:55,y:50,w:14,h:14},{x:55,y:50,w:13,h:14},{x:80,y:26,w:16,h:20}];
+ const q=R.placeReadableLabels(labels,[[A,B,3]],{x:0,y:0,right:100,bottom:100},[note]);
+ const box=(p,i)=>({l:p.x-labels[i].w/2,r:p.x+labels[i].w/2,t:p.y-labels[i].h/2,b:p.y+labels[i].h/2});
+ assert.ok(q.every((p,i)=>p&&!R.hitsBox({x:0,y:47},{x:100,y:47},box(p,i))&&!R.hitsBox({x:0,y:53},{x:100,y:53},box(p,i))));
+ assert.ok(q.every((p,i)=>box(p,i).l>note.r));
+ assert.notDeepEqual(q[0],q[1]);assert.deepEqual(q[2],{x:80,y:26});
+});

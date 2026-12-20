@@ -41,6 +41,41 @@
    used.push(best.box);return best;
   });
  }
+ // The caller supplies real glyph boxes and stroke half-widths in screen
+ // pixels. Existing anchors stay put whenever they are already readable.
+ function placeReadableLabels(labels,strokes,bounds,obstacles=[]){
+  const occupied=obstacles.slice(),out=[];
+  const touching=(a,b)=>a.l<=b.r&&a.r>=b.l&&a.t<=b.b&&a.b>=b.t;
+  const grow=(a,p)=>({l:a.l-p,r:a.r+p,t:a.t-p,b:a.b+p});
+  const segments=strokes.map(([a,b,pad])=>({a,b,pad,box:grow({l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),t:Math.min(a.y,b.y),b:Math.max(a.y,b.y)},pad)}));
+  for(const label of labels){
+   const {x:ox,y:oy,w,h}=label;
+   const box=(x,y)=>({l:x-w/2,r:x+w/2,t:y-h/2,b:y+h/2});
+   const free=z=>!occupied.some(o=>touching(grow(z,2),o))&&
+    !segments.some(({a,b,pad,box})=>touching(box,z)&&hitsBox(a,b,grow(z,pad)));
+   const seen=new Set();
+   let best=null,dist=Infinity;
+   const tryAt=(u,v)=>{
+    const x=Math.max(bounds.x+w/2,Math.min(bounds.right-w/2,u)),y=Math.max(bounds.y+h/2,Math.min(bounds.bottom-h/2,v));
+    if(x+w/2>bounds.right||y+h/2>bounds.bottom)return;
+    const d=(x-ox)**2+(y-oy)**2,key=Math.round(x*2)+':'+Math.round(y*2);
+    if(d>=dist||seen.has(key))return;seen.add(key);
+    const z=box(x,y);
+    if(free(z)){best={x,y};dist=d;}
+   };
+   tryAt(ox,oy);
+   if(dist>0)for(let r=5;r<=145;r+=5){
+    for(let i=0;i<24;i++){
+     const a=i*tau/24;tryAt(ox+r*Math.cos(a),oy+r*Math.sin(a));
+    }
+    if(best)break;
+   }
+   if(!best)for(let y=bounds.y;y<=bounds.bottom;y+=8)for(let x=bounds.x;x<=bounds.right;x+=8)tryAt(x,y);
+   if(best)occupied.push(box(best.x,best.y));
+   out.push(best);
+  }
+  return out;
+ }
  function nativeAngle([x,y,r,start,sweep,mode,right,marked]){
   const center={x,y};
   if(marked)return {c:center,u:start,v:start+sweep,angle:sweep,mode,r};
@@ -361,5 +396,5 @@
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,nativeAngle,hitsBox,exactStages,compassStages};
+ return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,exactStages,compassStages};
 });
