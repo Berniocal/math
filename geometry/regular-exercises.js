@@ -21,7 +21,9 @@
   const labels=letters.slice(0,n);
   const prompt='Je dána kružnice se středem S a poloměrem 4 cm. '+
    'Pravítkem a kružítkem ji rozdělte na '+count+' stejných oblouků. Sousední dělicí body spojte v pravidelný mnohoúhelník.';
-  const note=n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku.':'';
+  const note=n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku. Při přenášení tětivy začni ze dvou protilehlých bodů.':
+   n===6?'Přenášej vzdálenost ze dvou protilehlých bodů, z každého na obě strany.':
+   n===5?'Přenášej tětivu od prvního vrcholu na obě strany.':'';
   return {id:'reg-'+n,n,title:title+' · '+count+' dílů',cat:'Dělení kružnice',prompt,note,
    method:'Pravítko a kružítko · přesně',labels,
    // The sketch only supplies the circle and radius, never the division points.
@@ -69,20 +71,27 @@
    step(name+'; ('+c.label+'; |'+reference+'|)',[helper],[o]);
    return {type:'arc',c,r,start,sweep:2*span,key:o.id,name};
   }
-  function walk(start,count,chord,ref,labels){
+  function walk(start,chord,ref,labels,direction=1){
    let p=start;
-   for(let i=0;i<count;i++){
-    // The full circle finds both possible transfers; the forward arc marks
-    // only the first one reached in the chosen direction.
+   for(const label of labels){
+    // Use the nearest intersection in the chosen direction. Starting several
+    // short runs reduces cumulative compass error on paper, not the exact angle.
     const options=G.intersections(circle,{type:'circle',c:p,r:chord});
     if(options.length!==2)throw Error('Přenášená tětiva nemá dva průsečíky.');
-    const aim=options.sort((u,v)=>clockwise(p,u)-clockwise(p,v))[0],arc=compass(p,chord,aim,ref);
-    p=meet(circle,arc,labels[i],()=>true);
-    if(letters.slice(0,n).includes(labels[i]))vertices[letters.indexOf(labels[i])]=p;
+    const bearing=q=>direction>0?clockwise(p,q):clockwise(q,p);
+    const aim=options.sort((u,v)=>bearing(u)-bearing(v))[0],arc=compass(p,chord,aim,ref);
+    p=meet(circle,arc,label,()=>true);
+    if(letters.slice(0,n).includes(label))vertices[letters.indexOf(label)]=p;
    }
   }
-  if(n===3||n===6){
-   walk(A,n===3?4:5,R,'SA',n===3?['U','B','V','C']:[...'BCDEF']);
+  if(n===3){
+   walk(A,R,'SA','UB');
+   walk(A,R,'SA','VC',-1);
+  }else if(n===6){
+   const axis=straight(S,A,'p'),D=meet(circle,axis,'D',u=>u.x<0);
+   vertices[3]=D;
+   walk(A,R,'SA','B');walk(D,R,'SA','C',-1);
+   walk(A,R,'SA','F',-1);walk(D,R,'SA','E');
   }else if(n===4||n===8){
    const axis=straight(S,A,'p'),q=perpendicular(axis,S,'q');
    const B=meet(circle,q,n===4?'B':'C',u=>u.y<0);
@@ -112,7 +121,14 @@
    const M=meet(axis,straight(U,V,'r'),'M',()=>true),d=G.dist(M,Q);
    const target=G.intersections(axis,{type:'circle',c:M,r:d}).find(u=>u.x<0);
    const T=meet(axis,compass(M,d,target,'MQ'),'T',()=>true);
-   walk(A,n-1,n===5?G.dist(Q,T):G.dist(S,T),n===5?'QT':'ST',[...letters.slice(1,n)]);
+   if(n===5){
+    const chord=G.dist(Q,T);walk(A,chord,'QT','BC');walk(A,chord,'QT','ED',-1);
+   }else{
+    const F=meet(circle,axis,'F',u=>u.x<0),chord=G.dist(S,T);
+    vertices[5]=F;
+    walk(A,chord,'ST','BC');walk(F,chord,'ST','ED',-1);
+    walk(A,chord,'ST','JI',-1);walk(F,chord,'ST','GH');
+   }
   }
   if(vertices.filter(Boolean).length!==n)throw Error('Konstrukce nemá všechny vrcholy.');
   const shape=makeObject('polygon','',{vertices:vertices.map(p=>p.id),sideLabels:vertices.map(()=>''),kind:'regular',width:2.45});
