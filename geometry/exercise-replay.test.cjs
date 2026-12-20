@@ -257,3 +257,24 @@ test('screen label placement keeps clear of strokes, notes, and previous labels'
  assert.ok(q.every((p,i)=>box(p,i).l>note.r));
  assert.notDeepEqual(q[0],q[1]);assert.deepEqual(q[2],{x:80,y:26});
 });
+
+test('midpoint extensions use a real line and a compass arc, not a transform',()=>{
+ const cases=[
+  ['tri-bc-ta','C','M','B'],['tri-b-va-ta','B','M','C'],['tri-b-alpha-ta','B','M','C'],
+  ['tri-a-va-tb','A','N','C'],['tri-a-ta-tb','A','N','C'],['tri-b-beta-ta','C′','A','C'],
+  ['tri-b-va-tc','B','P','A'],['tri-3tez','A','S','B'],['tri-3tez','T′','S','T'],
+  ['quad-par-aef','C','S','A'],['quad-par-aef','D','S','B']
+ ];
+ for(const [id,target,middle,source] of cases){
+  const [p,f]=get(id),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const pts=new Map(r.scene.points.map(q=>[q.id,q]));
+  const P=r.scene.points.find(q=>q.label===target),d=P.worksheetTransfer;
+  const M=pts.get(d.center),X=pts.get(d.source);
+  assert.equal(M.label,middle,id);assert.equal(X.label,source,id);
+  const line=r.scene.objects.find(o=>o.id===d.line),arc=r.scene.objects.find(o=>o.id===d.arc);
+  assert.deepEqual([line.type,arc.type],['line','arc'],id);
+  assert.equal(arc.worksheetRadiusRef,X.id,id);
+  assert.ok(Math.hypot(P.x+X.x-2*M.x,P.y+X.y-2*M.y)<.003,id);
+  assert.ok(arc.sweep<Math.PI&&arc.sweep>0,id);
+ }
+});

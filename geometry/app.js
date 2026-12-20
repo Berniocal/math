@@ -1719,49 +1719,82 @@ function nativeExerciseSteps(baked){
  const lookup=(scene,id)=>[...scene.points,...scene.objects].find(o=>o.id===id);
  const real=o=>!isSketch(o)&&!o.helper&&!o.exerciseRightMark;
  const refs=o=>[...objectPointIds(o),o.base?.split(':')[0]].filter(Boolean);
+ const isNamed=o=>!!o?.label&&!o.helper;
+ const useScene=scene=>{state={...final,...scene};invalidate();};
  let lastStart=clone(shown);
  try{
   for(const [index,entry] of source.steps.entries()){
    A.apply(raw,entry.patch);
    const target=clone(raw),next=source.steps[index+1]?.patch;
    const born=o=>!lookup(shown,o.id);
-   // A free endpoint drawn immediately before its first segment belongs to
-   // that segment's row, not to an extra standalone point step.
-   target.points=target.points.filter(p=>!(real(p)&&born(p)&&
+   const newName=p=>isNamed(p)&&!isNamed(lookup(shown,p.id));
+   target.points=target.points.filter(p=>!(real(p)&&born(p)&&!p.worksheetTransfer&&!p.worksheetRatio&&
     !target.objects.some(o=>refs(o).includes(p.id))&&
     next?.o.some(o=>o.type==='segment'&&!lookup(raw,o.id)&&refs(o).includes(p.id))));
-   const newPoints=target.points.filter(p=>real(p)&&p.label&&born(p));
+   const natural=s=>s.replace(/_/g,'').replace(/[₀₁₂₃₄₅₆₇₈₉]/g,c=>String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c)));
+   const newPoints=target.points.filter(p=>real(p)&&newName(p)).sort((a,b)=>natural(a.label).localeCompare(natural(b.label),'cs',{numeric:true}));
    const objects=target.objects.filter(o=>real(o)&&born(o));
    const covered=new Set(entry.outlines.flatMap(out=>out.edges));
    const attached=new Set(objects.flatMap(objectPointIds));
-   const useScene=scene=>{state={...final,...scene};invalidate();};
-   const append=(ids,label)=>{
+   const append=(ids,label,{rename=false,marks=[]}={})=>{
     const start=clone(shown);
-    const add=id=>{
-     if(lookup(shown,id))return;
-     const o=lookup(target,id);if(!o)return;
-     // Add tool dependencies before the tool itself; they are part of the
-     // same drawing action, not an already visible later construction.
-     for(const dep of refs(o))add(dep);
+    const add=(id,announce=false)=>{
+     const present=lookup(shown,id),o=lookup(target,id);if(!o)return;
+     if(present){
+      if(announce&&isNamed(o)&&!isNamed(present)){
+       const index=shown.points.indexOf(present);if(index>=0)shown.points[index]=o;
+      }
+      return;
+     }
+     for(const dep of refs(o))add(dep,true);
      (target.points.includes(o)?shown.points:shown.objects).push(o);
     };
-    ids.forEach(add);
+    ids.forEach(id=>add(id,rename));marks.forEach(id=>add(id));
     useScene(shown);
     const patch=A.diff(start,shown);
     if(patch.p.length||patch.o.length||patch.r.length){
      steps.push({text:label().slice(0,1000),patch});lastStart=start;
     }
    };
-   const showPoint=p=>append([p.id],()=>describeConstructionPoint(p,exercisePointFacts(p)));
-   const centers=new Set(objects.filter(o=>['circle','arc'].includes(o.type)).map(o=>o.center));
-   for(const p of newPoints)if(centers.has(p.id)&&!objects.some(o=>o.type==='segment'&&refs(o).includes(p.id)))showPoint(p);
-   for(const o of objects)if(!covered.has(o.id))append([o.id],()=>describeStep({o:[o],p:[]}));
-   for(const p of newPoints)if(!attached.has(p.id)||entry.outlines.some(x=>x.vertices.includes(p.id)))showPoint(p);
-   for(const out of entry.outlines)append(out.edges,()=>constructionOutlineTitle(out.vertices));
+   const showPoint=p=>{
+    const follow=p.worksheetTransfer;
+    if(follow){
+     for(const id of [follow.center,follow.source]){
+      const q=target.points.find(x=>x.id===id);if(q&&newName(q))showPoint(q);
+     }
+     for(const id of [follow.line,follow.arc]){const refer=toolById.get(id);if(refer)drawTool(refer);}
+    }
+    append([p.id],()=>describeConstructionPoint(p,exercisePointFacts(p)),{rename:true});
+   };
+   const tools=objects.filter(o=>!covered.has(o.id));
+   const marksFor=o=>target.objects.filter(m=>m.exerciseRightMark&&born(m)&&m.center===(o.through||o.vertex)).map(m=>m.id);
+   const toolById=new Map(tools.map(o=>[o.id,o]));
+   const derivedTool=new Map(newPoints.flatMap(p=>p.worksheetTransfer?[[p.worksheetTransfer.line,p],[p.worksheetTransfer.arc,p]]:[]));
+   const drawTool=o=>{
+    if(!born(o))return;
+    if(o.base){
+     const prior=toolById.get(o.base.split(':')[0]);if(prior)drawTool(prior);
+    }
+    const standalone=o.type==='perp'||o.type==='parallel'?[o.through]:['circle','arc'].includes(o.type)?[o.center]:[];
+    for(const id of standalone){const p=target.points.find(p=>p.id===id);if(p&&newName(p))showPoint(p);}
+    if(o.type==='segment'){
+     useScene(shown);
+     for(const p of newPoints)if(refs(o).includes(p.id)&&newName(p)&&(p.worksheetTransfer||p.worksheetRatio||exercisePointFacts(p)?.intersection))showPoint(p);
+    }
+    append([o.id],()=>describeStep({o:[o],p:[]},{worksheet:true}),{marks:marksFor(o)});
+   };
+   for(const o of tools)if(!derivedTool.has(o.id))drawTool(o);
+   const vertices=new Set(entry.outlines.flatMap(x=>x.vertices));
+   for(const p of newPoints)if(newName(p)&&(p.worksheetTransfer||p.worksheetRatio||!attached.has(p.id)||vertices.has(p.id)))showPoint(p);
+   for(const out of entry.outlines){
+    // Reaching C, for example, is a distinct act from joining the vertices.
+    // Helper endpoints created in earlier atlas stages must receive their real
+    // names before the polygon is drawn or written.
+    for(const id of out.vertices){const p=target.points.find(q=>q.id===id);if(p&&newName(p))showPoint(p);}
+    append(out.edges,()=>constructionOutlineTitle(out.vertices));
+   }
    const pending=A.diff(shown,target);
    if(pending.p.length||pending.o.length||pending.r.length){
-    // Decorations, removals and style corrections do not create a text row.
-    // Apply them at the end of their stage, not at the start of the replay.
     if(!steps.length)continue;
     A.apply(shown,pending);
     steps.at(-1).patch=A.diff(lastStart,shown);
@@ -1769,13 +1802,29 @@ function nativeExerciseSteps(baked){
   }
   const remainder=A.diff(shown,baked.scene);
   if(!steps.length||remainder.p.length||remainder.o.length||remainder.r.length)throw Error('Chybí kroky konstrukce.');
-  return {...baked,construction:{base:source.base,steps}};
+  // Number compass curves in the order actually drawn, even when the atlas
+  // introduced a later curve before one needed for an earlier point.
+  const numbers=new Map(),sequence={circle:0,arc:0};
+  for(const {patch} of steps)for(const o of patch.o){
+   if(!isSketch(o)&&!o.exerciseRightMark&&['circle','arc'].includes(o.type)&&o.label&&!numbers.has(o.label))
+    numbers.set(o.label,(o.type==='circle'?'k_':'l_')+(++sequence[o.type]));
+  }
+  const relabel=o=>!isSketch(o)&&numbers.has(o.label)?{...o,label:numbers.get(o.label)}:o;
+  const rename=text=>text.replace(/\b[kl]_\d+\b/g,name=>numbers.get(name)||name);
+  return {...baked,scene:{...baked.scene,objects:baked.scene.objects.map(relabel)},
+   construction:{base:source.base,steps:steps.map(s=>({...s,text:rename(s.text),patch:{...s.patch,o:s.patch.o.map(relabel)}}))}};
  }finally{state=final;invalidate();}
 }
 function exercisePointFacts(p){
+ const transfer=p.worksheetTransfer;
+ if(transfer&&oBy(transfer.line)&&oBy(transfer.arc))
+  return {intersection:[constructionBaseName(transfer.line),constructionBaseName(transfer.arc)]};
+ const part=p.worksheetRatio;
+ if(part&&pBy(part.start)?.label&&pBy(part.end)?.label)
+  return {ratio:{start:pBy(part.start).label,end:pBy(part.end).label,denominator:part.denominator}};
  const hits=curves().filter(c=>{
   const o=oBy(c.key.split(':')[0]);
-  if(!o||isSketch(o)||o.exerciseRightMark||o.type==='measure'||objectPointIds(o).includes(p.id))return false;
+  if(!o||isSketch(o)||o.exerciseRightMark||o.type==='measure'||o.center===p.id||o.vertex===p.id)return false;
   return !!(o.label||['segment','angle'].includes(o.type));
  });
  const nearest=hits.find(c=>{
@@ -1787,7 +1836,17 @@ function exercisePointFacts(p){
   if(names.some(n=>!n)||names[0]===names[1])continue;
   if(G.intersections(a,b).some(q=>G.dist(q,p)<.00015))return {intersection:names};
  }
- return nearest?{division:{name:constructionBaseName(nearest.key),denominator:2}}:null;
+ if(nearest)return {division:{name:constructionBaseName(nearest.key),denominator:2}};
+ const support=hits.find(c=>{
+  if(c.a){
+   const proj=G.project(p,c.a,c.b),axis=G.sub(c.b,c.a),n=G.dot(axis,axis);
+   if(!n||G.dist(proj,p)>.00025)return false;
+   const t=G.dot(G.sub(p,c.a),axis)/n;
+   return c.type==='line'||t>=-.0001&&(c.type==='ray'||t<=1.0001);
+  }
+  return Math.abs(G.dist(p,c.c)-c.r)<.00025&&G.onArc(p,c);
+ });
+ return support?{on:constructionBaseName(support.key)}:null;
 }
 function beginExercise(p,frames,onStart,{isolated=false}={}){
  const guide=Array.isArray(frames),beforeState=replaySource||state;
@@ -2125,10 +2184,13 @@ function constructionIntersection(p){
 function describeConstructionPoint(p,facts=null){
  const intersection=constructionIntersection(p)||facts?.intersection;
  if(intersection)return p.label+'; '+p.label+' ∈ '+intersection.join(' ∩ ');
+ const ratio=facts?.ratio;
+ if(ratio){const {start,end,denominator}=ratio,side=start+end;return p.label+'; '+p.label+' ∈ '+side+'; |'+start+p.label+'| = |'+side+'|/'+denominator;}
  const division=segmentDivision(p)||facts?.division;
  if(division){const {name,start,numerator,denominator}=division;
   return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
  }
+ if(facts?.on)return p.label+'; '+p.label+' ∈ '+facts.on;
  return p.label+'; bod'+(p.dep?.kind==='ratio'?' na '+constructionBaseName(p.dep.edge):'');
 }
 function isSketch(e){return !!(e?.sketch||e?.sketchAuto);}
@@ -2172,7 +2234,27 @@ function toggleSketch(ids=selectedIds()){
  status(mark?'Výběr je náčrtek. Zůstává ve výkrese, ale neuvádí se v postupu.':'Výběr je znovu součástí postupu konstrukce.');
 }
 $('markSketch').addEventListener('click',()=>toggleSketch());
-function describeStep(patch){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment')return (o.label||pBy(o.a).label+pBy(o.b).label)+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');if(o.type==='line'){const line=lineThroughPoints(o);return line?o.label+'; '+o.label+' = '+line:o.label+'; přímka';}if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel')return describeParallel(o);if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){const r=curve(o.id)?.r;return o.label+'; ('+pBy(o.center).label+(Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';}if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+function describeStep(patch,{worksheet=false}={}){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment'){
+ const points=[pBy(o.a),pBy(o.b)];
+ if(worksheet&&!points.every(p=>p?.label&&!p.helper))return o.label?o.label+'; úsečka':'Úsečka';
+ return ((worksheet?'':o.label)||points.map(p=>p.label).join(''))+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');
+ }if(o.type==='line'){
+ const line=lineThroughPoints(o);if(line)return o.label+'; '+o.label+' = '+line;
+ if(worksheet){
+  const c=curve(o.id),on=c&&state.points.filter(p=>p.label&&!p.helper&&!isSketch(p)&&point(p.id)&&G.dist(point(p.id),G.project(point(p.id),c.a,c.b))<.00024);
+  const tangent=c&&state.objects.find(q=>q.type==='circle'&&q.id!==o.id&&!isSketch(q)&&(()=>{const z=curve(q.id);return z&&Math.abs(G.dist(z.c,G.project(z.c,c.a,c.b))-z.r)<.00018;})());
+  const named=on?.map(p=>p.label)||[];
+  if(tangent)return o.label+'; tečna ke kružnici '+tangent.label+(named.length?'; '+named[0]+' ∈ '+o.label:'');
+  if(named.length===1)return o.label+'; '+named[0]+' ∈ '+o.label;
+ }
+ return o.label+'; přímka';
+ }if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel'){
+ const p=worksheet&&pBy(o.through),name=constructionBaseName(o.base);
+ return p?.label&&!p.helper?o.label+'; '+o.label+' ∥ '+name+'; '+p.label+' ∈ '+o.label:describeParallel(o);
+ }if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){
+ const center=pBy(o.center).label,r=curve(o.id)?.r,radius=worksheet&&pBy(o.worksheetRadiusRef)?.label;
+ return o.label+'; ('+center+(radius?'; |'+center+radius+'|':Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')';
+ }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id);if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
 function constructionOutlineTitle(ids){
   const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
   const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
