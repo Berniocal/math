@@ -156,13 +156,18 @@
   const target=dialog.open?$('exerciseActionError'):null;
   (target||$('status')).textContent=e.message||'Úlohu se nepodařilo otevřít.';
  }
- async function start(p,mode){
+ const focusPlot=()=>$('plot').focus({preventScroll:true});
+ function exerciseUrl(id,mode){
+  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');
+  u.searchParams.set(mode,id);u.hash='';return u.href;
+ }
+ async function startGuide(p){
   const stamp=++request;
   try{
-   const ready=mode==='guide'?await guideFor(p):{exercise:p,frames:null};
+   const ready=await guideFor(p);
    if(stamp!==request)return;
    if(dialog.open)close();
-   board().open(ready.exercise,ready.frames,()=>{$('plot').focus({preventScroll:true});});
+   board().open(ready.exercise,ready.frames,focusPlot);
   }catch(e){bannerError(e);}
  }
  function detail(focusHeading=false){
@@ -174,8 +179,9 @@
   const title=fill(node('h3'),p.title);title.tabIndex=-1;
   prompt.append(node('p',families[p.id.split('-')[0]]+' · '+p.cat,'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
   const actions=node('div','','exercise-actions');
-  actions.append(button('Zkusit vyřešit sám',()=>start(p,'practice'),'btn primary'));
-  actions.append(button('Postup krok po kroku',()=>start(p,'guide')));
+  const practice=node('a','Zkusit vyřešit sám','btn primary');
+  practice.href=exerciseUrl(p.id,'cviceni');practice.target='_blank';practice.rel='noopener';
+  actions.append(practice,button('Postup krok po kroku',()=>startGuide(p)));
   const error=node('p','','exercise-error');error.id='exerciseActionError';error.setAttribute('role','status');
   prompt.append(actions,error);detailGrid.append(prompt,figure(p));content.append(detailGrid);
   if(focusHeading){content.scrollTop=0;title.focus({preventScroll:true});}
@@ -184,9 +190,7 @@
  const solution=$('exerciseShowSolution');
  solution.addEventListener('click',()=>{
   if(!active)return;
-  const url=new URL(location.href);
-  url.searchParams.delete('cviceni');url.searchParams.set('reseni',active.id);url.hash='';
-  window.open(url.href,'_blank','noopener');
+  window.open(exerciseUrl(active.id,'reseni'),'_blank','noopener');
  });
  async function sync(){
   const cur=board().current(),ticket=++activeTicket;
@@ -203,17 +207,19 @@
  }
  window.addEventListener('geometry:exercise',sync);
  sync();
- // Old external links can still be opened; new exercise actions no longer create tabs.
+ // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
  if(/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
   read(kind).then(rows=>{
    const p=rows.find(x=>x.id===reviewId);if(!p)throw Error('Zadání nebylo nalezeno.');
    return guideFor(p);
-  }).then(({exercise,frames})=>board().open(exercise,frames,()=>{$('plot').focus({preventScroll:true});},{isolated:true})).catch(bannerError);
+  }).then(({exercise,frames})=>board().open(exercise,frames,focusPlot,{isolated:true})).catch(bannerError);
  }else if(practiceId&&!board().current()){
   category=practiceId.split('-')[0];
-  read(category).then(rows=>{const p=rows.find(x=>x.id===practiceId);if(!p)return;
-   open($('exerciseList'));selected=p;detail(true);
+  read(category).then(rows=>{
+   const p=rows.find(x=>x.id===practiceId);
+   if(!p)throw Error('Zadání nebylo nalezeno.');
+   board().open(p,null,focusPlot,{isolated:true});
   }).catch(bannerError);
  }
 })();
