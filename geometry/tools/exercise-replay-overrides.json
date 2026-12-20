@@ -1,0 +1,996 @@
+{
+  "tri-bc-va": [
+    {
+      "title": "Zvol vrchol A",
+      "body": "Vyznač bod A.",
+      "notation": "A",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ]
+        ],
+        "edges": [],
+        "circles": [],
+        "angles": []
+      }
+    },
+    {
+      "title": "Sestroj nositelku strany a",
+      "body": "Na pomocné kolmici odměř od A vzdálenost 3,5 cm a označ bod A₀. Tímto bodem veď přímku p kolmou k AA₀. Přímka p bude nositelkou strany a.",
+      "notation": "p; p ⟂ ↔AA₀; A₀ ∈ p; |AA₀| = 3,5 cm",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "A0",
+            0,
+            -3.5,
+            "A₀"
+          ],
+          [
+            "lp",
+            -5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "rp",
+            5.7,
+            -3.5,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "lp",
+            "rp",
+            false,
+            true
+          ],
+          [
+            "A",
+            "A0",
+            true,
+            true
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "rp",
+            "A0",
+            "A"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Najdi možné vrcholy B",
+      "body": "Sestroj kružnici k₁ se středem A a poloměrem 4,5 cm. Její průsečíky s přímkou p jsou B₁ a B₂.",
+      "notation": "k₁(A; 4,5 cm); B₁, B₂ ∈ k₁ ∩ p",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "A0",
+            0,
+            -3.5,
+            "A₀"
+          ],
+          [
+            "lp",
+            -5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "rp",
+            5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "tc",
+            4.5,
+            0,
+            ""
+          ],
+          [
+            "B1",
+            -2.8284271247461903,
+            -3.5,
+            "B₁"
+          ],
+          [
+            "B2",
+            2.8284271247461903,
+            -3.5,
+            "B₂"
+          ]
+        ],
+        "edges": [
+          [
+            "lp",
+            "rp",
+            false,
+            true
+          ],
+          [
+            "A",
+            "A0",
+            true,
+            true
+          ]
+        ],
+        "circles": [
+          [
+            "A",
+            "tc"
+          ]
+        ],
+        "angles": [
+          [
+            "rp",
+            "A0",
+            "A"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Najdi možné vrcholy C",
+      "body": "Sestroj kružnici k₂ se středem A a poloměrem 5 cm. Její průsečíky s přímkou p jsou C₁ a C₂.",
+      "notation": "k₂(A; 5 cm); C₁, C₂ ∈ k₂ ∩ p",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "A0",
+            0,
+            -3.5,
+            "A₀"
+          ],
+          [
+            "lp",
+            -5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "rp",
+            5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "tc",
+            4.5,
+            0,
+            ""
+          ],
+          [
+            "tb",
+            5,
+            0,
+            ""
+          ],
+          [
+            "B1",
+            -2.8284271247461903,
+            -3.5,
+            "B₁"
+          ],
+          [
+            "B2",
+            2.8284271247461903,
+            -3.5,
+            "B₂"
+          ],
+          [
+            "C1",
+            3.570714214271425,
+            -3.5,
+            "C₁"
+          ],
+          [
+            "C2",
+            -3.570714214271425,
+            -3.5,
+            "C₂"
+          ]
+        ],
+        "edges": [
+          [
+            "lp",
+            "rp",
+            false,
+            true
+          ],
+          [
+            "A",
+            "A0",
+            true,
+            true
+          ]
+        ],
+        "circles": [
+          [
+            "A",
+            "tc"
+          ],
+          [
+            "A",
+            "tb"
+          ]
+        ],
+        "angles": [
+          [
+            "rp",
+            "A0",
+            "A"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Sestroj řešení s delší stranou a",
+      "body": "Spoj A, B₁ a C₁. Body B₁ a C₁ leží na opačných stranách paty výšky. Zrcadlově shodné řešení je AB₂C₂.",
+      "notation": "△AB₁C₁; △AB₂C₂ ≅ △AB₁C₁",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "A0",
+            0,
+            -3.5,
+            "A₀"
+          ],
+          [
+            "lp",
+            -5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "rp",
+            5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "B1",
+            -2.8284271247461903,
+            -3.5,
+            "B₁"
+          ],
+          [
+            "B2",
+            2.8284271247461903,
+            -3.5,
+            "B₂"
+          ],
+          [
+            "C1",
+            3.570714214271425,
+            -3.5,
+            "C₁"
+          ],
+          [
+            "C2",
+            -3.570714214271425,
+            -3.5,
+            "C₂"
+          ]
+        ],
+        "edges": [
+          [
+            "lp",
+            "rp",
+            false,
+            true
+          ],
+          [
+            "A",
+            "A0",
+            true,
+            true
+          ],
+          [
+            "A",
+            "B1",
+            true,
+            false
+          ],
+          [
+            "A",
+            "C1",
+            true,
+            false
+          ],
+          [
+            "B1",
+            "C1",
+            false,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "rp",
+            "A0",
+            "A"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Sestroj řešení s kratší stranou a",
+      "body": "Spoj A, B₂ a C₁. Oba leží na stejné straně od paty výšky. Zrcadlově shodné řešení je AB₁C₂.",
+      "notation": "△AB₂C₁; △AB₁C₂ ≅ △AB₂C₁",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "A0",
+            0,
+            -3.5,
+            "A₀"
+          ],
+          [
+            "lp",
+            -5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "rp",
+            5.7,
+            -3.5,
+            ""
+          ],
+          [
+            "B1",
+            -2.8284271247461903,
+            -3.5,
+            "B₁"
+          ],
+          [
+            "B2",
+            2.8284271247461903,
+            -3.5,
+            "B₂"
+          ],
+          [
+            "C1",
+            3.570714214271425,
+            -3.5,
+            "C₁"
+          ],
+          [
+            "C2",
+            -3.570714214271425,
+            -3.5,
+            "C₂"
+          ]
+        ],
+        "edges": [
+          [
+            "lp",
+            "rp",
+            false,
+            true
+          ],
+          [
+            "A",
+            "A0",
+            true,
+            true
+          ],
+          [
+            "A",
+            "B1",
+            true,
+            false
+          ],
+          [
+            "A",
+            "B2",
+            true,
+            false
+          ],
+          [
+            "A",
+            "C1",
+            true,
+            false
+          ],
+          [
+            "B1",
+            "C1",
+            false,
+            false
+          ],
+          [
+            "B2",
+            "C1",
+            false,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "rp",
+            "A0",
+            "A"
+          ]
+        ]
+      }
+    }
+  ],
+  "tri-sss": [
+    {
+      "title": "Narýsuj základnu",
+      "body": "Narýsuj úsečku BC délky 6 cm.",
+      "notation": "BC; |BC| = 6 cm",
+      "frame": {
+        "points": [
+          [
+            "B",
+            0,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            6,
+            0,
+            "C"
+          ]
+        ],
+        "edges": [
+          [
+            "B",
+            "C",
+            true,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": []
+      }
+    },
+    {
+      "title": "Kružnice z bodu B",
+      "body": "Narýsuj kružnici k₁ se středem B a poloměrem 4,5 cm.",
+      "notation": "k₁(B; 4,5 cm)",
+      "frame": {
+        "points": [
+          [
+            "B",
+            0,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            6,
+            0,
+            "C"
+          ],
+          [
+            "tb",
+            -4.5,
+            0,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "B",
+            "C",
+            true,
+            false
+          ]
+        ],
+        "circles": [
+          [
+            "B",
+            "tb"
+          ]
+        ],
+        "angles": []
+      }
+    },
+    {
+      "title": "Kružnice z bodu C",
+      "body": "Narýsuj kružnici k₂ se středem C a poloměrem 5 cm.",
+      "notation": "k₂(C; 5 cm)",
+      "frame": {
+        "points": [
+          [
+            "B",
+            0,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            6,
+            0,
+            "C"
+          ],
+          [
+            "tb",
+            -4.5,
+            0,
+            ""
+          ],
+          [
+            "tc",
+            11,
+            0,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "B",
+            "C",
+            true,
+            false
+          ]
+        ],
+        "circles": [
+          [
+            "B",
+            "tb"
+          ],
+          [
+            "C",
+            "tc"
+          ]
+        ],
+        "angles": []
+      }
+    },
+    {
+      "title": "Najdi vrchol A",
+      "body": "Zvol jeden průsečík kružnic jako A. Druhý průsečík A′ dává zrcadlově shodné řešení.",
+      "notation": "A, A′ ∈ k₁ ∩ k₂",
+      "frame": {
+        "points": [
+          [
+            "A",
+            2.6041666666666665,
+            -3.6699204313203064,
+            "A"
+          ],
+          [
+            "Am",
+            2.6041666666666665,
+            3.6699204313203064,
+            "A′"
+          ],
+          [
+            "B",
+            0,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            6,
+            0,
+            "C"
+          ],
+          [
+            "tb",
+            -4.5,
+            0,
+            ""
+          ],
+          [
+            "tc",
+            11,
+            0,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "B",
+            "C",
+            true,
+            false
+          ]
+        ],
+        "circles": [
+          [
+            "B",
+            "tb"
+          ],
+          [
+            "C",
+            "tc"
+          ]
+        ],
+        "angles": []
+      }
+    },
+    {
+      "title": "Dokonči trojúhelník",
+      "body": "Spoj A s B a A s C.",
+      "notation": "△ABC",
+      "frame": {
+        "points": [
+          [
+            "A",
+            2.6041666666666665,
+            -3.6699204313203064,
+            "A"
+          ],
+          [
+            "B",
+            0,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            6,
+            0,
+            "C"
+          ]
+        ],
+        "edges": [
+          [
+            "B",
+            "C",
+            true,
+            false
+          ],
+          [
+            "A",
+            "B",
+            true,
+            false
+          ],
+          [
+            "A",
+            "C",
+            true,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": []
+      }
+    }
+  ],
+  "quad-sq-a": [
+    {
+      "title": "Narýsuj stranu",
+      "body": "Narýsuj úsečku AB délky 5 cm.",
+      "notation": "AB; |AB| = 5 cm",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "B",
+            5,
+            0,
+            "B"
+          ]
+        ],
+        "edges": [
+          [
+            "A",
+            "B",
+            true,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": []
+      }
+    },
+    {
+      "title": "Vztyč kolmici",
+      "body": "V bodě A sestroj kolmici p k úsečce AB.",
+      "notation": "p; A ∈ p; p ⟂ AB",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "B",
+            5,
+            0,
+            "B"
+          ],
+          [
+            "up",
+            0,
+            -6.2,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "A",
+            "B",
+            true,
+            false
+          ],
+          [
+            "A",
+            "up",
+            false,
+            true
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "B",
+            "A",
+            "up"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Odměř druhou stranu",
+      "body": "Na kolmici odměř od bodu A délku 5 cm a označ bod D.",
+      "notation": "D; D ∈ p; |AD| = 5 cm",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "B",
+            5,
+            0,
+            "B"
+          ],
+          [
+            "D",
+            0,
+            -5,
+            "D"
+          ],
+          [
+            "up",
+            0,
+            -6.2,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "A",
+            "B",
+            true,
+            false
+          ],
+          [
+            "A",
+            "up",
+            false,
+            true
+          ],
+          [
+            "A",
+            "D",
+            false,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "B",
+            "A",
+            "up"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Veď rovnoběžky",
+      "body": "Bodem D veď rovnoběžku q s AB. Bodem B veď rovnoběžku r s AD.",
+      "notation": "q ∥ AB; D ∈ q; r ∥ AD; B ∈ r",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "B",
+            5,
+            0,
+            "B"
+          ],
+          [
+            "D",
+            0,
+            -5,
+            "D"
+          ],
+          [
+            "up",
+            0,
+            -6.2,
+            ""
+          ],
+          [
+            "qr",
+            6.2,
+            -5,
+            ""
+          ],
+          [
+            "rv",
+            5,
+            -6.2,
+            ""
+          ]
+        ],
+        "edges": [
+          [
+            "A",
+            "B",
+            true,
+            false
+          ],
+          [
+            "A",
+            "up",
+            false,
+            true
+          ],
+          [
+            "A",
+            "D",
+            false,
+            false
+          ],
+          [
+            "D",
+            "qr",
+            false,
+            true
+          ],
+          [
+            "B",
+            "rv",
+            false,
+            true
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "B",
+            "A",
+            "up"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Dokonči čtverec",
+      "body": "Průsečík rovnoběžek označ C a vyznač čtverec ABCD.",
+      "notation": "C; C ∈ q ∩ r; □ABCD",
+      "frame": {
+        "points": [
+          [
+            "A",
+            0,
+            0,
+            "A"
+          ],
+          [
+            "B",
+            5,
+            0,
+            "B"
+          ],
+          [
+            "C",
+            5,
+            -5,
+            "C"
+          ],
+          [
+            "D",
+            0,
+            -5,
+            "D"
+          ]
+        ],
+        "edges": [
+          [
+            "A",
+            "B",
+            true,
+            false
+          ],
+          [
+            "A",
+            "D",
+            false,
+            false
+          ],
+          [
+            "B",
+            "C",
+            false,
+            false
+          ],
+          [
+            "D",
+            "C",
+            false,
+            false
+          ]
+        ],
+        "circles": [],
+        "angles": [
+          [
+            "B",
+            "A",
+            "D"
+          ]
+        ]
+      }
+    }
+  ]
+}

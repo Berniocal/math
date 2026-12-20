@@ -84,6 +84,8 @@ def parse(r,kind):
 def sketch(world,order,specs):
  pts={name:[float(world[k][x]) for x in 'xy'] for name,k in zip(order,'ABCD')}
  labelset=list(order)
+ side_names={tuple(sorted((order[i-1],order[i]))):chr(97+((i+1)%3 if len(order)==3 else (i-1)%len(order))) for i in range(len(order))}
+ lengths={}
  labels={k:k for k in order}
  seg={}; arcs=[];circ=[]
  def line(a,b,known=False,helper=False):
@@ -96,22 +98,24 @@ def sketch(world,order,specs):
   return i
  for i in range(len(order)):line(order[i-1],order[i])
  for typ,refs,n in specs:
-  if typ=='length':line(*refs,True)
+  if typ=='length':
+   line(*refs,True);lengths[tuple(sorted(refs))]=n
   elif typ in ('alt','median'):
-   a,b,c=refs;q=mid(pts[b],pts[c]) if typ=='median' else foot(pts[a],pts[b],pts[c]);h=helper(q)
+   a,b,c=refs;q=mid(pts[b],pts[c]) if typ=='median' else foot(pts[a],pts[b],pts[c]);h=helper(q,a+'_0' if typ=='alt' else 'S_'+a.lower())
+   lengths[tuple(sorted((a,h)))]=n
    line(a,h,True,True)
    if typ=='alt':
     tip=min((z for z in (b,c) if d(pts[z],q)>1e-6),key=lambda z:d(pts[z],q),default=b)
-    arcs.append([tip,h,a]);norm=sum((y-x)*(u-x) for x,y,u in zip(pts[b],pts[c],q))/max(d(pts[b],pts[c])**2,1e-10)
+    arcs.append([tip,h,a,None]);norm=sum((y-x)*(u-x) for x,y,u in zip(pts[b],pts[c],q))/max(d(pts[b],pts[c])**2,1e-10)
     if norm<0 or norm>1:line(h,b if norm<0 else c,False,True)
-  elif typ=='angle':arcs.append(list(refs))
+  elif typ=='angle':arcs.append([*refs,n])
   elif typ=='diagAngle':
    a,b,c,e=refs;line(a,c,False,True);line(b,e,False,True);h=helper(inter(pts[a],pts[c],pts[b],pts[e]))
    candidates=[(x,z) for x,z in itertools.product((a,c),(b,e))]
    def adiff(pair):
     P=pts[h];u=sub(pts[pair[0]],P);v=sub(pts[pair[1]],P)
     return abs(abs(math.degrees(math.atan2(cross(u,v),sum(x*y for x,y in zip(u,v)))))-n)
-   x,z=min(candidates,key=adiff);arcs.append([x,h,z])
+   x,z=min(candidates,key=adiff);arcs.append([x,h,z,n])
   elif typ=='circle':
    a,b,c=order[:3];p=circum(*(pts[x] for x in (a,b,c))) if refs=='R' else incenter(*(pts[x] for x in (a,b,c)))
    q=pts[a] if refs=='R' else foot(p,pts[a],pts[b]);u=helper(p,'O' if refs=='R' else 'I');v=helper(q);circ.append([u,v]);line(u,v,True,True)
@@ -121,7 +125,7 @@ def sketch(world,order,specs):
  cx=[(min(q[i] for q in bounds)+max(q[i] for q in bounds))/2 for i in (0,1)]
  scale=max(max(q[i] for q in bounds)-min(q[i] for q in bounds) for i in (0,1))
  assert math.isfinite(scale) and scale>0.01
- return {'points':[[k,round((p[0]-cx[0])/scale,5),round(-(p[1]-cx[1])/scale,5),labels.get(k,'')] for k,p in pts.items()],'edges':list(seg.values()),'angles':arcs,'circles':circ}
+ return {'points':[[k,round((p[0]-cx[0])/scale,5),round(-(p[1]-cx[1])/scale,5),labels.get(k,'')] for k,p in pts.items()],'edges':[[*row,side_names.get(key,''),lengths.get(key)] for key,row in seg.items()],'angles':arcs,'circles':circ}
 def write(path,o):path.write_text(json.dumps(o,ensure_ascii=False,separators=(',',':'))+'\n')
 for kind,rows in data.items():
  out=[]

@@ -29,7 +29,7 @@ test('all sketches use valid Geometry primitives with known items, not atlas ima
   assert.equal(pts.size,s.points.length);
   assert.ok(s.points.every(p=>Number.isFinite(p[1])&&Number.isFinite(p[2])&&Math.abs(p[1])<=.5&&Math.abs(p[2])<=.5));
   assert.ok(s.edges.length>=3&&s.edges.every(x=>pts.has(x[0])&&pts.has(x[1])));
-  assert.ok([...s.angles,...s.circles].every(a=>a.every(x=>pts.has(x))));
+  assert.ok(s.angles.every(a=>a.slice(0,3).every(x=>pts.has(x)))&&s.circles.every(a=>a.every(x=>pts.has(x))));
   assert.ok(s.edges.some(x=>x[2])||s.angles.length||s.circles.length,r.id);
  }
 });
