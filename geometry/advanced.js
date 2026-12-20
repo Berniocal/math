@@ -91,5 +91,9 @@ function expand(data){if(data?.v!==2||!Array.isArray(data.b)||data.b.length!==2|
 function base64(bytes){let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function encode(state,view){const bytes=new TextEncoder().encode(JSON.stringify(compact(state,view)));if(typeof CompressionStream==='function'){const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));const compressed=new Uint8Array(await new Response(stream).arrayBuffer());return 'z'+base64(compressed);}return 'j'+base64(bytes);}
 async function decode(code){if(typeof code!=='string'||code.length>2000000||!/^[zj][\w-]+$/.test(code))throw Error('Neplatný nebo příliš velký odkaz.');const raw=code.slice(1).replace(/-/g,'+').replace(/_/g,'/');let bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));if(code[0]==='z'){if(typeof DecompressionStream!=='function')throw Error('Tento prohlížeč neumí rozbalit odkaz. Otevři jej v novějším prohlížeči.');const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();const chunks=[];let total=0;while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;if(total>8000000){await reader.cancel();throw Error('Nákres v odkazu je příliš velký.');}chunks.push(value);}bytes=new Uint8Array(total);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}}if(bytes.length>8000000)throw Error('Nákres v odkazu je příliš velký.');return expand(JSON.parse(new TextDecoder().decode(bytes)));}
-return {area,angle,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,reconcileConstruction,compact,expand,encode,decode};
+// Shared by the angle tool and by prerecorded construction steps.
+function angleObject(vertex,arm,end,angle,extra={}){
+ return {type:'angle',vertex,arm,end,angle,label:'',showAngles:false,labelOffset:{x:23,y:-25},...extra};
+}
+return {area,angle,angleObject,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,reconcileConstruction,compact,expand,encode,decode};
 });

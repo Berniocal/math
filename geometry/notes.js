@@ -5,7 +5,7 @@ const maxText=2000,maxNotes=45;
 const clean=text=>String(text).replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b-\u001f]/g,'').slice(0,maxText);
 const color=(value,fallback)=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value)?value:fallback;
 const bounded=(value,min,max,fallback)=>Number.isFinite(Number(value))&&String(value).trim()!==''?Math.min(max,Math.max(min,Number(value))):fallback;
-const style=(r={})=>({size:bounded(r.size,10,52,16),color:color(r.color,'#17263e'),bold:r.bold===true,script:r.script==='sup'||r.script==='sub'?r.script:''});
+const style=(r={})=>({size:bounded(r.size,10,52,16),color:color(r.color,'#17263e'),bold:r.bold===true,...(r.italic===true?{italic:true}:{}),script:r.script==='sup'||r.script==='sub'?r.script:''});
 function tokens(runs){
  const out=[];
  for(const raw of Array.isArray(runs)?runs:[]){if(typeof raw?.text!=='string')continue;
@@ -71,7 +71,7 @@ function valid(notes){
 function normalize(notes){return Array.isArray(notes)?notes.map(n=>({...box(n),id:n.id,x:n.x,y:n.y,left:n.left,runs:runsFrom(tokens(n.runs))})):[];}
 function layout(note,width,measure){
  const chars=tokens(note.runs),lines=[];let line=[],lineWidth=0;
- const advance=c=>measure(c.char==='\t'?'    ':c.char,c.font,c.bold);
+ const advance=c=>measure(c.char==='\t'?'    ':c.char,c.font,c.bold,c.italic);
  function push(row){lines.push(row);}
  for(const raw of chars){
   if(raw.char==='\n'){push(line);line=[];lineWidth=0;continue;}
@@ -92,7 +92,7 @@ function layout(note,width,measure){
   let last=null,x=0;
   for(const c of row){
    if(last?.key===c.key)last.text+=c.char;
-   else{last={key:c.key,x,y:baseline+(c.script==='sup'?-c.size*.32:c.script==='sub'?c.size*.23:0),text:c.char,font:c.font,bold:c.bold,color:c.color};fragments.push(last);}
+   else{last={key:c.key,x,y:baseline+(c.script==='sup'?-c.size*.32:c.script==='sub'?c.size*.23:0),text:c.char,font:c.font,bold:c.bold,color:c.color,...(c.italic?{italic:true}:{})};fragments.push(last);}
    x+=c.width;
   }
   y+=px*1.35;

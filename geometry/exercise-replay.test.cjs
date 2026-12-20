@@ -14,7 +14,7 @@ test('all 71 replay into native changing drawing steps and reverse correctly',()
  for(const [cat,library] of fixtures)for(const e of cat.exercises){
   assert.ok(library.replays[e.id]);
   const [p,f]=get(e.id);
-  const base={points:[],objects:[]};const r=R.build(p,f,base,A.diff,1);
+  const base={points:[],objects:[]};const r=R.build(p,f,base,A.diff,1,A.angleObject);
   assert.equal(r.construction.steps.length,p.steps.length,e.id);
   assert.ok(r.construction.steps.filter(x=>x.patch.p.length+x.patch.o.length+x.patch.r.length>0).length>=3,e.id);
   assert.deepEqual(A.at(r.construction,0),base);
@@ -22,8 +22,8 @@ test('all 71 replay into native changing drawing steps and reverse correctly',()
   for(let i=1;i<=p.steps.length;i++){
    const {points,objects}=A.at(r.construction,i),keys=new Set(points.map(p=>p.id));
    for(const o of objects){
-    assert.ok(['segment','arc','circle'].includes(o.type));
-    for(const k of ['a','b','center','through'])if(o[k])assert.ok(keys.has(o[k]),e.id);
+    assert.ok(['segment','arc','circle','angle'].includes(o.type));
+    for(const k of ['a','b','center','through','vertex','arm','end'])if(o[k])assert.ok(keys.has(o[k]),e.id);
    }
   }
   n++;
@@ -45,7 +45,31 @@ test('b,c and height: the final stage contains both inequivalent solutions',()=>
 test('the same sidebar can rewind a solution without adding the sketch to the construction steps',()=>{
  const [p,f]=get('tri-sss');
  const zero={points:[{id:'p1',x:10,y:15,label:'A',sketch:true}],objects:[]};
- const q=R.build(p,f,zero,A.diff,2);
+ const q=R.build(p,f,zero,A.diff,2,A.angleObject);
  assert.equal(A.at(q.construction,1).points[0].sketch,true);
  assert.ok(q.construction.steps.every(x=>x.patch.p.every(p=>!p.sketch)));
+});
+test('worksheet constructions are solid black and genuine angle steps use the angle tool model',()=>{
+ let actual=0;
+ for(const [catalog,library] of fixtures)for(const e of catalog.exercises){
+  const [p,f]=get(e.id);
+  if(!library.replays[e.id])continue;
+  const r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  for(const step of r.construction.steps) for(const o of step.patch.o){
+   assert.equal(o.color,'#000000');assert.equal(o.dash,'solid');
+   if(o.type==='angle'){actual++;assert.ok(Math.abs(o.angle)>0&&Math.abs(o.angle)<=Math.PI);}
+  }
+ }
+ assert.ok(actual>=25);
+ const [p,f]=get('tri-sus'),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+ const set=A.at(r.construction,2),angle=set.objects.find(o=>o.type==='angle');
+ assert.ok(Math.abs(Math.abs(angle.angle)*180/Math.PI-70)<.001);
+ const vertex=set.points.find(p=>p.id===angle.vertex);
+ assert.equal(vertex.label,'A');
+});
+test('label rectangles stay clear of strokes, not just other labels',()=>{
+ const segments=[[{x:0,y:0},{x:110,y:100}],[{x:40,y:0},{x:40,y:110}]];
+ const text=R.placeLabels([{x:40,y:40,w:64,h:18},{x:44,y:39,w:20,h:18}],segments,{x:0,y:0,right:130,bottom:120});
+ for(const l of text)assert.ok(segments.every(([a,b])=>!R.hitsBox(a,b,l.box)));
+ assert.ok(text[0].box.r<=text[1].box.l||text[0].box.l>=text[1].box.r||text[0].box.b<=text[1].box.t||text[0].box.t>=text[1].box.b);
 });

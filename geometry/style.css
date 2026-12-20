@@ -206,11 +206,7 @@
 .exercise-notation summary{cursor:pointer;color:#27447e;font-weight:650}
 .exercise-notation ol{padding-left:1.55rem}
 .exercise-notation li{margin:5px 0}
-.exercise-practice:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 9px;border:1px solid #cad9f4;background:#edf3ff;border-radius:9px;min-width:0;flex:none}
-.exercise-practice div{display:grid;gap:1px;min-width:0}
-.exercise-practice strong,.exercise-practice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.exercise-practice span{font-size:.8rem}
-.exercise-practice button{flex:none}
+
 @media(max-width:600px){
  #exercisesDialog{max-height:94dvh;width:calc(100% - 12px)}
  .exercise-header,.exercise-content{padding:10px 12px}
@@ -218,32 +214,13 @@
  .exercise-sketch{display:grid;justify-items:center}
  .exercise-sketch svg{max-height:34dvh}
  .exercise-choice{grid-template-columns:minmax(0,1fr);gap:2px}
- .exercise-practice button{font-size:.72rem}
+
 }
 
 .exercise-legend{color:#8f2638}.exercise-legend i{background:#bd293b}
-.exercise-practice:not([hidden]){display:block;padding:7px 10px}
-.exercise-practice .exercise-work-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.exercise-practice .exercise-work-actions{display:flex;flex-flow:row wrap;justify-content:flex-end;flex:none;gap:5px}
-.exercise-practice #exercisePracticeText{min-width:0}
-.exercise-practice #exercisePracticeText span{font-size:.87rem;line-height:1.34;overflow:visible;text-overflow:clip;white-space:normal}
-.exercise-practice .exercise-guide-nav{display:flex;align-items:center;gap:6px;margin-top:5px}
-.exercise-guide-nav output{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:44px;text-align:center}
-.exercise-guide-nav span{font-size:.84rem;line-height:1.27;white-space:normal;overflow:visible;text-overflow:clip}
-.exercise-guide-nav button{flex:none}
-.exercise-full-guide{margin-top:5px;max-height:22dvh;overflow:auto;overscroll-behavior:contain}
-.exercise-full-guide summary{color:#263a62;font-size:.81rem;cursor:pointer}
-.exercise-full-guide ol{padding-left:1.75em;margin:.4rem 0}
-.exercise-full-guide li{margin:.26rem 0}
-.exercise-full-guide .btn{width:100%;text-align:left;white-space:normal;font-size:.82rem}
-.exercise-full-guide [aria-current=step]{background:#e5edff;border-color:#7896ed}
-.exercise-full-guide p{font-size:.83rem;margin:.5rem 0}
+
 .exercise-error{color:#99162c;font-size:.85rem;margin:6px 0 0}
 .exercise-error:empty{display:none}
-@media(max-width:600px){
- .exercise-practice .exercise-work-head{display:grid;grid-template-columns:1fr}
- .exercise-practice .exercise-work-actions{justify-content:flex-start}
- .exercise-practice #exercisePracticeText span{font-size:.79rem}
- .exercise-practice #exerciseGuideStep{font-size:.78rem}
- .exercise-full-guide{max-height:16dvh}
-}
+
+/* Keep the existing construction drawer above the whole visible worksheet on phones. */
+@media (max-width:760px){#app.exercise-guide>.sidebar[data-quick-family="construction"]{max-height:min(34dvh,250px)}}

@@ -11,7 +11,8 @@ function draftStore(){
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-let sharedMode=location.hash===COPY_HASH?'copy':null;
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
 let state=initial(),view={x:0,y:0,scale:44},size={w:900,h:550},tool='select',family='triangle',selected=null,pending={},mouse=null,snapHint=null,drag=null,space=false,editing=null;
@@ -329,13 +330,13 @@ function polyCenter(o){const pts=o.vertices.map(id=>point(id));if(pts.some(p=>!p
 function labelDescriptor(key){
  if(measurementLabels.has(key))return measurementLabels.get(key);
  const [id,side,index]=key.split(':'),p=pBy(id),o=oBy(id);
- if(p){const pos=point(id);if(!pos)return null;let off=p.labelOffset;if(!off&&p.owner){const owner=oBy(p.owner),c=owner&&polyCenter(owner);if(c){const d=G.sub(pos,c),l=G.len(d)||1;off={x:d.x/l*18,y:d.y/l*18};}}return {target:p,owner:pBy(id).owner,text:p.label+(p.aliases?.length?' = '+p.aliases.join(' = '):''),pos,offset:off||footLabelOffset(p)||{x:12,y:-13},color:p.style?.color||'#000000',size:18,point:true};}
+ if(p){const pos=point(id);if(!pos)return null;let off=p.labelOffset;if(!off&&p.owner){const owner=oBy(p.owner),c=owner&&polyCenter(owner);if(c){const d=G.sub(pos,c),l=G.len(d)||1;off={x:d.x/l*18,y:d.y/l*18};}}return {target:p,owner:pBy(id).owner,text:p.label+(p.aliases?.length?' = '+p.aliases.join(' = '):''),pos,offset:off||footLabelOffset(p)||{x:12,y:-13},color:p.style?.color||'#000000',size:p.exerciseSketch?14:18,point:true};}
  if(!o)return null;
  if(o.type==='polygon'&&!side)return null;
  if(side==='side') {const i=Number(index),c=curve(id+':'+i),center=polyCenter(o);if(!c||!center)return null;const pos=G.mul(G.add(c.a,c.b),.5),d=G.sub(pos,center),n=G.len(d)||1;return {target:o,side:i,text:o.sideLabels[i],pos,offset:o.sideOffsets?.[i]||{x:d.x/n*17,y:d.y/n*17},color:o.color,size:17};}
  let pos=null;if(o.type==='angle')pos=point(o.vertex);else if(o.type==='measure'){const ps=o.refs.map(id=>point(id));if(ps.every(Boolean))pos=o.mode==='angle'?ps[1]:G.mul(G.add(ps[0],ps[1]),.5);}else if(o.foot&&point(o.through)&&point(o.foot))pos=G.mul(G.add(point(o.through),point(o.foot)),.5);else if(o.type==='polygon')pos=polyCenter(o);else{const c=curve(id);if(c?.a)pos=G.mul(G.add(c.a,c.b),.5);else if(c){const angle=o.type==='arc'?c.start+c.sweep/2:-Math.PI/4;pos=G.add(c.c,{x:c.r*Math.cos(angle),y:c.r*Math.sin(angle)});}}
  const text=o.label||(o.type==='segment'&&!o.customLabel?(pBy(o.a)?.label||'')+(pBy(o.b)?.label||''):'');
- return pos?{target:o,text,pos,offset:o.labelOffset||{x:10,y:-10},color:o.color,size:17}:null;
+ return pos?{target:o,text,pos,offset:o.labelOffset||{x:10,y:-10},color:o.color,size:o.exerciseSketch?14:17}:null;
 }
 const pointRefs=o=>o.vertices||[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,o.foot,...(o.refs||[])];
 const ownLabel=(thing,key,fallback)=>typeof thing?.[key]==='boolean'?thing[key]:fallback;
@@ -364,8 +365,8 @@ function labelVisible(d){
 function drawLabel(key,parent){const d=labelDescriptor(key);if(!d||!d.text||!labelVisible(d))return;const s=toScreen(d.pos),o=d.offset,kind=d.point?'point':d.side!==undefined||['line','segment','parallel','perp','circle','arc'].includes(d.target.type)?'line':'object';const node=el('text',{x:s.x+o.x,y:s.y+o.y,fill:d.color,'font-size':d.size,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'#ffffff','stroke-width':4,'stroke-linejoin':'round','data-label':key,'data-label-kind':kind,'font-family':'Inter, system-ui, Segoe UI, sans-serif','font-style':kind==='line'?'italic':'normal'},parent);const pattern=/(_[a-zA-Z0-9]+)/g;let start=0;for(const m of d.text.matchAll(pattern)){if(m.index>start)node.appendChild(document.createTextNode(d.text.slice(start,m.index)));const span=el('tspan',{'baseline-shift':'sub','font-size':12},node);span.textContent=m[0].slice(1);start=m.index+m[0].length;}node.appendChild(document.createTextNode(d.text.slice(start)));}
 const noteBy=id=>state.notes?.find(n=>n.id===id);
 const noteMetrics=new Map();
-function measureNote(text,size,bold){
- const font=(bold?'bold ':'')+size+'px Arial',key=font+'|'+text;
+function measureNote(text,size,bold,italic=false){
+ const font=(italic?'italic ':'')+(bold?'bold ':'')+size+'px Arial',key=font+'|'+text;
  if(!noteMetrics.has(key)){
   noteMeasure??=document.createElement('canvas').getContext?.('2d');
   if(noteMeasure)noteMeasure.font=font;
@@ -391,6 +392,7 @@ function drawNotes(){
   el('rect',{x,y,width,height:h,rx:3,fill:n.background||'transparent',stroke:n.borderWidth?n.borderColor:'none','stroke-width':n.borderWidth},g);
   for(const f of layout.fragments){
    const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,'xml:space':'preserve'},g);
+   if(f.italic)t.setAttribute('font-style','italic');
    t.textContent=f.text;
   }
   if(interactive&&selectedNote===n.id){
@@ -1417,40 +1419,80 @@ $('noteDelete').addEventListener('click',()=>{
  transact(()=>{selectedNote=null;state.notes=state.notes.filter(n=>n.id!==id);});
  $('noteDialog').close();status('Text byl odstraněn. Změnu můžeš vrátit.');
 });
-function addExerciseSketch(sketch){
- if(!sketch||!Array.isArray(sketch.points)||sketch.points.length>40||
+function worksheetNote(text,x,y,width){
+ const at=fromScreen({x,y});let id=1;while(noteBy('n'+id))id++;
+ const runs=String(text).split(/(<(?:i|sub|sup)>[^<>]+<\/(?:i|sub|sup)>)/gi).filter(Boolean).map(part=>{
+  const m=part.match(/^<(i|sub|sup)>([^<>]+)<\/\1>$/i);
+  return {text:m?m[2]:part,bold:false,size:16,color:'#000000',italic:m?.[1]==='i',script:['sub','sup'].includes(m?.[1])?m[1]:''};
+ });
+ const note={...N.box({width,height:24}),id:'n'+id,...at,left:false,runs};
+ state.notes.push(note);return noteFrame(note).h;
+}
+function addExerciseSketch(sketch,bounds){
+ if(!sketch||!Array.isArray(sketch.points)||!sketch.points.length||sketch.points.length>40||
     !sketch.points.every(p=>Array.isArray(p)&&typeof p[0]==='string'&&Number.isFinite(p[1])&&Number.isFinite(p[2])&&Math.abs(p[1])<=1&&Math.abs(p[2])<=1&&typeof p[3]==='string'))throw Error('Chybí geometrie náčrtku.');
- const small=size.w<620;
- const width=Math.min(size.w*(small?.39:.30),245)/view.scale;
- const anchor=fromScreen({x:Math.min(size.w*(small?.27:.22),166),y:Math.min(size.h*.25,148)});
- const ids=new Map(),normal='#233652',given='#bd293b';
- const at=(x,y)=>({x:anchor.x+x*width,y:anchor.y+y*width});
- const mark=(x,y,label='')=>addPoint(at(x,y),{sketch:true,helper:!label,label,labelVisible:!!label,
-  ...(label?{labelOverride:true,labelOffset:label.includes('_0')?{x:0,y:20}:{x:x<0?-19:14,y:y<0?-14:15}}:{}),
-  style:{...state.defaults,color:normal,width:1.55}});
- const opts=(known,helper=false)=>({sketch:true,exerciseSketch:true,color:known?given:normal,width:known?2.45:1.50,dash:helper?'dashed':'solid',labelOverride:false,fill:false});
+ const R=window.GeometryExerciseReplay,normal='#233652',given='#bd293b';
+ const logical=new Map(sketch.points.map(([k,x,y])=>[k,{x,y}]));
+ const all=[...logical.values()];
+ for(const [a,b] of sketch.circles||[]){
+  const A=logical.get(a),B=logical.get(b),r=G.dist(A,B);
+  all.push({x:A.x-r,y:A.y-r},{x:A.x+r,y:A.y+r});
+ }
+ const lo={x:Math.min(...all.map(p=>p.x)),y:Math.min(...all.map(p=>p.y))};
+ const hi={x:Math.max(...all.map(p=>p.x)),y:Math.max(...all.map(p=>p.y))};
+ const sx=bounds.right-bounds.x,sy=bounds.bottom-bounds.y;
+ const prop=Math.max(24,Math.min(260,(sx-Math.min(88,sx*.4))/Math.max(.4,hi.x-lo.x),(sy-Math.min(70,sy*.39))/Math.max(.4,hi.y-lo.y)));
+ const xy=(x,y)=>({x:bounds.x+sx/2+(x-(hi.x+lo.x)/2)*prop,y:bounds.y+sy/2+(y-(hi.y+lo.y)/2)*prop});
+ const pts=new Map(sketch.points.map(([k,x,y])=>[k,xy(x,y)]));
+ const ids=new Map(),segments=[],labels=[];
+ const specs=(color,width)=>({sketch:true,exerciseSketch:true,color,width,dash:'solid',labelOverride:false,fill:false});
+ const addLabel=(pos,where,label,apply)=>{
+  const w=Math.ceil(measureNote(label.replace(/_([a-z0-9])/gi,'$1'),14,false,true))+12;
+  labels.push({x:where.x,y:where.y,w,h:20,apply:z=>apply(G.sub(z,pos))});
+ };
+ const mid={x:bounds.x+sx/2,y:bounds.y+sy/2};
  const fmt=n=>Number(n).toLocaleString('cs-CZ',{maximumFractionDigits:2});
- for(const [key,x,y,label] of sketch.points)ids.set(key,mark(x,y,label));
- for(const [a,b,k,h,name='',len=null] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(point(ids.get(a)),point(ids.get(b)))>G.EPS){
-  const A=point(ids.get(a)),B=point(ids.get(b)),m=G.mul(G.add(A,B),.5),ab=G.sub(B,A);
-  let u=G.mul({x:-ab.y,y:ab.x},1/G.len(ab));if(G.dot(u,G.sub(m,anchor))<0)u=G.mul(u,-1);
+ for(const [k,,,label] of sketch.points){
+  const pos=pts.get(k),id=addPoint(fromScreen(pos),{sketch:true,exerciseSketch:true,helper:!label,label,labelVisible:!!label,labelOverride:!!label,style:{...state.defaults,color:normal,width:1.55}});
+  ids.set(k,id);
+  if(label){
+   let u=G.sub(pos,mid);if(G.len(u)<.01)u={x:0,y:1};u=G.mul(u,1/G.len(u));
+   addLabel(pos,G.add(pos,G.mul(u,16)),label,o=>{pBy(id).labelOffset=o;});
+  }
+ }
+ for(const [a,b,k,h,name='',len=null] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(pts.get(a),pts.get(b))>.01){
+  const A=pts.get(a),B=pts.get(b),m=G.mul(G.add(A,B),.5),ab=G.sub(B,A);
+  segments.push([A,B]);
+  let u=G.mul({x:-ab.y,y:ab.x},1/G.len(ab));if(G.dot(u,G.sub(m,mid))<0)u=G.mul(u,-1);
   const label=Number.isFinite(len)?(name?name+' = ':'')+fmt(len)+' cm':name;
-  addObject({type:'segment',a:ids.get(a),b:ids.get(b),...opts(k,h),label,labelOverride:!!label,labelOffset:G.mul(u,15)});
+  const item=addObject({type:'segment',a:ids.get(a),b:ids.get(b),...specs(k?given:normal,k?2.45:h?1.15:1.5),label,labelOverride:!!label});
+  if(label){
+   const distance=13+Math.abs(u.x)*Math.min(38,measureNote(label,14,false)/2);
+   addLabel(m,G.add(m,G.mul(u,distance)),label,o=>{item.labelOffset=o;});
+  }
  }
- for(const [a,b] of sketch.circles||[])if(ids.has(a)&&ids.has(b)&&G.dist(point(ids.get(a)),point(ids.get(b)))>G.EPS)addObject({type:'circle',center:ids.get(a),through:ids.get(b),...opts(true)});
+ for(const [a,b] of sketch.circles||[])if(ids.has(a)&&ids.has(b)&&G.dist(pts.get(a),pts.get(b))>.01){
+  addObject({type:'circle',center:ids.get(a),through:ids.get(b),...specs(given,2.1)});
+  segments.push(...R.curveSegments(pts.get(a),G.dist(pts.get(a),pts.get(b)),0,G.TAU));
+ }
  for(const [a,b,c,deg] of sketch.angles||[])if([a,b,c].every(x=>ids.has(x))){
-  const center=ids.get(b),p=point(center),u=G.sub(point(ids.get(a)),p),v=G.sub(point(ids.get(c)),p);
-  if(G.len(u)<G.EPS||G.len(v)<G.EPS)continue;
-  const start=Math.atan2(u.y,u.x),sweep=Math.atan2(G.cross(u,v),G.dot(u,v)),r=Math.min(width*.13,G.len(u)*.37,G.len(v)*.37);
-  const through=addPoint(G.radial(p,r,start),{sketch:true,helper:true,labelVisible:false});
-  addObject({type:'arc',center,through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,exerciseAngleValue:Number.isFinite(deg)?fmt(deg)+'°':null,...opts(true)});
+  const p=pts.get(b),u=G.sub(pts.get(a),p),v=G.sub(pts.get(c),p);
+  if(G.len(u)<.01||G.len(v)<.01)continue;
+  const start=Math.atan2(u.y,u.x),sweep=Math.atan2(G.cross(u,v),G.dot(u,v)),r=Math.min(24,G.len(u)*.37,G.len(v)*.37);
+  const through=addPoint(fromScreen(G.radial(p,r,start)),{sketch:true,helper:true,labelVisible:false});
+  const label=Number.isFinite(deg)?fmt(deg)+'°':'';
+  const item=addObject({type:'arc',center:ids.get(b),through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...specs(given,2.1),label,labelOverride:!!label});
+  segments.push(...R.curveSegments(p,r,start,sweep));
+  if(label){
+   const where=start+sweep/2,pos=G.radial(p,r,where);
+   addLabel(pos,G.radial(p,r+17,where),label,o=>{item.labelOffset=o;});
+  }
  }
- let n=1;while(noteBy('n'+n))n++;
- const title=at(-.5,Math.min(...sketch.points.map(p=>p[2]))-.15);
- state.notes.push({...N.box({width:110,height:24}),id:'n'+n,...title,left:true,runs:[{text:'Náčrtek',bold:true,size:14,color:normal,script:''}]});
+ for(const [i,z] of R.placeLabels(labels,segments,bounds).entries())labels[i].apply({x:z.x,y:z.y});
 }
 const exerciseEvent=()=>{if(typeof window.CustomEvent==='function')window.dispatchEvent(new window.CustomEvent('geometry:exercise',{detail:window.GeometryExerciseBoard.current()}));};
-function guideView(frames){
+function guideView(frames,box){
+ if(!frames)return {x:(size.w/2-(box.x+box.right)/2)/44,y:(size.h/2-(box.y+box.bottom)/2)/44,scale:44};
  const pts=frames.flatMap(f=>[
   ...f.points.map(([x,y])=>({x,y})),
   ...f.edges.flatMap(([x,y,X,Y])=>[{x,y},{x:X,y:Y}]),
@@ -1458,46 +1500,76 @@ function guideView(frames){
  ]);
  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
  const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);
- const small=size.w<620,w=small?size.w*.83:size.w*.69,h=small?size.h*.71:size.h*.83;
- const scale=Math.max(10,Math.min(96,w/Math.max(3,b-a),h/Math.max(3,d-c)));
- return {x:(a+b)/2-(small?0:size.w*.12)/scale,y:(c+d)/2-(small?size.h*.10:0)/scale,scale};
+ const scale=Math.max(10,Math.min(88,(box.right-box.x-30)/Math.max(3,b-a),(box.bottom-box.y-32)/Math.max(3,d-c)));
+ return {x:(a+b)/2+(size.w/2-(box.x+box.right)/2)/scale,y:(c+d)/2+(size.h/2-(box.y+box.bottom)/2)/scale,scale};
 }
-function beginExercise(p,frames,onStart){
+function openConstructionPlayback(){
+ setDrawer('tools',true,'construction');showReplay(0);
+}
+function exerciseWorksheet(p,frames){
+ // Measure the real canvas and the existing, open procedure drawer.
+ const rect=shell.getBoundingClientRect();
+ size={w:Math.max(1,rect.width),h:Math.max(1,rect.height)};
+ const drawer=$('toolDrawer').getBoundingClientRect();
+ const mobile=matchMedia('(max-width:760px)').matches;
+ const margin=12,right=size.w-14;
+ const x=frames&&!mobile?Math.max(margin,drawer.right-rect.left+18):margin;
+ const y=frames&&mobile?Math.max(margin,drawer.bottom-rect.top+9):margin;
+ // Choose layout before projecting world objects. The note uses the same
+ // model and measured line layout as manually inserted text.
+ const width=Math.min(760,right-x), noteAt={x:0,y:0};
+ const height=worksheetNote(p.prompt,noteAt.x,noteAt.y,width);
+ const yCaption=y+height+3,top=yCaption+26;
+ const sketchW=mobile?right-x:Math.min(330,Math.max(140,(right-x)*.43));
+ const sketchH=Math.min(272,Math.max(98,size.h-top-14));
+ const drawing={x:x+sketchW+12,y:Math.max(y+height+12,top-5),right,bottom:size.h-12};
+ if(drawing.right-drawing.x<145){
+  drawing.x=x;drawing.y=top+Math.min(sketchH,Math.max(125,(size.h-top)*.47))+8;
+ }
+ const sketchEnd=drawing.x===x?Math.min(top+sketchH,drawing.y-8):top+sketchH;
+ view=guideView(frames,drawing);
+ Object.assign(state.notes[0],fromScreen({x,y}));
+ worksheetNote('Náčrtek',x,yCaption,110);
+ addExerciseSketch(p.sketch,{x,y:top,right:x+sketchW,bottom:sketchEnd});
+}
+function beginExercise(p,frames,onStart,{isolated=false}={}){
  const guide=Array.isArray(frames),beforeState=replaySource||state;
- // Validate the guide before offering to overwrite anything.
  if(guide){
-  const test=window.GeometryExerciseReplay.build(p,frames,{points:[],objects:[]},A.diff,1);
+  const test=window.GeometryExerciseReplay.build(p,frames,{points:[],objects:[]},A.diff,1,A.angleObject);
   if(!validConstruction(test.construction,{...initial(),...test.scene}))throw Error('Konstrukční postup se nepodařilo načíst.');
  }
- requestTaskReplacement(()=>{
+ const start=()=>{
   finishEdit();abortDrag();cancel(false);
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
-  sharedMode=null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
-  const fresh=initial();
-  state={...fresh,settings:{...beforeState.settings,showGrid:beforeState.exerciseAssignment?.userShowGrid??beforeState.settings.showGrid},defaults:{...beforeState.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid:beforeState.exerciseAssignment?.userShowGrid??beforeState.settings.showGrid}};
-  const keepScale=view.scale;
-  view={x:0,y:0,scale:keepScale};
+  sharedMode=isolated?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
+  const fresh=initial(),userShowGrid=beforeState.exerciseAssignment?.userShowGrid??beforeState.settings.showGrid;
+  state={...fresh,settings:{...beforeState.settings,showGrid:guide?false:userShowGrid},defaults:{...beforeState.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',userShowGrid}};
   undoStack=[];redoStack=[];setTool('select');
-  setDrawer('tools',false);
+  $('app').classList.toggle('exercise-guide',guide);
+  setDrawer('tools',guide,guide?'construction':'');
   if(guide){
-   state.settings.showGrid=false;
-   view=guideView(frames);
-   addExerciseSketch(p.sketch);
-   const baked=window.GeometryExerciseReplay.build(p,frames,A.scene(state),A.diff,state.nextId);
+   // Reserve space for the actual list height even when the previous board
+   // had fewer steps. At this point the drawables are still off the board.
+   state.construction.steps=Array.from({length:frames.length},(_,i)=>({text:p.steps[i].join(': '),patch:{p:[],o:[],r:[]}}));
+   refreshAdvancedUI();state.construction.steps=[];
+  }
+  exerciseWorksheet(p,frames);
+  if(guide){
+   const baked=window.GeometryExerciseReplay.build(p,frames,A.scene(state),A.diff,state.nextId,A.angleObject);
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
-   recordedScene=A.scene(state);invalidate();showReplay(0);saveLocal();
+   recordedScene=A.scene(state);invalidate();openConstructionPlayback();saveLocal();
   }else{
+   state.construction={base:A.scene(state),steps:[]};
    recordedScene=A.scene(state);invalidate();saveLocal();refreshUI();render();
-   status('Čistá plocha je připravená. Zadání a náčrtek můžeš otevřít nahoře.');
+   status('Rýsuj přímo na ploše. Řešení si můžeš otevřít vedle svého výkresu.');
   }
   exerciseEvent();onStart?.();
- },guide?'Otevřít řešení':'Začít samostatné rýsování');
+ };
+ if(isolated)start();else requestTaskReplacement(start,guide?'Otevřít řešení':'Začít samostatné rýsování');
 }
 window.GeometryExerciseBoard={
  open:beginExercise,
  current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
- step(i){if(replaySource&&state.exerciseAssignment?.mode==='guide')showReplay(i);},
- insert(sketch){if(replaySource)return false;finishEdit();setTool('select');transact(()=>addExerciseSketch(sketch));status('Náčrtek je na ploše. Do postupu konstrukce se nezapisuje.');return true;}
 };
 let pendingReplacement=null;
 function requestTaskReplacement(action,title='Nová úloha'){
@@ -1514,8 +1586,8 @@ function acceptTaskReplacement(){
 function startNewTask(){
  clearDrawing();
  if(state.exerciseAssignment?.userShowGrid!==undefined)state.settings.showGrid=state.exerciseAssignment.userShowGrid;
- delete state.exerciseAssignment;
- if(new URLSearchParams(location.hash.slice(1)).has('g2'))history.replaceState(null,'',location.pathname+location.search);
+ delete state.exerciseAssignment;$('app').classList.toggle('exercise-guide',false);
+ const url=new URL(location.href);if(url.searchParams.has('reseni')||new URLSearchParams(url.hash.slice(1)).has('g2')){url.searchParams.delete('reseni');url.hash='';history.replaceState(null,'',url);sharedMode=null;}
  view={x:0,y:0,scale:44};saveLocal();render();exerciseEvent();
  status('Nová úloha je připravená.');
 }
@@ -1611,7 +1683,7 @@ function drawAngleAnchor(q){
  }
  anglePreviewMarker(a,'arm');
 }
-function makeAngle(vq,aq,choice){const arm=createPoint(aq),vertex=createPoint(vq),end=addPoint(choice.point,{dep:{kind:'angle',vertex,arm,angle:choice.angle,radius:choice.radius}});return addObject({type:'angle',vertex,arm,end,angle:choice.angle,label:'',showAngles:false,labelOffset:{x:23,y:-25}});}
+function makeAngle(vq,aq,choice){const arm=createPoint(aq),vertex=createPoint(vq),end=addPoint(choice.point,{dep:{kind:'angle',vertex,arm,angle:choice.angle,radius:choice.radius}});return addObject(A.angleObject(vertex,arm,end,choice.angle));}
 function drawProtractor(){const v=pending.first,a=pending.angleArm,u=G.sub(a,v);if(G.len(u)<1e-8)return;const s=toScreen(v),rotation=Math.atan2(u.y,u.x)*180/Math.PI,r=protractorRadius();const choice=angleChoice(mouse||a),side=choice.side;if(state.settings.showInstruments){const g=el('g',{transform:`translate(${s.x} ${s.y}) rotate(${rotation})`,'pointer-events':'none','data-protractor':'true','data-angle-side':side});el('path',{d:`M${-r} 0A${r} ${r} 0 0 ${side<0?1:0} ${r} 0Z`,fill:'#b0dce8','fill-opacity':.32,stroke:'#65a3bb','stroke-width':1.4},g);el('path',{d:`M${-r*.72} 0A${r*.72} ${r*.72} 0 0 ${side<0?1:0} ${r*.72} 0`,fill:'none',stroke:'#90becf','stroke-width':1},g);for(let d=0;d<=180;d++){const angle=d*Math.PI/180,inner=r-(d%10===0?16:d%5===0?10:5),x=Math.cos(angle),y=side*Math.sin(angle);el('path',{d:`M${x*inner} ${y*inner}L${x*r} ${y*r}`,stroke:'#527f98','stroke-width':d%10===0?1.1:.55},g);if(d%10===0){const t=el('text',{x:x*(r-29),y:y*(r-29),fill:'#456c86','font-size':10,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=d;}}el('path',{d:'M-8 0H8M0 -8V8',stroke:'#af6274','stroke-width':1.4},g);if(choice.degrees!==null){const rad=choice.degrees*Math.PI/180;el('circle',{cx:Math.cos(rad)*r,cy:side*Math.sin(rad)*r,r:5,fill:'#426ee8'},g);}}
  previewPath({type:'ray',a:v,b:a});
  if(choice.point){previewPath({type:'ray',a:v,b:choice.point});const badgeAt=G.radial(v,px(44),Math.atan2(u.y,u.x)+choice.angle/2);textAt(badgeAt,fmtCm(choice.degrees)+'°',{x:0,y:0},svg,state.defaults.color,{'font-size':17,'data-angle-preview':'true'});}
@@ -1918,13 +1990,13 @@ function leaveReplay(){
  const fromLink=sharedMode==='view';
  if(fromLink){
   if(typeof history==='undefined')return;
-  try{history.replaceState(null,'',location.pathname+location.search+COPY_HASH);}catch{status('Kopii se nepodařilo otevřít k úpravám.');return;}
+  try{const search=new URLSearchParams(location.search);search.delete('reseni');history.replaceState(null,'',location.pathname+(search.size?'?'+search:'')+COPY_HASH);}catch{status('Kopii se nepodařilo otevřít k úpravám.');return;}
   sharedMode='copy';
  }
  state=replaySource;replaySource=null;recordedScene=A.scene(state);invalidate();refreshUI();render();
  if(fromLink){saveLocal();if(storageOK)status('Upravuješ samostatnou kopii. Natrvalo ji uložíš do prohlížeče nebo do PC.');}
  else status('Nákres je připravený k úpravám.');
- if(state.exerciseAssignment)exerciseEvent();
+ $('app').classList.toggle('exercise-guide',false);if(state.exerciseAssignment)exerciseEvent();
 }
 function appendStepLabel(node,step){
  const text=printedIndices(step.text);
@@ -1960,12 +2032,12 @@ function refreshAdvancedUI(){
  const list=$('constructionSteps');list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>showReplay(i+1));li.appendChild(b);list.appendChild(li);});$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
-async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
+async function shareDrawing(){finishEdit();const button=$('share');button.disabled=true;try{const code=await A.encode(replaySource||state,view),url=new URL(location.href);url.searchParams.delete('cviceni');url.searchParams.delete('reseni');url.hash='g2='+code;$('shareUrl').value=url.href;$('shareInfo').textContent=(replaySource||state).construction.steps.length+' kroků · '+url.href.length.toLocaleString('cs-CZ')+' znaků v odkazu';$('shareDialog').showModal();}catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}finally{button.disabled=false;}}
 let sharedRead=0;
 async function loadShared(){
  const hash=location.hash,ticket=++sharedRead;
  const code=new URLSearchParams(hash.slice(1)).get('g2');
- if(!code){if(!hash&&sharedMode)location.reload();return;}
+ if(!code){if(!hash&&sharedMode&&!exerciseReview)location.reload();return;}
  try{
   const result=await A.decode(code),data=result.state;
   if(ticket!==sharedRead||hash!==location.hash)return;
@@ -2191,5 +2263,5 @@ const browserDrawingControls=window.GeometryDrawings?.setup({button:$('browserDr
 });
 new ResizeObserver(()=>{const r=shell.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);if(w!==size.w||h!==size.h)clearSelectionPulse();size={w,h};render();}).observe(shell);
 refreshUI();render();
-if(state.exerciseAssignment?.mode==='guide'&&state.construction.steps.length&&!location.hash)showReplay(0);
+if(!exerciseReview&&state.exerciseAssignment?.mode==='guide'&&state.construction.steps.length&&!location.hash){$('app').classList.add('exercise-guide');openConstructionPlayback();}
 })();
