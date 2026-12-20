@@ -1,6 +1,6 @@
 # Geometry
 
-Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, základní vlastnosti jsou stále dostupné v bublinách pod plátnem. Vedle jsou prvky nákresu, klepnutím na bublinu se prvek vybere k úpravě. Pokročilé volby otevřeš tlačítkem Další vlastnosti; oba rozšířené panely nezmenšují plátno. Na úzké obrazovce se obě lišty dají posouvat vodorovně.
+Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, základní vlastnosti jsou stále dostupné v bublinách pod plátnem. Vedle jsou prvky nákresu, klepnutím na bublinu se prvek vybere k úpravě. Pokročilé volby otevřeš tlačítkem Další vlastnosti; oba rozšířené panely nezmenšují plátno. Na mobilu je dole přepínač **Výkres · Náčrtek · Postup · Nástroje · Nabídka**. Vždy je otevřený jen jeden pohled. Náčrtek obsahuje zadání a známé prvky, postup využívá stávající seznam kroků. Klepnutí na krok ukáže odpovídající výkres a šipkami v něm lze pokračovat bez návratu do seznamu. Ukládání, vlastnosti a seznam prvků jsou v Nabídce. Rozložení na počítači zůstává stejné.
 
 ## Útvary a změna rozměrů
 
