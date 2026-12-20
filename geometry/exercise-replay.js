@@ -255,6 +255,29 @@
    }
    return stages;
   }
+  if(id==='tri-a-va-tb'){
+   put('B',[0,0]);put('C',[6,0]);edges.push(edge('B','C'));stage();
+   // The midpoint of AC is halfway between BC and the line of height 4.
+   edges.push([-6,2,7,2,'helper','parallel-to-BC']);stage();circle('B',5);
+   for(const [j,sign] of [[1,1],[2,-1]]){
+    const N='N_'+j,A='A_'+j,x=sign*Math.sqrt(25-4);
+    put(N,[x,2]);stage();put(A,[2*x-6,4]);stage();
+    close(A,'B','C');
+   }
+   return stages;
+  }
+  if(id==='tri-b-gamma-ta'){
+   put('A',[5,0]);put('C',[0,0]);edges.push(edge('A','C'));stage();
+   const theta=40*Math.PI/180,u=Math.cos(theta),v=-Math.sin(theta),center=5*u;
+   const shift=Math.sqrt(3.6**2-(5*v)**2);
+   arcs.push([0,0,.7,0,-theta,'helper',false,true,'ACX']);stage();circle('A',3.6);
+   for(const [j,sign] of [[1,1],[2,-1]]){
+    const M='M_'+j,B='B_'+j,d=center+sign*shift;
+    put(M,[d*u,d*v]);stage();put(B,[2*d*u,2*d*v]);stage();
+    close('A',B,'C');
+   }
+   return stages;
+  }
   if(id==='tri-circum-ab'){
    const h=Math.sqrt(16-9),C=pt(3,h),theta=Math.atan2(h,3),alpha=2*Math.asin(5/8);
    put('O',[0,0]);stage();circle('O',4,'given');put('C',C);stage();
@@ -283,8 +306,9 @@
  }
  const compassTransfers={
   'tri-b-beta-ta':[['C′','A','C']],
-  'tri-a-va-tb':[['A','N','C']],
+  'tri-a-va-tb':[['A_1','N_1','C'],['A_2','N_2','C']],
   'tri-b-alpha-ta':[['B','M','C']],
+  'tri-b-gamma-ta':[['B_1','M_1','C'],['B_2','M_2','C']],
   'tri-b-va-ta':[['B_1','M_1','C'],['B_2','M_2','C']],
   'tri-b-va-tc':[['B_1','M_1','A'],['B_2','M_2','A']],
   'tri-a-ta-tb':[['A','N','C']],
@@ -553,11 +577,13 @@
      const ref=['parallel','perp'].includes(piece.type)&&S.objects.find(o=>o.id===piece.base&&o.type==='segment');
      return ref&&on(angleDir(byId.get(ref.a),byId.get(ref.b))+(piece.type==='perp'?Math.PI/2:0));
     };
-    const line=(exercise.id==='tri-b-va-ta'&&S.objects.find(common))||object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
+    const secondArm=exercise.id==='tri-b-gamma-ta'&&S.objects.find(o=>o.type==='angle'&&o.vertex===B.id&&
+     Math.abs(delta(angleDir(B,byId.get(o.end)),angleDir(B,A)))<.0002);
+    const line=secondArm||(exercise.id==='tri-b-va-ta'&&S.objects.find(common))||object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
     const r=distance(A,B),start=angleDir(A,P)-Math.PI/8,sweep=Math.PI/4,V=radial(A,r,start);
     const arc=object(arcKey,'helper',{type:'arc',center:A.id,through:pid(V.x,V.y),start,sweep,startFromThrough:true,
      label:curveLabel(arcKey,'arc'),labelOverride:true,worksheetRadiusRef:B.id});
-    P.worksheetTransfer={center:A.id,source:B.id,line:line.id,arc:arc.id};
+    P.worksheetTransfer={center:A.id,source:B.id,line:line.id,arc:arc.id,...(secondArm?{arm:'end'}:{})};
    }
    const outlines=[];
    if(order.length>=3){

@@ -62,7 +62,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.deepEqual(await arcs(),preserved);
   const variants={
    'tri-b-va-ta':['△AB₁C','△AB₂C'],'tri-b-va-tb':['△AB₁C','△AB₂C'],'tri-b-va-tc':['△AB₁C','△AB₂C'],
-   'tri-circum-ab':['△A₁BC','△A₂BC'],'quad-par-ave':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
+   'tri-circum-ab':['△A₁BC','△A₂BC'],'tri-a-va-tb':['△A₁BC','△A₂BC'],'tri-b-gamma-ta':['△AB₁C','△AB₂C'],'quad-par-ave':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
    'quad-trap-acvb':['Čtyřúhelník ABC₁D₁','Čtyřúhelník ABC₂D₂'],
   };
   for(const [id,expected] of Object.entries(variants)){
@@ -84,6 +84,12 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
     const mid=math.findIndex(x=>/^M₁; M₁ ∈ /.test(x)),radius=math.findIndex(x=>/\(M₁; \|M₁[AC]\|\)/.test(x));
     const intersection=math.findIndex(x=>/^B₁; B₁ ∈ /.test(x));
     assert.ok(mid>=0&&radius>mid&&intersection===radius+1,math);
+   }
+   if(id==='tri-b-gamma-ta'){
+    const angle=math.findIndex(x=>/∡ACX;/.test(x));
+    const midpoint=math.findIndex(x=>/^M₁; M₁ ∈ ↦CX ∩ /.test(x));
+    const vertex=math.findIndex(x=>/^B₁; B₁ ∈ ↦CX ∩ /.test(x));
+    assert.ok(angle>=0&&angle<midpoint&&midpoint<vertex,math);
    }
    if(id==='tri-b-va-tc'){
     const mid=math.indexOf('N; střed úsečky AC'),perp=math.findIndex(x=>/⟂ AH; N ∈/.test(x));

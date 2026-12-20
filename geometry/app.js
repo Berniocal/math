@@ -1818,7 +1818,7 @@ function nativeExerciseSteps(baked){
 function exercisePointFacts(p){
  const transfer=p.worksheetTransfer;
  if(transfer&&oBy(transfer.line)&&oBy(transfer.arc))
-  return {intersection:[constructionBaseName(transfer.line),constructionBaseName(transfer.arc)]};
+  return {intersection:[constructionBaseName(transfer.arm?transfer.line+':'+transfer.arm:transfer.line),constructionBaseName(transfer.arc)]};
  const part=p.worksheetRatio;
  if(part&&pBy(part.start)?.label&&pBy(part.end)?.label)
   return {ratio:{start:pBy(part.start).label,end:pBy(part.end).label,denominator:part.denominator}};
