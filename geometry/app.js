@@ -2256,7 +2256,7 @@ function describeStep(patch,{worksheet=false}={}){const objects=patch.o.filter(o
  const formula=o.worksheetReason&&/^2 · \|/.test(o.worksheetReason);
  return o.label+'; ('+center+(formula?'; '+o.worksheetReason:radius?'; |'+center+radius+'|':Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')'+
   (worksheet&&o.worksheetReason&&!formula?'; '+o.worksheetReason:'');
- }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id)+(worksheet&&o.worksheetReason?'; '+o.worksheetReason:'');if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+ }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+(worksheet?(o.worksheetReason?'; '+o.worksheetReason:''):'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id));if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
 function constructionOutlineTitle(ids){
   const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
   const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
