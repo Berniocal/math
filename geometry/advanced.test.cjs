@@ -55,3 +55,11 @@ test('quiet edits never bring dependencies before their creation',()=>{
  assert.equal(A.at(r,1).points[0].dep.edge,'o4:1');
  assert.deepEqual(A.at(r,1),now);
 });
+test('sharing an existing native procedure does not trigger a reconstruction of its steps',async()=>{
+ const A=require('./advanced.js');
+ const construction={base:{points:[],objects:[]},steps:[{text:'△ABC',patch:{p:[],o:[],r:[]}}]};
+ const code=await A.encode({points:[],objects:[],construction,constructionPolicyVersion:12},{x:0,y:0,scale:44});
+ const restored=await A.decode(code);
+ assert.equal(restored.state.constructionPolicyVersion,12);
+ assert.deepEqual(restored.state.construction,construction);
+});

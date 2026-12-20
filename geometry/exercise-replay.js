@@ -41,8 +41,9 @@
    used.push(best.box);return best;
   });
  }
- function nativeAngle([x,y,r,start,sweep,mode,right]){
+ function nativeAngle([x,y,r,start,sweep,mode,right,marked]){
   const center={x,y};
+  if(marked)return {c:center,u:start,v:start+sweep,angle:sweep,mode,r};
   if(right||Math.abs(sweep)<=Math.PI+1e-5)return null;
   // Older atlas exported the long complementary SVG arc with the other center.
   // Its endpoints are correct. Reflect the center through their midpoint and
@@ -57,7 +58,7 @@
   return angles.some(({c,u,v,r})=>{
    for(const [a,b] of [[{x,y},{x:X,y:Y}],[{x:X,y:Y},{x,y}]]){
     const length=Math.hypot(b.x-a.x,b.y-a.y);
-    if(Math.hypot(a.x-c.x,a.y-c.y)>.025||length<.001||length>r*2.7)continue;
+    if(Math.hypot(a.x-c.x,a.y-c.y)>.025||length<.001)continue;
     const d=Math.atan2(b.y-a.y,b.x-a.x);
     if([u,v].some(z=>Math.abs(Math.atan2(Math.sin(d-z),Math.cos(d-z)))<.03))return true;
    }
@@ -65,60 +66,254 @@
   });
  }
  const clean=s=>String(s||'').replace(/<\/?(?:sub|sup|i)>/gi,'').slice(0,1000);
- function build(exercise,frames,base,diff,nextId,makeAngle){
+ const delta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+ const angleDir=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const letter=s=>String(s||'').match(/^[A-Z]/)?.[0]||'';
+ const pair=(a,b)=>[a,b].sort().join(':');
+ const compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
+ // Three atlas items had a final diagram missing vertices or did not use
+ // the quantities printed in the assignment. Construct them from exact
+ // quantities instead of giving names to inconsistent geometry.
+ function exactStages(id){
+  const pt=(x,y)=>({x,y}),sub=(a,b)=>pt(a.x-b.x,a.y-b.y),dot=(a,b)=>a.x*b.x+a.y*b.y,add=(a,b)=>pt(a.x+b.x,a.y+b.y),mul=(a,n)=>pt(a.x*n,a.y*n);
+  const cross=(a,b)=>a.x*b.y-a.y*b.x;
+  const intersection=(a,u,b,v)=>add(a,mul(u,cross(sub(b,a),v)/cross(u,v)));
+  const projection=(p,a,b)=>add(a,mul(sub(b,a),dot(sub(p,a),sub(b,a))/dot(sub(b,a),sub(b,a))));
+  const angleEntry=(P,a,b,tag)=>{
+   const u=angleDir(P,a),v=angleDir(P,b);
+   return [P.x,P.y,.48,u,delta(v,u),'helper',false,true,tag];
+  };
+  if(id==='tri-r-angles'){
+   const r=1.5,I=pt(0,0),P=pt(0,r),beta=55*Math.PI/180,gamma=65*Math.PI/180;
+   const B=pt(-r/Math.tan(beta/2),r),C=pt(r/Math.tan(gamma/2),r);
+   const A=intersection(B,pt(Math.cos(beta),-Math.sin(beta)),C,pt(-Math.cos(gamma),-Math.sin(gamma)));
+   const Q=projection(I,A,B),R=projection(I,C,A);
+   const points={I,P,Q,R,A,B,C},base=[['I',I],['P',P]];
+   const at=(p,mode='given')=>[p.x,p.y,r,mode];
+   const tangents=[P,Q,R].map(T=>{
+    const U=pt(-T.y,T.x),a=add(T,mul(U,3.8)),b=add(T,mul(U,-3.8));
+    return [a.x,a.y,b.x,b.y,'helper'];
+   });
+   const radii=[['I','P'],['I','Q'],['I','R']].map(([a,b])=>[points[a].x,points[a].y,points[b].x,points[b].y,'helper']);
+   const marks=[P,Q,R].map(T=>[T.x,T.y,.18,angleDir(T,I),Math.PI/2,'helper',true]);
+   const angles=[angleEntry(I,P,Q,'PIQ'),angleEntry(I,P,R,'PIR')];
+   const frame=(names,edges=[],arcs=[])=>({points:names.map(k=>[points[k].x,points[k].y,k]),edges,circles:[at(I)],arcs});
+   return [frame(base.map(x=>x[0]),radii.slice(0,1)),frame(['I','P','Q','R'],radii,angles),
+    frame(['I','P','Q','R'],[...radii,...tangents],marks),
+    frame(['I','P','Q','R','A','B','C'],[...radii,...tangents],marks),
+    frame(['I','P','Q','R','A','B','C'],[...radii,...tangents,...[[A,B],[B,C],[C,A]].map(([a,b])=>[a.x,a.y,b.x,b.y,'result'])],marks)];
+  }
+  if(id==='quad-par-efw'){
+   const S=pt(0,0),A=pt(-2.1,0),C=pt(2.1,0),theta=Math.PI*70/180;
+   const B=radial(S,4.8,theta),D=mul(B,-1),X=radial(S,1.45,theta);
+   const points={A,B,C,D,S,X};
+   const e=(a,b,t)=>[points[a].x,points[a].y,points[b].x,points[b].y,t];
+   const base=[e('A','C','given')],arcs=[angleEntry(S,A,X,'ASX')],circle=[[0,0,4.8,'helper']];
+   const guide=[B.x*1.35,B.y*1.35,D.x*1.35,D.y*1.35,'helper'];
+   const frame=(names,edges=base,circles=[],a=[])=>({points:names.map(k=>[points[k].x,points[k].y,k]),edges,circles,arcs:a});
+   const result=['AB','BC','CD','DA'].map(([a,b])=>e(a,b,'result'));
+   return [frame(['A','C']),frame(['A','C','S']),frame(['A','C','S','X'],[...base,guide],[],arcs),
+    frame(['A','C','S','X'],[...base,guide],circle,arcs),frame(['A','B','C','D','S','X'],[...base,guide,e('B','D','given')],circle,arcs),
+    frame(['A','B','C','D','S','X'],[...base,e('B','D','given'),...result],circle,arcs)];
+  }
+  if(id==='quad-quad-3s2d'){
+   const A=pt(0,0),C=pt(7,0),B=pt((25-16+49)/14,0);B.y=-Math.sqrt(25-B.x**2);
+   const unit=mul(sub(C,B),1/4),center=add(B,mul(unit,(36-25+16)/8)),off=Math.sqrt(36-(27/8)**2);
+   const v=mul(pt(-unit.y,unit.x),off),D=[add(center,v),sub(center,v)].find(p=>p.y>0);
+   const points={A,B,C,D},A5=[0,0,5,'helper'],C4=[7,0,4,'helper'],B6=[B.x,B.y,6,'helper'],C5=[7,0,5,'helper'];
+   const e=([a,b],t)=>[points[a].x,points[a].y,points[b].x,points[b].y,t];
+   const base=[e('AC','given')],first=[A5,C4],all=[...first,B6,C5];
+   const frame=(names,edge=base,circles=[])=>({points:[...names].map(k=>[points[k].x,points[k].y,k]),edges:edge,circles,arcs:[]});
+   return [frame('AC'),frame('AC',base,first),frame('ABC',base,first),frame('ABC',base,all),frame('ABCD',base,all),
+    frame('ABCD',[...base,...['AB','BC','CD','DA'].map(z=>e(z,'result'))],all)];
+  }
+  return null;
+ }
+ function build(exercise,frames,base,diff,nextId,makeAngle,names={}){
   if(!Array.isArray(frames)||frames.length!==exercise.steps.length||!frames.length)throw Error('Chybí kroky konstrukce.');
-  const pointIds=new Map(),objectIds=new Map();
+  frames=exactStages(exercise.id)||frames;
+  const pointIds=new Map(),pointLabels=new Map(),sideLabels=new Map(),usedSides=new Set(),objectIds=new Map(),objectNames=new Map(),reserved=new Map(),angleNames=new Map();
   const stable=(map,key,id)=>{if(!map.has(key))map.set(key,id+(nextId++));return map.get(key);};
   const coord=n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1000;
+  const seenPoints=[],seenObjects=[];
+  const pointName=()=>{
+   const entries=[...seenPoints,...[...reserved].map(label=>({label:label[0]}))];
+   return names.point?.(entries)||Array.from('XYZUVWABCDEFGHIJKLMNOPQRST').find(x=>!entries.some(e=>e.label===x))||'X_'+entries.length;
+  };
+  const curveLabel=(key,kind)=>{
+   if(!objectNames.has(key)){
+    const label=names[kind]?.(seenObjects)||((kind==='circle'?'k_':kind==='arc'?'l_':'p_')+(seenObjects.length+1));
+    objectNames.set(key,label);seenObjects.push({label});
+   }
+   return objectNames.get(key);
+  };
+  for(const f of frames)for(const [x,y,l] of f.points){if(l)reserved.set(clean(l),{x,y});}
+  const vertices=[...new Set((exercise.sketch?.points||[]).map(p=>p[3]).filter(p=>/^[A-Z]$/.test(p)))];
+  const order=vertices.slice(0,exercise.id.startsWith('tri-')?3:4);
+  const knownSides=new Map();
+  for(const [a,b,,,name] of exercise.sketch?.edges||[]){
+   if(!name||!/^[a-z]$/.test(name))continue;
+   const get=k=>exercise.sketch.points.find(p=>p[0]===k)?.[3];
+   const u=get(a),v=get(b);
+   if(u&&v)knownSides.set(pair(u,v),name);
+  }
+  for(const [i,a] of order.entries()){
+   const b=order[(i+1)%order.length],name=order.length===3?order[(i+2)%order.length]?.toLowerCase():a.toLowerCase();
+   if(!knownSides.has(pair(a,b)))knownSides.set(pair(a,b),name);
+  }
   let previous=base;const steps=[];
+  const previousOutlines=new Set();
   for(const [i,f] of frames.entries()){
-   const S={points:base.points.slice(),objects:base.objects.slice()},points=new Map();
+   const S={points:base.points.slice(),objects:base.objects.slice()},points=new Map(),byId=new Map(),edges=new Map();
    const pid=(x,y,label='')=>{
     if(!coord(x)||!coord(y))throw Error('Neplatné souřadnice konstrukce.');
     const key=x.toFixed(5)+'/'+y.toFixed(5);
+    label=label||pointLabels.get(key)||'';
+    if(label)pointLabels.set(key,label);
     if(points.has(key)){
      const p=points.get(key);
      if(label&&!p.label){p.label=label;p.helper=false;p.labelVisible=true;p.labelOverride=true;}
      return p.id;
     }
     const p={id:stable(pointIds,key,'p'),x,y,label,customLabel:!!label,labelVisible:!!label,labelOverride:!!label,helper:!label,style:{color:'#000000',width:1.55,dash:'solid'}};
-    points.set(key,p);S.points.push(p);return p.id;
+    points.set(key,p);byId.set(p.id,p);S.points.push(p);
+    if(label&&!seenPoints.some(e=>e.label===label))seenPoints.push(p);
+    return p.id;
    };
    const object=(key,mode,x)=>{
     if(!Object.hasOwn(styles,mode))throw Error('Neplatný styl konstrukce.');
     const o={id:stable(objectIds,key,'o'),label:'',labelOverride:false,color:'#000000',width:styles[mode],dash:'solid',fill:false,...x};
-    if(!S.objects.some(q=>q.id===o.id))S.objects.push(o);
+    const old=S.objects.find(q=>q.id===o.id);
+    // A black highlighted result must not produce a second copy of the same edge.
+    if(old){if(o.width>old.width)old.width=o.width;return old;}
+    S.objects.push(o);return o;
    };
    for(const [x,y,l] of f.points)pid(x,y,clean(l));
-   const angles=f.arcs.map(nativeAngle).filter(Boolean);
+   const native=f.arcs.map(entry=>({entry,spec:nativeAngle(entry)})).filter(a=>a.spec);
+   const guides=[];
    for(const [x,y,X,Y,mode] of f.edges){
-    if(sameAngleRay([x,y,X,Y,mode],angles))continue;
-    const a=pid(x,y),b=pid(X,Y);if(a===b)continue;
-    object('s:'+([a,b].sort().join(','))+':'+mode,mode,{type:'segment',a,b});
+    if(sameAngleRay([x,y,X,Y,mode],native.map(x=>x.spec)))continue;
+    let a=pid(x,y),b=pid(X,Y);if(a===b)continue;
+    const A=byId.get(a),B=byId.get(b),key=pair(a,b);
+    // Atlas helper lines have artificial, unnamed endpoints. They are lines,
+    // not segments whose artificial lengths could be written into the solution.
+    if(mode==='helper'&&(!A.label||!B.label)){
+     const length=distance(A,B),t=angleDir(A,B);
+     const on=entry=>{const P=byId.get(entry.a),Q=byId.get(entry.b);
+      if(!P||!Q)return false;
+      const d=(Q.x-P.x)*(B.y-A.y)-(Q.y-P.y)*(B.x-A.x);
+      return Math.abs(d)<.00015*length*Math.max(.1,distance(P,Q))&&Math.abs(Math.sin(delta(angleDir(A,P),t))*distance(A,P))<.00015;
+     };
+     const drawn=S.objects.find(o=>o.type==='line'&&on(o));
+     if(drawn)continue;
+     const existing=guides.find(q=>q.on({a,b}));
+     if(existing)continue;
+     guides.push({a,b,key,mode,on});continue;
+    }
+    if(A.label&&B.label&&compare(A.label,B.label)>0)[a,b]=[b,a];
+    const root=knownSides.get(pair(letter(A.label),letter(B.label)))||'';
+    if(root&&!sideLabels.has(key)){
+     let chosen=root;
+     for(let i=1;usedSides.has(chosen);i++)chosen=root+'_'+i;
+     sideLabels.set(key,chosen);usedSides.add(chosen);
+    }
+    const label=sideLabels.get(key)||'';
+    const side=object('s:'+key,mode,{type:'segment',a,b,label,labelOverride:!!label});
+    if(A.label&&B.label)edges.set(key,side);
+   }
+   const rightEvidence=f.arcs.filter(x=>x[6]),represented=new Set();
+   for(const {a,b,key,mode,on} of guides){
+    const A=byId.get(a),B=byId.get(b);
+    const line=curveLabel('l:'+key,'line');
+    const contacts=rightEvidence.filter(e=>on({a:pid(e[0],e[1]),b}));
+    // Build an actual native perpendicular only if the drawn line and the
+    // recorded right-angle vertex identify an unambiguous base.
+    let constructed=false;
+    for(const entry of contacts){
+     const through=pid(entry[0],entry[1]),T=byId.get(through),V=distance(T,A)>distance(T,B)?A:B;
+     const ref=[...edges.values()].find(o=>{
+      const P=byId.get(o.a),Q=byId.get(o.b);
+      return Math.abs(Math.cos(delta(angleDir(P,Q),angleDir(T,V))))<.0002&&
+       Math.abs(Math.sin(delta(angleDir(P,Q),angleDir(P,T)))*distance(P,T))<.0002;
+     });
+     if(ref){object('l:'+key,mode,{type:'perp',base:ref.id,through,label:line,labelOverride:true});represented.add(entry);constructed=true;break;}
+    }
+    if(!constructed)object('l:'+key,mode,{type:'line',a,b,label:line,labelOverride:true});
    }
    for(const [x,y,r,mode] of f.circles){
-    if(!coord(r)||r<=0)continue;const center=pid(x,y),through=pid(x+r,y);
-    if(center!==through)object('c:'+center+':'+through+':'+mode,mode,{type:'circle',center,through});
+    if(!coord(r)||r<=0)continue;
+    const nearby=S.points.find(p=>!p.sketch&&p.label&&distance(p,{x,y})<.0001);
+    const centerKey=x.toFixed(5)+'/'+y.toFixed(5);
+    const center=nearby?.id||pid(x,y,pointLabels.get(centerKey)||pointName()),through=pid(x+r,y);
+    const key='c:'+center+':'+r.toFixed(5);
+    if(center!==through)object(key,mode,{type:'circle',center,through,label:curveLabel(key,'circle'),labelOverride:true});
    }
-   for(const {c,u,v,angle,mode,r} of angles){
-    const a=radial(c,r,u),b=radial(c,r,v);
-    // Atlas values are rounded; preserve a named vertex already on the canvas.
-    const named=f.points.find(([x,y])=>Math.hypot(x-c.x,y-c.y)<.022);
-    const vertex=named?pid(named[0],named[1]):pid(c.x,c.y);
-    const arm=pid(a.x,a.y),end=pid(b.x,b.y);
-    object('angle:'+vertex+':'+arm+':'+end,mode,makeAngle(vertex,arm,end,angle,{showAngles:false}));
+   for(const {entry,spec:{c,u,v,mode,r}} of native){
+    const key='angle:'+entry.slice(0,5).join(':');
+    let recipe=angleNames.get(key);
+    if(!recipe){
+     const explicit=entry[8]?[entry[8],...entry[8]]:clean(exercise.steps[i]?.join(' ')).match(/[∠∡]([A-Z])([A-Z])([A-Z])\b/);
+     // The first ray must point toward the named anchor in the worksheet.
+     const named=S.points.filter(p=>!p.sketch&&p.label);
+     const vertex=named.find(p=>p.label===explicit?.[2]&&distance(c,p)<.028)||named.find(p=>distance(c,p)<.022)||c;
+     const byRay=(a,wanted)=>named.find(p=>p.label===wanted&&distance(p,vertex)>.05&&Math.abs(delta(angleDir(vertex,p),a))<.025)||
+      named.find(p=>distance(p,vertex)>.05&&Math.abs(delta(angleDir(vertex,p),a))<.006);
+     let directions=[u,v];
+     const anchor=explicit&&(named.find(p=>p.label===explicit[1])||named.find(p=>p.label===explicit[3]));
+     if(anchor){
+      const theta=angleDir(vertex,anchor);
+      const ix=Math.abs(delta(theta,u))<Math.abs(delta(theta,v))?0:1;
+      const expected=anchor.label===explicit[1]?0:1;
+      if(ix!==expected)directions=[v,u];
+     }
+     const vLabel=vertex.label||explicit?.[2]||pointName();
+     // Reserve names even when only one arm has an existing point.
+     const marker=(direction,wanted)=>{
+      const match=byRay(direction,wanted);
+      if(match)return {x:match.x,y:match.y,label:match.label};
+      const label=wanted&&!named.some(p=>p.label===wanted)?wanted:pointName();
+      const p=radial(vertex,Math.max(.85,r*1.72),direction);
+      seenPoints.push({label});return {...p,label};
+     };
+     const arm=marker(directions[0],explicit?.[1]),end=marker(directions[1],explicit?.[3]);
+     recipe={vertex:{x:vertex.x,y:vertex.y,label:vLabel},arm,end};
+     angleNames.set(key,recipe);
+    }
+    const pointFrom=p=>pid(p.x,p.y,p.label);
+    const a=pointFrom(recipe.arm),b=pointFrom(recipe.end),vertex=pointFrom(recipe.vertex);
+    const o=makeAngle(vertex,a,b,delta(angleDir(recipe.vertex,recipe.end),angleDir(recipe.vertex,recipe.arm)),{showAngles:false});
+    object(key,mode,o);
    }
    for(const entry of f.arcs){
     const [x,y,r,start,sweep,mode,right]=entry;
-    if(nativeAngle(entry))continue;
+    if(nativeAngle(entry)||represented.has(entry))continue;
     if(!coord(r)||r<=0||!coord(start)||!coord(sweep))continue;
     const center=pid(x,y),through=pid(x+r*Math.cos(start),y+r*Math.sin(start));
-    if(center!==through)object('a:'+center+':'+through+':'+sweep+':'+mode,mode,{type:'arc',center,through,start,sweep,exerciseRightMark:!!right,...(right?{dash:'solid'}:{})});
+    const key='a:'+center+':'+through+':'+sweep;
+    // A right-angle marking is part of the preceding construction, not a compass arc.
+    if(center!==through)object(key,mode,{type:'arc',center,through,start,sweep,exerciseRightMark:!!right,...(!right?{label:curveLabel(key,'arc'),labelOverride:true}:{})});
    }
-   steps.push({text:clean(exercise.steps[i].join(': ')),patch:diff(previous,S)});
+   const outlines=[];
+   if(order.length>=3){
+    const groups=order.map(l=>S.points.filter(p=>!p.sketch&&letter(p.label)===l&&!p.label.endsWith('′')));
+    const visit=(chain,i)=>{
+     if(i===groups.length){
+      if(!edges.has(pair(chain.at(-1),chain[0])))return;
+      const key=chain.join(':');if(!previousOutlines.has(key)){
+       previousOutlines.add(key);outlines.push({vertices:chain,edges:chain.map((a,j)=>edges.get(pair(a,chain[(j+1)%chain.length])).id)});
+      }
+      return;
+     }
+     for(const p of groups[i])if(!i||edges.has(pair(chain.at(-1),p.id)))visit([...chain,p.id],i+1);
+    };
+    visit([],0);
+   }
+   const patch=diff(previous,S);
+   steps.push({text:'',patch,outlines});
    previous=S;
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,nativeAngle,hitsBox};
+ return {build,curveSegments,placeLabels,nativeAngle,hitsBox,exactStages};
 });
