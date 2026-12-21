@@ -8,7 +8,6 @@
  #app[data-mobile-page] .plot-status{padding:5px 8px;flex:0 0 42px;min-height:42px;overflow:auto;align-items:flex-start}
  #app[data-mobile-page] #plotShell{min-height:0;flex:1}
  #app[data-mobile-page=canvas] #plot{-webkit-tap-highlight-color:transparent}
- #app[data-mobile-page] .plot-coord{font-size:11px}
  #mobileNav{grid-area:2/1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;z-index:20;gap:2px;padding:4px max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));background:#fff;border-top:1px solid #dfe7f3}
  #mobileNav button{min-width:0;min-height:46px;display:grid;align-content:center;justify-items:center;gap:2px;padding:2px;border:0;border-radius:10px;background:transparent;color:#33496b;line-height:1.1;font-family:inherit;font-weight:650;font-size:clamp(10px,2.9vw,13px)}
  #mobileNav button span{font-size:21px;line-height:20px}
@@ -27,7 +26,7 @@
  #mobileSketchPrompt{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
  #mobileSketchPrompt:empty{display:none}
  #app[data-mobile-page=sketch] #plot{pointer-events:none}
- #app[data-mobile-page=sketch] :is(.plot-status,.plot-coord,.placement-toolbar){display:none}
+ #app[data-mobile-page=sketch] :is(.plot-status,.placement-toolbar){display:none}
  #app[data-mobile-page]:not([data-mobile-page=canvas]):not([data-mobile-page=sketch]) .plot-card{visibility:hidden;pointer-events:none;position:absolute;inset:50px 6px 0}
  #app[data-mobile-page]>.sidebar:not([hidden]){position:relative;grid-area:1/1;inset:auto!important;width:auto!important;max-height:none!important;height:auto;min-height:0;align-self:stretch;margin:6px 6px 0;z-index:8;box-shadow:none;background:#fff}
  #app[data-mobile-page=tools]>.sidebar:not([hidden]),#app[data-mobile-page=steps]>.sidebar:not([hidden]){display:block}
@@ -52,8 +51,6 @@
  #app[data-mobile-page=project] .topbar-group[data-action-group=history]{display:none}
  #app[data-mobile-page=project] :is(#undo,#redo,#zoomOut,#zoomIn){display:none}
  #app[data-mobile-page=project] :is(.topbar .btn,#mobileExtras button){min-height:45px;padding:5px;white-space:normal;font-size:14px}
- #app[data-mobile-page=project] #insertText{gap:5px;width:auto;display:inline-flex;justify-content:center}
- #app[data-mobile-page=project] #insertText::after{content:'Vložit text'}
  #app:is([data-mobile-page=properties],[data-mobile-page=objects]) .workbar{display:flex;align-items:stretch;overflow:auto;min-height:0}
  #app[data-mobile-page=properties] .workbar-properties{display:flex;align-content:flex-start;align-items:flex-start;flex-wrap:wrap;overflow:visible;padding:6px}
  #app[data-mobile-page=properties] .property-pill{min-height:44px;font-size:14px}
@@ -67,7 +64,6 @@
  #app[data-mobile-page]:not([data-mobile-page=canvas]) :is(.compass-toolbar,.placement-toolbar){display:none}
  #app[data-mobile-page=canvas] .compass-toolbar:not([hidden]){max-width:calc(100% - 16px);flex-wrap:wrap}
  #app[data-mobile-page=canvas] .compass-toolbar button{min-height:40px}
- #app[data-mobile-page=canvas]:has(.compass-toolbar:not([hidden])) .plot-coord{display:none}
 }
 @media (max-height:480px) and (pointer:coarse) and (max-width:950px){
  #app[data-mobile-page] .plot-status{flex-basis:32px;min-height:32px;padding-block:3px}
