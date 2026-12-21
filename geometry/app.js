@@ -2849,6 +2849,10 @@ function renderReplayDemo(part){
  const low=fromScreen({x:0,y:0}),high=fromScreen({x:size.w,y:size.h});
  const bounds={l:low.x,t:low.y,r:high.x,b:high.y};
  const bottom=shape=>{
+  if(shape.setSquareGuide){
+   const {edge,crossing}=shape.setSquareGuide,foot=G.project(crossing,edge.a,edge.b),dir=G.sub(crossing,foot),length=G.len(dir);
+   if(length>G.EPS)return [foot,G.add(crossing,G.mul(dir,.28/length))];
+  }
   if(shape.guideCrossings){
    const [a,b]=shape.guideCrossings,v=G.sub(b,a),len=G.len(v);
    if(len>G.EPS){const pad=G.mul(v,.3/len);return [G.sub(a,pad),G.add(b,pad)];}
@@ -2940,7 +2944,11 @@ function renderReplayDemo(part){
   const [a,b]=ends,dir=G.sub(b,a),length=G.len(dir),unit=G.mul(dir,1/length);
   // A brief approach from below the edge, followed by the moving pencil.
   const approach=G.mul({x:-unit.y,y:unit.x},px(28)*(1-settle));
-  if(item.tool==='perp'){
+  if(item.setSquareGuide){
+   const {edge,crossing}=item.setSquareGuide,foot=G.project(crossing,edge.a,edge.b);
+   const shift=G.mul(G.sub(edge.b,edge.a),px(18)*(1-settle)/G.dist(edge.a,edge.b));
+   drawSetSquare(G.add(foot,shift),dir,layer,{span:Math.max(setSquareSize(),(length*view.scale+12)*Math.SQRT2),mode:'segment-axis'});
+  }else if(item.tool==='perp'){
    const foot=G.project(item.a,item.base.a,item.base.b);
    drawSetSquare(G.add(foot,approach),dir,layer);
   }

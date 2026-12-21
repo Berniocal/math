@@ -111,3 +111,17 @@ test('regular polygon sketches show all result edges inside the given circle',()
   }
  }
 });
+test('the two octagon chord axes reuse one arc pair each and show the marked set square',()=>{
+ const D=require('./replay-demo.js'),p=R.catalogue.find(p=>p.n===8),b=R.build(p,{points:[],objects:[]},1);
+ const steps=b.construction.steps;
+ const axes=steps.flatMap((s,i)=>s.patch.o.some(o=>o.setSquareBisector)?[i]:[]);
+ assert.equal(axes.length,2);
+ for(const i of axes){
+  const pair=steps.slice(i-3,i-1).flatMap(s=>s.patch.o),axis=steps[i].patch.o[0];
+  assert.deepEqual(pair.map(a=>[a.type,a.center]),axis.setSquareBisector.ends.map(id=>['arc',id]));
+  const [sh]=D.plan(A.at(b.construction,i),A.at(b.construction,i+1));
+  assert.ok(sh.setSquareGuide);
+  const {edge,crossing}=sh.setSquareGuide;
+  assert.ok(Math.abs(G.dist(edge.a,crossing)-G.dist(edge.b,crossing))<1e-8);
+ }
+});

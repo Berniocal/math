@@ -58,11 +58,17 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Danou úsečku se známou délkou zapiš a narýsuj v jediném kroku, třeba `AB; |AB| = 6 cm`. Krajní body patří do stejného kroku; nevytvářej zvlášť kroky pro A a B. U daného trojúhelníku bez číselných délek je pořadí **AB, bod C, BC, AC**; nevpisuj dopočítané délky jako údaje ze zadání.
 - Danou kružnici se známým poloměrem zapiš a narýsuj hned v jednom kroku, třeba `k; (S; 4 cm)`. Nevkládej před ní zvlášť střed, umělý bod a délku poloměru. Jestli je později potřeba bod na kružnici, zvol jej až tehdy a zapiš například `A; A ∈ k`.
 - **Pokročilé úlohy:** potřebuješ-li pouze střed známé úsečky, zapiš ho a ukaž v jednom kroku bez pomocných oblouků. Když se dál používá celá osa úsečky, pomocné oblouky v postupu ponech.
-- **Základní konstrukce:** při ose úsečky nejdřív narýsuj z A horní a dolní oblouk, pak z B horní a dolní oblouk. Horní a dolní oblouk jsou skutečně oddělené mezerou; ze všech čtyř je vidět stejný poloměr. Teprve potom vyznač oba průsečíky a přilož k nim dlouhou hranu rovného pravítka. Při konstrukci osy narýsuj čerchovanou osu; potřebuješ-li pouze střed, udělej u úsečky jen krátkou kolmou čárku. Samostatnou osu vždy ukaž s oběma dvojicemi oblouků.
+- **Jediná výjimka – samostatná úloha Osa a střed úsečky:** nejdřív z A horní a dolní oblouk, pak z B horní a dolní oblouk, všechny se stejným poloměrem. Horní a dolní oblouky odděl mezerou. Narýsuj čerchovanou osu podél dlouhé hrany obyčejného pravítka přiložené k oběma průsečíkům.
+- **Osa úsečky v každé jiné úloze:** jen jedna dvojice oblouků stejného poloměru, po jednom z každého konce; u strany trojúhelníku zvol vnější stranu. Označ jejich průsečík, rysku trojúhelníkového pravítka nech lícovat s úsečkou a jeho dlouhou hranu vést přes průsečík; po hraně veď čerchovanou osu. Pokud se konstruuje pouze střed a ne celá osa (například u těžnice v základní kapitole), udělej místo osy jen krátkou kolmou čárku.
 - **Osa úhlu:** úvodní oblouk z vrcholu je jeden souvislý oblouk protínající obě ramena. Nenahrazuj ho dvěma oblouky ze stejného středu. Z obou nově nalezených bodů na ramenech potom použij potřebné pomocné oblouky stejného poloměru a teprve z jejich průsečíku veď osu.
 - U trojúhelníků a čtyřúhelníků používej skutečné úsečky, přímky, kolmice, rovnoběžky, úhly, kružnice/oblouky a průsečíky. Středová a osová souměrnost, otočení, posunutí a stejnolehlost patří do samostatné kapitoly. Například bod na druhé straně od daného bodu získáš prodloužením a přenesením délky kružítkem.
 - Závěrečný krok `△ABC` nebo `Čtyřúhelník ABCD` spojí už sestrojené vrcholy. Nepřidávej zvláštní číslované kroky pro zbytečné dorýsování každé strany. Každé požadované **neshodné** řešení dokonči zvlášť a ověř, zda žádná větev nechybí; pouhé zrcadlení stejného tvaru nepředstírej jako další neshodné řešení.
 - Při přehrávání používej stávající nativní nástroje a animace. Šipky v panelu i na klávesnici ovládají stejný seznam; panel se při přechodu na skrytý krok posune. Platí také pro sdílené odkazy.
+
+## Kružnice trojúhelníku
+
+- Střed opsané kružnice piš **S<sub>O</sub>**, kružnici **<i>k</i><sub>O</sub>**. Střed vepsané piš **S<sub>V</sub>**, kružnici **<i>k</i><sub>V</sub>**. Indexy **O** a **V** jsou velká písmena. Stejné značky používej v zadání, náčrtku, výkresu i v postupu.
+- Základní úlohy mají tři opsané kružnice: u ostroúhlého trojúhelníku je střed uvnitř, u pravoúhlého ve středu přepony, u tupoúhlého vně. Každá používá dvě osy stran s jednou vnější dvojicí oblouků na stranu a s pravítkem s ryskou. Vepsaná se učí v jedné úloze.
 
 ## Těžnice, výšky a střední příčky v základních konstrukcích
 

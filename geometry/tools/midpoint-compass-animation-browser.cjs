@@ -45,8 +45,36 @@ const before=(id,pred)=>Basics.build(Basics.find(id),{points:[],objects:[]},1).c
    await next(); // only the short tick at the midpoint
    await tab.waitForFunction(s=>Boolean(document.querySelector(s+' [data-replay-guide="midpoint-straight"] [data-ruler-cm]')&&document.querySelector(s+' [data-replay-pencil]')),moving);
    await tab.waitForFunction(()=>!document.querySelector('[data-replay-preview]'));
+   await load('bas-circumcircle-right');
+   await jump(before('bas-circumcircle-right',s=>s.patch.o.some(o=>o.setSquareBisector)));await next();
+   const axis=await (await tab.waitForFunction(()=>{
+    const layer=document.querySelector('[data-replay-preview="line"]'),square=layer?.querySelector('[data-set-square-mode="segment-axis"]');
+    const pencil=layer?.querySelector('[data-replay-pencil] circle'),ink=layer?.querySelector('[data-replay-stroke="line"]');
+    if(!square||!pencil||!ink)return false;
+    const guide=square.querySelector('[data-set-square-guide]'),from=(path,d)=>path.getPointAtLength(d).matrixTransform(path.getCTM());
+    const start=from(ink,0),end=from(ink,ink.getTotalLength()),foot=from(guide,guide.getTotalLength());
+    const tip=new DOMPoint(pencil.cx.baseVal.value,pencil.cy.baseVal.value).matrixTransform(pencil.getCTM());
+    return {start:[start.x,start.y],end:[end.x,end.y],foot:[foot.x,foot.y],tip:[tip.x,tip.y]};
+   })).jsonValue();
+   assert.ok(Math.hypot(axis.start[0]-axis.foot[0],axis.start[1]-axis.foot[1])<.3,JSON.stringify(axis));
+   assert.ok(Math.hypot(axis.end[0]-axis.tip[0],axis.end[1]-axis.tip[1])<.3,JSON.stringify(axis));
+   await tab.waitForFunction(()=>!document.querySelector('[data-replay-preview]'));
+   for(const [id,index] of [['bas-circumcircle','O'],['bas-circumcircle-right','O'],['bas-circumcircle-obtuse','O'],['bas-incircle','V']]){
+    await load(id);
+    if(mobile)await tab.locator('#mobileNav [data-mobile-page=sketch]').click();
+    assert.ok(await tab.locator('#plot text[data-label-kind="point"] tspan[baseline-shift="sub"]').filter({hasText:index}).count(),id);
+    assert.ok(await tab.locator('#plot text[data-label-kind="line"] tspan[baseline-shift="sub"]').filter({hasText:index}).count(),id);
+    if(mobile){
+     await tab.locator('#mobileNav [data-mobile-page=steps]').click();
+     await tab.locator('#constructionSteps button').last().click();
+     await tab.locator('#mobileNav [data-mobile-page=canvas]').click();
+    }else await tab.locator('#replayEnd').click();
+    assert.ok(await tab.locator('#plot text[data-label-kind="point"] tspan[baseline-shift="sub"]').filter({hasText:index}).count(),id);
+    const circleStep=await tab.locator('#constructionSteps button').filter({hasText:new RegExp('k'+index+';')}).last().locator('sub').allTextContents();
+    assert.deepEqual(circleStep,[index,index,index],id+' subscript does not swallow the radius endpoint');
+   }
    assert.deepEqual(errors,[]);
-   console.log(width+' px: set-square guide, perpendicular pencil tick and two-crossing straightedge verified');
+   console.log(width+' px: correct set-square placement, the standalone straightedge, and all four circle worksheets verified');
    await tab.close();
   }
  }finally{await browser.close();}

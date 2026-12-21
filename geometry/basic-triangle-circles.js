@@ -5,11 +5,19 @@
  else root.GeometryBasicTriangleCircles=api;
 })(globalThis,()=>{
  'use strict';
+ const shapes={
+  circumcircle:{kind:'ostroúhlý',A:{x:-2,y:-2.7},B:{x:-3,y:1.9},C:{x:3,y:1.9}},
+  'circumcircle-right':{kind:'pravoúhlý',A:{x:-3,y:-2},B:{x:-3,y:1.8},C:{x:3,y:-2}},
+  'circumcircle-obtuse':{kind:'tupoúhlý',A:{x:0,y:-.8},B:{x:-3,y:1.6},C:{x:3,y:1.6}},
+ };
  const entries=[
-  ['circumcircle','Kružnice opsaná trojúhelníku','Trojúhelník','Je dán trojúhelník ABC. Sestrojte kružnici opsanou tomuto trojúhelníku a označte její střed O.'],
-  ['incircle','Kružnice vepsaná trojúhelníku','Trojúhelník','Je dán trojúhelník ABC. Sestrojte kružnici vepsanou tomuto trojúhelníku a označte její střed I.'],
+  ...Object.entries(shapes).map(([key,{kind}])=>[key,'Kružnice opsaná – '+kind+' trojúhelník','Trojúhelník',
+   'Je dán '+kind+' trojúhelník ABC'+(key==='circumcircle-right'?' s pravým úhlem při vrcholu A':'')+
+   '. Sestrojte kružnici <i>k</i><sub>O</sub> opsanou tomuto trojúhelníku a označte její střed S<sub>O</sub>.']),
+  ['incircle','Kružnice vepsaná trojúhelníku','Trojúhelník',
+   'Je dán trojúhelník ABC. Sestrojte kružnici <i>k</i><sub>V</sub> vepsanou tomuto trojúhelníku a označte její střed S<sub>V</sub>.'],
  ];
- const coords={A:{x:-2,y:-2.7},B:{x:-3,y:1.9},C:{x:3,y:1.9}};
+ const coordsFor=key=>shapes[key]||(key==='incircle'?shapes.circumcircle:null);
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const combine=(a,b,u)=>({x:a.x*(1-u)+b.x*u,y:a.y*(1-u)+b.y*u});
  const projection=(p,a,b)=>{
@@ -21,40 +29,51 @@
   return {x:(a*A.x+b*B.x+c*C.x)/t,y:(a*A.y+b*B.y+c*C.y)/t};
  };
  const circum=(A,B,C)=>{
-  const ab=combine(A,B,.5),bc=combine(B,C,.5);
-  const x=bc.x;
-  return {x,y:ab.y-(B.x-A.x)*(x-ab.x)/(B.y-A.y)};
+  const u={x:B.x-A.x,y:B.y-A.y},v={x:C.x-A.x,y:C.y-A.y};
+  const U=(u.x*u.x+u.y*u.y)/2,V=(v.x*v.x+v.y*v.y)/2,d=u.x*v.y-u.y*v.x;
+  return {x:A.x+(U*v.y-u.y*V)/d,y:A.y+(u.x*V-U*v.x)/d};
  };
+ function framing(key){
+  const coords=coordsFor(key);
+  if(!coords)return null;
+  const {A,B,C}=coords,S=key==='incircle'?inc(A,B,C):circum(A,B,C);
+  const r=key==='incircle'?dist(S,projection(S,B,C)):dist(S,A);
+  return [[Math.min(A.x,B.x,C.x,S.x-r)-1.5,Math.min(A.y,B.y,C.y,S.y-r)-1.5],
+   [Math.max(A.x,B.x,C.x,S.x+r)+1.5,Math.max(A.y,B.y,C.y,S.y+r)+1.5]];
+ }
  function sketchFor(key){
   const sketch={points:[],edges:[],circles:[],angles:[]};
-  const add=(name,p,known=false)=>sketch.points.push([name,p.x/5.7,p.y/5.7,name,known]);
-  const {A,B,C}=coords;
+  const {A,B,C}=coordsFor(key),[[x,y],[X,Y]]=framing(key),scale=1.96/Math.max(X-x,Y-y);
+  const add=(name,p,known=false)=>sketch.points.push([name,(p.x-(x+X)/2)*scale,(p.y-(y+Y)/2)*scale,name,known]);
   add('A',A,true);add('B',B,true);add('C',C,true);
   sketch.edges.push(['B','C',true,false,'a'],['A','C',true,false,'b'],['A','B',true,false,'c']);
   if(key==='incircle'){
-   const I=inc(A,B,C),T=projection(I,B,C);add('I',I);add('T',T);
-   sketch.circles.push(['I','T',false,'k']);sketch.edges.push(['I','T',false,false,'']);
-  }else if(key==='circumcircle'){
-   add('O',circum(A,B,C));sketch.circles.push(['O','A',false,'k']);
+   const I=inc(A,B,C),T=projection(I,B,C);add('S_{V}',I);add('T',T);
+   sketch.circles.push(['S_{V}','T',false,'k_{V}']);sketch.edges.push(['S_{V}','T',false,false,'']);
+  }else{
+   add('S_{O}',circum(A,B,C));sketch.circles.push(['S_{O}','A',false,'k_{O}']);
+   if(key==='circumcircle-right')sketch.angles.push(['B','A','C',null,true]);
   }
   return sketch;
  }
  function build(key,h){
-  const {G,scene,step,obj,line,free,arc,measure,meet,derived,midpoint,givenTriangle}=h;
-  const {A,B,C,ab,bc,ac}=givenTriangle(coords);
-  const circle=(center,through)=>{
-   const k=obj('circle','k',{center:center.id,through:through.id},2);
-   step('k; ('+center.label+'; '+measure(center,through)+')',[],[k]);
+  const {G,step,obj,line,point,arc,measure,meet,derived,oneSidedAxis,givenTriangle}=h;
+  const {A,B,C,ab,bc,ac}=givenTriangle(coordsFor(key));
+  const circle=(name,center,through)=>{
+   const k=obj('circle',name,{center:center.id,through:through.id},2);
+   step(name+'; ('+center.label+'; '+measure(center,through)+')',[],[k]);
   };
-  if(key==='circumcircle'){
-   midpoint(A,B,3,ab,['P','Q','o_c'],true);
-   midpoint(B,C,3.8,bc,['R','S','o_a'],true);
-   const getAxis=name=>{
-    const v=scene.objects.find(o=>o.label===name);
-    return {type:'line',key:v.id,name,a:scene.points.find(p=>p.id===v.a),b:scene.points.find(p=>p.id===v.b)};
-   };
-   const O=meet(getAxis('o_c'),getAxis('o_a'),'O');
-   circle(O,A); return;
+  if(shapes[key]){
+   if(key==='circumcircle-right'){
+    const start=Math.atan2(B.y-A.y,B.x-A.x),sweep=Math.atan2(G.cross(G.sub(B,A),G.sub(C,A)),G.dot(G.sub(B,A),G.sub(C,A)));
+    const tip=point(G.radial(A,.55,start));
+    const mark=obj('arc','',{center:A.id,through:tip.id,start,sweep,exerciseRightMark:true});
+    step('∡BAC; |∡BAC| = 90°',[tip],[mark]);
+   }
+   const {axis:oC}=oneSidedAxis(ab,'P','o_c',C);
+   const {axis:oA}=oneSidedAxis(bc,'Q','o_a',A);
+   const O=meet(oC,oA,'S_{O}');
+   circle('k_{O}',O,A);return;
   }
   if(key!=='incircle')throw Error('Neznámá konstrukce kružnice: '+key);
   function axis(v,a,b,sideA,sideB,labels){
@@ -72,9 +91,9 @@
   }
   const oA=axis(A,B,C,ab,ac,['P','Q','U','o_α']);
   const oB=axis(B,A,C,ab,bc,['R','S','V','o_β']);
-  const I=meet(oA,oB,'I'),p=derived('perp',bc,I,'p');
+  const I=meet(oA,oB,'S_{V}'),p=derived('perp',bc,I,'p');
   const T=meet(p,bc,'T');
-  circle(I,T);
+  circle('k_{V}',I,T);
  }
- return {entries,sketchFor,build};
+ return {entries,sketchFor,framing,build};
 });

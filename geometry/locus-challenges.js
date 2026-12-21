@@ -18,7 +18,7 @@
  const tangencies=[-1,1].map(s=>xy(2.5**2/6,s*2.5*Math.sqrt(1-(2.5/6)**2)));
  const triangle=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y])=>xy(x*1.8,y*2.4));
  function build(key,h){
-  const {scene,step,point,obj,line,free,arc,meet,derived,fmt,givenSegment,markedMidpoint,angle}=h;
+  const {scene,step,point,obj,line,free,arc,meet,derived,fmt,givenSegment,markedMidpoint,angle,oneSidedAxis}=h;
   const circle=(c,r,name,result=false,note='')=>{
    const t=point({x:c.x+r,y:c.y},'',{kind:'distance',from:c.id,length:r,angle:0});
    const o=obj('circle',name,{center:c.id,through:t.id,locusAnswer:result});
@@ -58,8 +58,8 @@
    const S=meet(o,n,'S');circle(S,G.dist(S,T),'k',true,'|ST|');
   }else if(key==='locus-challenge-right-triangle'){
    const ab=givenSegment(xy(-3,0),xy(3,0)),{a:A,b:B}=ab;
-   const S=markedMidpoint(A,B,ab,xy(0,-3)),k=circle(S,3,'k',false,'|A'+S.label+'|');
-   const n=derived('perp',ab,S,'n');
+   const {mid:S,axis:n}=oneSidedAxis(ab,'U','n',xy(0,-3),true);
+   const k=circle(S,3,'k',false,'|A'+S.label+'|');
    for(const [j,y] of [-2.4,2.4].entries()){
     const l=arc(S,2.4,xy(0,y),'2,4 cm'),P=meet(n,l,'P_'+(j+1));
     const q=derived('parallel',ab,P,'p_'+(j+1));

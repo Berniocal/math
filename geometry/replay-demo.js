@@ -110,7 +110,14 @@
    const appearance=appearanceOf(o);
    if(['segment','line','parallel','perp','ray'].includes(o.type)){
     const c=straight(o.id);
-    if(c)for(const part of unseen(c,appearance))items.push({...part,tool:o.type,appearance,duration:760,setup:.27,...(o.compassAxis?{guideCrossings:[c.a,c.b]}:{})});
+    if(c){
+     const named=o.setSquareBisector;
+     const base=Array.isArray(named?.ends)?{a:pos(named.ends[0]),b:pos(named.ends[1])}:c.base;
+     const crossing=named?.crossing?pos(named.crossing):c.a;
+     const square=named&&two(base?.a,base?.b)&&usable(crossing)?{edge:base,crossing}:null;
+     for(const part of unseen(c,appearance))items.push({...part,tool:o.type,appearance,duration:760,setup:.27,
+      ...(o.compassAxis?{guideCrossings:[c.a,c.b]}:{}),...(square?{setSquareGuide:square}:{})});
+    }
    }else if(o.type==='polygon'){
     for(let i=0;i<o.vertices.length;i++){
      const c=straight(o.id+':'+i);

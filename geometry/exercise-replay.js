@@ -326,6 +326,20 @@
   const seg=(a,b,mode='given')=>{put(a);put(b);edges.push(edge(a,b,mode));stage();};
   const guide=(through,towards,recipe)=>{const a=at(through),b=typeof towards==='string'?at(towards):towards;
    edges.push([...a,...b,'helper',recipe]);stage();};
+  const segmentBisector=(a,b,through,towards)=>{
+   const A=at(a),B=at(b),M=mid(A,B),T=at(towards),length=d(A,B),r=length*.64;
+   const n=[-(B[1]-A[1])/length,(B[0]-A[0])/length];
+   const sign=(T[0]-M[0])*n[0]+(T[1]-M[1])*n[1]>0?-1:1;
+   const h=Math.sqrt(r*r-length*length/4);
+   const cross=M.map((v,i)=>v+sign*h*n[i]);
+   for(const p of [A,B]){
+    const aim=Math.atan2(cross[1]-p[1],cross[0]-p[0]);
+    circles.push([...p,r,'helper',aim-.31,.62]);stage();
+   }
+   const name=['U','W','X','Y','Z'].find(p=>!P.has(p)&&!old[p]);
+   marker(name,cross);
+   guide(name,through,'bisector-to-'+a+b);
+  };
   const line=(a,b)=>{edges.push([...at(a),...at(b),'helper','line-through']);stage();};
   const circle=(a,r,mode='helper',ref=null,reason=null)=>{circles.push([...at(a),r,mode,ref,reason]);stage();};
   const thales=(n,a,b)=>{marker(n,mid(at(a),at(b)));circle(n,d(at(a),at(b))/2,'thinCircle',a,'Thaletova kružnice nad '+a+b);};
@@ -385,12 +399,12 @@
     // X is the named endpoint of the angle arm, not an arbitrary extra point.
     put('X',[S[0]+Math.max(.85,.58*1.72)*(B[0]-S[0])/d(S,B),S[1]+Math.max(.85,.58*1.72)*(B[1]-S[1])/d(S,B)]);
     line('S','X');
-   }else guide('S','B','perp-to-AC');
+   }else segmentBisector('A','C','S','B');
    circle('S',d(at('S'),at('B')),'helper',id==='quad-sq-e'||rec?'A':null,par?'9,6 cm : 2':id==='quad-rho-ef'?'6 cm : 2':null);
    marker('B');marker('D');close('A','B','C','D');return stages;
   }
   if(id==='quad-kite-abf'){
-   seg('B','D');marker('S');guide('S','A','perp-to-BD');circle('B',5);marker('A');circle('B',4);marker('C');close('A','B','C','D');return stages;
+   seg('B','D');marker('S');segmentBisector('B','D','S','A');circle('B',5);marker('A');circle('B',4);marker('C');close('A','B','C','D');return stages;
   }
   if(id==='quad-rtrap-acv'){
    seg('A','B');guide('A','D','perp-to-AB');circle('A',4);marker('D');guide('D','C','parallel-to-AB');circle('D',5);marker('C');close('A','B','C','D');return stages;
@@ -719,9 +733,9 @@
     const A=byId.get(a),B=byId.get(b);
     const line=curveLabel('l:'+key,'line');
     if(recipe){
-     const relation=recipe.match(/^(parallel|perp)-to-([A-Z])([A-Z])$/);
+     const relation=recipe.match(/^(parallel|perp|bisector)-to-([A-Z])([A-Z])$/);
      const side=relation&&[...edges.values()].find(o=>pair(byId.get(o.a).label,byId.get(o.b).label)===pair(relation[2],relation[3]));
-     if(side){object('l:'+key,mode,{type:relation[1],base:side.id,through:a,label:line,labelOverride:true,worksheetReason:reason||undefined});continue;}
+     if(side){object('l:'+key,mode,{type:relation[1]==='bisector'?'perp':relation[1],base:side.id,through:a,label:line,labelOverride:true,...(relation[1]==='bisector'?{dash:'dashdot',setSquareBisector:true}:{}),worksheetReason:reason||undefined});continue;}
     }
     const contacts=rightEvidence.filter(e=>on({a:pid(e[0],e[1]),b}));
     // Build an actual native perpendicular only if the drawn line and the

@@ -8,7 +8,7 @@ const epsilon=1e-8,close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<
 const named=(scene,label)=>scene.points.find(p=>p.label===label);
 
 test('all basics provide a sketch and replay using chronological native objects',()=>{
- assert.equal(B.catalogue.filter(p=>p.locusGroup===undefined).length,17);
+ assert.equal(B.catalogue.filter(p=>p.locusGroup===undefined).length,19);
  for(const p of B.catalogue){
   assert.ok(p.sketch.points.length);
   const b=solve(p.key);
@@ -32,8 +32,8 @@ test('all basics provide a sketch and replay using chronological native objects'
   assert.deepEqual(A.expand(A.compact({...b.scene,construction:b.construction},{x:0,y:0,scale:42})).state.objects,b.scene.objects);
  }
 });
-test('segment axes are constructed by four separate compass arcs and bisect at a right angle',()=>{
- for(const key of ['midpoint','locus-two-points']){
+test('the standalone segment axis retains both pairs of compass arcs',()=>{
+ for(const key of ['midpoint']){
   const {scene}=solve(key),a=named(scene,'A'),b=named(scene,'B'),m=named(scene,G.midpointLabel('A','B'));
   close(G.dist(a,m),3);close(G.dist(b,m),3);
   const {construction:{steps}}=solve(key),arcs=scene.objects.filter(o=>o.type==='arc');
@@ -187,7 +187,7 @@ test('midpoint animation guides the pencil along the perpendicular through the a
    close(G.dist(p,guide.edge.a),G.dist(p,guide.edge.b));
   }
  }
- for(const key of ['midpoint','locus-two-points']){
+ for(const key of ['midpoint']){
   const baked=solve(key),{steps}=baked.construction, axisIndex=steps.findIndex(s=>s.patch.o[0]?.compassAxis);
   assert.ok(axisIndex>0);
   const axis=previewAt(baked,axisIndex),mark=previewAt(baked,steps.length-1);
@@ -209,7 +209,7 @@ test('each given segment, triangle and circle uses only the native steps it need
   assert.deepEqual(first.patch.p.map(p=>p.label),['A','B']);
   assert.equal(first.patch.o[0].type,'segment');
  }
- for(const key of ['altitude','median','midline','incircle','circumcircle']){
+ for(const key of ['altitude','median','midline','incircle','circumcircle','circumcircle-right','circumcircle-obtuse']){
   const first=solve(key).construction.steps.slice(0,4);
   assert.deepEqual(first.map(s=>s.text),['AB','C','BC','AC']);
   assert.deepEqual(first[0].patch.p.map(p=>p.label),['A','B']);
@@ -248,8 +248,8 @@ test('locus branches and triangle circles correspond to the mathematical conditi
  const xs=l.points.filter(p=>/^X_/.test(p.label));
  assert.equal(xs.length,4);
  for(const x of xs){close(Math.abs(x.y),3.2);close(Math.abs(x.x*Math.sin(75*Math.PI/180)+x.y*Math.cos(75*Math.PI/180)),1);}
- for(const key of ['circumcircle','incircle']){
-  const {scene:s}=solve(key),O=named(s,key==='incircle'?'I':'O'),A=named(s,'A'),B=named(s,'B'),C=named(s,'C');
+ for(const key of ['circumcircle','circumcircle-right','circumcircle-obtuse','incircle']){
+  const {scene:s}=solve(key),O=named(s,key==='incircle'?'S_{V}':'S_{O}'),A=named(s,'A'),B=named(s,'B'),C=named(s,'C');
   const circle=s.objects.find(o=>o.type==='circle'&&o.center===O.id);
   const r=G.dist(O,s.points.find(p=>p.id===circle.through));
   for(const [a,b] of [[A,B],[B,C],[C,A]])close(key==='incircle'?G.dist(O,G.project(O,a,b)):G.dist(O,a),r);
@@ -275,5 +275,51 @@ test('exact-angle guides extend the given ray at most once and keep AVB across t
   }
   const count=steps.length;
   assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:13,150:10}[d],p.id+' '+count);
+ }
+});
+
+test('circumcentres are inside, at the hypotenuse midpoint, and outside respectively',()=>{
+ const R=require('./exercise-results.js');
+ for(const [key,relation] of [['circumcircle','inside'],['circumcircle-right','on'],['circumcircle-obtuse','outside'],['incircle','inside']]){
+  const W=B.catalogue.find(p=>p.key===key),b=solve(key),s=b.scene,inc=key==='incircle';
+  const O=named(s,inc?'S_{V}':'S_{O}'),k=s.objects.find(o=>o.label===(inc?'k_{V}':'k_{O}'));
+  assert.ok(O&&k&&k.type==='circle'&&k.center===O.id);
+  const pts=Array.from('ABC',u=>named(s,u));
+  const cross=pts.map((p,i)=>G.cross(G.sub(pts[(i+1)%3],p),G.sub(O,p)));
+  if(relation==='inside')assert.ok(cross.every(t=>t>epsilon)||cross.every(t=>t<-epsilon));
+  if(relation==='outside')assert.ok(cross.some(t=>t>epsilon)&&cross.some(t=>t<-epsilon));
+  if(relation==='on'){
+   close(O.x,(pts[1].x+pts[2].x)/2);close(O.y,(pts[1].y+pts[2].y)/2);
+   assert.equal(W.sketch.angles.length,1);
+   assert.equal(s.objects.filter(o=>o.exerciseRightMark).length,1);
+  }
+  assert.ok(W.sketch.circles.some(([center,,given,name])=>center===O.label&&name===k.label&&!given));
+  const target=R.selection(W,s);assert.ok(target.objectIds.has(k.id)&&target.pointRoles.has(O.id));
+ }
+});
+test('all nonstandalone compass axes use one pair and align the marked set square with the side',()=>{
+ const D=require('./replay-demo.js');
+ for(const key of ['circumcircle','circumcircle-right','circumcircle-obtuse','locus-two-points','locus-equidistant-and-line','locus-challenge-right-triangle']){
+  const b=solve(key),s=b.scene,steps=b.construction.steps;
+  const placements=steps.flatMap((step,i)=>step.patch.o.some(o=>o.setSquareBisector)?[i]:[]);
+  assert.equal(placements.length,key.startsWith('circumcircle')?2:1,key);
+  for(const i of placements){
+   const o=steps[i].patch.o[0],base=s.objects.find(q=>q.id===o.base);
+   const p=s.points.find(q=>q.id===o.through);
+   const pair=steps.slice(i-3,i-1).flatMap(q=>q.patch.o);
+   assert.equal(o.dash,'dashdot');
+   assert.deepEqual(pair.map(a=>[a.type,a.center]),[['arc',base.a],['arc',base.b]]);
+   assert.deepEqual([p.dep.a,p.dep.b],pair.map(a=>a.id));
+   const [sh]=D.plan(A.at(b.construction,i),A.at(b.construction,i+1));
+   assert.ok(sh.setSquareGuide,key);
+   const {edge,crossing}=sh.setSquareGuide;
+   close(G.dist(edge.a,crossing),G.dist(edge.b,crossing));
+   close(G.dot(G.sub(edge.b,edge.a),G.sub(crossing,G.project(crossing,edge.a,edge.b))),0);
+   if(key.startsWith('circumcircle')){
+    const opposite=s.points.find(q=>['A','B','C'].includes(q.label)&&![base.a,base.b].includes(q.id));
+    const side=G.sub(edge.b,edge.a);
+    assert.ok(G.cross(side,G.sub(opposite,edge.a))*G.cross(side,G.sub(crossing,edge.a))<0,key);
+   }
+  }
  }
 });

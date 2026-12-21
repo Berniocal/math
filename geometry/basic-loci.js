@@ -25,7 +25,7 @@
  };
  const legAngle=Math.PI/3;
  function build(key,h){
-  const {G,scene,step,point,free,obj,line,fmt,arc,meet,derived,midpoint,givenSegment,markedMidpoint}=h;
+  const {G,scene,step,point,free,obj,line,fmt,arc,meet,derived,oneSidedAxis,givenSegment,markedMidpoint}=h;
   const at=(x,y)=>free(x,y,'');
   const circle=(c,r,name,result=false,note='',through=null)=>{
    const a=through||point({x:c.x+r,y:c.y},'',{kind:'distance',from:c.id,length:r,angle:0});
@@ -90,9 +90,7 @@
   }
   case 'locus-equidistant-and-line':{
    const ab=givenSegment({x:-3,y:0},{x:3,y:0}),{a:A,b:B}=ab;
-   const S=midpoint(A,B,4,ab,['P','Q','o'],true);
-   const v=scene.objects.find(o=>o.id===S.dep.b);
-   const o={type:'line',key:v.id,name:'o',a:scene.points.find(p=>p.id===v.a),b:scene.points.find(p=>p.id===v.b)};
+   const {mid:S,axis:o}=oneSidedAxis(ab,'P','o',null,true,true);
    [-1,1].forEach((s,i)=>{
     const l=arc(S,2,{x:0,y:s*2},'2 cm');meet(o,l,'X_'+(i+1));
    });
