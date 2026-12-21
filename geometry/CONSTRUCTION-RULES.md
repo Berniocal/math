@@ -16,7 +16,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Zápis a značení
 
-- **V každém náčrtku napříč kapitolami:** je-li zobrazená těžnice, označ ji malým *t* s dolním indexem malé strany, například *t*<sub>a</sub>. Výšku označ velkým *V* se stejným typem dolního indexu, například *V*<sub>a</sub>. V základních geometrických konstrukcích použij tyto značky také v samotném konstrukčním výkrese.
+- **V každém náčrtku napříč kapitolami:** je-li zobrazená těžnice, označ ji malým *t* s dolním indexem malé strany, například *t*<sub>a</sub>. Výšku označ malým *v* se stejným typem dolního indexu, například *v*<sub>a</sub>. V základních geometrických konstrukcích použij tyto značky také v samotném konstrukčním výkrese.
 
 - **Úsečka:** `AB; |AB| = 6 cm`
 - **Přímka dvěma body:** `p; p = ↔AB`
