@@ -70,8 +70,16 @@
   }
   if(items.length)return items;
   const before=new Set(previous.points.filter(p=>p.label&&!p.helper).map(p=>p.id));
-  const born=next.points.filter(p=>p.label&&!p.sketch&&!p.sketchAuto&&!p.helper&&!p.hidden&&!before.has(p.id)).map(p=>pos(p.id)).filter(usable);
-  return born.length?[{type:'point',points:born,duration:420,setup:0}]:[];
+  const added=next.points.filter(p=>p.label&&!p.sketch&&!p.sketchAuto&&!p.helper&&!p.hidden&&!before.has(p.id));
+  const born=[],ticks=[];
+  for(const p of added){
+   const at=pos(p.id);if(!usable(at))continue;
+   const edge=p.rulerTick&&p.dep?.kind==='ratio'&&straight(p.dep.edge);
+   if(edge)ticks.push({type:'rulerTick',at,edge,duration:620,setup:.36});
+   else born.push(at);
+  }
+  return born.length?[{type:'point',points:born,duration:420,setup:0},...ticks]:ticks;
+
  }
  function sample(items,elapsed){
   let n=0;const done=[];

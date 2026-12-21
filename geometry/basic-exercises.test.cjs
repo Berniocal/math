@@ -124,3 +124,41 @@ test('basic angle steps use native marks and the arc-shaped Czech notation',()=>
  assert.equal(b.construction.steps.at(-1).text,'↦VX; osa ∡AVB');
  assert.ok(b.construction.steps.some(s=>s.text==='∡AVB; daný úhel'));
 });
+
+test('two labeled altitudes and two labeled medians intersect in their centers; all three midlines are drawn',()=>{
+ const sketch=key=>B.catalogue.find(p=>p.key===key).sketch;
+ const demo=require('./replay-demo.js');
+ for(const [key,prefix,center] of [['altitude','v','H'],['median','t','T']]){
+  const baked=solve(key),{scene}=baked,x=named(scene,center);
+  assert.deepEqual(sketch(key).edges.map(e=>e[4]).filter(q=>q.startsWith(prefix+'_')),[prefix+'_a',prefix+'_b']);
+  assert.ok(sketch(key).points.some(p=>p[3]===center));
+  const results=scene.objects.filter(o=>o.label.startsWith(prefix+'_'));
+  assert.deepEqual(results.map(o=>o.label),[prefix+'_a',prefix+'_b']);
+  assert.deepEqual([x.dep.a,x.dep.b],results.map(o=>o.id));
+  for(const [i,o] of results.entries()){
+   const p=scene.points.find(p=>p.id===o.a),q=scene.points.find(p=>p.id===o.b);
+   close(G.cross(G.sub(p,q),G.sub(x,q)),0);
+   if(key==='altitude'){
+    const [a,b]=['BC','AC'][i].split('').map(l=>named(scene,l));
+    close(G.dot(G.sub(p,q),G.sub(a,b)),0);
+   }else{
+    close(G.dist(p,x)/G.dist(p,q),2/3);
+   }
+  }
+  if(key==='median'){
+   assert.deepEqual(scene.objects.filter(o=>o.type==='arc').map(o=>scene.points.find(p=>p.id===o.center).label),['B','C','A','C']);
+   assert.ok(scene.objects.every(o=>o.type!=='line'&&o.type!=='perp'));
+   const found=baked.construction.steps.flatMap((step,i)=>step.patch.p.some(p=>p.rulerTick)?[i]:[]);
+   assert.equal(found.length,2);
+   for(const i of found)
+    assert.equal(demo.plan(A.at(baked.construction,i),A.at(baked.construction,i+1))[0].type,'rulerTick');
+  }
+ }
+ const {scene}=solve('midline');
+ const sections=scene.objects.filter(o=>o.type==='segment'&&o.width===2);
+ assert.equal(sections.length,3);
+ assert.equal(sketch('midline').edges.filter(e=>!e[2]).length,3);
+ assert.equal(new Set(sections.flatMap(o=>[o.a,o.b])).size,3);
+ const refs=[['A','B'],['B','C'],['A','C']].map(([a,b])=>G.dist(named(scene,a),named(scene,b))/2).sort((a,b)=>a-b);
+ sections.map(o=>G.dist(scene.points.find(p=>p.id===o.a),scene.points.find(p=>p.id===o.b))).sort((a,b)=>a-b).forEach((value,i)=>close(value,refs[i]));
+});

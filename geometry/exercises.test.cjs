@@ -69,3 +69,17 @@ test('existing triangle and quadrilateral sketches already contain the complete 
   }
  }
 });
+
+test('each given height or median in the 3A8 sketches uses a lower-case indexed label',()=>{
+ let checked=0;
+ for(const [kind,catalog] of Object.entries(catalogs))for(const p of catalog.exercises){
+  const points=new Map(p.sketch.points.map(q=>[q[0],q[3]]));
+  for(const [a,b,known,helper,name,length] of p.sketch.edges){
+   if(!known||!helper||!Number.isFinite(length))continue;
+   const source=points.get(a),target=points.get(b);
+   if(target==='S_'+source.toLowerCase()){assert.equal(name,'t_'+source.toLowerCase(),p.id);checked++;}
+   else if(target===source+'_0'){assert.equal(name,'v_'+(kind==='quad'?'a':source.toLowerCase()),p.id);checked++;}
+  }
+ }
+ assert.ok(checked>30);
+});
