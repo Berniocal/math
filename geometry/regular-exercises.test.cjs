@@ -93,3 +93,21 @@ test('the circle is given in one step and the midpoint of SA uses no auxiliary a
   assert.equal(b.construction.steps[i].patch.o.length,0);
  }
 });
+
+test('regular polygon sketches show all result edges inside the given circle',()=>{
+ for(const item of R.catalogue){
+  const {sketch,n,labels}=item;
+  assert.equal(sketch.circles.length,1);
+  assert.ok(sketch.edges.some(e=>e[0]==='S'&&e[2]&&e[5]===4));
+  const verts=sketch.points.slice(1).map(([label,x,y])=>({label,x,y}));
+  assert.equal(verts.length,n);
+  assert.equal(verts.map(v=>v.label).join(''),labels);
+  const polygon=sketch.edges.filter(e=>!e[2]);
+  assert.equal(polygon.length,n);
+  for(let i=0;i<n;i++){
+   const j=(i+1)%n;
+   assert.deepEqual(polygon[i].slice(0,2),[verts[i].label,verts[j].label]);
+   assert.ok(Math.abs(G.dist(verts[i],verts[j])-G.dist(verts[0],verts[1]))<1e-8);
+  }
+ }
+});

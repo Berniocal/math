@@ -1846,10 +1846,10 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
  };
  const mid={x:bounds.x+sx/2,y:bounds.y+sy/2};
  const fmt=n=>Number(n).toLocaleString('cs-CZ',{maximumFractionDigits:2});
- for(const [k,,,raw] of sketch.points){
+ for(const [k,,,raw,isGiven=false] of sketch.points){
   const median=sideCount===3&&/^S_([abc])$/.exec(raw);
   const label=median?G.midpointLabel(...[...'ABC'].filter(l=>l.toLowerCase()!==median[1])):raw;
-  const pos=pts.get(k),id=addPoint(fromScreen(pos),{sketch:true,exerciseSketch:true,helper:!label,label,labelVisible:!!label,labelOverride:!!label,style:{...state.defaults,color:normal,width:1.55}});
+  const pos=pts.get(k),id=addPoint(fromScreen(pos),{sketch:true,exerciseSketch:true,helper:!label,label,labelVisible:!!label,labelOverride:!!label,style:{...state.defaults,color:isGiven?given:normal,width:1.55}});
   ids.set(k,id);
   if(label){
    let u=G.sub(pos,mid);if(G.len(u)<.01)u={x:0,y:1};u=G.mul(u,1/G.len(u));
@@ -1858,7 +1858,7 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
  }
  const outline=Array.from({length:sideCount},(_,i)=>sketch.points.find(p=>p[3]===String.fromCharCode(65+i))?.[0]);
  const outlineIds=outline.map(k=>ids.get(k));
- for(const [a,b,k,h,name='',len=null] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(pts.get(a),pts.get(b))>.01){
+ for(const [a,b,k,h,name='',len=null,dash='solid'] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(pts.get(a),pts.get(b))>.01){
   const A=pts.get(a),B=pts.get(b),m=G.mul(G.add(A,B),.5),ab=G.sub(B,A);
   segments.push([A,B]);
   let u=G.mul({x:-ab.y,y:ab.x},1/G.len(ab));if(G.dot(u,G.sub(m,mid))<0)u=G.mul(u,-1);
@@ -1866,23 +1866,29 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
   const sideOutline=outlineIds.every(Boolean)&&outline.some((x,i)=>{
    const y=outline[(i+1)%outline.length];return x===a&&y===b||x===b&&y===a;
   })?outlineIds:undefined;
-  const item=addObject({type:'segment',a:ids.get(a),b:ids.get(b),...specs(k?given:normal,k?2.45:h?1.15:1.5),label,labelOverride:!!label,sideOutline});
+  const item=addObject({type:'segment',a:ids.get(a),b:ids.get(b),...specs(k?given:normal,k?2.45:h?1.15:1.5),dash,label,labelOverride:!!label,sideOutline});
   if(label){
    const distance=13+Math.abs(u.x)*Math.min(38,measureNote(label,14,false)/2);
    addLabel(m,G.add(m,G.mul(u,distance)),label,o=>{item.labelOffset=o;});
   }
  }
- for(const [a,b] of sketch.circles||[])if(ids.has(a)&&ids.has(b)&&G.dist(pts.get(a),pts.get(b))>.01){
-  addObject({type:'circle',center:ids.get(a),through:ids.get(b),...specs(given,2.1)});
-  segments.push(...R.curveSegments(pts.get(a),G.dist(pts.get(a),pts.get(b)),0,G.TAU));
+ for(const [a,b,isGiven=true,label=''] of sketch.circles||[])if(ids.has(a)&&ids.has(b)&&G.dist(pts.get(a),pts.get(b))>.01){
+  const center=pts.get(a),radius=G.dist(center,pts.get(b));
+  const item=addObject({type:'circle',center:ids.get(a),through:ids.get(b),...specs(isGiven?given:normal,2.1),label,labelOverride:!!label});
+  segments.push(...R.curveSegments(center,radius,0,G.TAU));
+  if(label){
+   // Default circle label anchor in drawLabel is the point at -45°.
+   const pos=G.radial(center,radius,-Math.PI/4);
+   addLabel(pos,G.radial(center,radius+16,-Math.PI/4),label,o=>{item.labelOffset=o;});
+  }
  }
- for(const [a,b,c,deg] of sketch.angles||[])if([a,b,c].every(x=>ids.has(x))){
+ for(const [a,b,c,deg,isGiven=true] of sketch.angles||[])if([a,b,c].every(x=>ids.has(x))){
   const p=pts.get(b),u=G.sub(pts.get(a),p),v=G.sub(pts.get(c),p);
   if(G.len(u)<.01||G.len(v)<.01)continue;
   const start=Math.atan2(u.y,u.x),sweep=Math.atan2(G.cross(u,v),G.dot(u,v)),r=Math.min(24,G.len(u)*.37,G.len(v)*.37);
   const through=addPoint(fromScreen(G.radial(p,r,start)),{sketch:true,helper:true,labelVisible:false});
   const label=Number.isFinite(deg)?fmt(deg)+'°':'';
-  const item=addObject({type:'arc',center:ids.get(b),through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...specs(given,2.1),label,labelOverride:!!label});
+  const item=addObject({type:'arc',center:ids.get(b),through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...specs(isGiven?given:normal,2.1),label,labelOverride:!!label});
   segments.push(...R.curveSegments(p,r,start,sweep));
   if(label){
    const where=start+sweep/2,pos=G.radial(p,r,where);
@@ -2755,7 +2761,7 @@ function renderReplayDemo(part){
   }
   return;
  }
- if(!state.settings.showInstruments||item.rightMark)return;
+ if(!state.settings.showInstruments||item.rightMark||item.noInstrument)return;
  if(item.type==='angleMark'){
   drawAngleInstrument(item.c,item.arm,item.sweep<0?-1:1,Math.abs(item.sweep)*180/Math.PI,layer);
  }else if(item.type==='angle'){

@@ -44,7 +44,13 @@
     }
    }else if(o.type==='angle'){
     const arm=straight(o.id+':arm'),end=straight(o.id);
-    if(arm&&end)items.push({type:'angle',arm,end,angle:o.angle,appearance,duration:1150,setup:.39});
+    if(arm&&end){
+     if(o.compassConstructed){
+      items.push({...end,tool:'ray',appearance,duration:760,setup:.27});
+      const start=Math.atan2(arm.b.y-arm.a.y,arm.b.x-arm.a.x);
+      items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
+     }else items.push({type:'angle',arm,end,angle:o.angle,appearance,duration:1150,setup:.39});
+    }
    }else if(o.type==='measure'){
     const [a,b,c]=o.refs.map(pos);
     if(o.mode==='distance'&&two(a,b))items.push({type:'segment',tool:'segment',a,b,appearance,duration:660,setup:.27});

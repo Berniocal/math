@@ -30,11 +30,25 @@ test('all basics provide a sketch and replay using chronological native objects'
   assert.deepEqual(A.expand(A.compact({...b.scene,construction:b.construction},{x:0,y:0,scale:42})).state.objects,b.scene.objects);
  }
 });
-test('segment axes are constructed by four compass arcs and bisect at a right angle',()=>{
+test('segment axes are constructed by four separate compass arcs and bisect at a right angle',()=>{
  for(const key of ['midpoint','locus-two-points']){
   const {scene}=solve(key),a=named(scene,'A'),b=named(scene,'B'),m=named(scene,G.midpointLabel('A','B'));
   close(G.dist(a,m),3);close(G.dist(b,m),3);
-  assert.equal(scene.objects.filter(o=>o.type==='arc').length,4);
+  const {construction:{steps}}=solve(key),arcs=scene.objects.filter(o=>o.type==='arc');
+  assert.equal(arcs.length,4);
+  assert.deepEqual(arcs.map(o=>o.center),[a.id,a.id,b.id,b.id]);
+  assert.ok(scene.objects.some(o=>o.type==='line'&&o.dash==='dashdot'));
+  const arcSteps=steps.map(s=>s.patch.o[0]?.type).flatMap((t,i)=>t==='arc'?[i]:[]);
+  const intersections=steps.filter(s=>s.patch.p.some(p=>p.dep?.kind==='intersection'));
+  assert.ok(intersections.slice(0,2).every(s=>steps.indexOf(s)>arcSteps[3]));
+  for(let i=0;i<2;i++){
+   const d=intersections[i].patch.p[0].dep;
+   assert.deepEqual([d.a,d.b],[arcs[i].id,arcs[i+2].id]);
+  }
+  for(const i of [0,2]){
+   const [u,v]=arcs.slice(i,i+2);
+   assert.ok(Math.abs(G.angleDelta(u.start,v.start))>(u.sweep+v.sweep)/2);
+  }
   const u=named(scene,'U'),w=named(scene,'W');
   close(G.dot(G.sub(u,w),G.sub(a,b)),0);
   close(G.dist(u,a),G.dist(u,b));close(G.dist(w,a),G.dist(w,b));
@@ -46,6 +60,11 @@ test('an angle bisector makes equal angles; exact 60 and 30 degrees are obtained
   const angle=(u,w)=>Math.abs(G.angleDelta(Math.atan2(u.y-v.y,u.x-v.x),Math.atan2(w.y-v.y,w.x-v.x)));
   close(angle(a,x),key==='angle-bisector'?angle(x,b):(key==='angle-90'?Math.PI/2:key==='angle-60'?Math.PI/3:Math.PI/6));
   assert.ok(scene.objects.some(o=>o.type==='arc'));
+  if(key==='angle-bisector'||key==='angle-30'){
+   const P=named(scene,'P'),Q=named(scene,'Q');
+   assert.equal(P.dep.b,Q.dep.b);
+   assert.equal(scene.objects.find(o=>o.id===P.dep.b).center,v.id);
+  }
  }
 });
 test('height, median, midsegment and Thales-ratio constructions are exact',()=>{
@@ -70,4 +89,38 @@ test('the two locus offsets are parallel and exactly two centimeters apart from 
  const point=solve('locus-point').scene;
  assert.equal(point.objects.length,1);
  close(G.dist(named(point,'S'),point.points.find(p=>p.helper)),3);
+});
+
+test('basic sketches distinguish givens and outcomes without drawing the method',()=>{
+ const get=id=>B.catalogue.find(p=>p.key===id).sketch;
+ for(const {id,sketch:s} of B.catalogue){
+  const pts=Object.fromEntries(s.points.map(p=>[p[0],p]));
+  assert.ok(s.points.some(p=>p[4])||s.edges.some(e=>e[2]),id+' given');
+  assert.ok(s.edges.some(e=>!e[2])||s.circles.some(e=>!e[2])||pts.X,id+' outcome');
+  assert.ok(s.edges.every(([a,b])=>pts[a]&&pts[b]),id);
+  assert.ok(s.circles.every(([a,b])=>pts[a]&&pts[b]),id);
+ }
+ const circle=get('locus-point');
+ assert.deepEqual(circle.circles,[['S','T',false,'k']]);
+ assert.equal(get('locus-line').edges.filter(e=>!e[2]&&['r','s'].includes(e[4])).length,2);
+ for(const id of ['midpoint','locus-two-points'])
+  assert.ok(get(id).edges.some(e=>e[4]==='o'&&e[6]==='dashdot'));
+});
+
+test('basic angle steps use native marks and the arc-shaped Czech notation',()=>{
+ for(const degree of [30,60,90]){
+  const baked=solve('angle-'+degree),last=baked.construction.steps.at(-1),angle=last.patch.o[0];
+  assert.equal(last.text,'∡AVX; |∡AVX| = '+degree+'°');
+  assert.equal(angle.type,'angle');
+  assert.equal(angle.showAngles,false);
+  assert.equal(angle.compassConstructed,true);
+  close(Math.abs(angle.angle),degree*Math.PI/180);
+  const previous=A.at(baked.construction,baked.construction.steps.length-1);
+  const preview=require('./replay-demo.js').plan(previous,baked.scene);
+  assert.deepEqual(preview.map(i=>i.type),['ray','angleMark']);
+  assert.equal(preview.at(-1).noInstrument,true);
+ }
+ const b=solve('angle-bisector');
+ assert.equal(b.construction.steps.at(-1).text,'↦VX; osa ∡AVB');
+ assert.ok(b.construction.steps.some(s=>s.text==='∡AVB; daný úhel'));
 });

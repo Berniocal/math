@@ -1,6 +1,6 @@
 # Geometry
 
-Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, základní vlastnosti jsou stále dostupné v bublinách pod plátnem. Vedle jsou prvky nákresu, klepnutím na bublinu se prvek vybere k úpravě. Pokročilé volby otevřeš tlačítkem Další vlastnosti; oba rozšířené panely nezmenšují plátno. Na mobilu je dole přepínač **Výkres · Náčrtek · Postup · Nástroje · Nabídka**. Vždy je otevřený jen jeden pohled. Náčrtek obsahuje zadání a známé prvky, postup využívá stávající seznam kroků. Klepnutí na krok ukáže odpovídající výkres a šipkami v něm lze pokračovat bez návratu do seznamu. Ukládání, vlastnosti a seznam prvků jsou v Nabídce. Na telefonu se výkres otevře v širším pohledu a přichytávání k mřížce je vypnuté. Dvěma prsty plochu přiblížíš nebo posuneš; tlačítkem Celý výkres se vrátíš k přehledu. První bod přímky či úsečky zůstává označený až do druhého klepnutí. Rozložení na počítači zůstává stejné.
+Česká rýsovací plocha pro výuku geometrie. Otevři `index.html`; funguje bez sestavení a externích knihoven. Běžné nástroje mají kulatá tlačítka vlevo (na mobilu nahoře). Nápověda se ukáže po najetí nebo v liště pod plochou po výběru nástroje. Přes ☰ otevřeš další nástroje a nastavení, základní vlastnosti jsou stále dostupné v bublinách pod plátnem. Vedle jsou prvky nákresu, klepnutím na bublinu se prvek vybere k úpravě. Pokročilé volby otevřeš tlačítkem Další vlastnosti; oba rozšířené panely nezmenšují plátno. Na mobilu je dole přepínač **Výkres · Náčrtek · Postup · Nástroje · Nabídka**. Vždy je otevřený jen jeden pohled. Náčrtek obsahuje zadání, známé prvky i hledaný útvar, postup využívá stávající seznam kroků. Klepnutí na krok ukáže odpovídající výkres a šipkami v něm lze pokračovat bez návratu do seznamu. Ukládání, vlastnosti a seznam prvků jsou v Nabídce. Na telefonu se výkres otevře v širším pohledu a přichytávání k mřížce je vypnuté. Dvěma prsty plochu přiblížíš nebo posuneš; tlačítkem Celý výkres se vrátíš k přehledu. První bod přímky či úsečky zůstává označený až do druhého klepnutí. Rozložení na počítači zůstává stejné.
 
 ## Útvary a změna rozměrů
 
@@ -34,7 +34,7 @@ Skupina Měření nabízí délku (úsečka/strana nebo dva body), úhel (tři b
 
 Křížek označuje samostatný bod mimo čáry. Na přímce nebo úsečce ho vyznačí krátká kolmá čárka; takto se značí i oba volné konce úsečky. Vrcholy útvaru a průsečíky mají popisky bez značky. Samostatně lze přichytávat k bodům/průsečíkům i k polovinám, třetinám, čtvrtinám, pětinám a osminám úseček. Průsečíky fungují pro přímky, úsečky, mnohoúhelníky, kružnice i oblouky. Volba „K objektům“ umožňuje přichytit střed nebo jiný nový bod k libovolnému místu na křivce mezi existujícími body, nikoli jen k dělicím bodům. U úsečky nebere její prodloužení.
 
-Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka má název podle krajních bodů (např. AB); pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Body a vrcholy jsou po vložení ve výchozím stavu pojmenované. Zobrazení bodů a vrcholů je nezávislé na názvech čar a stran. Výchozí volby pro celý výkres jsou v ☰ → Zobrazení a přichytávání → Popisky celého výkresu. Po výběru prvku můžeš obě volby změnit samostatně nebo v Dalších vlastnostech vrátit na Podle výkresu. Bod sdílený více prvky se kreslí jen jednou. Název čáry je kurzívou, body jsou stojatým bezpatkovým písmem. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_a`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
+Výchozí kresba je černá a útvary nemají výplň. Barva nové kresby se volí samostatně nahoře vlevo, platí pro další objekty všech typů a pamatuje se v prohlížeči. Změna barvy vybraného objektu tuto sázecí barvu nemění. Výběrem upravíš barvu, plnou/čárkovanou/čerchovanou čáru, tloušťku a popisky bodů či křivek. Souhrnná označení ABCD uvnitř útvarů se nevykreslují ani u starších nákresů. Běžná úsečka má název podle krajních bodů (např. AB); pojmenování rozpoznaných těžnic, výšek a úhlopříček zůstává dostupné. Body a vrcholy jsou po vložení ve výchozím stavu pojmenované. Zobrazení bodů a vrcholů je nezávislé na názvech čar a stran. Výchozí volby pro celý výkres jsou v ☰ → Zobrazení a přichytávání → Popisky celého výkresu. Po výběru prvku můžeš obě volby změnit samostatně nebo v Dalších vlastnostech vrátit na Podle výkresu. Bod sdílený více prvky se kreslí jen jednou. Název čáry je kurzívou, body jsou stojatým bezpatkovým písmem. Popisek lze přepsat kliknutím a přesunout tažením. Dolní index se zadává podtržítkem: `t_a`, `S_{AB}`, `A_0`. Automaticky se rozeznávají těžnice, středy stran, výšky a jejich paty i úhlopříčky `e`, `f`. Splývající body mohou mít společné označení.
 
 ## Text a zadání ve výkrese
 
@@ -48,7 +48,7 @@ Vybrané geometrické prvky označ tlačítkem **Označit jako náčrtek**. Zůs
 
 Rozbalovací Postup konstrukce vzniká automaticky: například `AB; |AB| = 5 cm` nebo `q; q ∥ p; |pq| = 10 cm`. Rovnoběžka ani kolmice při volném umístění nevytváří viditelný bod. Postup kolmice uvádí bod jen tehdy, když konstrukce využila dříve narýsovaný bod: `q; q ⟂ p; A ∈ q`. Využitý střed nebo jiný dělicí bod dostane samostatný krok před konstrukcí, která ho používá, např. S<sub>AB</sub>; střed úsečky AB. Po uzavření tří nebo čtyř stran úsečkami se jejich závěrečné spojení zapíše jedním krokem (např. `△ABC`). Pomocné konstrukce a průsečíky v postupu zůstanou. Tlačítka přehrávají začátek, předchozí/další krok a konec; kliknout lze i přímo na jednotlivý krok. Změny vzhledu se promítají do příslušného kroku a nevytvářejí zbytečné nové položky. Při procházení je nákres chráněný před změnou; tlačítkem Upravit celý nákres se vrátíš do editace. Vymazání plochy zahájí nový postup, předchozí stav lze vrátit tlačítkem Zpět.
 
-Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé scény pro každý krok. Data se komprimují pomocí vestavěného Deflate a zapisují do fragmentu URL jako base64url. V prohlížeči bez komprese se použije nekomprimované UTF-8. Po otevření odkazu se zobrazí začátek postupu. Celý nákres je obsažen v odkazu, není potřeba účet ani serverové ukládání dat. JSON ukládání obsahuje také postup; PNG exportuje aktuální výřez ve dvojnásobném rozlišení.
+Sdílet odkaz uloží výchozí scénu a jednotlivé změny, nikoliv kopii celé scény pro každý krok. Data se komprimují pomocí vestavěného Deflate a zapisují do fragmentu URL jako base64url. V prohlížeči bez komprese se použije nekomprimované UTF-8. Po otevření odkazu se zobrazí začátek postupu. Celý nákres je obsažen v odkazu, není potřeba účet ani serverové ukládání dat. V dialogu lze volitelně kliknout na **Zkrátit odkaz**. Až kliknutí pošle celý odkaz externímu zkracovači a úspěšný výsledek nahradí hodnotu v poli pro kopírování. U citlivého výkresu použij výchozí dlouhý odkaz. JSON ukládání obsahuje také postup; PNG exportuje aktuální výřez ve dvojnásobném rozlišení.
 
 **Moje úlohy** ukládají pojmenované kopie nákresů do tohoto prohlížeče. Z roletky je lze kdykoli otevřít nebo smazat. Uložení JSON a otevření souboru JSON zůstává samostatně pro zálohu a přenos.
 
@@ -68,36 +68,17 @@ Historie: Ctrl+Z vrací změnu, Ctrl+Y nebo Ctrl+Shift+Z ji obnoví (na Macu fun
 
 ### Seznam úloh z 3A8
 
-Tlačítko **Seznam úloh** otevírá dva atlasy z projektu `Berniocal/3A8`: trojúhelníky (31) a čtyřúhelníky (40). Každá položka má slovní zadání ve dvou až třech větách, náčrtek se zvýrazněnými údaji, slovní postup a zápis konstrukce. Zadání a náčrtek jsou dostupné bez zobrazení řešení. Volby **Zkusit vyřešit sám** i **Postup krok po kroku** otevřou samostatnou kartu bez dotazu na uložení. Převezmou aktuální nastavení, například mřížku, přichytávání a pomůcky, a původní výkres nezmění. Pro trvalé uložení slouží existující tlačítka. Generované soubory mají společný formát (`{version, source, exercises}`), takže lze přidat další kategorie bez zásahu do rýsovacích nástrojů. Data se načítají ze stejného webu až po otevření seznamu.
+Tlačítko **Seznam úloh** nabízí trojúhelníky (31), čtyřúhelníky (40), pravidelné mnohoúhelníky (6) a základní konstrukce (14). Z 3A8 vycházejí první dvě kapitoly; všechny postupy a náčrtky jsou nativní. Detail úlohy ukazuje jen slovní zadání. Volby **Zkusit vyřešit sám** i **Postup krok po kroku** otevřou samostatnou kartu bez dotazu na uložení. Převezmou aktuální nastavení, například mřížku, přichytávání a pomůcky, a původní výkres nezmění. Pro trvalé uložení slouží existující tlačítka. Generované soubory mají společný formát (`{version, source, exercises}`), takže lze přidat další kategorie bez zásahu do rýsovacích nástrojů. Data se načítají ze stejného webu až po otevření seznamu.
 
 Obnovení dat: použij checkout 3A8 na revizi uvedené v JSON a soubor `trojuhelniky.html` z jeho připnuté revize. Nejprve `node geometry/tools/extract-3a8.cjs <3A8> <pinned.html> <raw.json>`, potom `python geometry/tools/build-exercises.py <raw.json> geometry/exercises <3A8_SHA> <pinned_SHA>`. Z atlasů se přebírají zadání a slovní návody, nikoli jejich obrázky. Geometrický model se kreslí jako nový náčrtek; po vložení na plochu jsou to přímo editovatelné objekty Geometry, označené jako náčrtek a vynechané v postupu konstrukce. Náčrtek není v měřítku zadání.
 
-Samostatný pokus začne v nové kartě přímo se zadáním a náčrtkem na ploše. Průběžná práce v ní je oddělená od původního výkresu, obnoví se po obnovení stejné karty a lze ji uložit natrvalo. Zobrazit řešení otevře další kartu. Výklad převezme stejné nastavení a přehrává nativní kroky přes šipky a časovou osu. Samostatné soubory `replays/tri.json` a `replays/quad.json` se načtou, až když je potřeba zobrazit postup.
+Samostatný pokus začne v nové kartě pouze se zadáním na ploše, bez náčrtku. Průběžná práce v ní je oddělená od původního výkresu, obnoví se po obnovení stejné karty a lze ji uložit natrvalo. Zobrazit řešení otevře další kartu. Výklad převezme stejné nastavení a přehrává nativní kroky přes šipky a časovou osu. Samostatné soubory `replays/tri.json` a `replays/quad.json` se načtou, až když je potřeba zobrazit postup.
 
 Při obnově dat použij také `python geometry/tools/build-replays.py <raw.json> geometry/replays`. Generátor z podkladů 3A8 překládá jednotlivé stadia do bodů, úseček, oblouků a kružnic; žádný obrázek atlasu se v aplikaci nenačítá. Ověřené ruční opravy vybraných postupů jsou v `geometry/tools/exercise-replay-overrides.json`.
 
-### Pravidla pro zápis konstrukčních úloh
+### Pravidla pro nové kapitoly
 
-- U trojúhelníků a čtyřúhelníků používej základní rýsovací nástroje: úsečku,
-  přímku, kolmici, rovnoběžku, úhel, kružnici či oblouk a průsečík.
-  Nepoužívej středovou ani osovou souměrnost, otočení, posunutí ani stejnolehlost
-  jako konstrukční krok. Zobrazení patří do samostatné kapitoly.
-- Bod na opačné straně od daného bodu sestroj prodloužením úsečky a přenesením
-  délky kružítkem. Například `p; p = ↔CM`, `l₁; (M; |MC|)`,
-  `B; B ∈ p ∩ l₁`. Pořadí musí odpovídat tomu, co už je na výkrese.
-- Jeden řádek znamená jeden krok. Průsečík zapiš až po jeho nositelích;
-  závěrečným `△ABC` nebo `Čtyřúhelník ABCD` pouze spoj již sestrojené vrcholy.
-  Slovní pokyny z původních atlasů nenahrazují tento zápis.
-- Každé neshodné řešení dokonči v samostatném kroku. Správné rozměry
-  jednoho výsledku samy o sobě neověřují, že žádné řešení nechybí.
-- V postupu se bod určený průsečíkem ukáže až po obou nositelích.
-  Přímku vždy urči dvěma již sestrojenými body, rovnoběžností, kolmostí
-  nebo tečnou k již sestrojené kružnici. Není-li poloha daným bodem určena,
-  nestačí zápis typu `p; A ∈ p`.
-- Pokud je délka nebo úhel odvozený, uveď vztah k údajům ze zadání.
-  Thaletovu kružnici uveď před jejím průsečíkem s druhou křivkou.
-- U úhlu vypiš označení a velikost, např. `∡CBX; |∡CBX| = 55°`.
-  Ramena už vyplývají z označení, proto je za středníkem neopakuj.
+Při úpravě zadání, náčrtků, konstrukcí nebo při přidání kapitoly používej [závazná pravidla rýsovací aplikace](CONSTRUCTION-RULES.md).
 
 ### Animovaný postup úloh
 
@@ -105,10 +86,6 @@ V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Př
 
 ### Pravidelné mnohoúhelníky
 
-V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 a 10 dílů pravítkem a kružítkem. Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U sudého počtu závisí méně navazujících kroků na jediné sadě odměření: v šestiúhelníku a desetiúhelníku se přenáší tětiva od obou konců průměru. U pětiúhelníku se přenáší z jednoho vrcholu na obě strany. Náčrtky zobrazují pouze danou kružnici a poloměr. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy. Při listování šipkami nebo automatickém přehrávání se seznam posune, až když by se aktuální krok dostal mimo zobrazenou část.
+V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 a 10 dílů pravítkem a kružítkem. Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U sudého počtu závisí méně navazujících kroků na jediné sadě odměření: v šestiúhelníku a desetiúhelníku se přenáší tětiva od obou konců průměru. U pětiúhelníku se přenáší z jednoho vrcholu na obě strany. Náčrtky zobrazují danou kružnici a poloměr i hotový pravidelný mnohoúhelník. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy. Při listování šipkami nebo automatickém přehrávání se seznam posune, až když by se aktuální krok dostal mimo zobrazenou část.
 
 V hotovém postupu se poloha popisků připraví ze všech kroků najednou. Při dalším nebo předchozím kroku tak už vykreslené popisky nepřeskakují; platí to také pro sdílené odkazy. Zvýšení měřítka nebo změna velikosti okna připraví nové rozložení pro daný pohled. Písmena stran patří vždy vně mnohoúhelníku.
-
-Střed úsečky značíme velkým **S** s oběma krajními body v dolním indexu (např. S<sub>BC</sub>). V zadání používáme „výška na stranu *b*“ a „těžnice strany *b*“. Polohová úloha začíná větou „Je dáno: …“, která určuje výchozí objekt; nepolohová úloha neurčuje pořadí konstrukce. Při samostatném řešení je na ploše jen zadání. Náčrtek (včetně názvů stran) je součástí krokového řešení, nikoli součástí vlastní konstrukce.
-
-Je-li na začátku daná kružnice se známým poloměrem, zapíše se rovnou, např. `k; (S; 4 cm)`. Libovolný bod na ní se volí až při použití. Když je potřeba jen střed známé úsečky, zapíše se přímo bez pomocných oblouků. Když je potřeba celá osa úsečky, oba pomocné oblouky v postupu zůstanou. V kapitole základních konstrukcí se podrobně ukazuje i konstrukce samotného středu.

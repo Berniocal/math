@@ -55,3 +55,17 @@ test('positioned exercises define their initial given; other tasks leave the sta
  assert.match(rows.find(p=>p.id==='tri-b-va-tb').prompt,/těžnice strany <i>b<\/i>/i);
  assert.match(rows.find(p=>p.id==='tri-ab-ta').prompt,/^Je dáno: úsečka BC délky 6 cm/);
 });
+
+test('existing triangle and quadrilateral sketches already contain the complete result outline',()=>{
+ for(const [key,n] of [['tri',3],['quad',4]]){
+  const {exercises}=require('./exercises/'+key+'.json');
+  for(const p of exercises){
+   const {points,edges}=p.sketch,labels=new Map(points.map(q=>[q[0],q[3]]));
+   const corners=points.slice(0,n).map(q=>q[3]).sort();
+   for(let i=0;i<n;i++){
+    const [a,b]=[corners[i],corners[(i+1)%n]].sort(),side=a+b;
+    assert.ok(edges.some(e=>[labels.get(e[0]),labels.get(e[1])].sort().join('')===side),p.id+' '+side);
+   }
+  }
+ }
+});

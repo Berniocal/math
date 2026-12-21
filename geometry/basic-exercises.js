@@ -1,8 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
- const api=factory(typeof module==='object'&&module.exports?require('./core.js'):root.Geometry);
+ const cjs=typeof module==='object'&&module.exports;
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,G=>{
+})(globalThis,(G,Native)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte její osu a označte střed úsečky.'],
@@ -21,20 +22,60 @@
   ['locus-line','Daná vzdálenost od přímky','Množiny bodů','Je dáno: přímka p. Sestrojte množinu všech bodů, které jsou od ní vzdálené 2 cm.'],
  ];
  const sketchFor=key=>{
-  const sketch={points:[['A',-.65,0,'A'],['B',.65,0,'B']],edges:[],circles:[],angles:[]};
+  const sketch={points:[],edges:[],circles:[],angles:[]};
+  const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
+  const edge=(a,b,given=false,label='',length=null,dash='solid')=>sketch.edges.push([a,b,given,false,label,length,dash]);
   if(key.startsWith('angle-')){
-   sketch.points=[['V',-.65,.30,'V'],['A',.50,.30,'A']];sketch.edges=[['V','A',true,false]];
+   const V={x:-.55,y:.28},x=.82,phi=key==='angle-bisector'?Math.PI*.4:-Number(key.slice(6))*Math.PI/180;
+   point('V',V.x,V.y,'V',true);point('A',V.x+x,V.y,'A',true);edge('V','A',true);
    if(key==='angle-bisector'){
-    sketch.points.push(['B',-.10,-.58,'B']);sketch.edges.push(['V','B',true,false]);sketch.angles.push(['A','V','B']);
+    const B=G.radial(V,x,-phi);point('B',B.x,B.y,'B',true);edge('V','B',true);
+    sketch.angles.push(['A','V','B']);const X=G.radial(V,x,-phi/2);
+    point('X',X.x,X.y);edge('V','X',false,'o');
+   }else{
+    const X=G.radial(V,x,phi);point('X',X.x,X.y);edge('V','X');
+    // The target angle is prescribed in the problem; the ray that realizes it is not.
+    sketch.angles.push(['A','V','X',Number(key.slice(6))]);
    }
   }else if(['altitude','median','midline'].includes(key)){
-   sketch.points=[['A',-.18,-.60,'A'],['B',-.65,.50,'B'],['C',.65,.50,'C']];
-   sketch.edges=[['A','B',true,false,'c'],['B','C',true,false,'a'],['C','A',true,false,'b']];
+   point('A',-.18,-.60,'A',true);point('B',-.65,.50,'B',true);point('C',.65,.50,'C',true);
+   edge('A','B',true,'c');edge('B','C',true,'a');edge('C','A',true,'b');
+   if(key==='altitude'){
+    point('foot',-.18,.50,'A_0');edge('A','foot');
+    sketch.angles.push(['A','foot','C',null,false]);
+   }else if(key==='median'){
+    point('m',0,.50,G.midpointLabel('B','C'));edge('A','m');
+   }else{
+    point('m',-.415,-.05,G.midpointLabel('A','B'));point('n',.235,-.05,G.midpointLabel('A','C'));edge('m','n');
+   }
   }else if(key==='locus-point'){
-   sketch.points=[['S',0,0,'S']];
+   point('S',0,0,'S',true);point('T',.52,0,'');edge('S','T',true,'r',3);
+   sketch.circles.push(['S','T',false,'k']);
   }else if(key==='locus-line'){
-   sketch.points=[['U',-.7,0,''],['V',.7,0,'']];sketch.edges=[['U','V',true,false,'p']];
-  }else sketch.edges=[['A','B',true,false,'',6]];
+   for(const [name,y,isGiven] of [['p',0,true],['r',-.44,false],['s',.44,false]]){
+    point(name+'L',-.7,y,'');point(name+'R',.7,y,'');edge(name+'L',name+'R',isGiven,name);
+   }
+   point('T',.36,0,'');point('U',.36,-.44,'');
+   edge('T','U',true,'',2);sketch.angles.push(['U','T','pL',null,false]);
+  }else{
+   const a=-.72,b=key==='extend'?.30:.65;
+   point('A',a,0,'A',true);point('B',b,0,'B',true);
+   if(key==='midpoint'||key==='locus-two-points'){
+    if(key==='midpoint')edge('A','B',true,'',6);
+    // For the locus only A and B are given, not the joining segment.
+    const m=(a+b)/2;point('M',m,0,key==='midpoint'?G.midpointLabel('A','B'):'');
+    point('L',m,-.60,'');point('R',m,.60,'');edge('L','R',false,'o',null,'dashdot');
+   }else{
+    edge('A','B',true,'',6);
+    const ratio=key==='extend'?1.5:key==='ratio'?.4:2/3,X=a+(b-a)*ratio;
+    point('X',X,0);
+    if(key==='extend')edge('B','X');
+    if(key==='shorten'){
+     point('D',a,.24,'');point('E',X,.24,'');edge('D','E',false,'AX');
+     edge('A','D',false,'',null,'dashed');edge('X','E',false,'',null,'dashed');
+    }
+   }
+  }
   return sketch;
  };
  const catalogue=entries.map(([key,title,cat,prompt])=>({id:'bas-'+key,key,title,cat,prompt,positioned:true,method:'Pravítko a kružítko',sketch:sketchFor(key)}));
@@ -48,12 +89,18 @@
   const point=({x,y},label='',dep=null)=>({id:id('p'),x,y,label,helper:!label,labelOverride:!!label,labelVisible:!!label,style:{color:'#000000',width:1.55,dash:'solid'},...(dep?{dep}:{})});
   const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label+'; bod',[a]);return a;};
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
-  const line=(a,b,name='',type='line',result=false,extra='')=>{
-   const o=obj(type,name,{a:a.id,b:b.id},result?2:1.05),ab=a.label+b.label;
+  const line=(a,b,name='',type='line',result=false,extra='',dash='solid')=>{
+   const o=obj(type,name,{a:a.id,b:b.id,dash},result?2:1.05),ab=a.label+b.label;
    step((type==='segment'?ab:type==='ray'?'↦'+ab:name)+'; '+(extra||(
     type==='segment'?'|'+ab+'| = '+fmt(G.dist(a,b))+' cm':
     type==='ray'?'polopřímka':name+' = ↔'+ab)),[a,b].filter(p=>p.helper&&!scene.points.includes(p)),[o]);
    return {type,a,b,key:o.id,name:name||(type==='ray'?'↦':'')+ab};
+  };
+  const angle=(a,v,b,known=null,result=false)=>{
+   const u=G.sub(a,v),w=G.sub(b,v),turn=Math.atan2(G.cross(u,w),G.dot(u,w)),name='∡'+a.label+v.label+b.label;
+   const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{...(known!==null?{compassConstructed:true}:{})},result?2:1.05)});
+   step(name+'; '+(known===null?'daný úhel':'|'+name+'| = '+known+'°'),[],[o]);
+   return {type:'ray',a:v,b,key:o.id,name:'↦'+v.label+b.label};
   };
   const measure=(a,b)=>'|'+a.label+b.label+'|';
   const fmt=n=>Number(n.toFixed(5)).toString().replace('.',',');
@@ -80,9 +127,12 @@
   const crossArcs=(a,b,aim,side,ref,r)=>meet(arc(a,r,aim,ref),arc(b,r,aim,ref),side);
   function midpoint(a,b,r,axis,names,drawAxis=false){
    const ref=fmt(r)+' cm',c1={type:'circle',c:a,r},c2={type:'circle',c:b,r};
-   const [u,v]=G.intersections(c1,c2);
-   const p=crossArcs(a,b,u,names[0],ref,r),q=crossArcs(a,b,v,names[1],ref,r);
-   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+(drawAxis?'osa úsečky '+axis.name:'↔'+p.label+q.label));
+   const [u,v]=G.intersections(c1,c2).sort((p,q)=>p.y-q.y||p.x-q.x);
+   // Draw both strokes from one endpoint without switching the compass center
+   // back and forth. Only mark the two crossings once all four arcs are drawn.
+   const upperA=arc(a,r,u,ref),lowerA=arc(a,r,v,ref),upperB=arc(b,r,u,ref),lowerB=arc(b,r,v,ref);
+   const p=meet(upperA,upperB,names[0]),q=meet(lowerA,lowerB,names[1]);
+   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+(drawAxis?'osa úsečky '+axis.name:'↔'+p.label+q.label),'dashdot');
    const name=G.midpointLabel(a.label,b.label);
    return meet(axis,o,name,undefined,'střed úsečky '+axis.name);
   }
@@ -90,15 +140,17 @@
    const V=free(-3,1,'V'),A=free(1,1,'A'),arm=line(V,A,'','ray');
    return {V,A,arm};
   }
-  function bisector(V,p,q,arms,target){
-   const d=2;
-   const a=meet(arms[0],arc(V,d,p,fmt(d)+' cm'),'P');
-   const b=meet(arms[1],arc(V,d,q,fmt(d)+' cm'),'Q');
+  function bisector(V,p,q,arms,target,degrees=null){
+   const d=2,u=G.sub(p,V),v=G.sub(q,V),half=Math.abs(Math.atan2(G.cross(u,v),G.dot(u,v)))/2;
+   const heading=G.add(G.mul(u,1/G.len(u)),G.mul(v,1/G.len(v)));
+   const first=arc(V,d,G.add(V,heading),fmt(d)+' cm',half+.15);
+   const a=meet(arms[0],first,'P'),b=meet(arms[1],first,'Q');
    const aim=G.add(V,G.mul(G.add(G.sub(a,V),G.sub(b,V)),1.0));
    const r=G.dist(a,b),hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
    const inside=hits.sort((u,v)=>G.dist(u,aim)-G.dist(v,aim))[0];
    const x=crossArcs(a,b,inside,target,measure(a,b),r);
-   line(V,x,'','ray',true,'osa úhlu '+p.label+V.label+q.label);
+   if(degrees===null)line(V,x,'','ray',true,'osa ∡'+p.label+V.label+q.label);
+   else angle(p,V,x,degrees,true);
   }
   switch(key){
   case 'midpoint': case 'locus-two-points':{
@@ -107,13 +159,14 @@
   }
   case 'angle-bisector':{
    const {V,A,arm}=baseRay(),B=free(-1.5,-2.5,'B');
-   bisector(V,A,B,[arm,line(V,B,'','ray')],'X');break;
+   const vb=angle(A,V,B);
+   bisector(V,A,B,[arm,vb],'X');break;
   }
   case 'angle-60':case 'angle-30':{
    const {V,A,arm}=baseRay(),aim=G.radial(V,G.dist(V,A),-Math.PI/3);
    const b=crossArcs(V,A,aim,key==='angle-60'?'X':'B',measure(V,A),G.dist(V,A));
-   const vb=line(V,b,'','ray',key==='angle-60','|∠AV'+b.label+'| = 60°');
-   if(key==='angle-30')bisector(V,A,b,[arm,vb],'X');
+   const vb=angle(A,V,b,60,key==='angle-60');
+   if(key==='angle-30')bisector(V,A,b,[arm,vb],'X',30);
    break;
   }
   case 'angle-90':{
@@ -124,7 +177,7 @@
    const B=meet(p,arc(V,d,opposite,measure(V,A)),'B');
    const r=3,aim=G.intersections({type:'circle',c:A,r},{type:'circle',c:B,r}).find(q=>q.y<V.y);
    const X=crossArcs(A,B,aim,'X',fmt(r)+' cm',r);
-   line(V,X,'','ray',true,'|∠AVX| = 90°');
+   angle(A,V,X,90,true);
    break;
   }
   case 'altitude':case 'median':case 'midline':{

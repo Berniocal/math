@@ -26,8 +26,10 @@
    n===5?'Přenášej tětivu od prvního vrcholu na obě strany.':'';
   return {id:'reg-'+n,n,title:title+' · '+count+' dílů',cat:'Dělení kružnice',prompt,note,
    method:'Pravítko a kružítko · přesně',positioned:true,labels,
-   // The sketch only supplies the circle and radius, never the division points.
-   sketch:{points:[['S',0,0,'S'],['A',.46,0,'']],edges:[['S','A',true,false,'r',R]],circles:[['S','A']],angles:[]}};
+   sketch:{points:[['S',0,0,'S',true],...[...labels].map((label,i)=>{
+    const p=G.radial(origin,.66,-G.TAU*i/n);return [label,p.x,p.y,label];
+   })],edges:[['S','A',true,false,'r',R],...[...labels].map((label,i)=>[label,labels[(i+1)%n],false,false])],
+   circles:[['S','A']],angles:[]}};
  });
  function framing(){return [{points:[[-1.42*R,-1.42*R],[1.42*R,1.42*R]],edges:[],circles:[[0,0,R]],arcs:[]}];}
  function build(problem,base,nextId){
