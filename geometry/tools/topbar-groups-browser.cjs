@@ -3,8 +3,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
 const groups={
  history:['undo','redo'],
- tasks:['exerciseList','newTask','browserDrawings'],
  insert:['insertText','insertPicture'],
+ tasks:['exerciseList','newTask','browserDrawings'],
  files:['saveBrowserDrawing','save','load','export'],
  share:['share'],
 };
@@ -18,8 +18,14 @@ const groups={
    if(mobile)await p.locator('#mobileNav [data-mobile-page=project]').click();
    await p.locator('.topbar').waitFor();
    assert.deepEqual(await p.locator('.topbar-group').evaluateAll(nodes=>Object.fromEntries(nodes.map(n=>[n.dataset.actionGroup,[...n.querySelectorAll('button')].map(b=>b.id)]))),groups);
-   assert.equal(await p.locator('#clear, #clearDialog').count(),0);
+   assert.equal(await p.locator('#clear, #clearDialog, #coords').count(),0);
+   assert.deepEqual(await p.locator('.topbar-group').evaluateAll(nodes=>nodes.map(n=>n.dataset.actionGroup)),Object.keys(groups));
+   assert.equal(await p.locator('#insertText').textContent(),'Vložit text');
    assert.equal(await p.locator('#insertPicture').textContent(),'Vložit obrázek');
+   const [textBox,imageBox]=await Promise.all(['#insertText','#insertPicture'].map(sel=>p.locator(sel).boundingBox()));
+   assert.equal(textBox.height,imageBox.height,'insertion commands share one height');
+   assert.equal(await p.locator('#insertText').evaluate(n=>getComputedStyle(n,'::after').content),'none','no duplicate label on mobile');
+   assert.equal(await p.locator('#insertText').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(255, 255, 255)');
    assert.equal(await p.locator('#export').textContent(),'Uložit obrázek');
    const colors=[];
    for(const [group,ids] of Object.entries(groups)){
@@ -47,6 +53,8 @@ const groups={
    if(mobile)await p.locator('#mobileNav [data-mobile-page=tools]').click();
    await p.locator('button[data-tool=point]').filter({visible:true}).first().click();
    await p.locator('#plot').click({position:{x:125,y:170}});
+   await p.locator('#plot').hover({position:{x:145,y:190}});
+   assert.equal(await p.locator('#coords').count(),0);
    if(mobile)await p.locator('#mobileNav [data-mobile-page=project]').click();
    await p.locator('#newTask').click();await p.locator('#newTaskDialog').waitFor();
    await p.locator('#newTaskCancel').click();await p.locator('#newTaskDialog').waitFor({state:'hidden'});

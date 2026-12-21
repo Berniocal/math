@@ -863,10 +863,6 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
   }else{const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,2);}
  }
  if(!sketchOnly){
-  if(!exportAll&&!$('coords').hidden){
-   const b=$('coords').getBoundingClientRect(),at=svg.getBoundingClientRect();
-   if(b.width&&b.height)reserve(b.left-at.left,b.top-at.top,b.width,b.height,2);
-  }
   for(const n of svg.querySelectorAll('g[data-note]')){const b=n.getBBox();reserve(b.x,b.y,b.width,b.height,1);}
   if(!onMobile()&&!exportAll&&!$('toolDrawer').hidden){
    const r=$('toolDrawer').getBoundingClientRect(),s=svg.getBoundingClientRect();
@@ -1372,7 +1368,7 @@ svg.addEventListener('pointermove',e=>{
   drag.object.vertices.forEach((id,i)=>Object.assign(pBy(id),points[i]));
   if(e.shiftKey&&!keepsDragLengths())drag.object.vertices.forEach((id,i)=>Object.assign(pBy(id),drag.positions[i]));
   invalidate();requestRender();return;
- }$('coords').textContent=`x = ${raw.x.toFixed(2)} cm · y = ${(-raw.y).toFixed(2)} cm`;
+ }
  if(drag?.type==='pan'){view.x=drag.view.x-(e.clientX-drag.start.x)/view.scale;view.y=drag.view.y-(e.clientY-drag.start.y)/view.scale;requestRender();return;}
  if(drag?.type==='label'){if(!drag.moved&&Math.hypot(e.clientX-drag.client.x,e.clientY-drag.client.y)<4)return;if(!drag.moved)beginDragChange();const d=labelDescriptor(drag.key),delta=G.mul(G.sub(raw,drag.start),view.scale),offset=G.add(drag.offset,delta);if(d.measureKey){const m=d.target.measureLabels??={};(m[d.measureKey]??={}).offset=offset;}else if(d.side!==undefined){d.target.sideOffsets??={};d.target.sideOffsets[d.side]=offset;}else d.target.labelOffset=offset;requestRender();return;}
  if(drag?.type==='resize'){
