@@ -748,7 +748,7 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
    if(b.width&&b.height)reserve(b.left-at.left,b.top-at.top,b.width,b.height,2);
   }
   for(const n of svg.querySelectorAll('g[data-note]')){const b=n.getBBox();reserve(b.x,b.y,b.width,b.height,1);}
-  if(!exportAll&&!$('toolDrawer').hidden){
+  if(!onMobile()&&!exportAll&&!$('toolDrawer').hidden){
    const r=$('toolDrawer').getBoundingClientRect(),s=svg.getBoundingClientRect();
    if(worksheet&&r.width&&r.height)reserve(r.left-s.left,r.top-s.top,r.width,r.height,2);
   }
