@@ -124,7 +124,7 @@ test('basic angle steps use native marks and the arc-shaped Czech notation',()=>
  }
  const b=solve('angle-bisector');
  assert.equal(b.construction.steps.at(-1).text,'↦VX; |∡AVX| = |∡XVB|');
- const shown=b.construction.steps.find(s=>s.text==='∡AVB; |∡AVB| = 68°');
+ const shown=b.construction.steps.find(s=>s.text==='↦VB; ∡AVB');
  assert.equal(shown.patch.o[0].compassConstructed,undefined);
  close(Math.abs(shown.patch.o[0].angle),68*Math.PI/180);
  assert.equal(b.construction.steps.at(-1).patch.o[0].dash,'dashdot');
@@ -322,4 +322,59 @@ test('all nonstandalone compass axes use one pair and align the marked set squar
    }
   }
  }
+});
+
+
+test('every random acute angle is measured before the end point and second ray appear',()=>{
+ const D=require('./replay-demo.js');
+ for(const degrees of [...Array.from({length:41},(_,i)=>40+i),90]){
+  const p=B.find(degrees===90?'bas-locus-challenge-corner':'bas-angle-bisector-'+degrees);
+  const built=B.build(p,{points:[],objects:[]},1),{scene,construction:c}=built;
+  const guide=c.steps[1].patch.p[0],{vertex,arm,angle}=guide.protractorGuide;
+  assert.equal(c.steps[0].text,'↦VA');
+  assert.equal(c.steps[1].text,'|∡AVB| = '+degrees+'°');
+  assert.equal(c.steps[2].text,'↦VB; ∡AVB');
+  assert.ok(c.steps[1].patch.o.length===0&&guide.helper);
+  assert.equal(named(A.at(c,2),'B'),undefined);
+  assert.equal(c.steps[2].patch.p[0].label,'B');
+  assert.ok(c.steps[2].patch.o.some(o=>o.type==='angle'&&o.vertex===vertex&&o.arm===arm));
+  close(angle,-degrees*Math.PI/180);
+  assert.deepEqual(D.plan(A.at(c,1),A.at(c,2)).map(p=>p.type),['protractorMark']);
+  assert.deepEqual(D.plan(A.at(c,2),A.at(c,3)).map(p=>p.type),['ray','angleMark']);
+  const ray=c.steps[2].patch.o[0],V=named(scene,'V'),Bpoint=named(scene,'B');
+  assert.equal(ray.end,Bpoint.id);close(G.cross(G.sub(guide,V),G.sub(Bpoint,V)),0);
+  if(degrees!==90){
+   const X=named(scene,'X');close(Math.atan2(X.y-V.y,X.x-V.x),angle/2);
+   assert.equal(p.sketch.angles[0][3],degrees);
+  }
+  const expanded=A.expand(A.compact({...scene,construction:c},{x:0,y:0,scale:42})).state;
+  assert.deepEqual(expanded.construction.steps[1].patch.p[0].protractorGuide,guide.protractorGuide);
+ }
+});
+
+test('measurements and ratios vary without appearing in the title or changing shared assignments',()=>{
+ let last={};
+ for(let i=0;i<42;i++){
+  const variants=B.vary(last,()=>i/42).filter(p=>p.ratio||p.value!==undefined);
+  assert.equal(variants.length,5);
+  for(const p of variants){
+   assert.notEqual(last[p.key],p.id);assert.deepEqual(B.find(p.id),p);
+   assert.ok(!/\d/.test(p.title),p.title);
+   if(p.key==='midpoint'){
+    assert.ok(p.value>=4&&p.value<=8);
+    assert.ok(p.prompt.includes(p.value+' cm'));
+    assert.equal(p.sketch.edges[0][5],p.value);
+    const b=B.build(p,{points:[],objects:[]},1);
+    close(G.dist(named(b.scene,'A'),named(b.scene,'B')),p.value);
+   }else if(p.key==='angle-bisector'){
+    assert.equal(p.title,'Osa úhlu');assert.ok(p.value>=40&&p.value<=80&&p.prompt.includes(p.value+'°'));
+   }else assert.ok(p.prompt.includes(p.ratio.join(' : ')));
+  }
+  last=Object.fromEntries(variants.map(p=>[p.key,p.id]));
+ }
+ assert.equal(B.find('bas-angle-bisector-39'),null);
+ assert.equal(B.find('bas-angle-bisector-81'),null);
+ assert.equal(B.find('bas-midpoint-9'),null);
+ assert.ok(B.find('bas-angle-bisector').prompt.includes('68°'));
+ assert.ok(B.find('bas-midpoint').prompt.includes('6 cm'));
 });

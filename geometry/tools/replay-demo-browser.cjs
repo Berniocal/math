@@ -46,7 +46,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(angle>0);
   await tab.locator('#constructionSteps button').nth(angle-1).click();await cursor(angle);
   await tab.keyboard.press('ArrowRight');
-  await tab.locator('[data-replay-preview="angle"] [data-protractor]').waitFor();
+  await tab.locator('[data-replay-preview="protractorMark"] [data-protractor]').waitFor();
   await cursor(angle+1);
   await tab.goto(URL+'?reseni=tri-bc-va');await cursor(0);
   await tab.locator('#constructionSteps button').first().click();await cursor(1);

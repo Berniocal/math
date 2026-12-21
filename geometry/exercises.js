@@ -51,7 +51,7 @@
   if(!basics){
    let previous={};try{previous=JSON.parse(saved(variantsKey,'{}'))||{};}catch{}
    basics=window.GeometryBasicExercises.vary(previous);
-   save(variantsKey,JSON.stringify(Object.fromEntries(basics.filter(p=>p.ratio).map(p=>[p.key,p.id]))));
+   save(variantsKey,JSON.stringify(Object.fromEntries(basics.filter(p=>p.ratio||p.value!==undefined).map(p=>[p.key,p.id]))));
   }
   return basics;
  }

@@ -960,6 +960,11 @@ function renderBoard(sketchOnly,locked){
  drawParallelMarks(marks,lineMask);
  if(!sketchOnly&&snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
+ if(replaySource&&!sketchOnly&&!exportAll)for(const p of state.points){
+  const g=p.protractorGuide;if(!g||state.objects.some(o=>o.type==='angle'&&o.vertex===g.vertex&&o.arm===g.arm&&Math.abs(G.angleDelta(o.angle,g.angle))<1e-7))continue;
+  const q=point(p.id);if(!q)continue;const at=toScreen(q);
+  el('circle',{cx:at.x,cy:at.y,r:2.3,fill:'#242932','data-protractor-tick':'true','pointer-events':'none'},marks);
+ }
  for(const p of state.points){if(!visibleOnBoard(p)||!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);const mark=markForPoint(p,q,straightEdges,noCross);
  if(mark){const isCross=mark==='cross';
   el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||DEFAULT_STROKE,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
@@ -2398,9 +2403,9 @@ function drawAngleAnchor(q){
  anglePreviewMarker(a,'arm');
 }
 function makeAngle(vq,aq,choice){const arm=createPoint(aq),vertex=createPoint(vq),end=addPoint(choice.point,{dep:{kind:'angle',vertex,arm,angle:choice.angle,radius:choice.radius}});return addObject(A.angleObject(vertex,arm,end,choice.angle));}
-function drawAngleInstrument(v,a,side,degrees,parent=svg){
+function drawAngleInstrument(v,a,side,degrees,parent=svg,radius=null){
  const u=G.sub(a,v);if(G.len(u)<1e-8)return;
- const s=toScreen(v),rotation=Math.atan2(u.y,u.x)*180/Math.PI,r=protractorRadius();
+ const s=toScreen(v),rotation=Math.atan2(u.y,u.x)*180/Math.PI,r=radius??protractorRadius();
  const g=el('g',{transform:`translate(${s.x} ${s.y}) rotate(${rotation})`,'pointer-events':'none','data-protractor':'true','data-angle-side':side},parent);el('path',{d:`M${-r} 0A${r} ${r} 0 0 ${side<0?1:0} ${r} 0Z`,fill:'#b0dce8','fill-opacity':.32,stroke:'#65a3bb','stroke-width':1.4},g);el('path',{d:`M${-r*.72} 0A${r*.72} ${r*.72} 0 0 ${side<0?1:0} ${r*.72} 0`,fill:'none',stroke:'#90becf','stroke-width':1},g);for(let d=0;d<=180;d++){const angle=d*Math.PI/180,inner=r-(d%10===0?16:d%5===0?10:5),x=Math.cos(angle),y=side*Math.sin(angle);el('path',{d:`M${x*inner} ${y*inner}L${x*r} ${y*r}`,stroke:'#527f98','stroke-width':d%10===0?1.1:.55},g);if(d%10===0){const t=el('text',{x:x*(r-29),y:y*(r-29),fill:'#456c86','font-size':10,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent=d;}}el('path',{d:'M-8 0H8M0 -8V8',stroke:'#af6274','stroke-width':1.4},g);if(degrees!==null){const rad=degrees*Math.PI/180;el('circle',{cx:Math.cos(rad)*r,cy:side*Math.sin(rad)*r,r:5,fill:'#426ee8'},g);}
 }
 function drawProtractor(){const v=pending.first,a=pending.angleArm,u=G.sub(a,v);if(G.len(u)<1e-8)return;const choice=angleChoice(mouse||a);if(state.settings.showInstruments)drawAngleInstrument(v,a,choice.side,choice.degrees);
@@ -2874,9 +2879,16 @@ function renderReplayDemo(part){
   const marker=el('g',{'data-replay-guide':mode},layer);
   drawRuler(G.add(G.sub(a,G.mul(u,.35)),shift),dir,null,marker,Math.max(3,Math.ceil(length+.7)));
  };
+ const protractorTarget=shape=>shape.at?toScreen(shape.at):toScreen(G.radial(shape.c,px(protractorRadius()),
+  Math.atan2(shape.arm.y-shape.c.y,shape.arm.x-shape.c.x)+shape.sweep));
  const draw=(shape,amount)=>{
   if(amount<=0||shape.type==='point')return;
   if(shape.type==='result'){paintExerciseResults(layer,shape.objectIds,shape.pointRoles,amount);return;}
+  if(shape.type==='protractorMark'){
+   const at=protractorTarget(shape);
+   el('circle',{cx:at.x,cy:at.y,r:2.5,fill:'#242932','data-protractor-tick':'true','data-replay-degrees':Math.round(Math.abs(shape.sweep)*180/Math.PI)},layer);
+   return;
+  }
   if(shape.type==='rulerTick'){
    const ends=tickStroke(shape,amount);
    if(ends){const [a,b]=ends;el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,stroke:'#000000','stroke-width':1.55,'stroke-linecap':'round','data-replay-stroke':'rulerTick'},layer);}
@@ -2885,13 +2897,6 @@ function renderReplayDemo(part){
   if(shape.type==='angleMark'){
    const {c,start,sweep,appearance}=shape;
    drawAngleMark(c,start,sweep*amount,28,layer,appearance.color);
-  }else if(shape.type==='angle'){
-   const first=shape.armInk||[shape.arm],second=shape.endInk||[shape.end];
-   const cut=first.length&&second.length ? 0.5 : first.length ? 1 : 0;
-   for(const [strokes,t] of [[first,cut?Math.min(1,amount/cut):0],[second,cut<1?Math.max(0,(amount-cut)/(1-cut)):0]]){
-    if(t<=0)continue;
-    for(const piece of strokes){const span=bottom(piece);if(span)ink(shape,api.trace({type:'segment',a:span[0],b:span[1]},t),piece.type!=='segment');}
-   }
   }else if(shape.a){
    const ends=bottom(shape);
    if(ends)ink(shape,api.trace({type:'segment',a:ends[0],b:ends[1]},amount),shape.type!=='segment');
@@ -2912,7 +2917,15 @@ function renderReplayDemo(part){
   return;
  }
  if(!state.settings.showInstruments||item.rightMark||item.noInstrument)return;
- if(item.type==='rulerTick'){
+ if(item.type==='protractorMark'){
+  const shift={x:0,y:px(22)*(1-settle)},c=G.add(item.c,shift),arm=G.add(item.arm,shift);
+  const degrees=Math.abs(item.sweep)*180/Math.PI;
+  drawAngleInstrument(c,arm,item.sweep<0?-1:1,progress>0?degrees:null,layer,item.at?G.dist(item.c,item.at)*view.scale:null);
+  if(progress>0){
+   const tip=protractorTarget(item);pencil(tip);
+   el('text',{x:tip.x+8,y:tip.y-7,fill:'#243c5e','font-size':13,'font-weight':700,'data-protractor-reading':'true'},layer).textContent=fmtCm(Number(degrees.toFixed(1)))+'°';
+  }
+ }else if(item.type==='rulerTick'){
   if(item.instrument==='straight')rulerThrough(item.crossings,px(18)*(1-settle),'midpoint-straight');
   else{
    const base=G.sub(item.edge.b,item.edge.a),l=G.len(base);
@@ -2927,11 +2940,6 @@ function renderReplayDemo(part){
   if(progress>0){const ends=tickStroke(item,progress);if(ends)pencil(ends[1]);}
  }else if(item.type==='angleMark'){
   drawAngleInstrument(item.c,item.arm,item.sweep<0?-1:1,Math.abs(item.sweep)*180/Math.PI,layer);
- }else if(item.type==='angle'){
-  const v=G.add(item.arm.a,{x:0,y:-px(28)*(1-settle)});
-  const a=G.add(v,G.sub(item.arm.b,item.arm.a));
-  const angle=Number.isFinite(item.angle)?item.angle:Math.atan2(item.end.b.y-item.end.a.y,item.end.b.x-item.end.a.x)-Math.atan2(item.arm.b.y-item.arm.a.y,item.arm.b.x-item.arm.a.x);
-  drawAngleInstrument(v,a,angle<0?-1:1,Math.abs(angle)*180/Math.PI,layer);
  }else if(item.a){
   const ends=bottom(item);if(!ends)return;
   const [a,b]=ends,dir=G.sub(b,a),length=G.len(dir),unit=G.mul(dir,1/length);
