@@ -55,8 +55,52 @@
   }
   return basics;
  }
- function find(kind,id){return kind==='bas'?Promise.resolve(window.GeometryBasicExercises.find(id)):
-  read(kind).then(rows=>rows.find(p=>p.id===id)||null);}
+ const plainExerciseTitle=p=>String(p.title).replace(/^\s*\d+\.\s*/,'');
+ const taskKey=p=>p.key||p.id;
+ function chapterSections(kind,rows){
+  const groups=new Map();
+  for(const p of rows){
+   if(!groups.has(p.cat))groups.set(p.cat,[]);
+   groups.get(p.cat).push(p);
+  }
+  return [...groups].sort((a,b)=>(a[1][0].locusGroup??0)-(b[1][0].locusGroup??0)).map(([name,items])=>{
+   const section=(items,label='',distanceHint=false)=>({label,items,distanceHint});
+   if(kind!=='loci'||!items.some(p=>p.distanceMode>=0))return {name,parts:[section(items)]};
+   if(items[0].locusGroup===0){
+    // Use the application display order, not the old source worksheet numbers.
+    const types=[
+     ['Body',['locus-point','locus-two-points','locus-two-centers','locus-fixed-radius-centers']],
+     ['Přímky',['locus-line','locus-parallel-lines','locus-parallel-distances','locus-crossing-lines','locus-two-line-distances']],
+     ['Kružnice',['locus-circle-both','locus-circle-limit','locus-circle-outer','locus-tangent-centers','locus-two-circles','locus-two-circles-tangent']]
+    ];
+    const parts=types.map(([label,keys])=>section(keys.map(key=>items.find(p=>p.key===key)).filter(Boolean),label,true));
+    const known=new Set(parts.flatMap(p=>p.items));
+    parts.push(section(items.filter(p=>!known.has(p))));
+    return {name,parts};
+   }
+   const modes=window.GeometryLocusCombinations.modes;
+   return {name,parts:[...modes.map((label,mode)=>section(items.filter(p=>p.distanceMode===mode),label)),
+    section(items.filter(p=>!Object.hasOwn(modes,p.distanceMode)))]};
+  });
+ }
+ function chapterNumbers(sections){
+  return new Map(sections.flatMap(group=>group.parts.flatMap(p=>p.items)).map((p,i)=>[taskKey(p),i+1]));
+ }
+ function withNumber(p,number){
+  return p&&number?{...p,title:number+'. '+plainExerciseTitle(p),number}:p;
+ }
+ function lookupNumber(kind,rows,p){
+  return p?withNumber(p,chapterNumbers(chapterSections(kind,rows)).get(taskKey(p))):null;
+ }
+ function find(kind,id){
+  if(kind==='bas'){
+   const basics=window.GeometryBasicExercises,p=basics.find(id);
+   if(!p)return Promise.resolve(null);
+   const locus=p.locusGroup!==undefined;
+   return Promise.resolve(lookupNumber(locus?'loci':'bas',basics.catalogue.filter(row=>(row.locusGroup!==undefined)===locus),p));
+  }
+  return read(kind).then(rows=>lookupNumber(kind,rows,rows.find(p=>p.id===id)));
+ }
 
  function close(){
   ++request;dialog.close();opener?.focus({preventScroll:true});
@@ -88,51 +132,31 @@
   }
   if(stamp!==request)return;
   results.removeAttribute('aria-busy');
+  const sections=chapterSections(category,rows),numbers=chapterNumbers(sections);
   const showResults=()=>{
    query=input.value;results.replaceChildren();
    const needle=clean(query);
-   const filtered=rows.filter(p=>['polohova','nepolohova'].includes(needle)?!!p.positioned===(needle==='polohova'):
-    clean(titleText(p.title+' '+p.cat+' '+(window.GeometryLocusCombinations.modes[p.distanceMode]||'')+' '+p.prompt+' '+(p.n??''))).includes(needle));
-   if(!filtered.length){results.append(node('p','Žádná odpovídající úloha.'));return;}
-   const choiceFor=p=>{
-    const choice=button('',()=>{selected=p;detail(true);},'exercise-choice');
-    choice.append(fill(node('strong'),p.title),fill(node('span'),p.method||p.prompt));return choice;
+   const found=p=>['polohova','nepolohova'].includes(needle)?!!p.positioned===(needle==='polohova'):
+    clean(titleText(plainExerciseTitle(p)+' '+p.cat+' '+(window.GeometryLocusCombinations.modes[p.distanceMode]||'')+' '+p.prompt+' '+(p.n??''))).includes(needle);
+   const choiceFor=(p,part)=>{
+    const number=numbers.get(taskKey(p));
+    const choice=button('',()=>{selected=withNumber(p,number);detail(true);},'exercise-choice');
+    choice.dataset.exerciseNumber=number;
+    const hint=part.distanceHint?(window.GeometryLocusCombinations.modes[p.distanceMode]||p.method||p.prompt):p.method||p.prompt;
+    choice.append(fill(node('strong'),number+'. '+plainExerciseTitle(p)),fill(node('span'),hint));return choice;
    };
-   const groups=new Map();
-   for(const p of filtered){
-    if(!groups.has(p.cat))groups.set(p.cat,[]);
-    groups.get(p.cat).push(p);
+   for(const {name,parts} of sections){
+    const group=node('section','','exercise-group');
+    for(const part of parts){
+     const visible=part.items.filter(found);
+     if(!visible.length)continue;
+     if(!group.firstChild)group.append(node('h3',name));
+     if(part.label)group.append(node('h4',part.label,'exercise-locus-mode'));
+     group.append(...visible.map(p=>choiceFor(p,part)));
+    }
+    if(group.firstChild)results.append(group);
    }
-   const ordered=[...groups].sort((a,b)=>(a[1][0].locusGroup??0)-(b[1][0].locusGroup??0));
-   for(const [name,items] of ordered){
-    const group=node('section','','exercise-group'); group.append(node('h3',name));
-    if(category==='loci'&&items.some(p=>p.distanceMode>=0)){
-     // The elementary block starts with point, then line, then circle; mixed
-     // blocks put prescribed distances before the circle-centre interpretation.
-     if(items[0].locusGroup===0){
-      const types=[
-       ['Body',['locus-point','locus-two-points','locus-two-centers','locus-fixed-radius-centers']],
-       ['Přímky',['locus-line','locus-parallel-lines','locus-parallel-distances','locus-crossing-lines','locus-two-line-distances']],
-       ['Kružnice',['locus-circle-both','locus-circle-limit','locus-circle-outer','locus-tangent-centers','locus-two-circles','locus-two-circles-tangent']]
-      ];
-      for(const [label,keys] of types){
-       const rows=keys.map(key=>items.find(p=>p.key===key)).filter(Boolean);
-       if(!rows.length)continue;
-       group.append(node('h4',label,'exercise-locus-mode'));
-       for(const p of rows){
-        const choice=choiceFor(p);choice.lastChild.textContent=window.GeometryLocusCombinations.modes[p.distanceMode];
-        group.append(choice);
-       }
-      }
-     }else for(const [mode,label] of window.GeometryLocusCombinations.modes.entries()){
-      const matching=items.filter(p=>p.distanceMode===mode);
-      if(!matching.length)continue;
-      group.append(node('h4',label,'exercise-locus-mode'),...matching.map(choiceFor));
-     }
-    }else group.append(...items.map(choiceFor));
-    results.append(group);
-   }
-
+   if(!results.firstChild)results.append(node('p','Žádná odpovídající úloha.'));
   };
   input.addEventListener('input',showResults);showResults();
  }

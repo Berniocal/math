@@ -10,7 +10,7 @@ try {
  const active=()=>p.locator('.exercise-tab[aria-pressed="true"]').innerText();
  const cutoff=/Dělení úsečky v daném poměru/;
  const choice=()=>p.getByRole('button',{name:cutoff}).first();
- const ratio=async()=>{assert.equal(await choice().locator('strong').innerText(),'Dělení úsečky v daném poměru');await choice().click();return (await p.locator('.exercise-question').innerText()).match(/\d+ : \d+/)[0];};
+ const ratio=async()=>{assert.match(await choice().locator('strong').innerText(),/^[0-9]+\. Dělení úsečky v daném poměru$/);await choice().click();return (await p.locator('.exercise-question').innerText()).match(/\d+ : \d+/)[0];};
  await p.goto(origin);await open();
  assert.deepEqual(await listTabs.allTextContents(),['1. Základní geometrické konstrukce','2. Množiny bodů dané vlastnosti','3. Trojúhelníky','4. Čtyřúhelníky','5. Pravidelné mnohoúhelníky']);
  assert.match(await active(),/^1/);

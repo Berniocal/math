@@ -43,10 +43,10 @@ const origin=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
      const guide=await p.getByRole('link',{name:'Postup krok po kroku'}).getAttribute('href');
      await close();return {prompt,guide};
     };
-    for(const [name,value,id] of [[/^Osa úhlu$/,/\b(4\d|5\d|6\d|7\d|80)°/,/bas-angle-bisector-\d+/],
-      [/^Osa a střed úsečky$/,/\b[4-8] cm/,/bas-midpoint-\d+/],
-      [/^Dělení úsečky v daném poměru$/,/\d+ : \d+/,/bas-ratio-\d+-\d+/],
-      [/^Prodloužení úsečky v daném poměru$/,/\d+ : \d+/,/bas-extend-\d+-\d+/]]){
+    for(const [name,value,id] of [[/^[0-9]+\. Osa úhlu$/,/\b(4\d|5\d|6\d|7\d|80)°/,/bas-angle-bisector-\d+/],
+      [/^[0-9]+\. Osa a střed úsečky$/,/\b[4-8] cm/,/bas-midpoint-\d+/],
+      [/^[0-9]+\. Dělení úsečky v daném poměru$/,/\d+ : \d+/,/bas-ratio-\d+-\d+/],
+      [/^[0-9]+\. Prodloužení úsečky v daném poměru$/,/\d+ : \d+/,/bas-extend-\d+-\d+/]]){
      const x=await data(name),y=await data(name);
      assert.match(x.prompt,value);assert.match(x.guide,id);
      assert.notEqual(x.prompt,y.prompt);
