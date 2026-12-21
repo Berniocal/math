@@ -258,7 +258,7 @@ test('screen label placement keeps clear of strokes, notes, and previous labels'
  assert.notDeepEqual(q[0],q[1]);assert.deepEqual(q[2],{x:80,y:26});
 });
 
-test('midpoint extensions use a real line and a compass arc, not a transform',()=>{
+test('midpoint extensions reuse eligible rays or use a real line and a compass arc, not a transform',()=>{
  const cases=[
   ['tri-bc-ta','C','M','B'],['tri-b-va-ta','B_1','M_1','C'],['tri-b-va-ta','B_2','M_2','C'],['tri-b-alpha-ta','B','M','C'],
   ['tri-a-va-tb','A_1','N_1','C'],['tri-a-va-tb','A_2','N_2','C'],['tri-b-gamma-ta','B_1','M_1','C'],['tri-b-gamma-ta','B_2','M_2','C'],['tri-a-ta-tb','A','N','C'],['tri-b-beta-ta','C′','A','C'],
@@ -272,7 +272,11 @@ test('midpoint extensions use a real line and a compass arc, not a transform',()
   const M=pts.get(d.center),X=pts.get(d.source);
   assert.equal(M.label,middle,id);assert.equal(X.label,source,id);
   const line=r.scene.objects.find(o=>o.id===d.line),arc=r.scene.objects.find(o=>o.id===d.arc);
-  assert.ok(['line','perp','parallel'].includes(line.type)||line.type==='angle'&&d.arm==='end',id);assert.equal(arc.type,'arc',id);
+  assert.ok(['line','perp','parallel'].includes(line.type)||line.type==='angle'&&['arm','end'].includes(d.arm),id);assert.equal(arc.type,'arc',id);
+  if(id==='tri-b-beta-ta'){
+   assert.equal(d.arm,'arm');assert.equal(line.vertex,X.id);assert.equal(line.arm,M.id);
+   assert.ok(!r.scene.objects.some(o=>o.type==='line'&&o.a===X.id&&o.b===M.id));
+  }
   assert.equal(arc.worksheetRadiusRef,X.id,id);
   assert.ok(Math.hypot(P.x+X.x-2*M.x,P.y+X.y-2*M.y)<.003,id);
   assert.ok(arc.sweep<Math.PI&&arc.sweep>0,id);

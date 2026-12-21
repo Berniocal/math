@@ -49,11 +49,11 @@ test('positioned exercises define their initial given; other tasks leave the sta
  const rows=Object.values(catalogs).flatMap(c=>c.exercises);
  assert.equal(rows.filter(p=>p.positioned).length,5);
  for(const p of rows){
-  assert.equal(p.prompt.startsWith('Je dáno: '),Boolean(p.positioned),p.id);
+  assert.equal(/^Je dána (?:úsečka|kružnice) /.test(p.prompt),Boolean(p.positioned),p.id);
   assert.doesNotMatch(p.prompt,/začněte|(?:výška|těžnice) z vrcholu/i);
  }
  assert.match(rows.find(p=>p.id==='tri-b-va-tb').prompt,/těžnice strany <i>b<\/i>/i);
- assert.match(rows.find(p=>p.id==='tri-ab-ta').prompt,/^Je dáno: úsečka BC délky 6 cm/);
+ assert.match(rows.find(p=>p.id==='tri-ab-ta').prompt,/^Je dána úsečka BC dlouhá 6 cm/);
 });
 
 test('existing triangle and quadrilateral sketches already contain the complete result outline',()=>{

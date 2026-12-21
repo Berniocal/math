@@ -12,7 +12,7 @@ const url=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   const choices=home.locator('.exercise-choice');await choices.first().waitFor();
   assert.equal(await choices.count(),6);
   await choices.last().click();
-  const pane=home.locator('.exercise-statement');assert.match(await pane.locator('.exercise-question').textContent(),/^Je dáno: kružnice.*deset stejných/s);
+  const pane=home.locator('.exercise-statement');assert.match(await pane.locator('.exercise-question').textContent(),/^Je dána kružnice.*deset stejných/s);
   const lp=home.waitForEvent('popup');await home.getByRole('link',{name:'Zkusit vyřešit sám'}).click();const practice=await lp;
   await practice.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.id==='reg-10');
   assert.match(new URL(practice.url()).search,/\?cviceni=reg-10/);

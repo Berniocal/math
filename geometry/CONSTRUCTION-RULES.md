@@ -7,7 +7,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 ## Zadání, náčrtek a dva způsoby řešení
 
 - Zadání napiš přirozeně česky, zpravidla ve dvou až třech větách. Neopisuj za ně postup a neprozrazuj pomocný bod ani větu, kterou mají žáci sami použít.
-- **Polohová úloha:** začni doslova **„Je dáno: …“** a uveď výchozí objekt, například úsečku BC nebo kružnici. V řešení skutečně začni tímto objektem. Nepiš „Začněte tímto“. **Nepolohová úloha:** uveď jen podmínky a nech volbu začátku na žákovi.
+- **Polohová úloha:** začni běžnou větou bez dvojtečky (například **„Je dána úsečka BC dlouhá 6 cm.“**) a uveď výchozí objekt, například úsečku BC nebo kružnici. V řešení skutečně začni tímto objektem. Nepiš „Začněte tímto“. **Nepolohová úloha:** uveď jen podmínky a nech volbu začátku na žákovi.
 - Používej **„výška na stranu *b*“** a **„těžnice strany *b*“**. Písmena stran jsou malá a kurzívou. V zadání nepiš zbytečně „z vrcholu B na stranu AC“ ani nenahrazuj větu samotným vzorcem.
 - **Zkusit vyřešit sám:** v nové kartě je jen slovní zadání na čisté rýsovací ploše, bez náčrtku, řešení i pracovních nápověd. Nabídni **Zobrazit řešení** v další samostatné kartě. Původní výkres i vlastní rozpracované řešení zůstanou beze změny. Detail v seznamu také neprozrazuje náčrtek ani postup.
 - **Postup krok po kroku:** nová karta obsahuje zadání a nativní náčrtek přímo na ploše. Použij stávající panel **Postup konstrukce** a jeho šipky, stejně jako u sdíleného nákresu. Nepřidávej druhý panel, zvláštní horní blok ani vlastní ovládání. Obě karty převezmou aktuální nastavení, včetně nezávislého zobrazení mřížky a přichytávání.
@@ -18,7 +18,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 - Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Trojúhelníky, 3. Čtyřúhelníky, 4. Pravidelné mnohoúhelníky**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
 - Základní konstrukce čleň na osy, úhly, trojúhelník, poměry a tematické skupiny množin bodů dané vlastnosti. Jako zdroj slouží 3A8 (zaklady.html, mnoziny.html, mnoziny-cviceni-3.html a mnoziny-ulohy.html), ale zadání i řešení kresli nativně v této aplikaci.
-- U osy úsečky uveď délku dané úsečky; u osy úhlu uveď velikost daného úhlu. Pokud je vzdělávacím cílem odměřit zadaný úhel úhloměrem, ukaž jeho použití při konstrukci vstupu, nikoli místo konstrukce samotné osy. Úlohy na konstrukci úhlů bez úhloměru mají samostatný postup pravítkem a kružítkem.
+- U osy úsečky uveď délku dané úsečky; u osy úhlu uveď velikost daného úhlu. Pokud je vzdělávacím cílem odměřit zadaný úhel úhloměrem, ukaž jeho použití při konstrukci vstupu, nikoli místo konstrukce samotné osy. Úlohy na konstrukci úhlů bez úhloměru mají samostatný postup pravítkem a kružítkem. V zadání piš například „Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 135°.“ Značky ↦ a ∡ patří do symbolického postupu, nikoli vedle slovního názvu v zadání.
 - U dělení, prodlužování a zkracování úsečky se po novém otevření seznamu střídají rozumné poměry. Vybraná čísla musí být součástí identity odkazu, aby zadání, náčrtek, řešení i opětovné otevření vždy používaly tentýž poměr.
 - U množin bodů dané vlastnosti rozlišuj vzdálenost od bodu, přímky či nejbližšího bodu kružnice, podmínky stejné vzdálenosti, obvodový úhel, kombinace podmínek a středy kružnic. U vzdálenosti od kružnice ukaž všechny větve včetně hraničního případu; při dotyku odliš vnitřní a vnější dotyk. Například Thaletova množina neobsahuje konce daného průměru.
 
@@ -51,6 +51,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Pořadí konstrukce
 
+- Ve všech kapitolách znovu nerýsuj již existující čáru. Zadanou polopřímku prodluž na opačnou stranu nejvýše jednou, je-li to potřeba; když pak potřebuješ opačný směr, použij už narýsovanou přímku. Oblouk se stejným středem a poloměrem znovu nevytvářej, pokud potřebné průsečíky leží na tom již narýsovaném. Při dokončování útvaru může zesílit označení existující strany, ale animuj jen nové části čar a samostatný krok vyhraď pro nový konstrukční údaj.
 - Jeden číslovaný krok má jedno geometrické sdělení. Právě probíhající krok smí ukázat jen to, co už je narýsované; nevykresluj konečný obraz předem. Změny podoby, přesuny a smazání nejsou samostatnými kroky. Smazaný prvek zmizí i z postupu.
 - Přímku urči dvěma již sestrojenými body, kolmostí, rovnoběžností nebo tečností k již dané kružnici. Samotné „A ∈ p“ nestačí, pokud se směr teprve má najít. Průsečík přijde až po obou nositelích, Thaletova kružnice před průsečíkem, který na ní leží. Je-li hodnota odvozená, krátce uveď vztah k údajům ze zadání.
 - Danou úsečku se známou délkou zapiš a narýsuj v jediném kroku, třeba `AB; |AB| = 6 cm`. Krajní body patří do stejného kroku; nevytvářej zvlášť kroky pro A a B. U daného trojúhelníku bez číselných délek je pořadí **AB, bod C, BC, AC**; nevpisuj dopočítané délky jako údaje ze zadání.

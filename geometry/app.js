@@ -938,7 +938,7 @@ function renderBoard(sketchOnly,locked){
  for(const o of state.objects){
   if(o.hidden||!visibleOnBoard(o))continue;
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer,measureValues);continue;}
-  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,...lineMask,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...lineMask,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,lineMask);}}
+  if(o.type==='angle'&&!o.reuseWorksheetArm){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,...lineMask,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...lineMask,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,lineMask);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);
    const length=coords.reduce((sum,p,i)=>sum+G.dist(p,coords[(i+1)%coords.length]),0);
    if(isSelected(o.id))el('polygon',{points,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'stroke-linejoin':'round','pointer-events':'none'},objectsLayer);
@@ -2150,7 +2150,7 @@ function nativeExerciseSteps(baked){
   const [centerStep,circleStep]=steps,firstCircle=circleStep?.patch.o[0];
   const center=centerStep?.patch.p.find(p=>p.id===firstCircle?.center);
   if(center&&firstCircle?.type==='circle'&&centerStep.patch.p.filter(p=>p.label&&!p.helper).length===1&&
-     /^.+; bod$/.test(centerStep.text)&&/^k(?:_\d+)?; \(.+; [\d,.]+ cm\)$/.test(circleStep.text)&&
+     (centerStep.text===center.label||centerStep.text===center.label+'; bod')&&/^k(?:_\d+)?; \(.+; [\d,.]+ cm\)$/.test(circleStep.text)&&
      !centerStep.patch.o.length&&circleStep.patch.o.length===1&&
      !centerStep.patch.r.length&&!circleStep.patch.r.length&&!circleStep.patch.p.some(p=>p.label&&!p.helper)){
    const first=clone(source.base);A.apply(first,centerStep.patch);A.apply(first,circleStep.patch);
@@ -2850,9 +2850,12 @@ function renderReplayDemo(part){
    const {c,start,sweep,appearance}=shape;
    drawAngleMark(c,start,sweep*amount,28,layer,appearance.color);
   }else if(shape.type==='angle'){
-   const arm=bottom(shape.arm),end=bottom(shape.end);
-   if(arm)ink(shape,api.trace({type:'segment',a:arm[0],b:arm[1]},Math.min(1,amount*2)),true);
-   if(end&&amount>.5)ink(shape,api.trace({type:'segment',a:end[0],b:end[1]},2*amount-1),true);
+   const first=shape.armInk||[shape.arm],second=shape.endInk||[shape.end];
+   const cut=first.length&&second.length ? 0.5 : first.length ? 1 : 0;
+   for(const [strokes,t] of [[first,cut?Math.min(1,amount/cut):0],[second,cut<1?Math.max(0,(amount-cut)/(1-cut)):0]]){
+    if(t<=0)continue;
+    for(const piece of strokes){const span=bottom(piece);if(span)ink(shape,api.trace({type:'segment',a:span[0],b:span[1]},t),piece.type!=='segment');}
+   }
   }else if(shape.a){
    const ends=bottom(shape);
    if(ends)ink(shape,api.trace({type:'segment',a:ends[0],b:ends[1]},amount),shape.type!=='segment');

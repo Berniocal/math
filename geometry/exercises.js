@@ -29,7 +29,7 @@
   if(kind==='bas')return Promise.resolve(window.GeometryBasicExercises.catalogue);
   if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
   if(cache.has(kind))return cache.get(kind);
-  const loaded=fetch('exercises/'+kind+'.json?v=5').then(r=>{
+  const loaded=fetch('exercises/'+kind+'.json?v=6').then(r=>{
    if(!r.ok)throw Error('Chybí soubor s úlohami.');
    return r.json();
   }).then(data=>{
