@@ -1742,9 +1742,6 @@ function clearDrawing(){
  });
  status('Nákres i postup konstrukce jsou vymazané.');
 }
-$('clear').addEventListener('click',()=>$('clearDialog').showModal());
-$('clearCancel').addEventListener('click',()=>$('clearDialog').close());
-$('clearConfirm').addEventListener('click',()=>{$('clearDialog').close();clearDrawing();});
 function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function saveToComputer(){
  finishEdit();
@@ -3250,12 +3247,12 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation();
  finishEdit(true);
  setColorPalette(false);setObjectShelfExpanded(false);
- for(const id of ['clearDialog','newTaskDialog','shareDialog','noteDialog','browserDrawingsDialog','browserDrawingSaveDialog'])if($(id)?.open)$(id).close();
+ for(const id of ['newTaskDialog','shareDialog','noteDialog','browserDrawingsDialog','browserDrawingSaveDialog'])if($(id)?.open)$(id).close();
  abortDrag();
  if(!constructionDrawerPinned())setDrawer('tools',false);setDrawer('properties',false);selected=null;selectedNote=null;selectedPicture=null;++pictureRead;setTool('select');svg.focus({preventScroll:true});
 },true);
 document.addEventListener('keydown',e=>{
- if(['browserDrawingsDialog','browserDrawingSaveDialog','clearDialog','newTaskDialog','shareDialog','noteDialog','exercisesDialog'].some(id=>$(id)?.open))return;
+ if(['browserDrawingsDialog','browserDrawingSaveDialog','newTaskDialog','shareDialog','noteDialog','exercisesDialog'].some(id=>$(id)?.open))return;
  const key=e.key.toLowerCase(),modifier=(e.ctrlKey||e.metaKey)&&!e.altKey,target=e.target;
  const focusedNote=target.closest?.('[data-note]');
  if(focusedNote&&!replaySource&&tool==='select'&&(key==='enter'||key===' ')){

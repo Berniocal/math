@@ -241,3 +241,14 @@
  .tool-dock{grid-template-rows:repeat(6,42px);gap:clamp(0px,calc((100dvh - 268px) / 5),5px) 6px}
 }
 .exercise-locus-mode{margin:12px 0 4px;color:#516482;font-size:.75rem;font-weight:650}
+
+/* Group the project commands without changing the existing button metrics. */
+.workspace .topbar .actions{column-gap:11px}
+.topbar-group{display:inline-flex;flex:0 0 auto;align-items:center;gap:5px}
+.topbar-group[data-action-group=tasks]{--action-tint:#ecf2ff;--action-border:#ccd9f2;--action-ink:#263d68;--action-hover:#e3ecff}
+.topbar-group[data-action-group=insert]{--action-tint:#e9f6f1;--action-border:#c4e0d5;--action-ink:#255448;--action-hover:#dff0e8}
+.topbar-group[data-action-group=files]{--action-tint:#fff4e5;--action-border:#edd8b8;--action-ink:#624421;--action-hover:#faecd6}
+.topbar-group[data-action-group=share]{--action-tint:#f3ecfd;--action-border:#ded0ee;--action-ink:#513668;--action-hover:#ece1f8}
+.topbar-group[data-action-group]:not([data-action-group=history])>.btn{background:var(--action-tint);border-color:var(--action-border);color:var(--action-ink)}
+.topbar-group[data-action-group]:not([data-action-group=history])>.btn:hover{background:var(--action-hover)}
+.topbar-group[data-action-group=insert]>.btn[aria-pressed=true]{background:var(--action-hover);border-color:#5a9383;box-shadow:inset 0 0 0 1px #5a9383}

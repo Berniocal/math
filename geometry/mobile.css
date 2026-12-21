@@ -48,6 +48,8 @@
  #app[data-mobile-page=project] #mobileExtras{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 3px}
  #app[data-mobile-page=project] .topbar{display:flex;flex-direction:column;align-items:stretch;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:3px}
  #app[data-mobile-page=project] .topbar .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:6px;max-width:none;width:100%;padding:0}
+ #app[data-mobile-page=project] .topbar-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:4px}
+ #app[data-mobile-page=project] .topbar-group[data-action-group=history]{display:none}
  #app[data-mobile-page=project] :is(#undo,#redo,#zoomOut,#zoomIn){display:none}
  #app[data-mobile-page=project] :is(.topbar .btn,#mobileExtras button){min-height:45px;padding:5px;white-space:normal;font-size:14px}
  #app[data-mobile-page=project] #insertText{gap:5px;width:auto;display:inline-flex;justify-content:center}
