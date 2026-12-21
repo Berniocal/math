@@ -12,12 +12,30 @@
   ['tangent-at','Tečna v bodě kružnice','Tečny','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Na kružnici zvolte bod T a sestrojte v něm tečnu.'],
   ['tangent-from','Tečny z vnějšího bodu','Tečny','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Bod P leží 6 cm od S. Sestrojte všechny tečny kružnice <i>k</i> procházející bodem P.'],
   ['tangent-parallel','Tečny rovnoběžné s danou přímkou','Tečny','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Přímka <i>p</i> je od bodu S vzdálená 4 cm. Sestrojte obě tečny kružnice rovnoběžné s přímkou <i>p</i>.'],
-  ['radius-through','Kružnice daného poloměru procházející dvěma body','Konstrukce kružnic','Je dána úsečka AB dlouhá 6 cm. Sestrojte všechny kružnice o poloměru 4 cm, které procházejí body A a B.'],
+  ['radius-through','Kružnice daného poloměru přes body A a B','Konstrukce kružnic','Je dána úsečka AB dlouhá 6 cm. Sestrojte všechny kružnice o poloměru 4 cm, které procházejí body A a B.'],
   ['radius-touch','Kružnice s daným poloměrem: vnější dotyk','Konstrukce kružnic','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Bod P leží 3,5 cm od S. Sestrojte všechny kružnice o poloměru 2 cm, které procházejí bodem P a mají s kružnicí <i>k</i> vnější dotyk.'],
   ['radius-touch-inner','Kružnice s daným poloměrem: vnitřní dotyk','Konstrukce kružnic','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Bod P leží 2,5 cm od S. Sestrojte všechny kružnice o poloměru 2 cm, které procházejí bodem P a mají s kružnicí <i>k</i> vnitřní dotyk.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'circ-'+key,key,title,cat,prompt,positioned:true,
+ entries.push(
+  ['find-center','Střed dané kružnice','Střed a konstrukce kružnice','Je dána kružnice <i>k</i> bez vyznačeného středu. Pravítkem a kružítkem sestrojte její střed S.'],
+  ['through-three','Kružnice procházející třemi body','Střed a konstrukce kružnice','Jsou dány tři body A, B a C, které neleží na jedné přímce. Sestrojte střed S kružnice, která těmito body prochází, a narýsujte ji.'],
+ );
+ const relocated=new Set(['radius-through','radius-touch','radius-touch-inner']);
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'circ-'+key,key,title,cat,prompt,positioned:true,...(relocated.has(key)?{cat:'Konstrukční výzvy',locusGroup:6,distanceMode:-1}:{}),
    method:['central-inscribed','chord-acute','chord-obtuse'].includes(key)?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko'}));
+ function seed(key,h){
+  const {point,obj}=h;
+  if(key==='find-center'){
+   const center=point({x:0,y:0}),through=point({x:3,y:0});
+   const circle=obj('circle','k',{center:center.id,through:through.id,circleSketchRole:'given'},1.5);
+   return {points:[center,through],objects:[circle]};
+  }
+  if(key==='through-three'){
+   const points=[[-2.65,.7,'A'],[2.45,1.3,'B'],[.7,-2.7,'C']].map(([x,y,name])=>({...point({x,y},name),circleSketchRole:'given'}));
+   return {points,objects:[]};
+  }
+  return null;
+ }
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,oneSidedAxis,givenSegment,markedMidpoint}=h;
   const P=(x,y,label='',dep=null)=>point({x,y},label,dep);
@@ -67,6 +85,22 @@
    }
    const o=obj('arc',name,{center:S.id,through:u.id,start,sweep,startFromThrough:true,...answer},1.5);
    step(name+'; ('+S.label+'; '+length(S,u)+'); '+name+' ∖ {A, B}',[],[o]);
+  }
+  if(key==='find-center'||key==='through-three'){
+   const givenCircle=key==='find-center'?scene.objects.find(o=>o.circleSketchRole==='given'&&o.type==='circle'):null;
+   const lookup=id=>scene.points.find(q=>q.id===id);
+   let points;
+   if(givenCircle){
+    const c=lookup(givenCircle.center),r=G.dist(c,lookup(givenCircle.through));
+    const k={type:'circle',c,r,name:givenCircle.label,key:givenCircle.id};
+    points=[2.6,.38,-1.2].map((phi,i)=>atOn(k,phi,'ABC'[i]));
+   }else points='ABC'.split('').map(name=>scene.points.find(q=>q.circleSketchRole==='given'&&q.label===name));
+   const [A,B,C]=points,ab=existingSegment(A,B),bc=existingSegment(B,C);
+   const {axis:o}=oneSidedAxis(ab,'U','o_1',C);
+   const {axis:p}=oneSidedAxis(bc,'V','o_2',A);
+   const S=meet(o,p,'S',undefined,'',{locusAnswer:true,circleSketchRole:'result'});
+   if(!givenCircle)shape(S,G.dist(S,A),'k',{result:true,through:A});
+   return;
   }
   if(key.startsWith('chord-')||key==='radius-through'){
    const A=P(-3,0,'A'),B=P(3,0,'B'),ab=line(A,B,'','segment',false,'','solid',known);
@@ -140,5 +174,5 @@
   }
   throw Error('Neznámá konstrukce kružnice.');
  }
- return {catalogue,build};
+ return {catalogue,build,seed};
 });

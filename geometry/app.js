@@ -1996,7 +1996,7 @@ function guideView(frames,box){
 function openConstructionPlayback(){
  if(onMobile())setMobilePage('canvas');else setDrawer('tools',true,'construction');showReplay(0);
 }
-function exerciseWorksheet(p,frames){
+function exerciseWorksheet(p,frames,starterFrames=null){
  // Measure the real canvas and the existing, open procedure drawer.
  const rect=shell.getBoundingClientRect();
  size={w:Math.max(1,rect.width),h:Math.max(1,rect.height)};
@@ -2017,7 +2017,8 @@ function exerciseWorksheet(p,frames){
   drawing.x=x;drawing.y=top+Math.min(sketchH,Math.max(125,(size.h-top)*.47))+8;
  }
  const sketchEnd=drawing.x===x?Math.min(top+sketchH,drawing.y-8):top+sketchH;
- view=guideView(frames,mobile?{x:16,y:20,right:size.w-16,bottom:size.h-30}:drawing);
+ const practiceArea={x:22,y:y+height+23,right,bottom:size.h-25};
+ view=guideView(starterFrames||frames,starterFrames?practiceArea:mobile?{x:16,y:20,right:size.w-16,bottom:size.h-30}:drawing);
  Object.assign(state.notes[0],fromScreen({x,y}));
  if(!frames)return;
  worksheetNote('Náčrtek',x,yCaption,110);
@@ -2287,7 +2288,9 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
    state.construction.steps=previewSteps.map(({text})=>({text,patch:{p:[],o:[],r:[]}}));
    refreshAdvancedUI();state.construction.steps=[];
   }
-  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null);
+  const starter=!guide&&window.GeometryBasicExercises.starter(p);
+  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?window.GeometryBasicExercises.framing(p):null);
+  if(starter)Object.assign(state,starter);
   if(guide){
    const baked=buildExercise(p,frames,A.scene(state),state.nextId);
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});

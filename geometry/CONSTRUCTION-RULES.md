@@ -77,7 +77,8 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 ## Kružnice a tečny
 
 - Středový a obvodový úhel posuzuj nad stejným obloukem. Úsečka viditelná pod ostrým úhlem dává dva větší otevřené oblouky, pod tupým úhlem dva menší a pod 90° Thaletovu kružnici bez konců průměru. Vždy ukaž obě strany úsečky a při zvýraznění označ krajní body jako vyloučené.
-- Konstrukce tečny v bodě dotyku vychází z kolmice na poloměr. U tečen z vnějšího bodu nejprve narýsuj Thaletovu kružnici a až pak najdi oba body dotyku. U kružnic s pevným poloměrem rozliš vnější dotyk (součet poloměrů) a vnitřní dotyk (rozdíl).
+- Konstrukce tečny v bodě dotyku vychází z kolmice na poloměr. U tečen z vnějšího bodu nejprve narýsuj Thaletovu kružnici a až pak najdi oba body dotyku.
+- Při hledání středu dané kružnice či konstrukci kružnice třemi body použij průsečík os dvou různoběžných tětiv. V režimu samostatné práce předkresli jen danou kružnici bez značky středu nebo tři dané body. Tři úlohy s daným poloměrem patří mezi konstrukční výzvy v kapitole Množiny bodů dané vlastnosti; při dotyku použij součet poloměrů pro vnější a rozdíl pro vnitřní dotyk. Staré odkazy po přesunu zachovej.
 - Zdroje pro učební posloupnost: [Realisticky.cz: Konstrukce kružnic](https://www.realisticky.cz/hodina.php?id=684) a [Planimetrie](https://www.realisticky.cz/dil.php?id=14). Zadání, náčrtky a kroky jsou vlastní nativní úlohy, ne snímky z učebnice.
 
 ## Těžnice, výšky a střední příčky v základních konstrukcích

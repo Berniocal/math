@@ -27,6 +27,10 @@
  }
  function read(kind){
   if(kind==='bas')return Promise.resolve(window.GeometryBasicExercises.catalogue);
+  if(kind==='loci'){
+   const b=window.GeometryBasicExercises;
+   return Promise.resolve([...b.catalogue.filter(p=>p.locusGroup!==undefined),...b.circleCatalogue(true)]);
+  }
   if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
   if(kind==='circ')return Promise.resolve(window.GeometryBasicExercises.circleCatalogue());
   if(cache.has(kind))return cache.get(kind);
@@ -98,8 +102,10 @@
    const basics=window.GeometryBasicExercises,p=basics.find(id);
    if(!p)return Promise.resolve(null);
    const locus=p.locusGroup!==undefined;
-   return Promise.resolve(lookupNumber(locus?'loci':'bas',basics.catalogue.filter(row=>(row.locusGroup!==undefined)===locus),p));
+   return locus?read('loci').then(rows=>lookupNumber('loci',rows,p)):
+     Promise.resolve(lookupNumber('bas',basics.catalogue.filter(row=>row.locusGroup===undefined),p));
   }
+  if(kind==='circ'&&window.GeometryBasicExercises.find(id)?.locusGroup!==undefined)kind='loci';
   return read(kind).then(rows=>lookupNumber(kind,rows,rows.find(p=>p.id===id)));
  }
 
@@ -128,7 +134,7 @@
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
-  try{rows=category==='bas'?basis().filter(x=>x.locusGroup===undefined):category==='loci'?(await read('bas')).filter(x=>x.locusGroup!==undefined):await read(category);}catch{
+  try{rows=category==='bas'?basis().filter(x=>x.locusGroup===undefined):await read(category);}catch{
    if(stamp===request){results.removeAttribute('aria-busy');results.replaceChildren(node('p','Seznam se nepodařilo načíst.'),button('Zkusit znovu',list));}return;
   }
   if(stamp!==request)return;
