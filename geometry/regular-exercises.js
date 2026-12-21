@@ -19,13 +19,13 @@
  const clockwise=(p,q)=>G.mod(Math.atan2(p.y,p.x)-Math.atan2(q.y,q.x),G.TAU);
  const catalogue=entries.map(([n,title,count])=>{
   const labels=letters.slice(0,n);
-  const prompt='Je dána kružnice se středem S a poloměrem 4 cm. '+
+  const prompt='Je dáno: kružnice se středem S a poloměrem 4 cm. '+
    'Pravítkem a kružítkem ji rozdělte na '+count+' stejných oblouků. Sousední dělicí body spojte v pravidelný mnohoúhelník.';
   const note=n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku. Při přenášení tětivy začni ze dvou protilehlých bodů.':
    n===6?'Přenášej vzdálenost ze dvou protilehlých bodů, z každého na obě strany.':
    n===5?'Přenášej tětivu od prvního vrcholu na obě strany.':'';
   return {id:'reg-'+n,n,title:title+' · '+count+' dílů',cat:'Dělení kružnice',prompt,note,
-   method:'Pravítko a kružítko · přesně',labels,
+   method:'Pravítko a kružítko · přesně',positioned:true,labels,
    // The sketch only supplies the circle and radius, never the division points.
    sketch:{points:[['S',0,0,'S'],['A',.46,0,'A']],edges:[['S','A',true,false,'r',R]],circles:[['S','A']],angles:[]}};
  });
@@ -57,11 +57,11 @@
    const d=G.sub(base.b,base.a);
    return {type:'line',a:at,b:G.add(at,{x:-d.y,y:d.x}),key:o.id,name};
   }
-  function meet(a,b,label,test){
+  function meet(a,b,label,test,role){
    const hits=G.intersections(a,b),branch=hits.findIndex(test);
    if(branch<0||hits.filter(test).length!==1)throw Error('Průsečík nebyl určen jednoznačně: '+label);
    const p=makePoint(hits[branch],label,{kind:'intersection',a:a.key,b:b.key,branch});
-   step(label+'; '+label+' ∈ '+a.name+' ∩ '+b.name,[p]);
+   step(label+'; '+label+' ∈ '+a.name+' ∩ '+b.name+(role?'; '+role:''),[p]);
    return p;
   }
   function compass(c,r,aim,reference){
@@ -114,13 +114,13 @@
    }
   }else if(n===5||n===10){
    const axis=straight(S,A,'p'),q=perpendicular(axis,S,'q'),Q=meet(circle,q,'Q',u=>u.y<0);
-   // Exact midpoint M of SA via equal-radius intersections on each side.
+   // Exact midpoint of SA via equal-radius intersections on each side.
    const cross=G.intersections({type:'circle',c:S,r:R},{type:'circle',c:A,r:R});
    const midpointMark=(aim,label)=>meet(compass(S,R,aim,'SA'),compass(A,R,aim,'SA'),label,()=>true);
    const U=midpointMark(cross.find(u=>u.y<0),'U'),V=midpointMark(cross.find(u=>u.y>0),'V');
-   const M=meet(axis,straight(U,V,'r'),'M',()=>true),d=G.dist(M,Q);
+   const M=meet(axis,straight(U,V,'r'),G.midpointLabel(S.label,A.label),()=>true,'střed úsečky AS'),d=G.dist(M,Q);
    const target=G.intersections(axis,{type:'circle',c:M,r:d}).find(u=>u.x<0);
-   const T=meet(axis,compass(M,d,target,'MQ'),'T',()=>true);
+   const T=meet(axis,compass(M,d,target,M.label+Q.label),'T',()=>true);
    if(n===5){
     const chord=G.dist(Q,T);walk(A,chord,'QT','BC');walk(A,chord,'QT','ED',-1);
    }else{

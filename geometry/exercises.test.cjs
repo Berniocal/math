@@ -44,3 +44,14 @@ test('representative tasks retain the lengths and the symbols from the source',(
  assert.equal(catalogs.tri.exercises.find(p=>p.id==='tri-usu').sketch.angles.length,2);
  assert.match(catalogs.tri.exercises.find(p=>p.id==='tri-a-beta-va').prompt,/výška na stranu <i>a<\/i> je 4 cm/i);
 });
+
+test('positioned exercises define their initial given; other tasks leave the start open',()=>{
+ const rows=Object.values(catalogs).flatMap(c=>c.exercises);
+ assert.equal(rows.filter(p=>p.positioned).length,5);
+ for(const p of rows){
+  assert.equal(p.prompt.startsWith('Je dáno: '),Boolean(p.positioned),p.id);
+  assert.doesNotMatch(p.prompt,/začněte|(?:výška|těžnice) z vrcholu/i);
+ }
+ assert.match(rows.find(p=>p.id==='tri-b-va-tb').prompt,/těžnice strany <i>b<\/i>/i);
+ assert.match(rows.find(p=>p.id==='tri-ab-ta').prompt,/^Je dáno: úsečka BC délky 6 cm/);
+});

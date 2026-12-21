@@ -81,5 +81,13 @@
     }
   }
   function transform(points,center,scale,rotation){const c=Math.cos(rotation),s=Math.sin(rotation);return points.map(p=>({x:center.x+scale*(p.x*c-p.y*s),y:center.y+scale*(p.x*s+p.y*c)}));}
-  return {inLine,EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,rectangle,curveInRectangle,triangle,polygon,transform};
+  // A braced subscript keeps both endpoint names together (even indexed names).
+  function midpointLabel(a,b){
+    const digits='₀₁₂₃₄₅₆₇₈₉';
+    const endpoint=s=>s.replace(/_(\d+)/g,(_,n)=>[...n].map(d=>digits[+d]).join(''));
+    if(!a||!b)return '';
+    const index=[a,b].sort((a,b)=>a.localeCompare(b,'cs',{numeric:true})).map(endpoint).join('');
+    return 'S_{'+index+'}';
+  }
+  return {midpointLabel,inLine,EPS,TAU,add,sub,mul,dot,cross,len,dist,near,mod,project,onArc,intersections,radial,angleDelta,closestOnCurve,arcFraction,rectangle,curveInRectangle,triangle,polygon,transform};
 });
