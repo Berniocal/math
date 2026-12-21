@@ -8,6 +8,7 @@ const size=[
  require('../exercises/tri.json').exercises.length,
  require('../exercises/quad.json').exercises.length,
  R.catalogue.length,
+ B.circleCatalogue().length,
 ];
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -37,7 +38,7 @@ const size=[
    assert.match(await p.locator('.exercise-statement h3').textContent(),/^20\. Tři těžnice/);
    assert.match(await p.getByRole('link',{name:'Postup krok po kroku'}).getAttribute('href'),/reseni=tri-3tez\b/);
    assert.deepEqual(errors,[]);
-   console.log(width+' px: sequential numbering in five chapters, stable search number, original exercise URL');
+   console.log(width+' px: sequential numbering in six chapters, stable search number, original exercise URL');
    await p.close();
   }
  }finally{await browser.close();}

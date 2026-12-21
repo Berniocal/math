@@ -1,9 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges,cjs?require('./circle-exercises.js'):root.GeometryCircleExercises);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges)=>{
+})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges,CircleChapter)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
@@ -128,6 +128,7 @@
   return {...base,id:'bas-'+key+'-'+value,value,prompt,sketch:sketchFor(key,undefined,value)};
  }
  function find(id){
+  if(id.startsWith('circ-'))return CircleChapter.catalogue.find(x=>x.id===id)||null;
   const measured=/^bas-(angle-bisector|midpoint)-(\d+)$/.exec(id);
   if(measured)return measureVariant(measured[1],Number(measured[2]));
   const m=/^bas-(ratio|extend|shorten)-(\d+)-(\d+)$/.exec(id);
@@ -146,6 +147,7 @@
   });
  }
  function framing(p){
+  if(p?.id.startsWith('circ-'))return circleFraming(p);
   const bounds=Circles.framing(p?.key)|| (Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]]);
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
@@ -301,7 +303,7 @@
    const N=meet(l,arc(Z,r,at(120),ref),'N');
    angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
-  const extension=Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  const extension=chosen.id.startsWith('circ-')?CircleChapter:Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
    extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
    return {scene,construction:{base,steps},nextId};
@@ -392,5 +394,80 @@
   }
   return {scene,construction:{base,steps},nextId};
  }
- return {catalogue,find,vary,framing,build};
+
+ const circleRows=new Map();
+ function circleData(p){
+  if(circleRows.has(p.id))return circleRows.get(p.id);
+  const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
+  const byId=new Map(points.map(q=>[q.id,q])),byObject=new Map(objects.map(o=>[o.id,o]));
+  const sketch={points:[],edges:[],circles:[],arcs:[],angles:[]},mapped=new Set();
+  const addP=(q,label=q.label,given=q.circleSketchRole==='given')=>{
+   if(!mapped.has(q.id)){mapped.add(q.id);sketch.points.push([q.id,q.x/12,q.y/12,label,given]);}
+   return q.id;
+  };
+  const sketchEdge=(a,b,given,name='',length=null)=>sketch.edges.push([addP(a),addP(b),given,false,name,length]);
+  for(const q of points.filter(q=>q.circleSketchRole))addP(q);
+  const curves=new Map();
+  function curve(o){
+   if(curves.has(o.id))return curves.get(o.id);
+   let c;
+   if(o.type==='circle'||o.type==='arc'){
+    const m=byId.get(o.center),r=G.dist(m,byId.get(o.through));
+    c={type:o.type,c:m,r,start:o.start??0,sweep:o.sweep??G.TAU};
+   }else if(o.a&&o.b)c={a:byId.get(o.a),b:byId.get(o.b)};
+   else if(o.base){
+    const base=curve(byObject.get(o.base)),v=G.sub(base.b,base.a),at=byId.get(o.through);
+    c={a:at,b:G.add(at,o.type==='perp'?{x:-v.y,y:v.x}:v)};
+   }
+   curves.set(o.id,c);return c;
+  }
+  for(const o of objects){
+   if(!o.circleSketchRole)continue;
+   const given=o.circleSketchRole==='given',c=curve(o);
+   if(o.type==='circle'){
+    sketch.circles.push([addP(c.c),addP(byId.get(o.through)),given,o.label]);
+   }else if(o.type==='arc'){
+    sketch.arcs.push([addP(c.c),addP(byId.get(o.through)),c.sweep,given,o.label]);
+   }else if(o.type==='segment'){
+    sketchEdge(c.a,c.b,given,'',given?G.dist(c.a,c.b):null);
+   }else if(c?.a&&c?.b){
+    const u=G.mul(G.sub(c.b,c.a),1/G.dist(c.a,c.b)),at=o.through?byId.get(o.through):G.mul(G.add(c.a,c.b),.5);
+    if(o.type==='line'&&o.a&&o.b&&!given){
+     const left=G.add(c.a,G.mul(u,-.65)),right=G.add(c.b,G.mul(u,.65));
+     sketchEdge({...left,id:o.id+'a',label:''},{...right,id:o.id+'b',label:''},false,o.label);
+     for(const q of [c.a,c.b])if(q.label)addP(q);
+    }else{
+     sketchEdge({...G.add(at,G.mul(u,-3.65)),id:o.id+'a',label:''},{...G.add(at,G.mul(u,3.65)),id:o.id+'b',label:''},given,o.label);
+     if(at.label)addP(at);
+    }
+   }else if(o.type==='measure'&&o.mode==='angle'){
+    const [a,v,b]=o.refs.map(id=>byId.get(id));
+    if(given){sketchEdge(v,a,true);sketchEdge(v,b,true);}
+    sketch.angles.push([addP(a),addP(v),addP(b),Math.abs(Native.angle(a,v,b))*180/Math.PI,given]);
+   }
+  }
+  if(p.key.startsWith('chord-')){
+   const A=points.find(q=>q.label==='A'),B=points.find(q=>q.label==='B');
+   const upper=objects.find(o=>o.locusAnswer),c=curve(upper);
+   const phi=upper.type==='circle'?-Math.PI/2:c.start+c.sweep/2;
+   const X={...G.radial(c.c,c.r,phi),label:'X',id:'example-x'};
+   sketchEdge(X,A,false);sketchEdge(X,B,false);
+   sketch.angles.push([addP(A),addP(X),addP(B),Native.angle(A,X,B)*180/Math.PI,true]);
+  }
+  // Frame all finite strokes, including compass arcs, not the infinite
+  // supporting lines. Their clipped drawing never covers the worksheet.
+  const extent=points.map(q=>[q.x,q.y]);
+  for(const o of objects){
+   const c=curve(o);
+   if(c?.c)for(let i=0;i<=36;i++){
+    const q=G.radial(c.c,c.r,c.start+c.sweep*i/36);extent.push([q.x,q.y]);
+   }
+  }
+  const framing=[{points:extent,edges:[],circles:[],arcs:[]}];
+  const result={exercise:{...p,sketch},framing};
+  circleRows.set(p.id,result);return result;
+ }
+ const circleFraming=p=>circleData(p).framing;
+ const circleCatalogue=()=>CircleChapter.catalogue.map(p=>circleData(p).exercise);
+ return {catalogue,find,vary,framing,build,circleCatalogue};
 });

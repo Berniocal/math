@@ -45,6 +45,7 @@
    case 'locus-line-and-point':
    case 'locus-equidistant-and-line':
    case 'locus-two-line-distances': xy();break;
+   case 'chord-acute': case 'chord-right': case 'chord-obtuse': mark(p=>['A','B'].includes(p.label),'excluded');break;
    case 'locus-thales': named('k');mark(p=>['A','B'].includes(p.label),'excluded');break;
    case 'locus-fixed-radius-centers': point('S_1','S_2');break;
   }

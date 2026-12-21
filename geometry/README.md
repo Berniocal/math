@@ -89,3 +89,7 @@ V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Př
 V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 a 10 dílů pravítkem a kružítkem. Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U sudého počtu závisí méně navazujících kroků na jediné sadě odměření: v šestiúhelníku a desetiúhelníku se přenáší tětiva od obou konců průměru. U pětiúhelníku se přenáší z jednoho vrcholu na obě strany. Náčrtky zobrazují danou kružnici a poloměr i hotový pravidelný mnohoúhelník. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy. Při listování šipkami nebo automatickém přehrávání se seznam posune, až když by se aktuální krok dostal mimo zobrazenou část.
 
 V hotovém postupu se poloha popisků připraví ze všech kroků najednou. Při dalším nebo předchozím kroku tak už vykreslené popisky nepřeskakují; platí to také pro sdílené odkazy. Zvýšení měřítka nebo změna velikosti okna připraví nové rozložení pro daný pohled. Písmena stran patří vždy vně mnohoúhelníku.
+
+### Kružnice a tečny
+
+Šestá kapitola obsahuje společný středový a obvodový úhel, tři případy pohledu na úsečku (ostrý, pravý a tupý), tři typy zadání tečen a konstrukce kružnic daného poloměru. Oba otevřené oblouky či celá Thaletova kružnice bez obou krajních bodů jsou přímo ve výkresu. Náčrtek a postup používají standardní panel, přehrávání i sdílení.
