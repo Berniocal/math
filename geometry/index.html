@@ -175,14 +175,11 @@
 <dialog id="newTaskDialog" aria-labelledby="newTaskTitle"><h3 id="newTaskTitle">Nová úloha</h3><p>Chceš před otevřením nové úlohy uložit současný nákres?</p><div class="actions"><button type="button" class="btn primary" id="newTaskPC">Uložit do PC</button><button type="button" class="btn primary" id="newTaskBrowser">Uložit do prohlížeče</button><button type="button" class="btn danger" id="newTaskDiscard">Pokračovat bez uložení</button><button type="button" class="btn" id="newTaskCancel" autofocus>Zrušit</button></div></dialog>
 <dialog id="clearDialog"><h3>Vymazat celou plochu?</h3><p>Vymaže se nákres, vložené texty i celý postup konstrukce. Vše můžeš vrátit tlačítkem Zpět.</p><div class="actions"><button class="btn" id="clearCancel">Zrušit</button><button class="btn danger" id="clearConfirm">Vymazat</button></div></dialog>
 <dialog id="shareDialog"><h3>Sdílet nákres a postup</h3>
-  <p>Odkaz obsahuje celý nákres, vložené texty i kroky konstrukce. Po otevření lze postup procházet po jednotlivých krocích.</p>
+  <p>Odkaz obsahuje celý nákres, vložené texty i kroky konstrukce.</p>
   <textarea id="shareUrl" aria-label="Odkaz na nákres" readonly rows="4"></textarea>
   <p class="hint" id="shareInfo" role="status"></p>
-  <div class="actions"><button type="button" class="btn primary" id="copyShare">Zkopírovat odkaz</button><button type="button" class="btn" id="shortShare" aria-controls="shortShareConsent" aria-expanded="false">Zkrátit odkaz</button><button type="button" class="btn" id="restoreShare" hidden>Použít dlouhý odkaz</button><button type="button" class="btn" id="closeShare">Zavřít</button></div>
-  <div id="shortShareConsent" hidden>
-    <p>Celý odkaz včetně nákresu a textů odešleš službě spoo.me. Kdo má krátký odkaz, může nákres otevřít. Pro výkres s osobními údaji použij raději dlouhý odkaz.</p>
-    <div class="actions"><button type="button" class="btn primary" id="confirmShortShare">Zkrátit přes spoo.me</button><button type="button" class="btn" id="cancelShortShare">Nezkracovat</button></div>
-  </div>
+  <div class="actions"><button type="button" class="btn primary" id="copyShare">Zkopírovat odkaz</button><button type="button" class="btn" id="shortShare" aria-describedby="shortShareNote">Zkrátit odkaz</button><button type="button" class="btn" id="restoreShare" hidden>Použít dlouhý odkaz</button><button type="button" class="btn" id="closeShare">Zavřít</button></div>
+  <p id="shortShareNote">Při zkrácení se celý odkaz odešle externí službě. U citlivého výkresu použij dlouhý odkaz.</p>
 </dialog>
 <dialog id="noteDialog" aria-labelledby="noteDialogTitle">
   <h3 id="noteDialogTitle">Text na výkrese</h3>
@@ -210,6 +207,6 @@
 </dialog>
 <script src="notes.js?v=34"></script>
 <script src="pictures.js?v=33"></script>
-<script src="core.js?v=34"></script><script src="advanced.js?v=35"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=13"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=4"></script><script src="regular-exercises.js?v=5"></script><script src="basic-exercises.js?v=1"></script><script src="share-shortener.js?v=1"></script><script src="app.js?v=65"></script><script src="exercises.js?v=11"></script>
+<script src="core.js?v=34"></script><script src="advanced.js?v=35"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=13"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=4"></script><script src="regular-exercises.js?v=5"></script><script src="basic-exercises.js?v=1"></script><script src="share-shortener.js?v=2"></script><script src="app.js?v=66"></script><script src="exercises.js?v=11"></script>
 </body>
 </html>
