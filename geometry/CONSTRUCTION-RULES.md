@@ -1,0 +1,60 @@
+# Pravidla pro rýsovací aplikaci
+
+Platí pro každou novou nebo upravovanou kapitolu. Vzorem jsou naše úlohy **Trojúhelníky** a **Čtyřúhelníky** a způsob, jakým postup zapisuje samotná rýsovací plocha. Starší atlas může posloužit jako zdroj zadání a ověřené geometrie, ne jako vzor vzhledu nebo stylu zápisu.
+
+## Zadání, náčrtek a dva způsoby řešení
+
+- Zadání napiš přirozeně česky, zpravidla ve dvou až třech větách. Neopisuj za ně postup a neprozrazuj pomocný bod ani větu, kterou mají žáci sami použít.
+- **Polohová úloha:** začni doslova **„Je dáno: …“** a uveď výchozí objekt, například úsečku BC nebo kružnici. V řešení skutečně začni tímto objektem. Nepiš „Začněte tímto“. **Nepolohová úloha:** uveď jen podmínky a nech volbu začátku na žákovi.
+- Používej **„výška na stranu *b*“** a **„těžnice strany *b*“**. Písmena stran jsou malá a kurzívou. V zadání nepiš zbytečně „z vrcholu B na stranu AC“ ani nenahrazuj větu samotným vzorcem.
+- **Zkusit vyřešit sám:** v nové kartě je jen slovní zadání na čisté rýsovací ploše, bez náčrtku, řešení i pracovních nápověd. Nabídni **Zobrazit řešení** v další samostatné kartě. Původní výkres i vlastní rozpracované řešení zůstanou beze změny. Detail v seznamu také neprozrazuje náčrtek ani postup.
+- **Postup krok po kroku:** nová karta obsahuje zadání a nativní náčrtek přímo na ploše. Použij stávající panel **Postup konstrukce** a jeho šipky, stejně jako u sdíleného nákresu. Nepřidávej druhý panel, zvláštní horní blok ani vlastní ovládání. Obě karty převezmou aktuální nastavení, včetně nezávislého zobrazení mřížky a přichytávání.
+- Náčrtek kresli nativními objekty rýsovací aplikace, ne jako obrázek z atlasu. Musí ukázat **dané údaje i výsledný útvar**: například trojúhelník, pravidelný mnohoúhelník, osu nebo množinu bodů. Dané údaje zvýrazni červeně, hledaný útvar a ostatní prvky nech tmavé. Názvy stran a zadané hodnoty mohou být v náčrtku; v samotné konstrukci automatická malá písmena stran nepřidávej.
+- Celý náčrtek i zadání musí být vidět hned při otevření, i s otevřeným panelem postupu. Text ani čáry se nesmějí překrývat. Na mobilu zachovej oddělené pohledy na výkres, náčrtek/zadání a postup. Vyřazení náčrtku z postupu nesmí sebrat stejná písmena skutečnému výkresu.
+
+## Zápis a značení
+
+- **Úsečka:** `AB; |AB| = 6 cm`
+- **Přímka dvěma body:** `p; p = ↔AB`
+- **Polopřímka:** `↦BX` (první písmeno je počátek)
+- **Kružnice se známým poloměrem:** `k; (S; 4 cm)` nebo `k₁; (S; 4 cm)`
+- **Kružnicový oblouk:** `l₁; (A; |AB|)`
+- **Průsečík:** `C; C ∈ k₁ ∩ p`
+- **Rovnoběžka v dané vzdálenosti:** `q; q ∥ p; |pq| = 3 cm`
+- **Kolmice:** `q; q ⟂ p` nebo `q; q ⟂ p; A ∈ q`, pokud byl A už narýsovaný
+- **Střed úsečky:** S<sub>BC</sub>`; střed úsečky BC`
+- **Úhel:** `∡CBX; |∡CBX| = 55°`
+- **Hotový útvar:** `△ABC`, `Čtyřúhelník ABCD`
+
+- Pro úhel používej vždy **∡** (značku s obloučkem), ne **∠**. Vrchol je prostřední písmeno; X nebo jiný pomocný bod na rameni musí být v odpovídajícím kroku určený. Ramena jsou polopřímky a není třeba je za středníkem znovu vypisovat. Na ploše má úhel oblouček; u pravého úhlu oblouček s tečkou, nikdy čtvereček. Velikost je v postupu, nikoli výchozí číselný popisek na ploše.
+- Kružnice značíme malým *k*, oblouk malým *l*, přímky malými *p*, *q* atd.; piš je kurzívou a případné indexy skutečně dolů. V zápisu kružnice používej přímo střed a údaj o poloměru, bez „S =“ a „r =“. Stejné jméno nesmějí mít dvě přímky ani jiné dva různé prvky v témže výkresu.
+- Střed má vždy **S** s oběma názvy krajních bodů v dolním indexu, ne M ani S s indexem podle strany. Obdobně A<sub>0</sub> značí patu výšky z A. Běžné vrcholy jsou velkými stojatými písmeny. Názvy čar a popisky bodů nezaměňuj.
+- Samostatný bod má křížek; bod na přímce nebo úsečce a kraj úsečky mají krátkou kolmou čárku. V průsečíku protínajících se čar ani ve vrcholu útvaru nepřidávej další křížek. Anonymní technický bod se nevypisuje ani nevykresluje jako samostatný bod.
+- Přímku popiš u kraje výkresu, vrcholy a názvy stran vně útvaru, ostatní popisky mimo čáry. V hotovém i sdíleném postupu rozmísti popisky podle celého výkresu dopředu, aby při listování kroky nepřeskakovaly.
+- Skutečná konstrukce je černá, pomocné čáry tenké a zpravidla plné. **Osa úsečky je čerchovaná**, přinejmenším v základních konstrukcích. Pomocný oblouk má být vidět a má protínat druhý útvar právě tam, kde se používá.
+
+## Pořadí konstrukce
+
+- Jeden číslovaný krok má jedno geometrické sdělení. Právě probíhající krok smí ukázat jen to, co už je narýsované; nevykresluj konečný obraz předem. Změny podoby, přesuny a smazání nejsou samostatnými kroky. Smazaný prvek zmizí i z postupu.
+- Přímku urči dvěma již sestrojenými body, kolmostí, rovnoběžností nebo tečností k již dané kružnici. Samotné „A ∈ p“ nestačí, pokud se směr teprve má najít. Průsečík přijde až po obou nositelích, Thaletova kružnice před průsečíkem, který na ní leží. Je-li hodnota odvozená, krátce uveď vztah k údajům ze zadání.
+- Danou kružnici se známým poloměrem zapiš a narýsuj hned v jednom kroku, třeba `k; (S; 4 cm)`. Nevkládej před ní zvlášť střed, umělý bod a délku poloměru. Jestli je později potřeba bod na kružnici, zvol jej až tehdy a napiš, že je libovolný.
+- **Pokročilé úlohy:** potřebuješ-li pouze střed známé úsečky, zapiš ho a ukaž v jednom kroku bez pomocných oblouků. Když se dál používá celá osa úsečky, pomocné oblouky v postupu ponech.
+- **Základní konstrukce:** při ose úsečky nejdřív narýsuj z A horní a dolní oblouk, pak z B horní a dolní oblouk. Horní a dolní oblouk jsou skutečně oddělené mezerou; ze všech čtyř je vidět stejný poloměr. Teprve potom vyznač oba průsečíky a sestroj čerchovanou osu. Tady ukazuj oblouky i při konstrukci samotného středu.
+- **Osa úhlu:** úvodní oblouk z vrcholu je jeden souvislý oblouk protínající obě ramena. Nenahrazuj ho dvěma oblouky ze stejného středu. Z obou nově nalezených bodů na ramenech potom použij potřebné pomocné oblouky stejného poloměru a teprve z jejich průsečíku veď osu.
+- U trojúhelníků a čtyřúhelníků používej skutečné úsečky, přímky, kolmice, rovnoběžky, úhly, kružnice/oblouky a průsečíky. Středová a osová souměrnost, otočení, posunutí a stejnolehlost patří do samostatné kapitoly. Například bod na druhé straně od daného bodu získáš prodloužením a přenesením délky kružítkem.
+- Závěrečný krok `△ABC` nebo `Čtyřúhelník ABCD` spojí už sestrojené vrcholy. Nepřidávej zvláštní číslované kroky pro zbytečné dorýsování každé strany. Každé požadované **neshodné** řešení dokonči zvlášť a ověř, zda žádná větev nechybí; pouhé zrcadlení stejného tvaru nepředstírej jako další neshodné řešení.
+- Při přehrávání používej stávající nativní nástroje a animace. Šipky v panelu i na klávesnici ovládají stejný seznam; panel se při přechodu na skrytý krok posune. Platí také pro sdílené odkazy.
+
+## Výchozí nastavení a ruční rýsování
+
+- Volby pro celý výkres i pro jeden vybraný prvek zůstanou oddělené. Samostatně se zapínají body a vrcholy, názvy čar a stran a mřížka. Body a vrcholy se ve výchozím stavu pojmenují; automatické názvy stran v rozepsané konstrukci neukazuj. Skrytí prvku skryje i jeho popisky. Ruční přesun popisku respektuj a ukládej s výkresem.
+- Při otevření úlohy **kopíruj skutečná uživatelova nastavení**, ne obecné výchozí hodnoty. Mřížka, přichytávání k mřížce (desktop a mobil zvlášť), přichytávání k bodům, průsečíkům, objektům a dílům, pravítka/úhloměr/kružítko a zobrazení popisků jsou samostatné volby. Na mobilu se má novému uživateli přichytávání k mřížce spustit vypnuté; jeho pozdější volbu tím nepřepisuj. Zapnuté zobrazení mřížky nesmí automaticky zapínat přichytávání.
+- Pomocné poloviny, třetiny, čtvrtiny a další díly slouží k přichycení; nezahlcuj jimi hotový výkres. Když se použije například polovina, teprve použitý bod dostane jméno a příslušný krok. První dotykový bod úsečky nebo přímky má zůstat na místě do zvolení druhého.
+- Kružnice a oblouk mají volný i pevný **poloměr**, ne průměr. Pevný poloměr lze vyplnit v centimetrech; prázdné pole znamená odměření ve výkrese. V jedné sérii konstrukcí drž stejnou vzdálenost, při novém výběru nástroje má jít nastavit znovu. Volný oblouk: střed, počátek a konec; mezi posledními dvěma kroky se kružítko otáčí bez držení tlačítka. Pravítko má při měření nulu na počátku.
+- Sdílený odkaz otevře samostatný plnohodnotný postup s původním výkresem a nastavením. Příjemci nepřepiš jeho vlastní rozpracovanou úlohu. Dlouhý samostatný odkaz je výchozí; zkrácení je volitelné tlačítko a do schránky se kopíruje právě zobrazená hodnota.
+
+## Než zveřejníš další kapitolu
+
+1. Porovnej zadání, náčrtek, konstrukční zápis a skutečné objekty s existujícími úlohami. Nezaváděj paralelní způsob zápisu ani vykreslování.
+2. Projdi výsledek **i pořadí všech kroků a počet řešení**, nejen naposledy nahlášeného příkladu. Zkontroluj předchozí/další krok, animaci, skutečné ∡, pravý úhel, názvy, pozice popisků a pomocné čáry.
+3. Vyzkoušej seznam úloh, samostatné řešení, otevření výsledku v nové kartě a sdílený odkaz na počítači i v mobilním rozložení. Ověř, že aktualizace nerozbila existující kapitoly ani aktuální nastavení uživatele.
