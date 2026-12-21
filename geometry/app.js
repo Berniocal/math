@@ -12,13 +12,13 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const practiceKey=/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -1965,6 +1965,7 @@ function nameWorksheetMidpoints(p,baked){
   steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
 }
 function buildExercise(p,frames,base,nextId){
+ if(p.id.startsWith("bas-"))return window.GeometryBasicExercises.build(p,base,nextId);
  if(p.id.startsWith("reg-"))return window.GeometryRegularExercises.build(p,base,nextId);
  return nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
 }
@@ -2933,7 +2934,7 @@ function validData(data){
  const ids=new Set();for(const e of [...data.points,...data.objects]){if(!id(e.id)||ids.has(e.id)||!label(e.label)||!offset(e.labelOffset))return false;ids.add(e.id);}
  const pointIds=new Set(data.points.map(p=>p.id)),objectIds=new Set(data.objects.map(o=>o.id));const ref=x=>pointIds.has(x),base=x=>typeof x==='string'&&objectIds.has(x.split(':')[0]);
  for(const p of data.points){if(!finite(p.x)||!finite(p.y)||!color(p.style?.color)||!finite(p.style?.width)||p.style.width<.5||p.style.width>12||(p.owner&&!objectIds.has(p.owner)))return false;const d=p.dep;if(d&&!(d.kind==='distance'&&ref(d.from)&&d.from!==p.id&&finite(d.length)&&d.length>0&&finite(d.angle)||d.kind==='angle'&&ref(d.vertex)&&ref(d.arm)&&d.vertex!==p.id&&d.arm!==p.id&&finite(d.radius)&&d.radius>0&&finite(d.angle)||['ratio','curveAngle'].includes(d.kind)&&base(d.edge)&&finite(d.t)||d.kind==='foot'&&base(d.edge)&&ref(d.from)||d.kind==='intersection'&&base(d.a)&&base(d.b)&&Number.isInteger(d.branch)&&d.branch>=0&&d.branch<2))return false;}
- for(const o of data.objects){if(o.sideOutline!==undefined&&(o.type!=='segment'||!Array.isArray(o.sideOutline)||o.sideOutline.length<3||o.sideOutline.length>40||!o.sideOutline.every(id)))return false;if(!color(o.color)||!finite(o.width)||o.width<.5||o.width>12||!['solid','dashed','dashdot'].includes(o.dash))return false;if(o.type==='polygon'){if(!Array.isArray(o.vertices)||o.vertices.length<3||o.vertices.length>40||!o.vertices.every(ref)||!Array.isArray(o.sideLabels)||!o.sideLabels.every(label))return false;}else if(o.type==='angle'){if(!ref(o.vertex)||!ref(o.arm)||!ref(o.end)||!finite(o.angle))return false;}else if(o.type==='measure'){if(!['distance','angle'].includes(o.mode)||!Array.isArray(o.refs)||o.refs.length!==(o.mode==='distance'?2:3)||!o.refs.every(ref))return false;}else if(['segment','line'].includes(o.type)){if(!ref(o.a)||!ref(o.b)||o.a===o.b)return false;}else if(['perp','parallel'].includes(o.type)){if(!base(o.base)||!ref(o.through))return false;}else if(['arc','circle'].includes(o.type)){if(!ref(o.center)||!ref(o.through)||o.type==='arc'&&(!finite(o.start)||!finite(o.sweep)))return false;}else return false;}
+ for(const o of data.objects){if(o.sideOutline!==undefined&&(o.type!=='segment'||!Array.isArray(o.sideOutline)||o.sideOutline.length<3||o.sideOutline.length>40||!o.sideOutline.every(id)))return false;if(!color(o.color)||!finite(o.width)||o.width<.5||o.width>12||!['solid','dashed','dashdot'].includes(o.dash))return false;if(o.type==='polygon'){if(!Array.isArray(o.vertices)||o.vertices.length<3||o.vertices.length>40||!o.vertices.every(ref)||!Array.isArray(o.sideLabels)||!o.sideLabels.every(label))return false;}else if(o.type==='angle'){if(!ref(o.vertex)||!ref(o.arm)||!ref(o.end)||!finite(o.angle))return false;}else if(o.type==='measure'){if(!['distance','angle'].includes(o.mode)||!Array.isArray(o.refs)||o.refs.length!==(o.mode==='distance'?2:3)||!o.refs.every(ref))return false;}else if(['segment','line','ray'].includes(o.type)){if(!ref(o.a)||!ref(o.b)||o.a===o.b)return false;}else if(['perp','parallel'].includes(o.type)){if(!base(o.base)||!ref(o.through))return false;}else if(['arc','circle'].includes(o.type)){if(!ref(o.center)||!ref(o.through)||o.type==='arc'&&(!finite(o.start)||!finite(o.sweep)))return false;}else return false;}
  return Number.isInteger(data.nextId)&&data.nextId>0&&data.nextId<1e7;
 }
 function objectPointIds(o){return [o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,o.foot,...(o.refs||[]),...(o.vertices||[])].filter(Boolean);}
