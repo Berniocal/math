@@ -1,9 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native,Loci,Circles,Combinations)=>{
+})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
@@ -27,6 +27,7 @@
   ['locus-line','Daná vzdálenost od přímky','Množiny bodů dané vlastnosti · Vzdálenost','Sestrojte množinu všech bodů vzdálených 2 cm od přímky <i>p</i>.'],
   ...Loci.entries,
   ...Combinations.entries,
+  ...Challenges.entries,
  ];
  const triangle={A:{x:-1,y:-3.3},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
  const middle=(a,b)=>G.mul(G.add(a,b),.5);
@@ -36,6 +37,7 @@
   shorten:[[2,3],[1,2],[3,4],[3,5],[4,5],[5,7]],
  };
  const sketchFor=(key,values=ratioSets[key]?.[0])=>{
+  if(Challenges.specs[key])return Challenges.sketchFor(key);
   if(Combinations.cases[key])return Combinations.sketchFor(key);
   if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key);
   if(Loci.entries.some(r=>r[0]===key))return Loci.sketchFor(key);
@@ -104,7 +106,7 @@
   return sketch;
  };
  const catalogue=entries.map(([key,title,cat,prompt])=>{
-  return {id:'bas-'+key,key,title,cat,prompt,...Combinations.classify(key),
+  return {id:'bas-'+key,key,title,cat,prompt,...(Challenges.specs[key]?Challenges.classify():Combinations.classify(key)),
    positioned:true,method:key==='angle-bisector'?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
  });
  const ratioTitles={ratio:'Dělení',extend:'Prodloužení',shorten:'Zkrácení'};
@@ -130,7 +132,7 @@
   });
  }
  function framing(p){
-  const bounds=Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
+  const bounds=Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
  function build(problem,base,nextId){
@@ -266,7 +268,7 @@
    const N=meet(l,arc(Z,r,at(120),ref),'N');
    angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
-  const extension=Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  const extension=Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
    extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,markedMidpoint,namedSegment,givenSegment,givenTriangle});
    return {scene,construction:{base,steps},nextId};

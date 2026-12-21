@@ -15,7 +15,7 @@ test('all basics provide a sketch and replay using chronological native objects'
   let current=b.construction.base;
   for(const s of b.construction.steps){
    assert.ok(s.patch.p.length||s.patch.o.length);
-   assert.ok(s.patch.o.length<=1);
+   assert.ok(s.patch.o.length<=1||s.text.startsWith('△AB')&&s.patch.o.length===2&&s.patch.o.every(o=>o.type==='segment'));
    const before=new Set([...current.points,...current.objects].map(x=>x.id));
    for(const q of s.patch.p){
     for(const ref of [q.dep?.a,q.dep?.b,q.dep?.edge,q.dep?.from].filter(Boolean))

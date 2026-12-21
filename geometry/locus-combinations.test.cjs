@@ -8,7 +8,7 @@ const counts=[0,3,2,2,1,2,2,2,2,4,4,8,4,2,2,4,1,2,2,3,1,2,1,1,1,2];
 test('classification separates the worksheet chapters without changing legacy URLs',()=>{
  const rows=B.catalogue.filter(p=>p.locusGroup!==undefined);
  assert.ok(rows.every(p=>B.find(p.id)===p&&p.key.startsWith('locus-')));
- assert.deepEqual([...new Set(rows.map(p=>p.locusGroup))].sort(),[0,1,2,3,4,5]);
+ assert.deepEqual([...new Set(rows.map(p=>p.locusGroup))].sort(),[0,1,2,3,4,5,6]);
  for(let group=1;group<=4;group++){
   assert.deepEqual([...new Set(rows.filter(p=>p.locusGroup===group).map(p=>p.distanceMode))].sort(),[0,1]);
  }
@@ -33,4 +33,32 @@ test('new problems retain all solutions, and highlight only matching loci or cen
   assert.ok(p.sketch.points.some(x=>x[0]==='X')||p.sketch.edges.some(x=>!x[2]));
  }
  assert.deepEqual(actual,counts);
+});
+test('the final challenges produce actual tangent lines, circles and all four triangles',()=>{
+ const G=require('./core'),C=require('./locus-challenges');
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<eps,a+' vs '+b);
+ for(const [key] of C.entries){
+  const p=B.find('bas-'+key),{scene}=solve(p),{objectIds}=R.selection(p,scene);
+  const out=scene.objects.filter(o=>objectIds.has(o.id));
+  const get=id=>scene.points.find(x=>x.id===id),named=n=>scene.points.find(x=>x.label===n);
+  assert.equal(p.locusGroup,6);
+  if(key.endsWith('tangents')){
+   assert.equal(out.length,2);
+   for(const line of out){const a=get(line.a),t=get(line.b),o=named('O');
+    close(G.dist(o,t),2.5);close(G.dot(G.sub(o,t),G.sub(a,t)),0);}
+  }else if(key.endsWith('right-triangle')){
+   assert.equal(out.length,9);
+   for(const q of scene.points.filter(x=>/^C_/.test(x.label))){
+    const a=named('A'),b=named('B');
+    close(Math.abs(q.y),2.4);close(G.dot(G.sub(a,q),G.sub(b,q)),0);
+   }
+   assert.equal(scene.points.filter(x=>/^C_/.test(x.label)).length,4);
+  }else{
+   assert.equal(out.length,1);
+   const s=get(out[0].center),r=G.dist(s,get(out[0].through)),t=named('T');
+   close(G.dist(s,t),r);close(Math.abs(s.y),r);close(s.x,t.x);
+   if(key.endsWith('corner'))close(Math.abs(s.x),r);
+   else close(G.dist(s,named('A')),r);
+  }
+ }
 });
