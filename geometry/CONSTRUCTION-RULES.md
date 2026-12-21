@@ -14,6 +14,14 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Náčrtek kresli nativními objekty rýsovací aplikace, ne jako obrázek z atlasu. Musí ukázat **dané údaje i výsledný útvar**: například trojúhelník, pravidelný mnohoúhelník, osu nebo množinu bodů. Dané údaje zvýrazni červeně, hledaný útvar a ostatní prvky nech tmavé. Názvy stran a zadané hodnoty mohou být v náčrtku; v samotné konstrukci automatická malá písmena stran nepřidávej.
 - Celý náčrtek i zadání musí být vidět hned při otevření, i s otevřeným panelem postupu. Text ani čáry se nesmějí překrývat. Na mobilu zachovej oddělené pohledy na výkres, náčrtek/zadání a postup. Vyřazení náčrtku z postupu nesmí sebrat stejná písmena skutečnému výkresu.
 
+## Seznam úloh a základní kapitola
+
+- Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Trojúhelníky, 3. Čtyřúhelníky, 4. Pravidelné mnohoúhelníky**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
+- Základní konstrukce čleň na osy, úhly, trojúhelník, poměry a tematické skupiny množin bodů dané vlastnosti. Jako zdroj slouží 3A8 (zaklady.html, mnoziny.html, mnoziny-cviceni-3.html a mnoziny-ulohy.html), ale zadání i řešení kresli nativně v této aplikaci.
+- U osy úsečky uveď délku dané úsečky; u osy úhlu uveď velikost daného úhlu. Pokud je vzdělávacím cílem odměřit zadaný úhel úhloměrem, ukaž jeho použití při konstrukci vstupu, nikoli místo konstrukce samotné osy. Úlohy na konstrukci úhlů bez úhloměru mají samostatný postup pravítkem a kružítkem.
+- U dělení, prodlužování a zkracování úsečky se po novém otevření seznamu střídají rozumné poměry. Vybraná čísla musí být součástí identity odkazu, aby zadání, náčrtek, řešení i opětovné otevření vždy používaly tentýž poměr.
+- U množin bodů dané vlastnosti rozlišuj vzdálenost od bodu, přímky či nejbližšího bodu kružnice, podmínky stejné vzdálenosti, obvodový úhel, kombinace podmínek a středy kružnic. U vzdálenosti od kružnice ukaž všechny větve včetně hraničního případu; při dotyku odliš vnitřní a vnější dotyk. Například Thaletova množina neobsahuje konce daného průměru.
+
 ## Zápis a značení
 
 - **V každém náčrtku napříč kapitolami:** je-li zobrazená těžnice, označ ji malým *t* s dolním indexem malé strany, například *t*<sub>a</sub>. Výšku označ malým *v* se stejným typem dolního indexu, například *v*<sub>a</sub>. V základních geometrických konstrukcích použij tyto značky také v samotném konstrukčním výkrese.
@@ -24,7 +32,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - **Kružnice se známým poloměrem:** `k; (S; 4 cm)` nebo `k₁; (S; 4 cm)`
 - **Kružnicový oblouk:** `l₁; (A; |AB|)`
 - **Průsečík:** `C; C ∈ k₁ ∩ p`
-- **Rovnoběžka v dané vzdálenosti:** `q; q ∥ p; |pq| = 3 cm`
+- **Rovnoběžka v dané vzdálenosti:** `q; q ∥ p; |pq| = 3 cm` nebo `p; p ∥ AB; |ABp| = 4 cm`. Mezi označeními uvnitř svislých čar se nepíše čárka ani mezera.
 - **Kolmice:** `q; q ⟂ p` nebo `q; q ⟂ p; A ∈ q`, pokud byl A už narýsovaný
 - **Střed úsečky:** S<sub>BC</sub>`; střed úsečky BC`
 - **Úhel:** `∡CBX; |∡CBX| = 55°`
@@ -33,15 +41,16 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Pro úhel používej vždy **∡** (značku s obloučkem), ne **∠**. Vrchol je prostřední písmeno; X nebo jiný pomocný bod na rameni musí být v odpovídajícím kroku určený. Ramena jsou polopřímky a není třeba je za středníkem znovu vypisovat. Na ploše má úhel oblouček; u pravého úhlu oblouček s tečkou, nikdy čtvereček. Velikost je v postupu, nikoli výchozí číselný popisek na ploše.
 - Kružnice značíme malým *k*, oblouk malým *l*, přímky malými *p*, *q* atd.; piš je kurzívou a případné indexy skutečně dolů. V zápisu kružnice používej přímo střed a údaj o poloměru, bez „S =“ a „r =“. Stejné jméno nesmějí mít dvě přímky ani jiné dva různé prvky v témže výkresu.
 - Střed má vždy **S** s oběma názvy krajních bodů v dolním indexu, ne M ani S s indexem podle strany. Obdobně A<sub>0</sub> značí patu výšky z A. Běžné vrcholy jsou velkými stojatými písmeny. Názvy čar a popisky bodů nezaměňuj.
-- Narýsovanou rovnoběžku označ přímo ve výkresu: na výchozí i nové čáře jsou dvě krátké čárky vedle sebe, kolmé k příslušné čáře. Platí také pro rovnoběžku ke straně nebo úsečce a při přehrávání postupu, jakmile je rovnoběžka narýsovaná. Pouhá vizuální rovnoběžnost se takto neoznačuje. Zápis `q ∥ p` v postupu zůstává.
+- Narýsovanou rovnoběžku označ přímo ve výkresu: na výchozí i nové čáře jsou dvě krátké čárky vedle sebe, kolmé k příslušné čáře. Platí také pro rovnoběžku ke straně nebo úsečce a při přehrávání postupu, jakmile je rovnoběžka narýsovaná. Na přímce umísti značku ke kraji výkresu podobně jako popisek přímky, ale bez překryvu. Na úsečce ji umísti přibližně do její krajní čtvrtiny: s odstupem od krajního bodu a mimo střed, který má zůstat volný pro případnou značku středu. Pouhá vizuální rovnoběžnost se takto neoznačuje. Zápis `q ∥ p` v postupu zůstává.
 - Samostatný bod má křížek; bod na přímce nebo úsečce a kraj úsečky mají krátkou kolmou čárku. V průsečíku protínajících se čar ani ve vrcholu útvaru nepřidávej další křížek. Anonymní technický bod se nevypisuje ani nevykresluje jako samostatný bod.
 - Přímku popiš u kraje výkresu, vrcholy a názvy stran vně útvaru, ostatní popisky mimo čáry. V hotovém i sdíleném postupu rozmísti popisky podle celého výkresu dopředu, aby při listování kroky nepřeskakovaly.
-- Skutečná konstrukce je černá, pomocné čáry tenké a zpravidla plné. **Osa úsečky je čerchovaná**, přinejmenším v základních konstrukcích. Pomocný oblouk má být vidět a má protínat druhý útvar právě tam, kde se používá.
+- Skutečná konstrukce je černá, pomocné čáry tenké a zpravidla plné. **Osa úsečky je čerchovaná**, přinejmenším v základních konstrukcích. V základní kapitole je čerchovaná také **osa úhlu**, v náčrtku i v konstrukčním výkrese. Pomocný oblouk má být vidět a má protínat druhý útvar právě tam, kde se používá.
 
 ## Pořadí konstrukce
 
 - Jeden číslovaný krok má jedno geometrické sdělení. Právě probíhající krok smí ukázat jen to, co už je narýsované; nevykresluj konečný obraz předem. Změny podoby, přesuny a smazání nejsou samostatnými kroky. Smazaný prvek zmizí i z postupu.
 - Přímku urči dvěma již sestrojenými body, kolmostí, rovnoběžností nebo tečností k již dané kružnici. Samotné „A ∈ p“ nestačí, pokud se směr teprve má najít. Průsečík přijde až po obou nositelích, Thaletova kružnice před průsečíkem, který na ní leží. Je-li hodnota odvozená, krátce uveď vztah k údajům ze zadání.
+- Danou úsečku se známou délkou zapiš a narýsuj v jediném kroku, třeba `AB; |AB| = 6 cm`. Krajní body patří do stejného kroku; nevytvářej zvlášť kroky pro A a B. U daného trojúhelníku bez číselných délek je pořadí **AB, bod C, BC, AC**; nevpisuj dopočítané délky jako údaje ze zadání.
 - Danou kružnici se známým poloměrem zapiš a narýsuj hned v jednom kroku, třeba `k; (S; 4 cm)`. Nevkládej před ní zvlášť střed, umělý bod a délku poloměru. Jestli je později potřeba bod na kružnici, zvol jej až tehdy a napiš, že je libovolný.
 - **Pokročilé úlohy:** potřebuješ-li pouze střed známé úsečky, zapiš ho a ukaž v jednom kroku bez pomocných oblouků. Když se dál používá celá osa úsečky, pomocné oblouky v postupu ponech.
 - **Základní konstrukce:** při ose úsečky nejdřív narýsuj z A horní a dolní oblouk, pak z B horní a dolní oblouk. Horní a dolní oblouk jsou skutečně oddělené mezerou; ze všech čtyř je vidět stejný poloměr. Teprve potom vyznač oba průsečíky a přilož k nim dlouhou hranu rovného pravítka. Při konstrukci osy narýsuj čerchovanou osu; potřebuješ-li pouze střed, udělej u úsečky jen krátkou kolmou čárku. Samostatnou osu vždy ukaž s oběma dvojicemi oblouků.
@@ -58,6 +67,9 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - **Střední příčky:** narýsuj všechny tři. Značky těžnic a výšek jsou názvy konstrukčních prvků, ne automatické názvy stran. Počty a postupy v tomto oddílu platí pro **Základní geometrické konstrukce**. Značení v náčrtcích platí napříč kapitolami.
 
 ## Výchozí nastavení a ruční rýsování
+
+- Bez výslovné žádosti neměň velikost ikon ani tlačítek v lištách. Pokud se nevejdou, uprav mezery nebo rozložení lišty, ne rozměry ikon. Na počítači přibližuj a oddaluj kolečkem myši, bez tlačítek − a +. Dotykové ovládání ponech.
+- Výchozí tloušťka nových prvků je **1,5** pro všechny nástroje; u už nakresleného prvku respektuj jeho uloženou tloušťku.
 
 - Volby pro celý výkres i pro jeden vybraný prvek zůstanou oddělené. Samostatně se zapínají body a vrcholy, názvy čar a stran a mřížka. Body a vrcholy se ve výchozím stavu pojmenují; automatické názvy stran v rozepsané konstrukci neukazuj. Skrytí prvku skryje i jeho popisky. Ruční přesun popisku respektuj a ukládej s výkresem.
 - Při otevření úlohy **kopíruj skutečná uživatelova nastavení**, ne obecné výchozí hodnoty. Mřížka, přichytávání k mřížce (desktop a mobil zvlášť), přichytávání k bodům, průsečíkům, objektům a dílům, pravítka/úhloměr/kružítko a zobrazení popisků jsou samostatné volby. Na mobilu se má novému uživateli přichytávání k mřížce spustit vypnuté; jeho pozdější volbu tím nepřepisuj. Zapnuté zobrazení mřížky nesmí automaticky zapínat přichytávání.

@@ -224,3 +224,19 @@
 
 /* Keep the existing construction drawer above the whole visible worksheet on phones. */
 @media (max-width:760px){#app.exercise-guide>.sidebar[data-quick-family="construction"]{max-height:min(34dvh,250px)}}
+
+/* Keep the toolbar buttons at 42px; fit short windows with spacing, then another column. */
+@media(min-width:761px) and (max-height:782px){
+ .tool-dock{gap:clamp(0px,calc((100dvh - 688px) / 15),6px)}
+ .tool-dock .dock-btn[data-shape-menu="triangle"]{margin-top:0}
+}
+@media(min-width:761px) and (max-height:687px){
+ #app{grid-template-columns:102px minmax(0,1fr)}
+ #app>.sidebar{left:104px}
+ .tool-dock{display:grid;grid-auto-flow:column;grid-template-rows:repeat(8,42px);grid-auto-columns:42px;gap:clamp(0px,calc((100dvh - 352px) / 7),5px) 6px;align-content:start;justify-content:center}
+}
+@media(min-width:761px) and (max-height:351px){
+ #app{grid-template-columns:150px minmax(0,1fr)}
+ #app>.sidebar{left:152px}
+ .tool-dock{grid-template-rows:repeat(6,42px);gap:clamp(0px,calc((100dvh - 268px) / 5),5px) 6px}
+}

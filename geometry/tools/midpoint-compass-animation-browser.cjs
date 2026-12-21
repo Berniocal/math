@@ -2,6 +2,8 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
 const moving='[data-replay-preview="rulerTick"]';
+const Basics=require('../basic-exercises.js');
+const before=(id,pred)=>Basics.build(Basics.find(id),{points:[],objects:[]},1).construction.steps.findIndex(pred);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
@@ -19,7 +21,7 @@ const moving='[data-replay-preview="rulerTick"]';
     await tab.waitForFunction(([n,m])=>document.getElementById(m?'mobilePosition':'replayPosition').textContent.startsWith(n+' /'),[n,mobile]);
    }
    await load('bas-median');
-   await jump(8);
+   await jump(before('bas-median',s=>s.patch.p.some(p=>p.rulerGuide?.arcs)));
    await next();
    const peg=await (await tab.waitForFunction(selector=>{
     const node=document.querySelector(selector);
@@ -37,7 +39,7 @@ const moving='[data-replay-preview="rulerTick"]';
    assert.ok(Math.hypot(peg.tick[2]-peg.tip[0],peg.tick[3]-peg.tip[1])<.2,JSON.stringify(peg));
    await tab.waitForFunction(()=>!document.querySelector('[data-replay-preview]'));
    await load('bas-midpoint');
-   await jump(9);await next(); // both crossings, then the straightedge for the axis
+   await jump(before('bas-midpoint',s=>s.patch.o.some(o=>o.compassAxis)));await next(); // both crossings, then the straightedge for the axis
    await tab.waitForFunction(()=>!!document.querySelector('[data-replay-guide="segment-bisector"] [data-ruler-cm]'));
    await tab.waitForFunction(()=>!document.querySelector('[data-replay-preview]'));
    await next(); // only the short tick at the midpoint

@@ -4,7 +4,8 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',bas:'Základní geometrické konstrukce'};
+ const families={bas:'Základní geometrické konstrukce',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
+ const chapterKey='bernio.geometry.exerciseChapter',variantsKey='bernio.geometry.exerciseRatios';
  const cache=new Map(), replayCache=new Map();
  const params=new URLSearchParams(location.search);
  const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
@@ -37,7 +38,26 @@
   }).catch(err=>{cache.delete(kind);throw err;});
   cache.set(kind,loaded);return loaded;
  }
- let category='tri',selected=null,request=0,opener=null,query='';
+ const saved=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
+ const save=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
+ const chosen=saved(chapterKey,'bas');
+ let category=Object.hasOwn(families,chosen)?chosen:'bas',selected=null,request=0,opener=null,query='',basics=null;
+ function choose(kind){category=kind;save(chapterKey,kind);}
+ function roll(){
+  basics=null;
+  if(category==='bas')basis();
+ }
+ function basis(){
+  if(!basics){
+   let previous={};try{previous=JSON.parse(saved(variantsKey,'{}'))||{};}catch{}
+   basics=window.GeometryBasicExercises.vary(previous);
+   save(variantsKey,JSON.stringify(Object.fromEntries(basics.filter(p=>p.ratio).map(p=>[p.key,p.id]))));
+  }
+  return basics;
+ }
+ function find(kind,id){return kind==='bas'?Promise.resolve(window.GeometryBasicExercises.find(id)):
+  read(kind).then(rows=>rows.find(p=>p.id===id)||null);}
+
  function close(){
   ++request;dialog.close();opener?.focus({preventScroll:true});
  }
@@ -53,15 +73,17 @@
   $('exercisesTitle').textContent='Seznam úloh';
   content.replaceChildren();content.scrollTop=0;
   const tabs=node('div','','exercise-categories');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Typ konstrukce');
-  for(const kind of Object.keys(families)){
-   const tab=button(families[kind],()=>{category=kind;query='';list();},'btn exercise-tab');
+  for(const [index,kind] of Object.keys(families).entries()){
+   const tab=button('',()=>{choose(kind);query='';list();},'btn exercise-tab');
+   const number=node('span',(index+1)+'. ','exercise-chapter-number');number.setAttribute('aria-hidden','true');
+   tab.append(number,document.createTextNode(families[kind]));
    tab.setAttribute('aria-pressed',String(kind===category));tabs.append(tab);
   }
   const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
-  try{rows=await read(category);}catch{
+  try{rows=category==='bas'?basis():await read(category);}catch{
    if(stamp===request){results.removeAttribute('aria-busy');results.replaceChildren(node('p','Seznam se nepodařilo načíst.'),button('Zkusit znovu',list));}return;
   }
   if(stamp!==request)return;
@@ -90,7 +112,7 @@
  }
  function guideFor(p){
   const kind=p.id.split('-')[0];
-  if(kind==='bas')return Promise.resolve({frames:window.GeometryBasicExercises.framing(),exercise:p});
+  if(kind==='bas')return Promise.resolve({frames:window.GeometryBasicExercises.framing(p),exercise:p});
   if(kind==='reg')return Promise.resolve({frames:window.GeometryRegularExercises.framing(),exercise:p});
   if(!replayCache.has(kind)){
    replayCache.set(kind,fetch('replays/'+kind+'.json?v=1').then(r=>{if(!r.ok)throw Error('Chybí kroky konstrukce.');return r.json();}).then(r=>r.replays).catch(e=>{replayCache.delete(kind);throw e;}));
@@ -130,7 +152,7 @@
   prompt.append(actions);content.append(prompt);
   if(focusHeading){content.scrollTop=0;title.focus({preventScroll:true});}
  }
- $('exerciseList').addEventListener('click',()=>{open($('exerciseList'));list();});
+ $('exerciseList').addEventListener('click',()=>{roll();open($('exerciseList'));list();});
  const solution=$('exerciseShowSolution');
  solution.addEventListener('click',()=>{
   if(!active)return;
@@ -143,8 +165,8 @@
   if(active?.id===cur.id)return;
   solution.disabled=true;
   try{
-   const rows=await read(cur.id.split('-')[0]);if(ticket!==activeTicket)return;
-   active=rows.find(p=>p.id===cur.id)||null;
+   const p=await find(cur.id.split('-')[0],cur.id);if(ticket!==activeTicket)return;
+   active=p;
    if(!active)throw Error('Zadání nebylo nalezeno.');
   }catch(e){if(ticket===activeTicket)bannerError(e);}
   finally{if(ticket===activeTicket)solution.disabled=!active;}
@@ -154,18 +176,17 @@
  // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
  if(/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
-  read(kind).then(rows=>{
-   const p=rows.find(x=>x.id===reviewId);if(!p)throw Error('Zadání nebylo nalezeno.');
+  find(kind,reviewId).then(p=>{
+   if(!p)throw Error('Zadání nebylo nalezeno.');
    return guideFor(p);
   }).then(({exercise,frames})=>board().open(exercise,frames,focusPlot,{isolated:true})).catch(bannerError);
  }else if(practiceId&&!board().current()){
-  category=practiceId.split('-')[0];
-  read(category).then(rows=>{
-   const p=rows.find(x=>x.id===practiceId);
+  const kind=practiceId.split('-')[0];
+  find(kind,practiceId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
    board().open(p,null,focusPlot,{isolated:true});
   }).catch(bannerError);
  }else if(!practiceId&&!location.hash.startsWith('#g2=')&&Object.hasOwn(families,requestedList)){
-  category=requestedList;open($('exerciseList'));list();
+  choose(requestedList);roll();open($('exerciseList'));list();
  }
 })();

@@ -1,39 +1,52 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native)=>{
+})(globalThis,(G,Native,Loci,Circles)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte její osu a označte střed úsečky.'],
-  ['angle-bisector','Osa úhlu','Osy','Je dáno: ostrý úhel AVB. Pravítkem a kružítkem sestrojte jeho osu.'],
+  ['angle-bisector','Osa ostrého úhlu 68°','Osy','Je dáno: polopřímka ↦VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti 68°. Potom pravítkem a kružítkem sestrojte jeho osu.'],
   ['angle-60','Úhel 60° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 60°.'],
   ['angle-30','Úhel 30° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 30°.'],
   ['angle-90','Úhel 90° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 90°.'],
+  ['angle-45','Úhel 45° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 45°.'],
+  ['angle-120','Úhel 120° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 120°.'],
+  ['angle-135','Úhel 135° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 135°.'],
+  ['angle-150','Úhel 150° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 150°.'],
   ['altitude','Výšky a ortocentrum trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte výšky na strany <i>a</i> a <i>b</i>, vyznačte jejich paty a označte ortocentrum.'],
   ['median','Těžnice a těžiště trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte těžnice stran <i>a</i> a <i>b</i> a označte těžiště.'],
   ['midline','Střední příčky trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte všechny tři střední příčky.'],
+  ...Circles.entries,
   ['ratio','Dělení úsečky v poměru 2 : 3','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte na ní bod X tak, aby délky AX a XB byly v poměru 2 : 3.'],
   ['extend','Prodloužení úsečky v poměru 3 : 2','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Prodlužte ji za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
   ['shorten','Zkrácení úsečky v poměru 2 : 3','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte na ní bod X tak, aby délky AX a AB byly v poměru 2 : 3.'],
-  ['locus-point','Daná vzdálenost od bodu','Množiny bodů','Je dáno: bod S. Sestrojte množinu všech bodů, které jsou od něj vzdálené 3 cm.'],
-  ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů','Je dáno: body A a B vzdálené 6 cm. Sestrojte množinu všech bodů, které jsou od obou bodů stejně vzdálené.'],
-  ['locus-line','Daná vzdálenost od přímky','Množiny bodů','Je dáno: přímka p. Sestrojte množinu všech bodů, které jsou od ní vzdálené 2 cm.'],
+  ['locus-point','Daná vzdálenost od bodu','Množiny bodů dané vlastnosti · Vzdálenost','Je dáno: bod S. Sestrojte množinu všech bodů, které jsou od něj vzdálené 3 cm.'],
+  ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů dané vlastnosti · Stejná vzdálenost','Je dáno: body A a B vzdálené 6 cm. Sestrojte množinu všech bodů, které jsou od obou bodů stejně vzdálené.'],
+  ['locus-line','Daná vzdálenost od přímky','Množiny bodů dané vlastnosti · Vzdálenost','Je dáno: přímka p. Sestrojte množinu všech bodů, které jsou od ní vzdálené 2 cm.'],
+  ...Loci.entries,
  ];
  const triangle={A:{x:-1,y:-3.3},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
  const middle=(a,b)=>G.mul(G.add(a,b),.5);
- const sketchFor=key=>{
+ const ratioSets={
+  ratio:[[2,3],[1,2],[3,2],[3,4],[4,3],[2,5]],
+  extend:[[3,2],[4,3],[5,4],[5,3],[7,5],[7,4]],
+  shorten:[[2,3],[1,2],[3,4],[3,5],[4,5],[5,7]],
+ };
+ const sketchFor=(key,values=ratioSets[key]?.[0])=>{
+  if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key);
+  if(Loci.entries.some(r=>r[0]===key))return Loci.sketchFor(key);
   const sketch={points:[],edges:[],circles:[],angles:[]};
   const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
   const edge=(a,b,given=false,label='',length=null,dash='solid')=>sketch.edges.push([a,b,given,false,label,length,dash]);
   if(key.startsWith('angle-')){
-   const V={x:-.55,y:.28},x=.82,phi=key==='angle-bisector'?Math.PI*.4:-Number(key.slice(6))*Math.PI/180;
+   const V={x:0,y:.30},x=.74,phi=key==='angle-bisector'?68*Math.PI/180:-Number(key.slice(6))*Math.PI/180;
    point('V',V.x,V.y,'V',true);point('A',V.x+x,V.y,'A',true);edge('V','A',true);
    if(key==='angle-bisector'){
     const B=G.radial(V,x,-phi);point('B',B.x,B.y,'B',true);edge('V','B',true);
-    sketch.angles.push(['A','V','B']);const X=G.radial(V,x,-phi/2);
-    point('X',X.x,X.y);edge('V','X',false,'o');
+    sketch.angles.push(['A','V','B',68]);const X=G.radial(V,x,-phi/2);
+    point('X',X.x,X.y);edge('V','X',false,'o',null,'dashdot');
    }else{
     const X=G.radial(V,x,phi);point('X',X.x,X.y);edge('V','X');
     // The target angle is prescribed in the problem; the ray that realizes it is not.
@@ -77,7 +90,7 @@
     point('L',m,-.60,'');point('R',m,.60,'');edge('L','R',false,'o',null,'dashdot');
    }else{
     edge('A','B',true,'',6);
-    const ratio=key==='extend'?1.5:key==='ratio'?.4:2/3,X=a+(b-a)*ratio;
+    const [num,den]=values;const fraction=key==='ratio'?num/(num+den):num/den,X=a+(b-a)*fraction;
     point('X',X,0);
     if(key==='extend')edge('B','X');
     if(key==='shorten'){
@@ -88,11 +101,42 @@
   }
   return sketch;
  };
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'bas-'+key,key,title,cat,prompt,positioned:true,method:'Pravítko a kružítko',sketch:sketchFor(key)}));
- function framing(){return [{points:[[-5.5,-5.5],[8,5.5]],edges:[],circles:[],arcs:[]}];}
+ const catalogue=entries.map(([key,title,cat,prompt])=>{
+  const circleDistance=/^locus-circle-/.test(key);
+  const grouping=key.startsWith('locus-')?(cat.startsWith('Množiny bodů')?cat:'Množiny bodů dané vlastnosti · '+(circleDistance?'Vzdálenost od kružnice':cat)):cat;
+  return {id:'bas-'+key,key,title,cat:grouping,prompt:prompt.replace(/^(?:Je dán(?:a|o|y)?|Jsou dány) (?!:)/,'Je dáno: '),
+   positioned:true,method:key==='angle-bisector'?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
+ });
+ const ratioTitles={ratio:'Dělení',extend:'Prodloužení',shorten:'Zkrácení'};
+ function variant(key,num,den){
+  const base=catalogue.find(x=>x.key===key),ratio=num+' : '+den;
+  if(!base||!ratioSets[key]?.some(x=>x[0]===num&&x[1]===den))return null;
+  const question=key==='ratio'?'Sestrojte na ní bod X tak, aby délky AX a XB byly v poměru '+ratio+'.':
+   key==='extend'?'Prodlužte ji za bod B tak, aby nová délka AX byla k původní délce AB v poměru '+ratio+'.':
+   'Sestrojte na ní bod X tak, aby délky AX a AB byly v poměru '+ratio+'.';
+  return {...base,id:'bas-'+key+'-'+num+'-'+den,title:ratioTitles[key]+' úsečky v poměru '+ratio,
+   prompt:'Je dáno: úsečka AB dlouhá 6 cm. '+question,ratio:[num,den],sketch:sketchFor(key,[num,den])};
+ }
+ function find(id){
+  const m=/^bas-(ratio|extend|shorten)-(\d+)-(\d+)$/.exec(id);
+  return m?variant(m[1],Number(m[2]),Number(m[3])):catalogue.find(x=>x.id===id)||null;
+ }
+ function vary(previous={},random=Math.random){
+  return catalogue.map(x=>{
+   if(!ratioSets[x.key])return x;
+   const pool=ratioSets[x.key].filter(([a,b])=>'bas-'+x.key+'-'+a+'-'+b!==previous[x.key]);
+   const [a,b]=pool[Math.min(pool.length-1,Math.floor(Math.max(0,random())*pool.length))];
+   return variant(x.key,a,b);
+  });
+ }
+ function framing(p){
+  const bounds=p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
+  return [{points:bounds,edges:[],circles:[],arcs:[]}];
+ }
  function build(problem,base,nextId){
-  const key=problem.id.slice(4);
-  if(!entries.some(([k])=>k===key))throw Error('Neznámá základní konstrukce.');
+  const chosen=find(problem.id);
+  if(!chosen)throw Error('Neznámá základní konstrukce.');
+  const key=chosen.key,values=chosen.ratio||ratioSets[key]?.[0];
   const scene={points:base.points.slice(),objects:base.objects.slice()},steps=[];
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
@@ -101,14 +145,22 @@
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
   const line=(a,b,name='',type='line',result=false,extra='',dash='solid',visual={})=>{
    const o=obj(type,name,{a:a.id,b:b.id,dash,...visual},result?2:1.05),ab=a.label+b.label;
-   step((type==='segment'?ab:type==='ray'?'↦'+ab:name)+'; '+(extra||(
+   const title=type==='segment'?ab:type==='ray'?'↦'+ab:name;
+   const description=extra===null?'':extra||(
     type==='segment'?'|'+ab+'| = '+fmt(G.dist(a,b))+' cm':
-    type==='ray'?'polopřímka':name+' = ↔'+ab)),[a,b].filter(p=>p.helper&&!scene.points.includes(p)),[o]);
+    type==='ray'?'polopřímka':name+' = ↔'+ab);
+   step(title+(description?'; '+description:''),[a,b].filter(p=>!scene.points.includes(p)),[o]);
    return {type,a,b,key:o.id,name:name||(type==='ray'?'↦':'')+ab};
   };
-  const angle=(a,v,b,known=null,result=false)=>{
+  const givenSegment=(a,b,names=['A','B'],known=true)=>line(point(a,names[0]),point(b,names[1]),'','segment',false,known?'':null);
+  const givenTriangle=coords=>{
+   const ab=givenSegment(coords.A,coords.B,['A','B'],false),{a:A,b:B}=ab,C=free(coords.C.x,coords.C.y,'C');
+   const bc=line(B,C,'','segment',false,null),ac=line(A,C,'','segment',false,null);
+   return {A,B,C,ab,bc,ac};
+  };
+  const angle=(a,v,b,known=null,result=false,withProtractor=false)=>{
    const u=G.sub(a,v),w=G.sub(b,v),turn=Math.atan2(G.cross(u,w),G.dot(u,w)),name='∡'+a.label+v.label+b.label;
-   const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{...(known!==null?{compassConstructed:true}:{})},result?2:1.05)});
+   const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{...(known!==null&&!withProtractor?{compassConstructed:true}:{})},result?2:1.05)});
    step(name+'; '+(known===null?'daný úhel':'|'+name+'| = '+known+'°'),[],[o]);
    return {type:'ray',a:v,b,key:o.id,name:'↦'+v.label+b.label};
   };
@@ -128,9 +180,9 @@
    const p={...point(hits[branch],label,{kind:'intersection',a:a.key,b:b.key,branch}),...visual};
    step(label+'; '+label+' ∈ '+a.name+' ∩ '+b.name+(suffix?'; '+suffix:''),[p]);return p;
   };
-  const derived=(type,base,at,name,result=false)=>{
+  const derived=(type,base,at,name,result=false,visual={})=>{
    const d=G.sub(base.b,base.a),p=type==='perp';
-   const o=obj(type,name,{base:base.key,through:at.id},result?2:1.05);
+   const o=obj(type,name,{base:base.key,through:at.id,...visual},result?2:1.05);
    step(name+'; '+name+(p?' ⟂ ':' ∥ ')+base.name+'; '+at.label+' ∈ '+name,[],[o]);
    return {type:'line',a:at,b:G.add(at,p?{x:-d.y,y:d.x}:d),key:o.id,name};
   };
@@ -163,29 +215,55 @@
    return {type:'segment',a,b,key:o.id,name};
   }
   function baseRay(){
-   const V=free(-3,1,'V'),A=free(1,1,'A'),arm=line(V,A,'','ray');
+   const V=point({x:-3,y:1},'V'),A=point({x:1,y:1},'A'),arm=line(V,A,'','ray');
    return {V,A,arm};
   }
-  function bisector(V,p,q,arms,target,degrees=null){
+  function bisector(V,p,q,arms,target,degrees=null,angleStart=p){
    const d=2,u=G.sub(p,V),v=G.sub(q,V),half=Math.abs(Math.atan2(G.cross(u,v),G.dot(u,v)))/2;
    const heading=G.add(G.mul(u,1/G.len(u)),G.mul(v,1/G.len(v)));
    const first=arc(V,d,G.add(V,heading),fmt(d)+' cm',half+.15);
    const a=meet(arms[0],first,'P'),b=meet(arms[1],first,'Q');
    const aim=G.add(V,G.mul(G.add(G.sub(a,V),G.sub(b,V)),1.0));
-   const r=G.dist(a,b),hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
+   const r=G.dist(a,b)*.72,hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
    const inside=hits.sort((u,v)=>G.dist(u,aim)-G.dist(v,aim))[0];
    const x=crossArcs(a,b,inside,target,measure(a,b),r);
-   if(degrees===null)line(V,x,'','ray',true,'osa ∡'+p.label+V.label+q.label);
-   else angle(p,V,x,degrees,true);
+   if(degrees===null)return line(V,x,'','ray',true,'osa ∡'+p.label+V.label+q.label,'dashdot');
+   return angle(angleStart,V,x,degrees,true);
+  }
+  function oppositeFrom(V,A,arm,label='Y'){
+   const p=line(V,A,'p','line',false,'p = ↔VA');
+   const d=G.dist(V,A),opposite=G.sub(G.mul(V,2),A);
+   const B=meet(p,arc(V,d,opposite,measure(V,A)),label,q=>G.dot(G.sub(q,V),G.sub(A,V))<0);
+   return {B,ray:line(V,B,'','ray')};
+  }
+  function perpendicularFrom(V,A,arm,result=false){
+   const {B}=oppositeFrom(V,A,arm,'Z'),r=G.dist(V,A)*1.5;
+   const aim=G.intersections({type:'circle',c:A,r},{type:'circle',c:B,r}).find(q=>q.y<V.y);
+   const X=crossArcs(A,B,aim,result?'X':'D',fmt(r)+' cm',r);
+   return {point:X,ray:angle(A,V,X,90,result),B};
+  }
+  function angle120From(V,A,result=false){
+   const r=G.dist(V,A),ref=measure(V,A);
+   const M=crossArcs(V,A,G.radial(V,r,-Math.PI/3),'M',ref,r);
+   angle(A,V,M,60);
+   const arcFromV=arc(V,r,G.radial(V,r,-2*Math.PI/3),ref);
+   const arcFromM=arc(M,r,G.radial(V,r,-2*Math.PI/3),ref);
+   const N=meet(arcFromV,arcFromM,result?'X':'N');
+   return {point:N,ray:angle(A,V,N,120,result)};
+  }
+  const extension=Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  if(extension){
+   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,markedMidpoint,namedSegment,givenSegment,givenTriangle});
+   return {scene,construction:{base,steps},nextId};
   }
   switch(key){
   case 'midpoint': case 'locus-two-points':{
-   const a=free(-3,0,'A'),b=free(3,0,'B'),ab=line(a,b,'','segment');
-   midpoint(a,b,4,ab,['U','W','o'],true);break;
+   const ab=givenSegment({x:-3,y:0},{x:3,y:0});
+   midpoint(ab.a,ab.b,4,ab,['U','W','o'],true);break;
   }
   case 'angle-bisector':{
-   const {V,A,arm}=baseRay(),B=free(-1.5,-2.5,'B');
-   const vb=angle(A,V,B);
+   const {V,A,arm}=baseRay(),b=G.radial(V,G.dist(V,A),-68*Math.PI/180),B=free(b.x,b.y,'B');
+   const vb=angle(A,V,B,68,false,true);
    bisector(V,A,B,[arm,vb],'X');break;
   }
   case 'angle-60':case 'angle-30':{
@@ -195,20 +273,26 @@
    if(key==='angle-30')bisector(V,A,b,[arm,vb],'X',30);
    break;
   }
-  case 'angle-90':{
-   const V=free(-1,1,'V'),A=free(1,1,'A');
-   line(V,A,'','ray');
-   const p=line(V,A,'p','line',false,'p = ↔VA');
-   const d=G.dist(V,A),opposite=G.sub(G.mul(V,2),A);
-   const B=meet(p,arc(V,d,opposite,measure(V,A)),'B');
-   const r=3,aim=G.intersections({type:'circle',c:A,r},{type:'circle',c:B,r}).find(q=>q.y<V.y);
-   const X=crossArcs(A,B,aim,'X',fmt(r)+' cm',r);
-   angle(A,V,X,90,true);
+  case 'angle-90':case 'angle-45':case 'angle-135':{
+   const {V,A,arm}=baseRay();
+   const perp=perpendicularFrom(V,A,arm,key==='angle-90');
+   if(key==='angle-45')bisector(V,A,perp.point,[arm,perp.ray],'X',45);
+   if(key==='angle-135'){
+    const opposite=line(V,perp.B,'','ray');
+    bisector(V,perp.point,perp.B,[perp.ray,opposite],'X',135,A);
+   }
+   break;
+  }
+  case 'angle-120':case 'angle-150':{
+   const {V,A,arm}=baseRay(),third=angle120From(V,A,key==='angle-120');
+   if(key==='angle-150'){
+    const {B,ray}=oppositeFrom(V,A,arm);
+    bisector(V,third.point,B,[third.ray,ray],'X',150,A);
+   }
    break;
   }
   case 'altitude':case 'median':case 'midline':{
-   const [A,B,C]=Object.entries(triangle).map(([name,p])=>free(p.x,p.y,name));
-   const ab=line(A,B,'','segment'),bc=line(B,C,'','segment'),ac=line(A,C,'','segment');
+   const {A,B,C,ab,bc,ac}=givenTriangle(triangle);
    if(key==='altitude'){
     const p=derived('perp',bc,A,'p'),F=meet(bc,p,'A_0'),va=namedSegment(A,F,'v_a');
     const q=derived('perp',ac,B,'q'),J=meet(ac,q,'B_0'),vb=namedSegment(B,J,'v_b');
@@ -226,17 +310,17 @@
    break;
   }
   case 'ratio':case 'extend':case 'shorten':{
-   const A=free(-3,1.8,'A'),B=free(3,1.8,'B'),ab=line(A,B,'','segment');
+   const ab=givenSegment({x:-3,y:1.8},{x:3,y:1.8}),{a:A,b:B}=ab;
    const u=G.radial(A,1.3,-1.05),P=free(u.x,u.y,'P_1'),arm=line(A,P,'','ray');
-   const n=key==='ratio'?5:3,pts=[A,P];
-   for(let i=2;i<=n;i++){
+   const [m,n]=values,span=key==='ratio'?m+n:Math.max(m,n),pts=[A,P];
+   for(let i=2;i<=span;i++){
     const aim=G.add(A,G.mul(G.sub(P,A),i)),a=arc(pts.at(-1),G.dist(A,P),aim,measure(A,P));
     pts.push(meet(a,arm,'P_'+i));
    }
-   const ref=key==='extend'?2:n,selected=key==='extend'?3:2;
+   const ref=key==='ratio'?m+n:n,selected=m;
    const p=line(pts[ref],B,'p'),q=derived('parallel',p,pts[selected],'q');
    const target=key==='extend'?line(A,B,'r','line'):ab;
-   const X=meet(q,target,'X',undefined,key==='ratio'?'|AX| : |XB| = 2 : 3':key==='extend'?'|AX| : |AB| = 3 : 2':'|AX| : |AB| = 2 : 3');
+   const X=meet(q,target,'X',undefined,(key==='ratio'?'|AX| : |XB| = ':'|AX| : |AB| = ')+m+' : '+n);
    if(key!=='ratio')line(key==='extend'?B:A,X,'','segment',true,key==='extend'?'prodloužení úsečky AB':'zkrácená úsečka');
    break;
   }
@@ -259,5 +343,5 @@
   }
   return {scene,construction:{base,steps},nextId};
  }
- return {catalogue,framing,build};
+ return {catalogue,find,vary,framing,build};
 });

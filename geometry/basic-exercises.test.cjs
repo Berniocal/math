@@ -8,7 +8,7 @@ const epsilon=1e-8,close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<
 const named=(scene,label)=>scene.points.find(p=>p.label===label);
 
 test('all basics provide a sketch and replay using chronological native objects',()=>{
- assert.equal(B.catalogue.length,14);
+ assert.equal(B.catalogue.length,32);
  for(const p of B.catalogue){
   assert.ok(p.sketch.points.length);
   const b=solve(p.key);
@@ -17,9 +17,11 @@ test('all basics provide a sketch and replay using chronological native objects'
    assert.ok(s.patch.p.length||s.patch.o.length);
    assert.ok(s.patch.o.length<=1);
    const before=new Set([...current.points,...current.objects].map(x=>x.id));
-   for(const q of s.patch.p)
+   for(const q of s.patch.p){
     for(const ref of [q.dep?.a,q.dep?.b,q.dep?.edge,q.dep?.from].filter(Boolean))
      assert.ok(before.has(ref),p.id+' '+s.text+' '+ref);
+    before.add(q.id);
+   }
    current=A.apply(current,s.patch);
    const now=new Set([...current.points,...current.objects].map(x=>x.id));
    for(const o of s.patch.o)
@@ -108,7 +110,7 @@ test('basic sketches distinguish givens and outcomes without drawing the method'
 });
 
 test('basic angle steps use native marks and the arc-shaped Czech notation',()=>{
- for(const degree of [30,60,90]){
+ for(const degree of [30,45,60,90,120,135,150]){
   const baked=solve('angle-'+degree),last=baked.construction.steps.at(-1),angle=last.patch.o[0];
   assert.equal(last.text,'∡AVX; |∡AVX| = '+degree+'°');
   assert.equal(angle.type,'angle');
@@ -122,7 +124,11 @@ test('basic angle steps use native marks and the arc-shaped Czech notation',()=>
  }
  const b=solve('angle-bisector');
  assert.equal(b.construction.steps.at(-1).text,'↦VX; osa ∡AVB');
- assert.ok(b.construction.steps.some(s=>s.text==='∡AVB; daný úhel'));
+ const shown=b.construction.steps.find(s=>s.text==='∡AVB; |∡AVB| = 68°');
+ assert.equal(shown.patch.o[0].compassConstructed,undefined);
+ close(Math.abs(shown.patch.o[0].angle),68*Math.PI/180);
+ assert.equal(b.construction.steps.at(-1).patch.o[0].dash,'dashdot');
+ assert.ok(B.find('bas-angle-bisector').sketch.edges.some(e=>e[6]==='dashdot'));
 });
 
 test('two labeled altitudes and two labeled medians intersect in their centers; all three midlines are drawn',()=>{
@@ -193,5 +199,59 @@ test('midpoint animation guides the pencil along the perpendicular through the a
   const axisEarly=A.at(baked.construction,axisIndex);
   assert.equal(axisEarly.objects.filter(x=>x.type==='arc').length,4);
   assert.ok(!axisEarly.objects.some(x=>x.compassAxis));
+ }
+});
+
+test('each given segment, triangle and circle uses only the native steps it needs',()=>{
+ for(const key of ['midpoint','ratio','extend','shorten','locus-thales']){
+  const first=solve(key).construction.steps[0];
+  assert.equal(first.text,'AB; |AB| = 6 cm');
+  assert.deepEqual(first.patch.p.map(p=>p.label),['A','B']);
+  assert.equal(first.patch.o[0].type,'segment');
+ }
+ for(const key of ['altitude','median','midline','incircle','circumcircle']){
+  const first=solve(key).construction.steps.slice(0,4);
+  assert.deepEqual(first.map(s=>s.text),['AB','C; bod','BC','AC']);
+  assert.deepEqual(first[0].patch.p.map(p=>p.label),['A','B']);
+ }
+ const first=solve('locus-circle-both').construction.steps[0];
+ assert.equal(first.text,'k; (O; 4 cm)');
+ assert.equal(first.patch.p[0].label,'O');
+ assert.equal(first.patch.o[0].type,'circle');
+});
+test('fresh menu variants change all three ratios while a link fixes the same data and solution',()=>{
+ let previous={};
+ for(let i=0;i<24;i++){
+  const p=B.vary(previous,()=>i/24).filter(p=>p.ratio);
+  assert.equal(p.length,3);
+  const next=Object.fromEntries(p.map(p=>[p.key,p.id]));
+  for(const row of p){
+   assert.notEqual(row.id,previous[row.key]);
+   const again=B.find(row.id);assert.deepEqual(row,again);
+   const ratio=row.ratio;assert.match(row.prompt,new RegExp(ratio.join(' : ')));
+   const {scene}=B.build(row,{points:[],objects:[]},1),{x}=named(scene,'X');
+   const a=named(scene,'A'),b=named(scene,'B'),length=G.dist(a,b);
+   close(x,a.x+length*ratio[0]/(row.key==='ratio'?ratio[0]+ratio[1]:ratio[1]));
+  }
+  previous=next;
+ }
+ assert.equal(B.find('bas-extend-1-2'),null);
+});
+test('locus branches and triangle circles correspond to the mathematical conditions',()=>{
+ for(const [key,radii] of [['locus-circle-both',[2.5,4,5.5]],['locus-circle-limit',[2.5,5]],['locus-circle-outer',[2,5]],['locus-tangent-centers',[2,3,4]]]){
+  const baked=solve(key),s=baked.scene;
+  const found=s.objects.filter(o=>o.type==='circle').map(o=>G.dist(s.points.find(p=>p.id===o.center),s.points.find(p=>p.id===o.through))).sort((a,b)=>a-b);
+  assert.deepEqual(found,radii);
+  if(key==='locus-circle-limit')assert.match(baked.construction.steps.at(-1).text,/řešením je také O/);
+ }
+ const l=solve('locus-two-line-distances').scene;
+ const xs=l.points.filter(p=>/^X_/.test(p.label));
+ assert.equal(xs.length,4);
+ for(const x of xs){close(Math.abs(x.y),3.2);close(Math.abs(x.x*Math.sin(75*Math.PI/180)+x.y*Math.cos(75*Math.PI/180)),1);}
+ for(const key of ['circumcircle','incircle']){
+  const {scene:s}=solve(key),O=named(s,key==='incircle'?'I':'O'),A=named(s,'A'),B=named(s,'B'),C=named(s,'C');
+  const circle=s.objects.find(o=>o.type==='circle'&&o.center===O.id);
+  const r=G.dist(O,s.points.find(p=>p.id===circle.through));
+  for(const [a,b] of [[A,B],[B,C],[C,A]])close(key==='incircle'?G.dist(O,G.project(O,a,b)):G.dist(O,a),r);
  }
 });
