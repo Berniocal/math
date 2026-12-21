@@ -44,7 +44,7 @@ test('the final challenges produce actual tangent lines, circles and all four tr
   assert.equal(p.locusGroup,6);
   if(key.endsWith('tangents')){
    assert.equal(out.length,2);
-   for(const line of out){const a=get(line.a),t=get(line.b),o=named('O');
+   for(const line of out){const a=get(line.a),t=get(line.b),o=named('S');
     close(G.dist(o,t),2.5);close(G.dot(G.sub(o,t),G.sub(a,t)),0);}
   }else if(key.endsWith('right-triangle')){
    assert.equal(out.length,9);
@@ -74,6 +74,26 @@ test('the entire loci chapter describes the givens in words, not in an analytic 
  const prompt=key=>B.find('bas-'+key).prompt.replace(/<\/?i>/g,'');
  assert.match(prompt('locus-parallel-point-tangent'),/Přímky p a q jsou rovnoběžné a vzdálené 6 cm\. Bod A leží mezi nimi, 2 cm od přímky p\./);
  assert.match(prompt('locus-crossing-point-tangent'),/Přímky p a q jsou kolmé\. Na přímce p leží bod A, 2 cm od průsečíku/);
- assert.match(prompt('locus-point-line-circle-tangent'),/na opačných stranách od přímky p, oba 1 cm od ní.*Paty kolmic z A a O na p jsou od sebe vzdálené 3 cm/);
+ assert.match(prompt('locus-point-line-circle-tangent'),/na opačných stranách od přímky p, oba 1 cm od ní.*Paty kolmic z bodu A a ze středu S na p jsou od sebe vzdálené 3 cm/);
  assert.match(prompt('locus-parallel-distances'),/od přímky p 1 cm a od přímky q 3 cm/);
+});
+test('circle centres use S, while O at the intersection of two lines remains O',()=>{
+ for(const p of B.catalogue){
+  const {scene}=solve(p);
+  assert.doesNotMatch(p.prompt,/\bstřed(?:em)? O\b/,p.id);
+  for(const circle of scene.objects.filter(o=>o.type==='circle')){
+   const center=scene.points.find(q=>q.id===circle.center);
+   assert.notEqual(center.label,'O',p.id);
+  }
+  for(const [a] of p.sketch.circles){
+   assert.notEqual(p.sketch.points.find(q=>q[0]===a)?.[3],'O',p.id);
+  }
+ }
+ const l=B.find('bas-locus-crossing-lines'),b=solve(l);
+ const O=b.scene.points.find(p=>p.label==='O');
+ assert.equal(R.selection(l,b.scene).pointRoles.get(O.id),'excluded');
+ const two=B.find('bas-locus-two-circles-tangent');
+ assert.match(two.prompt,/S<sub>k<\/sub>.+S<sub>m<\/sub>/);
+ const names=solve(two).scene.points.map(p=>p.label);
+ for(const name of ['S_{k}','S_{m}','S_1','S_2'])assert.ok(names.includes(name),name);
 });

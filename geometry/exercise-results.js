@@ -38,7 +38,7 @@
    case 'locus-line': named('r','s');break;
    case 'locus-circle-both':
    case 'locus-tangent-centers': named('k_1','k_2');break;
-   case 'locus-circle-limit': named('k_1');point('O');break;
+   case 'locus-circle-limit': named('k_1');point('S');break;
    case 'locus-circle-outer': named('k_1');break;
    case 'locus-crossing-lines': named('o_1','o_2');mark(p=>p.label==='O','excluded');break;
    case 'locus-two-centers':

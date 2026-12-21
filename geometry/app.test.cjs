@@ -259,7 +259,8 @@ test('circle construction uses k with a numeric subscript and compact center/rad
  a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',6,0);
  mouse(a,'pointerdown',20,0);mouse(a,'pointerdown',23,0);
  assert.equal(s.objects[0].label,'k_1');assert.equal(s.objects[1].label,'k_2');
- assert.equal(s.construction.steps[1].text,'k_1; (B; 6 cm)');
+ assert.equal(s.construction.steps[1].text,'k_1; (S; 6 cm)');
+ assert.equal(s.construction.steps[2].text,'k_2; (S_1; 3 cm)');
  s.objects[0].label='l_1';s.construction.steps[1].patch.o[0].label='l_1';
  s.objects[1].customLabel=true;s.objects[1].label='l_2';s.construction.steps[2].patch.o[0].customLabel=true;s.construction.steps[2].patch.o[0].label='l_2';
  const fixed=a.normalize(s);assert.equal(fixed.objects[0].label,'k_1');assert.equal(fixed.objects[1].label,'l_2');assert(a.validConstruction(fixed.construction,fixed));

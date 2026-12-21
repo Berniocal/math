@@ -1148,7 +1148,7 @@ function compassThrough(center,from,radius,angle,helper){
 function finishCircle(c,q,fixed=null,measured=false){
  transact(()=>{
   if(measured)rememberCompassRadius(fixed);
-  const center=createPoint(c),through=fixed?compassThrough(center,c,fixed,Math.atan2(q.y-c.y,q.x-c.x),true):createPoint(q);
+  const center=createPoint(c,state.settings.autoNames&&!c.dep?{label:'S'}:{}),through=fixed?compassThrough(center,c,fixed,Math.atan2(q.y-c.y,q.x-c.x),true):createPoint(q);
   selected=addObject({type:'circle',center,through,label:circleLabel()}).id;
  });
  keepInstrument({type:'circle',center:c,tip:q});pending={};snapHint=null;
