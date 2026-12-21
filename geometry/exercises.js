@@ -4,11 +4,11 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
+ const families={tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',bas:'Základní geometrické konstrukce'};
  const cache=new Map(), replayCache=new Map();
  const params=new URLSearchParams(location.search);
  const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
- const practiceId=/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
+ const practiceId=/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
  function node(tag,text='',cls=''){
   const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
@@ -25,6 +25,7 @@
   const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
  }
  function read(kind){
+  if(kind==='bas')return Promise.resolve(window.GeometryBasicExercises.catalogue);
   if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
   if(cache.has(kind))return cache.get(kind);
   const loaded=fetch('exercises/'+kind+'.json?v=4').then(r=>{
@@ -89,6 +90,7 @@
  }
  function guideFor(p){
   const kind=p.id.split('-')[0];
+  if(kind==='bas')return Promise.resolve({frames:window.GeometryBasicExercises.framing(),exercise:p});
   if(kind==='reg')return Promise.resolve({frames:window.GeometryRegularExercises.framing(),exercise:p});
   if(!replayCache.has(kind)){
    replayCache.set(kind,fetch('replays/'+kind+'.json?v=1').then(r=>{if(!r.ok)throw Error('Chybí kroky konstrukce.');return r.json();}).then(r=>r.replays).catch(e=>{replayCache.delete(kind);throw e;}));
@@ -150,7 +152,7 @@
  window.addEventListener('geometry:exercise',sync);
  sync();
  // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
- if(/^(?:tri|quad|reg)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
+ if(/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
   read(kind).then(rows=>{
    const p=rows.find(x=>x.id===reviewId);if(!p)throw Error('Zadání nebylo nalezeno.');
