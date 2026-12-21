@@ -26,6 +26,8 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 - **V každém náčrtku napříč kapitolami:** je-li zobrazená těžnice, označ ji malým *t* s dolním indexem malé strany, například *t*<sub>a</sub>. Výšku označ malým *v* se stejným typem dolního indexu, například *v*<sub>a</sub>. V základních geometrických konstrukcích použij tyto značky také v samotném konstrukčním výkrese.
 
+- Postup piš symbolicky. Nevkládej „bod“, „přímka“, „bod na…“, „libovolně“ ani další slovní komentáře, pokud uživatel výslovně neřekl, že tam mají být. Výjimky: výslovně domluvený zápis středu a osy úsečky a výsledné označení čtyřúhelníku. Slovního zadání ani nápovědy se to netýká.
+- **Samostatná přímka a bod:** `p`, `A`. **Bod na objektu:** `A; A ∈ q`, `B; B ∈ k`.
 - **Úsečka:** `AB; |AB| = 6 cm`
 - **Přímka dvěma body:** `p; p = ↔AB`
 - **Polopřímka:** `↦BX` (první písmeno je počátek)
@@ -34,7 +36,8 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - **Průsečík:** `C; C ∈ k₁ ∩ p`
 - **Rovnoběžka v dané vzdálenosti:** `q; q ∥ p; |pq| = 3 cm` nebo `p; p ∥ AB; |ABp| = 4 cm`. Mezi označeními uvnitř svislých čar se nepíše čárka ani mezera.
 - **Kolmice:** `q; q ⟂ p` nebo `q; q ⟂ p; A ∈ q`, pokud byl A už narýsovaný
-- **Střed úsečky:** S<sub>BC</sub>`; střed úsečky BC`
+- **Střed vybraný přichycením k polovině:** S<sub>AC</sub>; S<sub>AC</sub> – střed strany AC.
+- **Přímá kolmice vedená středem úsečky:** `o; o – osa úsečky AC`. Platí v každé kapitole, pokud je osa vytvořena přímo nástrojem Kolmice ve středu. Při konstrukci oblouky ponech jednotlivé oblouky, průsečíky a přímku přes ně; nepřepisuj ji na zkratku pro přímou kolmici. Jinou kolmici zapiš symbolem ⟂, bez slov.
 - **Úhel:** `∡CBX; |∡CBX| = 55°`
 - **Hotový útvar:** `△ABC`, `Čtyřúhelník ABCD`
 
@@ -51,7 +54,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Jeden číslovaný krok má jedno geometrické sdělení. Právě probíhající krok smí ukázat jen to, co už je narýsované; nevykresluj konečný obraz předem. Změny podoby, přesuny a smazání nejsou samostatnými kroky. Smazaný prvek zmizí i z postupu.
 - Přímku urči dvěma již sestrojenými body, kolmostí, rovnoběžností nebo tečností k již dané kružnici. Samotné „A ∈ p“ nestačí, pokud se směr teprve má najít. Průsečík přijde až po obou nositelích, Thaletova kružnice před průsečíkem, který na ní leží. Je-li hodnota odvozená, krátce uveď vztah k údajům ze zadání.
 - Danou úsečku se známou délkou zapiš a narýsuj v jediném kroku, třeba `AB; |AB| = 6 cm`. Krajní body patří do stejného kroku; nevytvářej zvlášť kroky pro A a B. U daného trojúhelníku bez číselných délek je pořadí **AB, bod C, BC, AC**; nevpisuj dopočítané délky jako údaje ze zadání.
-- Danou kružnici se známým poloměrem zapiš a narýsuj hned v jednom kroku, třeba `k; (S; 4 cm)`. Nevkládej před ní zvlášť střed, umělý bod a délku poloměru. Jestli je později potřeba bod na kružnici, zvol jej až tehdy a napiš, že je libovolný.
+- Danou kružnici se známým poloměrem zapiš a narýsuj hned v jednom kroku, třeba `k; (S; 4 cm)`. Nevkládej před ní zvlášť střed, umělý bod a délku poloměru. Jestli je později potřeba bod na kružnici, zvol jej až tehdy a zapiš například `A; A ∈ k`.
 - **Pokročilé úlohy:** potřebuješ-li pouze střed známé úsečky, zapiš ho a ukaž v jednom kroku bez pomocných oblouků. Když se dál používá celá osa úsečky, pomocné oblouky v postupu ponech.
 - **Základní konstrukce:** při ose úsečky nejdřív narýsuj z A horní a dolní oblouk, pak z B horní a dolní oblouk. Horní a dolní oblouk jsou skutečně oddělené mezerou; ze všech čtyř je vidět stejný poloměr. Teprve potom vyznač oba průsečíky a přilož k nim dlouhou hranu rovného pravítka. Při konstrukci osy narýsuj čerchovanou osu; potřebuješ-li pouze střed, udělej u úsečky jen krátkou kolmou čárku. Samostatnou osu vždy ukaž s oběma dvojicemi oblouků.
 - **Osa úhlu:** úvodní oblouk z vrcholu je jeden souvislý oblouk protínající obě ramena. Nenahrazuj ho dvěma oblouky ze stejného středu. Z obou nově nalezených bodů na ramenech potom použij potřebné pomocné oblouky stejného poloměru a teprve z jejich průsečíku veď osu.

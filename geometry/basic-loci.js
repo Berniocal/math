@@ -47,11 +47,11 @@
    });
   };
   if(circleSettings[key]){
-   const [R,d]=circleSettings[key],o=point({x:0,y:0},'O'),tangent=key==='locus-tangent-centers';
+   const [R,d]=circleSettings[key],o=point({x:0,y:0},'O');
    circle(o,R,'k');
-   const outerNote=tangent?'vnější dotyk':d===R?'vnější větev; řešením je také O':d>R?'vnější větev; uvnitř k bez řešení':'vnější větev';
-   circle(o,R+d,'k_1',true,outerNote+'; |OS| = '+fmt(R)+' + '+fmt(d)+' = '+fmt(R+d)+' cm');
-   if(d<R)circle(o,R-d,'k_2',true,(tangent?'vnitřní dotyk':'vnitřní větev')+'; |OS| = '+fmt(R)+' − '+fmt(d)+' = '+fmt(R-d)+' cm');
+   const outer='|OS| = '+fmt(R)+' + '+fmt(d)+' = '+fmt(R+d)+' cm';
+   circle(o,R+d,'k_1',true,outer+(d===R?'; k_1 ∪ {O}':''));
+   if(d<R)circle(o,R-d,'k_2',true,'|OS| = '+fmt(R)+' − '+fmt(d)+' = '+fmt(R-d)+' cm');
    return;
   }
   switch(key){
@@ -101,7 +101,7 @@
   case 'locus-thales':{
    const ab=givenSegment({x:-3,y:0},{x:3,y:0}),{a:A,b:B}=ab;
    const S=markedMidpoint(A,B,ab,{x:0,y:3});
-   circle(S,3,'k',true,'množina k ∖ {A, B}',B); break;
+   circle(S,3,'k',true,'k ∖ {A, B}',B); break;
   }
   case 'locus-fixed-radius-centers':{
    const {a:X,b:Y}=givenSegment({x:-1.7,y:0},{x:1.7,y:0},['X','Y']);

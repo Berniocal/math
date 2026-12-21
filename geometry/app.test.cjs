@@ -278,7 +278,7 @@ test('line definitions and arc endpoints are helpers, not visible standalone ver
  const p=a.createPoint({x:0,y:0});let line;
  a.transact(()=>{line=a.makeTwoPoint('line',{x:0,y:0,existing:p},{x:5,y:2});});
  assert(a.pointIsShown(s.points.find(x=>x.id===p)));assert(!a.pointIsShown(s.points.find(x=>x.id===line.b)));
- assert.equal(s.construction.steps.at(-1).text,'p; přímka');
+ assert.equal(s.construction.steps.at(-1).text,'p');
  a.setTool('arc');mouse(a,'pointerdown',10,0);mouse(a,'pointerdown',13,0);mouse(a,'pointermove',12,2);mouse(a,'pointerdown',10,3);
  const arc=s.objects.at(-1);assert.equal(arc.type,'arc');assert(a.pointIsShown(s.points.find(x=>x.id===arc.center)));assert(!a.pointIsShown(s.points.find(x=>x.id===arc.through)));
  assert.match(s.construction.steps.at(-1).text,/l_1; \(B; 3 cm\)/);
@@ -305,7 +305,7 @@ test('an angle has two rays, no default degree label and consistent BAC notation
  const a=app(),v=a.createPoint({x:0,y:0}),b=a.createPoint({x:3,y:0}),r=3,angle=-153*Math.PI/180;
  let o;a.transact(()=>{o=a.makeAngle({existing:v,...a.point(v)},{existing:b,...a.point(b)},{angle,radius:r,point:{x:r*Math.cos(angle),y:r*Math.sin(angle)}});});
  assert.equal(o.showAngles,false);assert.equal(o.label,'');assert.equal(a.curve(o.id).type,'ray');assert.equal(a.curve(o.id+':arm').type,'ray');
- assert.equal(a.getState().construction.steps.at(-1).text,'∡BAC; |∡BAC| = 153°; ramena ↦AB a ↦AC');
+ assert.equal(a.getState().construction.steps.at(-1).text,'∡BAC; |∡BAC| = 153°');
  const arm=a.curve(o.id+':arm');assert.equal(G.intersections(arm,{type:'line',a:{x:-2,y:-1},b:{x:-2,y:1}}).length,0);
  assert.equal(G.intersections(arm,{type:'line',a:{x:5,y:-1},b:{x:5,y:1}}).length,1);
  near(G.closestOnCurve({x:-2,y:0},arm),{x:0,y:0});
@@ -349,7 +349,7 @@ test('a perpendicular has an anonymous anchor unless it goes through a separatel
  assert.ok(a.validConstruction(migrated.construction,migrated));
 });
 test('a circle creates a separate, replayable midpoint or division step before using it',()=>{
- for(const [x,text] of [[0,'S_{AB}; střed úsečky AB'],[-.6,'C; 2/5 úsečky AB od A'],[-1.5,'C; 1/4 úsečky AB od A'],[-1,'C; 1/3 úsečky AB od A']]){
+ for(const [x,text] of [[0,'S_{AB}; S_{AB} – střed strany AB'],[-.6,'C; C ∈ AB; |AC| = 2/5 · |AB|'],[-1.5,'C; C ∈ AB; |AC| = 1/4 · |AB|'],[-1,'C; C ∈ AB; |AC| = 1/3 · |AB|']]){
   const a=app(),s=a.initial();a.setState(s);
   a.transact(()=>a.makeTwoPoint('segment',{x:-3,y:0},{x:3,y:0}));
   a.setTool('circle');mouse(a,'pointerdown',x,0);mouse(a,'pointerdown',x,-3);
@@ -380,7 +380,7 @@ test('constructed triangle keeps midpoint, circle, parallel and an actual inters
  mouse(a,'pointerdown',3,0);mouse(a,'pointerdown',Math.sqrt(5),-2);
  const steps=s.construction.steps;
  // Naming the midpoint by its segment leaves C available for the vertex.
- assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','S_{AB}; střed úsečky AB','k_1; (S_{AB}; 3 cm)','p; p ∥ AB; |ABp| = 2 cm','C; C ∈ k_1 ∩ p','△ABC']);
+ assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','S_{AB}; S_{AB} – střed strany AB','k_1; (S_{AB}; 3 cm)','p; p ∥ AB; |ABp| = 2 cm','C; C ∈ k_1 ∩ p','△ABC']);
  assert.equal(steps.at(-1).patch.o.length,2);
  assert.ok(a.validConstruction(s.construction,s));
  a.showReplay(steps.length-1);assert.equal(a.getState().objects.length,3);assert.ok(a.pointIsShown(a.getState().points.find(x=>x.id===vertex.id)));
@@ -503,7 +503,7 @@ test('a sketch triangle and a construction triangle both have ABC, including aft
  const labels=(s,o)=>Array.from(o.vertices,id=>s.points.find(p=>p.id===id).label).join('');
  assert.equal(labels(s,sketch),'ABC');assert.equal(labels(s,drawing),'ABC');
  assert.deepEqual(Array.from(drawing.sideLabels),['c','a','b']);
- assert.equal(s.construction.steps.length,1);assert.match(s.construction.steps[0].text,/^ABC;/);
+ assert.equal(s.construction.steps.length,1);assert.equal(s.construction.steps[0].text,'△ABC');
  assert.equal(s.construction.base.objects[0].id,sketch.id);
  assert.notDeepEqual(Array.from(sketch.vertices),Array.from(drawing.vertices));
  for(const saved of [JSON.parse(JSON.stringify(s)),A.expand(A.compact(s,{x:0,y:0,scale:44})).state]){
@@ -630,4 +630,39 @@ test('parallel marks are paired perpendicular double ticks on the construction a
   assert.notEqual(strokes[0][1],strokes[1][1]);assert.equal(n['pointer-events'],'none');
  }
  parallel.hidden=true;assert.equal(marks().length,0);
+});
+
+test('a free line and a point snapped to a parallel use symbols only',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;a.setState(s);
+ let p,q;
+ a.transact(()=>{p=a.makeTwoPoint('line',{x:-4,y:0},{x:4,y:0});});
+ a.transact(()=>{q=a.makeConstraint('parallel',p.id,{x:0,y:3});});
+ assert.equal(s.construction.steps[0].text,'p');
+ assert.equal(s.construction.steps[1].text,'q; q ∥ p; |pq| = 3 cm');
+ a.setTool('point');mouse(a,'pointerdown',1,3.06);
+ assert.equal(s.points.find(p=>p.label==='A').dep.edge,q.id);
+ assert.equal(s.construction.steps[2].text,'A; A ∈ q');
+ mouse(a,'pointerdown',0,6);
+ assert.equal(s.construction.steps[3].text,'B');
+});
+test('a point snapped to a circle uses membership, not a bare point or prose',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;a.setState(s);
+ a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',3,0);
+ const k=s.objects[0];a.setTool('point');mouse(a,'pointerdown',0,3.05);
+ const p=s.points.at(-1);
+ assert.equal(p.dep.kind,'curveAngle');assert.equal(p.dep.edge,k.id);
+ assert.equal(s.construction.steps.at(-1).text,p.label+'; '+p.label+' ∈ '+k.label);
+});
+
+test('the midpoint and its perpendicular bisector use the two agreed word exceptions',()=>{
+ const a=app(),s=a.initial();a.setState(s);
+ const A=a.createPoint({x:-3,y:0},{label:'A'}),C=a.createPoint({x:3,y:0},{label:'C'});
+ let ac;a.transact(()=>{ac=a.makeTwoPoint('segment',{x:-3,y:0,existing:A},{x:3,y:0,existing:C});});
+ a.setTool('point');mouse(a,'pointerdown',0,0);
+ const m=s.points.find(p=>p.label==='S_{AC}');
+ assert.equal(s.construction.steps.at(-1).text,'S_{AC}; S_{AC} – střed strany AC');
+ a.transact(()=>a.makeConstraint('perp',ac.id,{x:0,y:0,existing:m.id}));
+ assert.equal(s.construction.steps.at(-1).text,'o; o – osa úsečky AC');
+ a.transact(()=>a.makeConstraint('perp',ac.id,{x:1,y:0}));
+ assert.equal(s.construction.steps.at(-1).text,'p; p ⟂ AC');
 });
