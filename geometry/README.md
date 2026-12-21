@@ -106,3 +106,5 @@ V úlohách i ve vlastním nebo sdíleném výkresu lze v postupu použít **Př
 ### Pravidelné mnohoúhelníky
 
 V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 a 10 dílů pravítkem a kružítkem. Desetiúhelník používá stejnou pomocnou konstrukci jako pětiúhelník, jen jinou tětivu. U sudého počtu závisí méně navazujících kroků na jediné sadě odměření: v šestiúhelníku a desetiúhelníku se přenáší tětiva od obou konců průměru. U pětiúhelníku se přenáší z jednoho vrcholu na obě strany. Náčrtky zobrazují pouze danou kružnici a poloměr. Každý postup používá stejné nativní kroky a přehrávání jako ostatní úlohy. Při listování šipkami nebo automatickém přehrávání se seznam posune, až když by se aktuální krok dostal mimo zobrazenou část.
+
+V hotovém postupu se poloha popisků připraví ze všech kroků najednou. Při dalším nebo předchozím kroku tak už vykreslené popisky nepřeskakují; platí to také pro sdílené odkazy. Zvýšení měřítka nebo změna velikosti okna připraví nové rozložení pro daný pohled. Písmena stran patří vždy vně mnohoúhelníku.
