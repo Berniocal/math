@@ -888,7 +888,23 @@
    steps.push({text:'',patch,outlines});
    previous=S;
   }
-  return {scene:previous,construction:{base,steps},nextId};
+  // The atlas uses O for some circle centres. Change only points that
+  // actually serve as centres; e.g. vertex O in MNOP must stay O.
+  const inherited=new Set(base.points.map(p=>p.id));
+  const centres=new Set(previous.objects.filter(o=>o.type==='circle'&&!o.sketch&&!o.sketchAuto).map(o=>o.center));
+  const used=new Set(previous.points.filter(p=>!p.sketch&&!p.sketchAuto).map(p=>p.label));
+  const replacements=new Map();
+  for(const p of previous.points){
+   if(inherited.has(p.id)||!centres.has(p.id))continue;
+   const name=p.label==='O'?'S':p.label==='I'&&/^tri-r-/.test(exercise.id)?'S_{V}':null;
+   if(!name)continue;
+   let candidate=name;
+   for(let i=1;used.has(candidate);i++)candidate='S_'+i;
+   used.add(candidate);replacements.set(p.id,candidate);
+  }
+  const relabel=p=>replacements.has(p.id)?{...p,label:replacements.get(p.id)}:p;
+  return {scene:{...previous,points:previous.points.map(relabel)},construction:{base,steps:steps.map(s=>
+   ({...s,patch:{...s.patch,p:s.patch.p.map(relabel)}}))},nextId};
  }
  return {build,midpointRecords,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
 });

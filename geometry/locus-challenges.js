@@ -6,7 +6,7 @@
  'use strict';
  const group='Konstrukční výzvy';
  const entries=[
-  ['locus-challenge-tangents','Dvě tečny z jednoho bodu',group,'Je dána kružnice <i>k</i> se středem O a poloměrem 2,5 cm. Bod A leží 6 cm od jejího středu. Sestrojte všechny tečny ke kružnici <i>k</i>, které procházejí bodem A.'],
+  ['locus-challenge-tangents','Dvě tečny z jednoho bodu',group,'Je dána kružnice <i>k</i> se středem S a poloměrem 2,5 cm. Bod A leží 6 cm od jejího středu. Sestrojte všechny tečny ke kružnici <i>k</i>, které procházejí bodem A.'],
   ['locus-challenge-touchpoint','Kružnice s určeným bodem dotyku',group,'Na přímce <i>p</i> jsou body T a U vzdálené 2 cm. Bod A leží 4 cm od U na kolmici k přímce <i>p</i> vedené bodem U. Sestrojte kružnici procházející bodem A, která se přímky <i>p</i> dotýká v bodě T.'],
   ['locus-challenge-corner','Kružnice ve vrcholu pravého úhlu',group,'Je dán pravý úhel AVB. Na rameni VA je bod T vzdálený 3 cm od vrcholu V. Sestrojte kružnici, která se ramene VA dotýká v T a zároveň se dotýká ramene VB.'],
   ['locus-challenge-right-triangle','Pravoúhlý trojúhelník s danou výškou',group,'Je dána úsečka AB dlouhá 6 cm. Sestrojte všechny pravoúhlé trojúhelníky ABC s přeponou AB a výškou na stranu <i>c</i> dlouhou 2,4 cm.'],
@@ -27,9 +27,9 @@
   };
   const maybeLine=(a,b,name,caption)=>line(a,b,name,'line',false,caption,'solid',{locusAnswer:true});
   if(key==='locus-challenge-tangents'){
-   const O=point(xy(0,0),'O'),k=circle(O,2.5,'k'),A=free(6,0,'A');
-   const oa=line(O,A,'','segment');
-   const S=markedMidpoint(O,A,oa,xy(3,-2)),q=circle(S,3,'k_1',false,'|O'+S.label+'|');
+   const S=point(xy(0,0),'S'),k=circle(S,2.5,'k'),A=free(6,0,'A');
+   const sa=line(S,A,'','segment');
+   const mid=markedMidpoint(S,A,sa,xy(3,-2)),q=circle(mid,3,'k_1',false,'|S'+mid.label+'|');
    tangencies.forEach((aim,i)=>{
     const T=meet(k,q,'T_'+(i+1),p=>G.near(p,aim,1e-7));
     maybeLine(A,T,'t_'+(i+1),'t_'+(i+1)+' = ↔AT_'+(i+1));
@@ -78,7 +78,7 @@
   const e=(a,b,given=false,label='',size=null)=>s.edges.push([a,b,given,false,label,size,'solid']);
   const c=(s0,t,given,name)=>s.circles.push([s0,t,given,name]);
   if(key==='locus-challenge-tangents'){
-   v('O',-3,0,true);v('A',3,0,true);v('K',-.5,0,false,'');c('O','K',true,'k');
+   v('S',-3,0,true);v('A',3,0,true);v('K',-.5,0,false,'');c('S','K',true,'k');
    tangencies.forEach(({x,y},i)=>{const t='T_'+(i+1);v(t,x-3,y);e('A',t,false,'t_'+(i+1));});
   }else if(key==='locus-challenge-touchpoint'){
    v('L',-5,0,false,'');v('R',3,0,false,'');e('L','R',true,'p');

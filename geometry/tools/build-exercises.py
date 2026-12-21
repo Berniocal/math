@@ -5,6 +5,7 @@ raw,dest,revision,tri_revision=sys.argv[1:];dest=Path(dest);dest.mkdir(exist_ok=
 data=json.loads(Path(raw).read_text())
 assert len(data['tri'])==31 and len(data['quad'])==40
 def format_text(x):
+ x=re.sub(r'(?<=středem )O\b','S',str(x))
  return re.sub(r'→(?=[A-Z]{2}\b)','↦',re.sub(r'(\d),\s+(?=\d+(?:\s*(?:cm|mm|dm)\b|\s*°))',r'\1,',str(x)))
 def stem(s):
  return re.sub(r'^(Sestroj|Urči|Najdi)\b',lambda m:{'Sestroj':'Sestrojte','Urči':'Určete','Najdi':'Najděte'}[m[0]],format_text(s))
@@ -121,7 +122,7 @@ def sketch(world,order,specs):
    x,z=min(candidates,key=adiff);arcs.append([x,h,z,n])
   elif typ=='circle':
    a,b,c=order[:3];p=circum(*(pts[x] for x in (a,b,c))) if refs=='R' else incenter(*(pts[x] for x in (a,b,c)))
-   q=pts[a] if refs=='R' else foot(p,pts[a],pts[b]);u=helper(p,'O' if refs=='R' else 'I');v=helper(q);circ.append([u,v]);line(u,v,True,True)
+   q=pts[a] if refs=='R' else foot(p,pts[a],pts[b]);u=helper(p,'S' if refs=='R' else 'S_{V}');v=helper(q);circ.append([u,v]);line(u,v,True,True)
  bounds=list(pts.values())
  for a,b in circ:
   p,q=pts[a],pts[b];R=d(p,q);bounds.extend([[p[0]-R,p[1]-R],[p[0]+R,p[1]+R]])

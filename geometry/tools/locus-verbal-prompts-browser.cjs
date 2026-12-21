@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const B=require('../basic-exercises');
 const origin=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
-const pretty=s=>s.replace(/<\/?i>/g,'').replace(/\s+/g,' ').trim();
+const pretty=s=>s.replace(/<\/?(?:i|sub)>/g,'').replace(/\s+/g,' ').trim();
 const tests=['locus-parallel-distances','locus-parallel-point-tangent','locus-crossing-point-tangent','locus-point-line-circle-tangent','locus-point-two-circles-tangent'];
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});

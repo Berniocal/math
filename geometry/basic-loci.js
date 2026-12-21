@@ -6,9 +6,9 @@
 })(globalThis,()=>{
  'use strict';
  const entries=[
-  ['locus-circle-both','Vzdálenost od kružnice: uvnitř i vně','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 4 cm. Sestrojte množinu všech poloh bodu S, který je od nejbližšího bodu kružnice vzdálen právě 1,5 cm.'],
-  ['locus-circle-limit','Vzdálenost od kružnice: vzdálenost rovná poloměru','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 2,5 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 2,5 cm.'],
-  ['locus-circle-outer','Vzdálenost od kružnice: jen vnější větev','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 2 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 3 cm.'],
+  ['locus-circle-both','Vzdálenost od kružnice: uvnitř i vně','Daná vzdálenost','Je dána kružnice <i>k</i> se středem S a poloměrem 4 cm. Sestrojte množinu všech poloh bodu X, který je od nejbližšího bodu kružnice vzdálen právě 1,5 cm.'],
+  ['locus-circle-limit','Vzdálenost od kružnice: vzdálenost rovná poloměru','Daná vzdálenost','Je dána kružnice <i>k</i> se středem S a poloměrem 2,5 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 2,5 cm.'],
+  ['locus-circle-outer','Vzdálenost od kružnice: jen vnější větev','Daná vzdálenost','Je dána kružnice <i>k</i> se středem S a poloměrem 2 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 3 cm.'],
   ['locus-parallel-lines','Stejná vzdálenost od rovnoběžek','Stejná vzdálenost','Jsou dány dvě rovnoběžky <i>p</i> a <i>q</i> vzdálené 4 cm. Sestrojte množinu všech středů kružnic, které se dotýkají obou přímek.'],
   ['locus-crossing-lines','Stejná vzdálenost od různoběžek','Stejná vzdálenost','Jsou dány dvě různoběžky <i>p</i> a <i>q</i>. Sestrojte množinu všech středů kružnic, které se dotýkají obou přímek.'],
   ['locus-two-centers','Dané vzdálenosti od dvou bodů','Kombinace podmínek','Jsou dány body A a B vzdálené 5 cm. Sestrojte všechny body, které jsou od A vzdálené 3 cm a od B vzdálené 4 cm.'],
@@ -17,7 +17,7 @@
   ['locus-thales','Úsečka viditelná pod pravým úhlem','Obvodový úhel','Je dána úsečka AB dlouhá 6 cm. Sestrojte množinu všech bodů X, z nichž je úsečka AB vidět pod úhlem 90°.'],
   ['locus-fixed-radius-centers','Kružnice daného poloměru procházející dvěma body','Středy kružnic','Jsou dány body X a Y vzdálené 3,4 cm. Sestrojte středy všech kružnic o poloměru 2 cm, které procházejí oběma body.'],
   ['locus-two-line-distances','Dané vzdálenosti od dvou různoběžek','Kombinace podmínek','Jsou dány přímky <i>p</i> a <i>q</i>, které svírají úhel 75°. Sestrojte všechny body, které jsou od přímky <i>p</i> vzdálené 3,2 cm a od přímky <i>q</i> 1 cm.'],
-  ['locus-tangent-centers','Středy kružnic s daným poloměrem a dotykem','Středy kružnic','Je dána kružnice <i>k</i> se středem O a poloměrem 3 cm. Sestrojte množinu všech středů S kružnic o poloměru 1 cm, které se kružnice <i>k</i> dotýkají.'],
+  ['locus-tangent-centers','Středy kružnic s daným poloměrem a dotykem','Středy kružnic','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Sestrojte množinu všech středů kružnic o poloměru 1 cm, které se kružnice <i>k</i> dotýkají.'],
  ];
  const circleSettings={
   'locus-circle-both':[4,1.5], 'locus-circle-limit':[2.5,2.5],
@@ -47,11 +47,12 @@
    });
   };
   if(circleSettings[key]){
-   const [R,d]=circleSettings[key],o=point({x:0,y:0},'O');
+   const [R,d]=circleSettings[key],o=point({x:0,y:0},'S');
+   const target=key==='locus-tangent-centers'?'S′':'X';
    circle(o,R,'k');
-   const outer='|OS| = '+fmt(R)+' + '+fmt(d)+' = '+fmt(R+d)+' cm';
-   circle(o,R+d,'k_1',true,outer+(d===R?'; k_1 ∪ {O}':''));
-   if(d<R)circle(o,R-d,'k_2',true,'|OS| = '+fmt(R)+' − '+fmt(d)+' = '+fmt(R-d)+' cm');
+   const outer='|S'+target+'| = '+fmt(R)+' + '+fmt(d)+' = '+fmt(R+d)+' cm';
+   circle(o,R+d,'k_1',true,outer+(d===R?'; k_1 ∪ {S}':''));
+   if(d<R)circle(o,R-d,'k_2',true,'|S'+target+'| = '+fmt(R)+' − '+fmt(d)+' = '+fmt(R-d)+' cm');
    return;
   }
   switch(key){
@@ -128,8 +129,8 @@
   const circle=(c,t,x,y,name,given)=>{point(t,x,y,'');sketch.circles.push([c,t,given,name]);};
   if(circleSettings[key]){
    const [R,d]=circleSettings[key];
-   point('O',0,0,'O',true);circle('O','K',R,0,'k',true);circle('O','L',R+d,0,'k_1',false);
-   if(d<R)circle('O','M',R-d,0,'k_2',false);
+   point('S',0,0,'S',true);circle('S','K',R,0,'k',true);circle('S','L',R+d,0,'k_1',false);
+   if(d<R)circle('S','M',R-d,0,'k_2',false);
    if(key==='locus-tangent-centers'){
     point('S_1',R+d,0);circle('S_1','T_1',R,0,'',false);
     point('S_2',-(R-d),0);circle('S_2','T_2',-R,0,'',false);

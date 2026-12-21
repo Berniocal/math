@@ -13,8 +13,8 @@
  const cir=(name,center,x,y,r,d)=>({type:'circle',name,center,c:{x,y},r,d});
  const cases={
   'locus-parallel-distances':[0,'Dvě rovnoběžky · různé vzdálenosti',[ln('p',false,0,1),ln('q',false,4,3)]],
-  'locus-two-circles':[0,'Dvě kružnice · různé vzdálenosti',[cir('k','O',-3,0,3,2),cir('m','Q',3,0,2,1)]],
-  'locus-two-circles-tangent':[0,'Dotyk se dvěma kružnicemi',[cir('k','O',-3,0,2,1.5),cir('m','Q',3,0,2.5,1.5)]],
+  'locus-two-circles':[0,'Dvě kružnice · různé vzdálenosti',[cir('k','S_{k}',-3,0,3,2),cir('m','S_{m}',3,0,2,1)]],
+  'locus-two-circles-tangent':[0,'Dotyk se dvěma kružnicemi',[cir('k','S_{k}',-3,0,2,1.5),cir('m','S_{m}',3,0,2.5,1.5)]],
   'locus-point-line-tangent':[1,'Kružnice procházející bodem a tečná k přímce',[pt('A',0,0,2),ln('p',false,-1,2)]],
   'locus-two-points-line-tangent':[1,'Kružnice procházející dvěma body a tečná k přímce',[pt('A',-3,0,5),pt('B',3,0,5),ln('p',false,-1,5)]],
   'locus-two-points-line-distances':[1,'Dva body a přímka · různé vzdálenosti',[pt('A',0,0,5),pt('B',3,0,4),ln('p',false,0,4)]],
@@ -22,26 +22,27 @@
   'locus-parallel-point-distances':[1,'Dvě rovnoběžky a bod · různé vzdálenosti',[ln('p',false,0,3),ln('q',false,4,1),pt('A',0,0,5)]],
   'locus-crossing-point-tangent':[1,'Dvě různoběžky a bod · středy kružnic',[ln('p',false,0,2),ln('q',true,0,2),pt('A',2,0,2)]],
   'locus-crossing-point-distances':[1,'Dvě různoběžky a bod · různé vzdálenosti',[ln('p',false,0,4),ln('q',true,0,3),pt('A',0,0,5)]],
-  'locus-line-circle-tangent':[2,'Dotyk s přímkou a kružnicí',[ln('p',false,0,2),cir('k','O',0,0,3,2)]],
-  'locus-line-circle-distances':[2,'Přímka a kružnice · různé vzdálenosti',[ln('p',false,0,1),cir('k','O',0,0,4,2)]],
-  'locus-parallel-circle-tangent':[2,'Dvě rovnoběžky a kružnice · středy kružnic',[ln('p',false,-2,2),ln('q',false,2,2),cir('k','O',0,0,3,2)]],
-  'locus-parallel-circle-distances':[2,'Dvě rovnoběžky a kružnice · různé vzdálenosti',[ln('p',false,0,3),ln('q',false,4,1),cir('k','O',0,0,2,2.5)]],
-  'locus-crossing-circle-tangent':[2,'Dvě různoběžky a kružnice · středy kružnic',[ln('p',false,-1,0.5),ln('q',true,1,0.5),cir('k','O',1.5,0,1,0.5)]],
-  'locus-crossing-circle-distances':[2,'Dvě různoběžky a kružnice · různé vzdálenosti',[ln('p',false,0,4),ln('q',true,0,3),cir('k','O',0,0,3,2)]],
-  'locus-line-two-circles-tangent':[2,'Přímka a dvě kružnice · středy kružnic',[ln('p',false,0,2),cir('k','O',0,2,1,2),cir('m','Q',3,-3,3,2)]],
-  'locus-line-two-circles':[2,'Přímka a dvě kružnice · různé vzdálenosti',[ln('p',false,0,4),cir('k','O',0,0,3,2),cir('m','Q',3,0,3,1)]],
-  'locus-point-circle-tangent':[3,'Kružnice procházející bodem a tečná ke kružnici',[pt('A',0,0,2),cir('k','O',3,0,3,2)]],
-  'locus-point-circle-distances':[3,'Kružnice a bod · různé vzdálenosti',[pt('A',0,0,5),cir('k','O',3,0,3,1)]],
-  'locus-two-points-circle-tangent':[3,'Dva body a kružnice · středy kružnic',[pt('A',-3,0,5),pt('B',3,0,5),cir('k','O',0,2,1,5)]],
-  'locus-two-points-circle-distances':[3,'Dva body a kružnice · různé vzdálenosti',[pt('A',0,0,5),pt('B',3,0,4),cir('k','O',3,0,2,2)]],
-  'locus-point-two-circles-tangent':[3,'Dvě kružnice a bod · středy kružnic',[pt('A',0,0,5),cir('k','O',3,-2,1,5),cir('m','Q',-3,4,1,5)]],
-  'locus-point-two-circles':[3,'Dvě kružnice a bod · různé vzdálenosti',[pt('A',0,0,5),cir('k','O',3,0,3,1),cir('m','Q',0,4,1,2)]],
-  'locus-point-line-circle-tangent':[4,'Bod, přímka a kružnice · středy kružnic',[pt('A',0,0,5),ln('p',false,-1,5),cir('k','O',3,-2,1,5)]],
-  'locus-point-line-circle-distances':[4,'Bod, přímka a kružnice · různé vzdálenosti',[pt('A',0,0,5),ln('p',false,0,4),cir('k','O',3,0,3,1)]],
+  'locus-line-circle-tangent':[2,'Dotyk s přímkou a kružnicí',[ln('p',false,0,2),cir('k','S',0,0,3,2)]],
+  'locus-line-circle-distances':[2,'Přímka a kružnice · různé vzdálenosti',[ln('p',false,0,1),cir('k','S',0,0,4,2)]],
+  'locus-parallel-circle-tangent':[2,'Dvě rovnoběžky a kružnice · středy kružnic',[ln('p',false,-2,2),ln('q',false,2,2),cir('k','S',0,0,3,2)]],
+  'locus-parallel-circle-distances':[2,'Dvě rovnoběžky a kružnice · různé vzdálenosti',[ln('p',false,0,3),ln('q',false,4,1),cir('k','S',0,0,2,2.5)]],
+  'locus-crossing-circle-tangent':[2,'Dvě různoběžky a kružnice · středy kružnic',[ln('p',false,-1,0.5),ln('q',true,1,0.5),cir('k','S',1.5,0,1,0.5)]],
+  'locus-crossing-circle-distances':[2,'Dvě různoběžky a kružnice · různé vzdálenosti',[ln('p',false,0,4),ln('q',true,0,3),cir('k','S',0,0,3,2)]],
+  'locus-line-two-circles-tangent':[2,'Přímka a dvě kružnice · středy kružnic',[ln('p',false,0,2),cir('k','S_{k}',0,2,1,2),cir('m','S_{m}',3,-3,3,2)]],
+  'locus-line-two-circles':[2,'Přímka a dvě kružnice · různé vzdálenosti',[ln('p',false,0,4),cir('k','S_{k}',0,0,3,2),cir('m','S_{m}',3,0,3,1)]],
+  'locus-point-circle-tangent':[3,'Kružnice procházející bodem a tečná ke kružnici',[pt('A',0,0,2),cir('k','S',3,0,3,2)]],
+  'locus-point-circle-distances':[3,'Kružnice a bod · různé vzdálenosti',[pt('A',0,0,5),cir('k','S',3,0,3,1)]],
+  'locus-two-points-circle-tangent':[3,'Dva body a kružnice · středy kružnic',[pt('A',-3,0,5),pt('B',3,0,5),cir('k','S',0,2,1,5)]],
+  'locus-two-points-circle-distances':[3,'Dva body a kružnice · různé vzdálenosti',[pt('A',0,0,5),pt('B',3,0,4),cir('k','S',3,0,2,2)]],
+  'locus-point-two-circles-tangent':[3,'Dvě kružnice a bod · středy kružnic',[pt('A',0,0,5),cir('k','S_{k}',3,-2,1,5),cir('m','S_{m}',-3,4,1,5)]],
+  'locus-point-two-circles':[3,'Dvě kružnice a bod · různé vzdálenosti',[pt('A',0,0,5),cir('k','S_{k}',3,0,3,1),cir('m','S_{m}',0,4,1,2)]],
+  'locus-point-line-circle-tangent':[4,'Bod, přímka a kružnice · středy kružnic',[pt('A',0,0,5),ln('p',false,-1,5),cir('k','S',3,-2,1,5)]],
+  'locus-point-line-circle-distances':[4,'Bod, přímka a kružnice · různé vzdálenosti',[pt('A',0,0,5),ln('p',false,0,4),cir('k','S',3,0,3,1)]],
  };
  const same=specs=>specs.every(s=>s.d===specs[0].d);
  const cm=n=>String(n).replace('.',',')+' cm';
  const italic=s=>'<i>'+s+'</i>';
+ const centerName=s=>s.center.replace(/_\{([a-z])\}/g,'<sub>$1</sub>');
  const join=parts=>parts.length>1?parts.slice(0,-1).join(', ')+' a '+parts.at(-1):parts[0];
  // The solver can use a coordinate frame. The assignment describes only the
  // same relative geometry, up to a rigid motion or reflection of the drawing.
@@ -58,27 +59,27 @@
   'locus-crossing-point-distances':()=>'Kolmé přímky <i>p</i> a <i>q</i> se protínají v bodě A.',
   'locus-line-circle-tangent':([p,k])=>lineThroughCenter(p,k),
   'locus-line-circle-distances':([p,k])=>lineThroughCenter(p,k),
-  'locus-parallel-circle-tangent':([p,q,k])=>parallel(p,q)+'. Střed '+k.center+' kružnice '+circleRadius(k)+' leží uprostřed mezi nimi.',
-  'locus-parallel-circle-distances':([p,q,k])=>parallel(p,q)+'. Střed '+k.center+' kružnice '+circleRadius(k)+' leží na přímce <i>p</i>.',
-  'locus-crossing-circle-tangent':([p,q,k])=>'Přímky <i>p</i> a <i>q</i> jsou kolmé. Střed '+k.center+' kružnice '+circleRadius(k)+' je od přímky <i>p</i> vzdálen '+cm(lineDistance(k.c,p))+' a od přímky <i>q</i> '+cm(lineDistance(k.c,q))+'.',
-  'locus-crossing-circle-distances':([p,q,k])=>'Kolmé přímky <i>p</i> a <i>q</i> se protínají ve středu '+k.center+' kružnice '+italic(k.name)+' o poloměru '+cm(k.r)+'.',
-  'locus-line-two-circles-tangent':([p,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Jejich středy leží na opačných stranách od přímky <i>p</i>: O je od ní vzdálen '+cm(lineDistance(k.c,p))+' a Q '+cm(lineDistance(m.c,p))+'. Paty kolmic spuštěných z O a Q na <i>p</i> jsou od sebe vzdálené '+cm(Math.abs(k.c.x-m.c.x))+'.',
+  'locus-parallel-circle-tangent':([p,q,k])=>parallel(p,q)+'. Střed '+centerName(k)+' kružnice '+circleRadius(k)+' leží uprostřed mezi nimi.',
+  'locus-parallel-circle-distances':([p,q,k])=>parallel(p,q)+'. Střed '+centerName(k)+' kružnice '+circleRadius(k)+' leží na přímce <i>p</i>.',
+  'locus-crossing-circle-tangent':([p,q,k])=>'Přímky <i>p</i> a <i>q</i> jsou kolmé. Střed '+centerName(k)+' kružnice '+circleRadius(k)+' je od přímky <i>p</i> vzdálen '+cm(lineDistance(k.c,p))+' a od přímky <i>q</i> '+cm(lineDistance(k.c,q))+'.',
+  'locus-crossing-circle-distances':([p,q,k])=>'Kolmé přímky <i>p</i> a <i>q</i> se protínají ve středu '+centerName(k)+' kružnice '+italic(k.name)+' o poloměru '+cm(k.r)+'.',
+  'locus-line-two-circles-tangent':([p,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Jejich středy leží na opačných stranách od přímky <i>p</i>: '+centerName(k)+' je od ní vzdálen '+cm(lineDistance(k.c,p))+' a '+centerName(m)+' '+cm(lineDistance(m.c,p))+'. Paty kolmic spuštěných z obou středů na <i>p</i> jsou od sebe vzdálené '+cm(Math.abs(k.c.x-m.c.x))+'.',
   'locus-line-two-circles':([p,k,m])=>twoCircles(k,m).replace(/\.$/,' a oba leží na přímce <i>p</i>.'),
   'locus-point-circle-tangent':([a,k])=>pointOnCircle(a,k),
   'locus-point-circle-distances':([a,k])=>pointOnCircle(a,k),
-  'locus-two-points-circle-tangent':([a,b,k])=>'Body A a B jsou od sebe vzdálené '+cm(G.dist(a.c,b.c))+'. Střed '+k.center+' kružnice '+circleRadius(k)+' leží na ose úsečky AB, '+cm(Math.abs(k.c.y-a.c.y))+' od přímky AB.',
-  'locus-two-points-circle-distances':([a,b,k])=>'Body A a B jsou od sebe vzdálené '+cm(G.dist(a.c,b.c))+'. Střed O kružnice <i>k</i> o poloměru '+cm(k.r)+' splývá s bodem B.',
-  'locus-point-two-circles-tangent':([a,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Středy O a Q leží na opačných stranách pomocné přímky vedené bodem A, ve vzdálenostech '+cm(Math.abs(k.c.y-a.c.y))+' a '+cm(Math.abs(m.c.y-a.c.y))+'. Paty kolmic z O a Q na pomocnou přímku leží po obou stranách od A, každá '+cm(Math.abs(k.c.x-a.c.x))+' od něj.',
-  'locus-point-two-circles':([a,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Úsečky AO a AQ jsou na sebe kolmé, AO měří '+cm(G.dist(a.c,k.c))+' a AQ '+cm(G.dist(a.c,m.c))+'.',
-  'locus-point-line-circle-tangent':([a,p,k])=>'Bod A a střed O kružnice <i>k</i> o poloměru '+cm(k.r)+' leží na opačných stranách od přímky <i>p</i>, oba '+cm(lineDistance(a.c,p))+' od ní. Paty kolmic z A a O na <i>p</i> jsou od sebe vzdálené '+cm(Math.abs(a.c.x-k.c.x))+'.',
-  'locus-point-line-circle-distances':([a,p,k])=>pointOnCircle(a,k)+' Přímka <i>p</i> prochází bodem A i středem '+k.center+'.',
+  'locus-two-points-circle-tangent':([a,b,k])=>'Body A a B jsou od sebe vzdálené '+cm(G.dist(a.c,b.c))+'. Střed '+centerName(k)+' kružnice '+circleRadius(k)+' leží na ose úsečky AB, '+cm(Math.abs(k.c.y-a.c.y))+' od přímky AB.',
+  'locus-two-points-circle-distances':([a,b,k])=>'Body A a B jsou od sebe vzdálené '+cm(G.dist(a.c,b.c))+'. Střed '+centerName(k)+' kružnice <i>k</i> o poloměru '+cm(k.r)+' splývá s bodem B.',
+  'locus-point-two-circles-tangent':([a,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Středy '+centerName(k)+' a '+centerName(m)+' leží na opačných stranách pomocné přímky vedené bodem A, ve vzdálenostech '+cm(Math.abs(k.c.y-a.c.y))+' a '+cm(Math.abs(m.c.y-a.c.y))+'. Paty kolmic z obou středů na pomocnou přímku leží po obou stranách od A, každá '+cm(Math.abs(k.c.x-a.c.x))+' od něj.',
+  'locus-point-two-circles':([a,k,m])=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Úsečky spojující bod A s oběma středy jsou na sebe kolmé. Vzdálenost bodu A od středu '+centerName(k)+' je '+cm(G.dist(a.c,k.c))+' a od středu '+centerName(m)+' '+cm(G.dist(a.c,m.c))+'.',
+  'locus-point-line-circle-tangent':([a,p,k])=>'Bod A a střed '+centerName(k)+' kružnice <i>k</i> o poloměru '+cm(k.r)+' leží na opačných stranách od přímky <i>p</i>, oba '+cm(lineDistance(a.c,p))+' od ní. Paty kolmic z bodu A a ze středu '+centerName(k)+' na <i>p</i> jsou od sebe vzdálené '+cm(Math.abs(a.c.x-k.c.x))+'.',
+  'locus-point-line-circle-distances':([a,p,k])=>pointOnCircle(a,k)+' Přímka <i>p</i> prochází bodem A i středem '+centerName(k)+'.',
  };
  const lineDistance=(p,s)=>Math.abs((s.vertical?p.x:p.y)-s.s);
  const parallel=(p,q)=>'Přímky '+italic(p.name)+' a '+italic(q.name)+' jsou rovnoběžné a vzdálené '+cm(Math.abs(p.s-q.s));
- const circleData=k=>italic(k.name)+' se středem '+k.center+' a poloměrem '+cm(k.r);
+ const circleData=k=>italic(k.name)+' se středem '+centerName(k)+' a poloměrem '+cm(k.r);
  const circleRadius=k=>italic(k.name)+' o poloměru '+cm(k.r);
  const twoCircles=(k,m)=>'Jsou dány kružnice '+circleData(k)+' a '+circleData(m)+'. Jejich středy jsou od sebe vzdálené '+cm(G.dist(k.c,m.c))+'.';
- const lineThroughCenter=(p,k)=>'Přímka '+italic(p.name)+' prochází středem '+k.center+' kružnice '+italic(k.name)+' o poloměru '+cm(k.r)+'.';
+ const lineThroughCenter=(p,k)=>'Přímka '+italic(p.name)+' prochází středem '+centerName(k)+' kružnice '+italic(k.name)+' o poloměru '+cm(k.r)+'.';
  const pointOnCircle=(a,k)=>'Bod '+a.name+' leží na kružnici '+circleData(k)+'.';
  function prompt(key,specs){
   const name=s=>s.type==='point'?'bodu '+s.name:s.type==='line'?'přímky '+italic(s.name):'kružnice '+italic(s.name);

@@ -215,8 +215,8 @@ test('each given segment, triangle and circle uses only the native steps it need
   assert.deepEqual(first[0].patch.p.map(p=>p.label),['A','B']);
  }
  const first=solve('locus-circle-both').construction.steps[0];
- assert.equal(first.text,'k; (O; 4 cm)');
- assert.equal(first.patch.p[0].label,'O');
+ assert.equal(first.text,'k; (S; 4 cm)');
+ assert.equal(first.patch.p[0].label,'S');
  assert.equal(first.patch.o[0].type,'circle');
 });
 test('fresh menu variants change all three ratios while a link fixes the same data and solution',()=>{
@@ -242,7 +242,7 @@ test('locus branches and triangle circles correspond to the mathematical conditi
   const baked=solve(key),s=baked.scene;
   const found=s.objects.filter(o=>o.type==='circle').map(o=>G.dist(s.points.find(p=>p.id===o.center),s.points.find(p=>p.id===o.through))).sort((a,b)=>a-b);
   assert.deepEqual(found,radii);
-  if(key==='locus-circle-limit')assert.match(baked.construction.steps.at(-1).text,/k_1 ∪ \{O\}/);
+  if(key==='locus-circle-limit')assert.match(baked.construction.steps.at(-1).text,/k_1 ∪ \{S\}/);
  }
  const l=solve('locus-two-line-distances').scene;
  const xs=l.points.filter(p=>/^X_/.test(p.label));

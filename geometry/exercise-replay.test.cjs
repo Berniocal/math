@@ -196,7 +196,7 @@ test('required measurements and final boundaries match all 71 assignments',()=>{
      itrap:trap&&approx(BC,AD),righttrap:trap&&(right||approx(angle(a,b,c),90,.05)),
      kite:(approx(AB,AD)&&approx(BC,CD))||(approx(AB,BC)&&approx(AD,CD))});
     if(e.id==='quad-cyclic-rabc'){
-     const center=r.scene.points.find(p=>p.label==='O');
+     const center=r.scene.points.find(p=>p.label==='S');
      assert.ok(v.every(p=>approx(dist(p,center),5)),e.id);
      values.R=dist(a,center);
     }
@@ -353,4 +353,26 @@ test('the square, rhombus and kite guide use one compass pair and the marked set
   const {edge,crossing}=shape.setSquareGuide;
   assert.ok(Math.abs(G.dist(edge.a,crossing)-G.dist(edge.b,crossing))<1e-8,id);
  }
+});
+test('atlas circle centres are S from their first replay step; vertex O of MNOP is not renamed',()=>{
+ let checked=0;
+ for(const [catalog,library] of fixtures)for(const e of catalog.exercises){
+  for(const [key] of e.sketch.circles||[])assert.notEqual(e.sketch.points.find(p=>p[0]===key)?.[3],'O',e.id+' sketch');
+  assert.doesNotMatch(e.prompt,/\bstřed(?:em)? O\b/,e.id);
+  if(!library.replays[e.id])continue;
+  const [p,f]=get(e.id),b=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  for(const c of b.scene.objects.filter(o=>o.type==='circle')){
+   const owner=b.scene.points.find(q=>q.id===c.center);
+   assert.notEqual(owner.label,'O',e.id);
+   if(owner.label==='S'||owner.label==='S_{V}'){
+    checked++;
+    for(const step of b.construction.steps){
+     const patch=step.patch.p.find(q=>q.id===owner.id);
+     if(patch)assert.equal(patch.label,owner.label,e.id);
+    }
+   }
+  }
+  if(e.id==='quad-quad-mnop')assert.ok(b.scene.points.some(p=>p.label==='O'));
+ }
+ assert.ok(checked>=8);
 });
