@@ -49,7 +49,7 @@ assert.equal(await practice.locator('#newTaskDialog').isVisible(),false);
 assert.equal(await practice.locator('#plot [data-note="n1"]').count(),1);
 assert.equal(await practice.locator('#plot #grid').count(),1);
 assert.equal(await practice.locator('#snapGrid').isChecked(),false);
-assert.ok(await practice.locator('#plot [data-sketch]').count()>0);
+assert.equal(await practice.locator('#plot [data-sketch], #plot [data-note=n2]').count(),0);
 const key='bernio.geometry.v1.cviceni.tri-sus';
 const beforePractice=JSON.parse(await snapshot(practice,key,'sessionStorage'));
 assert.equal(beforePractice.state.objects.filter(o=>!o.sketch).length,0);

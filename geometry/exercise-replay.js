@@ -549,6 +549,31 @@
   'tri-3tez':[['T','S','C',3]],
   'tri-a-ta-tb':[['P','M','C',2]],
  };
+ // Intentional segment midpoints in the original constructions. Coincidental
+ // midpoints (e.g. the altitude foot between two mirror solutions) keep their names.
+ const worksheetMidpoints={
+  'tri-ab-ta':[['M','B','C']], 'tri-b-alpha-va':[['N','A','C']], 'tri-b-beta-va':[['N','A','C']],
+  'tri-a-beta-ta':[['M','B','C']], 'tri-a-alpha-ta':[['M','B','C']],
+  'tri-b-alpha-ta':[['N','A','C'],['M','B','C']],
+  'tri-b-gamma-ta':[['M_1','B_1','C'],['M_2','B_2','C']],
+  'tri-a-va-ta':[['M','B','C']], 'tri-a-va-tb':[['N_1','A_1','C'],['N_2','A_2','C']],
+  'tri-b-va-ta':[['N','A','C'],['M_1','B_1','C'],['M_2','B_2','C']],
+  'tri-b-va-tb':[['N','A','C']],
+  'tri-b-va-tc':[['N','A','C'],['M_1','A','B_1'],['M_2','A','B_2']],
+  'tri-a-tb-tc':[['M','B','C']], 'tri-a-ta-tb':[['M','B','C'],['P','M','C'],['N','A','C']],
+  'tri-3tez':[['S','A','B']], 'tri-r-a-beta':[['M','C','I']], 'tri-bc-ta':[['M','A','D']],
+  'quad-sq-e':[['S','A','C']], 'quad-rho-ef':[['S','A','C']], 'quad-rec-ew':[['S','A','C']],
+  'quad-par-efw':[['S','A','C']], 'quad-par-aef':[['S','A','C']], 'quad-kite-abf':[['S','B','D']],
+  'quad-itrap-acv':[['S','A','B']], 'quad-quad-rightv':[['S','U','X']], 'quad-rho-ev':[['S','X','Y']],
+ };
+ function midpointRecords(id,points){
+  const named=new Map(points.filter(p=>p.label&&!p.helper&&!p.sketch).map(p=>[p.label,p]));
+  return (worksheetMidpoints[id]||[]).flatMap(([p,a,b])=>{
+   const P=named.get(p),A=named.get(a),B=named.get(b);
+   if(!P||!A||!B||distance(P,{x:(A.x+B.x)/2,y:(A.y+B.y)/2})>.00025)return [];
+   return [[P.id,[A.id,B.id]]];
+  });
+ }
  function reviewedFrames(id,frames){
   // The atlas places the final objects in coarse batches. Keep its verified
   // coordinates, but make the geometric actions explicit for native replay.
@@ -844,5 +869,5 @@
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
+ return {build,midpointRecords,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
 });

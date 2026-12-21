@@ -41,19 +41,12 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   const exerciseLink=await desk.locator('#shareUrl').inputValue();
   await desk.locator('#closeShare').click();
   const exerciseSides=await desk.evaluate(async link=>{
-   const {state,view}=await window.GeometryAdvanced.decode(new URLSearchParams(new URL(link).hash.slice(1)).get('g2')),svg=document.querySelector('#plot'),{width,height}=svg.viewBox.baseVal;
-   const lookup=new Map(state.points.map(p=>[p.id,p]));
-   const toScreen=p=>({x:(p.x-view.x)*view.scale+width/2,y:(p.y-view.y)*view.scale+height/2});
-   const R=window.GeometryExerciseReplay;
-   return state.objects.filter(o=>o.sideOutline&&!o.exerciseSketch).flatMap(o=>{
-    const n=svg.querySelector('text[data-label="'+o.id+'"]');if(!n)return [];
-    const ps=o.sideOutline.map(id=>toScreen(lookup.get(id)));
-    const i=o.sideOutline.findIndex((a,i)=>[o.a,o.b].includes(a)&&[o.a,o.b].includes(o.sideOutline[(i+1)%o.sideOutline.length]));
-    const b=n.getBBox(),m=n.transform.baseVal.consolidate()?.matrix,l=b.x+(m?.e||0),t=b.y+(m?.f||0);
-    return [R.outsideSideBox(ps,R.polygonSideGeometry(ps,i),{l,r:l+b.width,t,b:t+b.height})];
-   });
+   const {state}=await window.GeometryAdvanced.decode(new URLSearchParams(new URL(link).hash.slice(1)).get('g2')),
+    svg=document.querySelector('#plot');
+   const count=group=>state.objects.filter(o=>o.sideOutline&&Boolean(o.exerciseSketch)===group&&svg.querySelector('text[data-label="'+o.id+'"]')).length;
+   return {drawing:count(false),sketch:count(true)};
   },exerciseLink);
-  assert.equal(exerciseSides.length,3);assert.ok(exerciseSides.every(Boolean));
+  assert.deepEqual(exerciseSides,{drawing:0,sketch:3});
   await desk.goto(URL+'?reseni=tri-bc-va');
   await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0);
   await desk.locator('#replayEnd').click();

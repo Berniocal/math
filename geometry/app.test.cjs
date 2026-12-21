@@ -13,7 +13,7 @@ function triangle(a){const s=a.initial();s.nextId=5;s.points=[{id:'p1',x:-3,y:1,
 const near=(p,q)=>assert.ok(G.dist(p,q)<1e-7,JSON.stringify({p,q}));
 test('median and its midpoint are named and remain attached when the triangle moves',()=>{
  const a=app(),s=triangle(a);const mid=a.snap({x:0,y:1});assert.equal(mid.dep.kind,'ratio');assert.equal(mid.dep.t,.5);
- const o=a.makeTwoPoint('segment',{existing:'p3',...a.point('p3')},mid);assert.equal(o.label,'t_c');const p=s.points.find(p=>p.id===o.b);assert.equal(p.label,'S_c');near(a.point(p.id),{x:0,y:1});
+ const o=a.makeTwoPoint('segment',{existing:'p3',...a.point('p3')},mid);assert.equal(o.label,'t_c');const p=s.points.find(p=>p.id===o.b);assert.equal(p.label,'S_{AB}');near(a.point(p.id),{x:0,y:1});
  for(const p of s.points.filter(p=>p.owner)){p.x+=2;p.y-=3;}near(a.point(o.b),{x:2,y:-2});
  assert.ok(a.validData(s));
 });
@@ -35,7 +35,7 @@ test('undo/redo and cascading deletion preserve construction integrity',()=>{
 });
 test('a height also recognizes a separately drawn supporting line and coincident feet keep aliases',()=>{
  const a=app(),s=triangle(a);const base=a.makeTwoPoint('line',{existing:'p1',...a.point('p1')},{existing:'p2',...a.point('p2')});const h=a.makeConstraint('perp',base.id,{existing:'p3',...a.point('p3')});assert.equal(h.label,'v_c');
- const b=app(),bs=triangle(b);bs.points.find(p=>p.id==='p3').x=0;const midpoint=b.createPoint({x:0,y:1,dep:{kind:'ratio',edge:'o4:0',t:.5}});const h2=b.makeConstraint('perp','o4:0',{existing:'p3',...b.point('p3')});assert.equal(h2.foot,midpoint);assert.equal(bs.points.find(p=>p.id===midpoint).label,'S_c');assert.ok(bs.points.find(p=>p.id===midpoint).aliases.includes('C_0'));
+ const b=app(),bs=triangle(b);bs.points.find(p=>p.id==='p3').x=0;const midpoint=b.createPoint({x:0,y:1,dep:{kind:'ratio',edge:'o4:0',t:.5}});const h2=b.makeConstraint('perp','o4:0',{existing:'p3',...b.point('p3')});assert.equal(h2.foot,midpoint);assert.equal(bs.points.find(p=>p.id===midpoint).label,'S_{AB}');assert.ok(bs.points.find(p=>p.id===midpoint).aliases.includes('C_0'));
 });
 function mouse(a,type,x,y,extra={}){const e={button:0,pointerId:1,clientX:450+x*44,clientY:275+y*44,preventDefault(){},target:{closest(){return null;}},...extra};for(const fn of a.node('plot').events[type]||[])fn(e);}
 test('compass previews a full turn without holding and commits on the third click in either direction',()=>{
@@ -349,11 +349,11 @@ test('a perpendicular has an anonymous anchor unless it goes through a separatel
  assert.ok(a.validConstruction(migrated.construction,migrated));
 });
 test('a circle creates a separate, replayable midpoint or division step before using it',()=>{
- for(const [x,text] of [[0,'C; střed úsečky AB'],[-.6,'C; 2/5 úsečky AB od A'],[-1.5,'C; 1/4 úsečky AB od A'],[-1,'C; 1/3 úsečky AB od A']]){
+ for(const [x,text] of [[0,'S_{AB}; střed úsečky AB'],[-.6,'C; 2/5 úsečky AB od A'],[-1.5,'C; 1/4 úsečky AB od A'],[-1,'C; 1/3 úsečky AB od A']]){
   const a=app(),s=a.initial();a.setState(s);
   a.transact(()=>a.makeTwoPoint('segment',{x:-3,y:0},{x:3,y:0}));
   a.setTool('circle');mouse(a,'pointerdown',x,0);mouse(a,'pointerdown',x,-3);
-  assert.deepEqual(Array.from(s.construction.steps.map(step=>step.text)),['AB; |AB| = 6 cm',text,'k_1; (C; 3 cm)']);
+  assert.deepEqual(Array.from(s.construction.steps.map(step=>step.text)),['AB; |AB| = 6 cm',text,x===0?'k_1; (S_{AB}; 3 cm)':'k_1; (C; 3 cm)']);
   const c=s.objects.at(-1),center=c.center,steps=s.construction.steps;
   assert.ok(a.validConstruction(s.construction,s));
   a.showReplay(2);assert.ok(a.pointIsShown(a.getState().points.find(p=>p.id===center)));assert.equal(a.getState().objects.length,1);a.leaveReplay();
@@ -379,15 +379,15 @@ test('constructed triangle keeps midpoint, circle, parallel and an actual inters
  assert.ok(vertex);
  mouse(a,'pointerdown',3,0);mouse(a,'pointerdown',Math.sqrt(5),-2);
  const steps=s.construction.steps;
- // The midpoint used by the circle has already taken C, so the intersection is D.
- assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','C; střed úsečky AB','k_1; (C; 3 cm)','p; p ∥ AB; |AB, p| = 2 cm','D; D ∈ k_1 ∩ p','△ABD']);
+ // Naming the midpoint by its segment leaves C available for the vertex.
+ assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','S_{AB}; střed úsečky AB','k_1; (S_{AB}; 3 cm)','p; p ∥ AB; |AB, p| = 2 cm','C; C ∈ k_1 ∩ p','△ABC']);
  assert.equal(steps.at(-1).patch.o.length,2);
  assert.ok(a.validConstruction(s.construction,s));
  a.showReplay(steps.length-1);assert.equal(a.getState().objects.length,3);assert.ok(a.pointIsShown(a.getState().points.find(x=>x.id===vertex.id)));
  a.showReplay(steps.length);assert.equal(a.getState().objects.length,5);a.leaveReplay();
- a.undo();assert.ok(!a.getState().construction.steps.some(x=>x.text==='△ABD'));
- a.redo();assert.equal(a.getState().construction.steps.at(-1).text,'△ABD');
- a.setTool('point');mouse(a,'pointerdown',0,4);assert.equal(a.getState().construction.steps.at(-2).text,'△ABD');
+ a.undo();assert.ok(!a.getState().construction.steps.some(x=>x.text==='△ABC'));
+ a.redo();assert.equal(a.getState().construction.steps.at(-1).text,'△ABC');
+ a.setTool('point');mouse(a,'pointerdown',0,4);assert.equal(a.getState().construction.steps.at(-2).text,'△ABC');
 });
 test('four perimeter edges close a quadrilateral, not two triangles or a crossed loop',()=>{
  for(const [coords,expected] of [
