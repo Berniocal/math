@@ -39,6 +39,10 @@
     {...piece,type:'segment',a:at(lo),b:at(hi)});
  }
  function plan(previous,next,resolvePoint=null){
+  const seenResult=new Set([...previous.objects,...previous.points].filter(o=>o.exerciseResultHighlight).map(o=>o.id));
+  const objectIds=next.objects.filter(o=>o.exerciseResultHighlight===true&&!seenResult.has(o.id)).map(o=>o.id);
+  const pointRoles=next.points.filter(p=>p.exerciseResultHighlight&&!seenResult.has(p.id)).map(p=>[p.id,p.exerciseResultHighlight]);
+  if(objectIds.length||pointRoles.length)return [{type:'result',objectIds,pointRoles,duration:700,setup:.08,noInstrument:true}];
   const was=new Set(previous.objects.map(o=>o.id)),points=new Map(next.points.map(p=>[p.id,p]));
   const pos=resolvePoint||((id)=>points.get(id));
   const usable=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);

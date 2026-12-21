@@ -968,6 +968,9 @@ function renderBoard(sketchOnly,locked){
  if(mark){const isCross=mark==='cross';
   el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||DEFAULT_STROKE,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
  }el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-sketch':isSketch(p)?'true':null,'data-resize':p.owner?true:null},pointLayer);}
+ if(replaySource&&!sketchOnly)paintExerciseResults(marks,
+  state.objects.filter(o=>o.exerciseResultHighlight===true).map(o=>o.id),
+  state.points.filter(p=>p.exerciseResultHighlight).map(p=>[p.id,p.exerciseResultHighlight]));
  for(const o of state.objects){if(!visibleOnBoard(o))continue;drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)if(!p.helper&&visibleOnBoard(p))drawLabel(p.id,labels);
  if(sketchOnly){placeDrawingLabels(labels,pointLayer,marks,true,locked);return;}
  drawMeasurements();drawNotes();placeDrawingLabels(labels,pointLayer,marks,false,locked);drawPreview();drawRotationHandle();showObjectRotation();
@@ -2037,9 +2040,10 @@ function nameWorksheetMidpoints(p,baked){
   steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
 }
 function buildExercise(p,frames,base,nextId){
- if(p.id.startsWith("bas-"))return window.GeometryBasicExercises.build(p,base,nextId);
- if(p.id.startsWith("reg-"))return window.GeometryRegularExercises.build(p,base,nextId);
- return nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
+ const baked=p.id.startsWith("bas-")?window.GeometryBasicExercises.build(p,base,nextId):
+  p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
+   nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
+ return window.GeometryExerciseResults.addStep(p,baked);
 }
 function nativeExerciseSteps(baked){
  const final=state,steps=[],source=baked.construction;
@@ -2803,6 +2807,40 @@ function stopReplayDemo(clear=true){
  }
  updateReplayDemo();
 }
+function paintExerciseResults(parent,objectIds,pointRoles,progress=1){
+ if(!objectIds.length&&!pointRoles.length||!(progress>0))return;
+ const color='#205bc4',width=2.2+1.6*progress;
+ const mask=svg.querySelector('#worksheetLineMask')?'url(#worksheetLineMask)':null;
+ const layer=el('g',{'data-exercise-result':'true',opacity:progress,'pointer-events':'none','aria-hidden':'true'},parent);
+ const paint=(c,o,part='')=>{
+  if(!c)return;
+  el('path',{d:pathFor(c),...style({color,width:Math.max(width,o.width+.65),dash:o.dash||'solid'}),
+   mask:c.a&&c.type!=='segment'?mask:null,'data-result-object':o.id,'data-result-part':part},layer);
+ };
+ for(const id of objectIds){
+  const o=oBy(id);if(!o||o.hidden||isSketch(o))continue;
+  if(o.type==='polygon'){
+   for(let i=0;i<o.vertices.length;i++)paint(curve(id+':'+i),o,'side');
+  }else if(o.type==='angle'){
+   const v=point(o.vertex),a=point(o.arm),b=point(o.end);if(!v||!a||!b)continue;
+   const start=Math.atan2(a.y-v.y,a.x-v.x),sweep=G.angleDelta(Math.atan2(b.y-v.y,b.x-v.x),start);
+   for(const tip of [a,b]){
+    const len=G.dist(v,tip);if(len>G.EPS)paint({type:'segment',a:v,b:G.add(v,G.mul(G.sub(tip,v),Math.min(1,px(49)/len)))},o,'arm');
+   }
+   paint({type:'arc',c:v,r:px(28),start,sweep},o,'arc');
+   if(Math.abs(Math.abs(sweep)-Math.PI/2)<1e-7){
+    const c=toScreen(G.radial(v,px(17),start+sweep/2));
+    el('circle',{cx:c.x,cy:c.y,r:2.6,fill:color,'data-result-object':id,'data-result-part':'dot'},layer);
+   }
+  }else paint(curve(id),o);
+ }
+ for(const [id,role] of pointRoles){
+  const p=pBy(id),q=point(id);if(!p||p.hidden||isSketch(p)||!q)continue;
+  const c=toScreen(q),excluded=role==='excluded';
+  el('circle',{cx:c.x,cy:c.y,r:excluded?4.7:5.7,fill:excluded?'#fff':color,stroke:excluded?color:'#fff',
+   'stroke-width':excluded?2.3:1.75,'data-result-point':id,'data-result-role':role},layer);
+ }
+}
 function renderReplayDemo(part){
  svg.querySelector('[data-replay-preview]')?.remove();
  if(exportAll||onMobile()&&mobilePage!=='canvas')return;
@@ -2841,6 +2879,7 @@ function renderReplayDemo(part){
  };
  const draw=(shape,amount)=>{
   if(amount<=0||shape.type==='point')return;
+  if(shape.type==='result'){paintExerciseResults(layer,shape.objectIds,shape.pointRoles,amount);return;}
   if(shape.type==='rulerTick'){
    const ends=tickStroke(shape,amount);
    if(ends){const [a,b]=ends;el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,stroke:'#000000','stroke-width':1.55,'stroke-linecap':'round','data-replay-stroke':'rulerTick'},layer);}
