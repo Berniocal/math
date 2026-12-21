@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={bas:'Základní geometrické konstrukce',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
+ const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
  const chapterKey='bernio.geometry.exerciseChapter',variantsKey='bernio.geometry.exerciseRatios';
  const cache=new Map(), replayCache=new Map();
  const params=new URLSearchParams(location.search);
@@ -79,11 +79,11 @@
    tab.append(number,document.createTextNode(families[kind]));
    tab.setAttribute('aria-pressed',String(kind===category));tabs.append(tab);
   }
-  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
+  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
-  try{rows=category==='bas'?basis():await read(category);}catch{
+  try{rows=category==='bas'?basis().filter(x=>x.locusGroup===undefined):category==='loci'?(await read('bas')).filter(x=>x.locusGroup!==undefined):await read(category);}catch{
    if(stamp===request){results.removeAttribute('aria-busy');results.replaceChildren(node('p','Seznam se nepodařilo načíst.'),button('Zkusit znovu',list));}return;
   }
   if(stamp!==request)return;
@@ -92,21 +92,47 @@
    query=input.value;results.replaceChildren();
    const needle=clean(query);
    const filtered=rows.filter(p=>['polohova','nepolohova'].includes(needle)?!!p.positioned===(needle==='polohova'):
-    clean(titleText(p.title+' '+p.cat+' '+p.prompt+' '+(p.n??''))).includes(needle));
+    clean(titleText(p.title+' '+p.cat+' '+(window.GeometryLocusCombinations.modes[p.distanceMode]||'')+' '+p.prompt+' '+(p.n??''))).includes(needle));
    if(!filtered.length){results.append(node('p','Žádná odpovídající úloha.'));return;}
+   const choiceFor=p=>{
+    const choice=button('',()=>{selected=p;detail(true);},'exercise-choice');
+    choice.append(fill(node('strong'),p.title),fill(node('span'),p.method||p.prompt));return choice;
+   };
    const groups=new Map();
    for(const p of filtered){
     if(!groups.has(p.cat))groups.set(p.cat,[]);
     groups.get(p.cat).push(p);
    }
-   for(const [name,items] of groups){
+   const ordered=[...groups].sort((a,b)=>(a[1][0].locusGroup??0)-(b[1][0].locusGroup??0));
+   for(const [name,items] of ordered){
     const group=node('section','','exercise-group'); group.append(node('h3',name));
-    for(const p of items){
-     const choice=button('',()=>{selected=p;detail(true);},'exercise-choice');
-     choice.append(fill(node('strong'),p.title),fill(node('span'),p.method||p.prompt));group.append(choice);
-    }
+    if(category==='loci'&&items.some(p=>p.distanceMode>=0)){
+     // The elementary block starts with point, then line, then circle; mixed
+     // blocks put prescribed distances before the circle-centre interpretation.
+     if(items[0].locusGroup===0){
+      const types=[
+       ['Body',['locus-point','locus-two-points','locus-two-centers','locus-fixed-radius-centers']],
+       ['Přímky',['locus-line','locus-parallel-lines','locus-parallel-distances','locus-crossing-lines','locus-two-line-distances']],
+       ['Kružnice',['locus-circle-both','locus-circle-limit','locus-circle-outer','locus-tangent-centers','locus-two-circles','locus-two-circles-tangent']]
+      ];
+      for(const [label,keys] of types){
+       const rows=keys.map(key=>items.find(p=>p.key===key)).filter(Boolean);
+       if(!rows.length)continue;
+       group.append(node('h4',label,'exercise-locus-mode'));
+       for(const p of rows){
+        const choice=choiceFor(p);choice.lastChild.textContent=window.GeometryLocusCombinations.modes[p.distanceMode];
+        group.append(choice);
+       }
+      }
+     }else for(const [mode,label] of window.GeometryLocusCombinations.modes.entries()){
+      const matching=items.filter(p=>p.distanceMode===mode);
+      if(!matching.length)continue;
+      group.append(node('h4',label,'exercise-locus-mode'),...matching.map(choiceFor));
+     }
+    }else group.append(...items.map(choiceFor));
     results.append(group);
    }
+
   };
   input.addEventListener('input',showResults);showResults();
  }
@@ -145,7 +171,7 @@
   content.replaceChildren(button('← Zpět na seznam',list,'btn exercise-back'));
   const prompt=node('section','','exercise-statement');
   const title=fill(node('h3'),p.title);title.tabIndex=-1;
-  prompt.append(node('p',families[p.id.split('-')[0]]+' · '+p.cat+' · '+(p.positioned?'Polohová úloha':'Nepolohová úloha'),'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
+  prompt.append(node('p',families[p.locusGroup===undefined?p.id.split('-')[0]:'loci']+' · '+p.cat+' · '+(p.distanceMode>=0?window.GeometryLocusCombinations.modes[p.distanceMode]:p.positioned?'Polohová úloha':'Nepolohová úloha'),'exercise-kicker'),title,fill(node('p','','exercise-question'),p.prompt));
   const actions=node('div','','exercise-actions');
   actions.append(exerciseLink('Zkusit vyřešit sám',p.id,'cviceni','btn primary'),
    exerciseLink('Postup krok po kroku',p.id,'reseni'));

@@ -8,7 +8,7 @@ const epsilon=1e-8,close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<
 const named=(scene,label)=>scene.points.find(p=>p.label===label);
 
 test('all basics provide a sketch and replay using chronological native objects',()=>{
- assert.equal(B.catalogue.length,32);
+ assert.equal(B.catalogue.filter(p=>p.locusGroup===undefined).length,17);
  for(const p of B.catalogue){
   assert.ok(p.sketch.points.length);
   const b=solve(p.key);
