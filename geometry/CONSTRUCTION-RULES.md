@@ -16,7 +16,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Seznam úloh a základní kapitola
 
-- Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Množiny bodů dané vlastnosti, 3. Trojúhelníky, 4. Čtyřúhelníky, 5. Pravidelné mnohoúhelníky**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
+- Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Množiny bodů dané vlastnosti, 3. Trojúhelníky, 4. Čtyřúhelníky, 5. Pravidelné mnohoúhelníky, 6. Kružnice a tečny**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
 - V každé záložce čísluj úlohy **1, 2, 3, … podle skutečného pořadí shora dolů**. Podskupiny čísla nezačínají od nuly a při hledání si každá úloha ponechá stejné číslo. Čísla ze zdrojového atlasu nepřebírej jako čísla v seznamu.
 - Základní konstrukce čleň na osy, úhly, trojúhelník a poměry; množiny bodů dané vlastnosti mají vlastní kapitolu. Jako zdroj slouží 3A8 (zaklady.html, mnoziny.html, mnoziny-cviceni-3.html a mnoziny-ulohy.html), ale zadání i řešení kresli nativně v této aplikaci.
 - U osy úsečky uveď délku dané úsečky; u osy úhlu uveď velikost daného úhlu. Pokud je vzdělávacím cílem odměřit zadaný úhel úhloměrem, ukaž jeho použití při konstrukci vstupu, nikoli místo konstrukce samotné osy. Úlohy na konstrukci úhlů bez úhloměru mají samostatný postup pravítkem a kružítkem. V zadání piš například „Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 135°.“ Značky ↦ a ∡ patří do symbolického postupu, nikoli vedle slovního názvu v zadání.
@@ -73,6 +73,12 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 - Střed opsané kružnice piš **S<sub>O</sub>**, kružnici **<i>k</i><sub>O</sub>**. Střed vepsané piš **S<sub>V</sub>**, kružnici **<i>k</i><sub>V</sub>**. Indexy **O** a **V** jsou velká písmena. Stejné značky používej v zadání, náčrtku, výkresu i v postupu.
 - Základní úlohy mají tři opsané kružnice: u ostroúhlého trojúhelníku je střed uvnitř, u pravoúhlého ve středu přepony, u tupoúhlého vně. Každá používá dvě osy stran s jednou vnější dvojicí oblouků na stranu a s pravítkem s ryskou. Vepsaná se učí v jedné úloze.
+
+## Kružnice a tečny
+
+- Středový a obvodový úhel posuzuj nad stejným obloukem. Úsečka viditelná pod ostrým úhlem dává dva větší otevřené oblouky, pod tupým úhlem dva menší a pod 90° Thaletovu kružnici bez konců průměru. Vždy ukaž obě strany úsečky a při zvýraznění označ krajní body jako vyloučené.
+- Konstrukce tečny v bodě dotyku vychází z kolmice na poloměr. U tečen z vnějšího bodu nejprve narýsuj Thaletovu kružnici a až pak najdi oba body dotyku. U kružnic s pevným poloměrem rozliš vnější dotyk (součet poloměrů) a vnitřní dotyk (rozdíl).
+- Zdroje pro učební posloupnost: [Realisticky.cz: Konstrukce kružnic](https://www.realisticky.cz/hodina.php?id=684) a [Planimetrie](https://www.realisticky.cz/dil.php?id=14). Zadání, náčrtky a kroky jsou vlastní nativní úlohy, ne snímky z učebnice.
 
 ## Těžnice, výšky a střední příčky v základních konstrukcích
 

@@ -4,12 +4,12 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky'};
+ const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',circ:'Kružnice a tečny'};
  const chapterKey='bernio.geometry.exerciseChapter',variantsKey='bernio.geometry.exerciseRatios';
  const cache=new Map(), replayCache=new Map();
  const params=new URLSearchParams(location.search);
  const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
- const practiceId=/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
+ const practiceId=/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
  function node(tag,text='',cls=''){
   const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
@@ -28,6 +28,7 @@
  function read(kind){
   if(kind==='bas')return Promise.resolve(window.GeometryBasicExercises.catalogue);
   if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
+  if(kind==='circ')return Promise.resolve(window.GeometryBasicExercises.circleCatalogue());
   if(cache.has(kind))return cache.get(kind);
   const loaded=fetch('exercises/'+kind+'.json?v=7').then(r=>{
    if(!r.ok)throw Error('Chybí soubor s úlohami.');
@@ -123,7 +124,7 @@
    tab.append(number,document.createTextNode(families[kind]));
    tab.setAttribute('aria-pressed',String(kind===category));tabs.append(tab);
   }
-  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
+  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':category==='circ'?'Hledat úlohu, např. tečna':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
@@ -162,7 +163,7 @@
  }
  function guideFor(p){
   const kind=p.id.split('-')[0];
-  if(kind==='bas')return Promise.resolve({frames:window.GeometryBasicExercises.framing(p),exercise:p});
+  if(kind==='bas'||kind==='circ')return Promise.resolve({frames:window.GeometryBasicExercises.framing(p),exercise:p});
   if(kind==='reg')return Promise.resolve({frames:window.GeometryRegularExercises.framing(),exercise:p});
   if(!replayCache.has(kind)){
    replayCache.set(kind,fetch('replays/'+kind+'.json?v=1').then(r=>{if(!r.ok)throw Error('Chybí kroky konstrukce.');return r.json();}).then(r=>r.replays).catch(e=>{replayCache.delete(kind);throw e;}));
@@ -224,7 +225,7 @@
  window.addEventListener('geometry:exercise',sync);
  sync();
  // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
- if(/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
+ if(/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
   find(kind,reviewId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');

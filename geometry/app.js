@@ -12,13 +12,13 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const practiceKey=/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map(),DEFAULT_STROKE=1.5;
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,strokeDefaultsVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:DEFAULT_STROKE,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -961,7 +961,7 @@ function renderBoard(sketchOnly,locked){
  if(!sketchOnly&&snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
  if(replaySource&&!sketchOnly&&!exportAll)for(const p of state.points){
-  const g=p.protractorGuide;if(!g||state.objects.some(o=>o.type==='angle'&&o.vertex===g.vertex&&o.arm===g.arm&&Math.abs(G.angleDelta(o.angle,g.angle))<1e-7))continue;
+  const g=p.protractorGuide;if(!g||(g.untilPoint&&pBy(g.untilPoint))||state.objects.some(o=>o.type==='angle'&&o.vertex===g.vertex&&o.arm===g.arm&&Math.abs(G.angleDelta(o.angle,g.angle))<1e-7))continue;
   const q=point(p.id);if(!q)continue;const at=toScreen(q);
   el('circle',{cx:at.x,cy:at.y,r:2.3,fill:'#242932','data-protractor-tick':'true','pointer-events':'none'},marks);
  }
@@ -1899,6 +1899,12 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
   const A=logical.get(a),B=logical.get(b),r=G.dist(A,B);
   all.push({x:A.x-r,y:A.y-r},{x:A.x+r,y:A.y+r});
  }
+ for(const [a,b,sweep] of sketch.arcs||[]){
+  const A=logical.get(a),B=logical.get(b),r=G.dist(A,B),start=Math.atan2(B.y-A.y,B.x-A.x);
+  for(const theta of [0,Math.PI/2,Math.PI,3*Math.PI/2,start+sweep]){
+   if(G.mod(theta-start,G.TAU)<=sweep+G.EPS)all.push(G.radial(A,r,theta));
+  }
+ }
  const lo={x:Math.min(...all.map(p=>p.x)),y:Math.min(...all.map(p=>p.y))};
  const hi={x:Math.max(...all.map(p=>p.x)),y:Math.max(...all.map(p=>p.y))};
  const sx=bounds.right-bounds.x,sy=bounds.bottom-bounds.y;
@@ -1947,6 +1953,16 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
    // Default circle label anchor in drawLabel is the point at -45°.
    const pos=G.radial(center,radius,-Math.PI/4);
    addLabel(pos,G.radial(center,radius+16,-Math.PI/4),label,o=>{item.labelOffset=o;});
+  }
+ }
+ for(const [a,b,sweep,isGiven=false,label=''] of sketch.arcs||[])if(ids.has(a)&&ids.has(b)){
+  const center=pts.get(a),radius=G.dist(center,pts.get(b)),start=Math.atan2(pts.get(b).y-center.y,pts.get(b).x-center.x);
+  if(radius<.01)continue;
+  const item=addObject({type:'arc',center:ids.get(a),through:ids.get(b),start,sweep,...specs(isGiven?given:normal,2.1),label,labelOverride:!!label});
+  segments.push(...R.curveSegments(center,radius,start,sweep));
+  if(label){
+   const theta=start+sweep/2,pos=G.radial(center,radius,theta);
+   addLabel(pos,G.radial(center,radius+16,theta),label,o=>{item.labelOffset=o;});
   }
  }
  for(const [a,b,c,deg,isGiven=true] of sketch.angles||[])if([a,b,c].every(x=>ids.has(x))){
@@ -2038,7 +2054,7 @@ function nameWorksheetMidpoints(p,baked){
   steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
 }
 function buildExercise(p,frames,base,nextId){
- const baked=p.id.startsWith("bas-")?window.GeometryBasicExercises.build(p,base,nextId):
+ const baked=/^(bas|circ)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
   p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
    nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
  return window.GeometryExerciseResults.addStep(p,baked);
@@ -2819,8 +2835,8 @@ function paintExerciseResults(parent,objectIds,pointRoles,progress=1){
   const o=oBy(id);if(!o||o.hidden||isSketch(o))continue;
   if(o.type==='polygon'){
    for(let i=0;i<o.vertices.length;i++)paint(curve(id+':'+i),o,'side');
-  }else if(o.type==='angle'){
-   const v=point(o.vertex),a=point(o.arm),b=point(o.end);if(!v||!a||!b)continue;
+  }else if(o.type==='angle'||o.type==='measure'&&o.mode==='angle'){
+   const [a,v,b]=(o.type==='angle'?[o.arm,o.vertex,o.end]:o.refs).map(id=>point(id));if(!v||!a||!b)continue;
    const start=Math.atan2(a.y-v.y,a.x-v.x),sweep=G.angleDelta(Math.atan2(b.y-v.y,b.x-v.x),start);
    for(const tip of [a,b]){
     const len=G.dist(v,tip);if(len>G.EPS)paint({type:'segment',a:v,b:G.add(v,G.mul(G.sub(tip,v),Math.min(1,px(49)/len)))},o,'arm');
