@@ -2,6 +2,8 @@
 
 Platí pro každou novou nebo upravovanou kapitolu. Vzorem jsou naše úlohy **Trojúhelníky** a **Čtyřúhelníky** a způsob, jakým postup zapisuje samotná rýsovací plocha. Starší atlas může posloužit jako zdroj zadání a ověřené geometrie, ne jako vzor vzhledu nebo stylu zápisu.
 
+Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud mění starší dohodu, aktualizuj příslušný bod, aby v dokumentu nezůstaly protichůdné pokyny.
+
 ## Zadání, náčrtek a dva způsoby řešení
 
 - Zadání napiš přirozeně česky, zpravidla ve dvou až třech větách. Neopisuj za ně postup a neprozrazuj pomocný bod ani větu, kterou mají žáci sami použít.
@@ -29,6 +31,7 @@ Platí pro každou novou nebo upravovanou kapitolu. Vzorem jsou naše úlohy **T
 - Pro úhel používej vždy **∡** (značku s obloučkem), ne **∠**. Vrchol je prostřední písmeno; X nebo jiný pomocný bod na rameni musí být v odpovídajícím kroku určený. Ramena jsou polopřímky a není třeba je za středníkem znovu vypisovat. Na ploše má úhel oblouček; u pravého úhlu oblouček s tečkou, nikdy čtvereček. Velikost je v postupu, nikoli výchozí číselný popisek na ploše.
 - Kružnice značíme malým *k*, oblouk malým *l*, přímky malými *p*, *q* atd.; piš je kurzívou a případné indexy skutečně dolů. V zápisu kružnice používej přímo střed a údaj o poloměru, bez „S =“ a „r =“. Stejné jméno nesmějí mít dvě přímky ani jiné dva různé prvky v témže výkresu.
 - Střed má vždy **S** s oběma názvy krajních bodů v dolním indexu, ne M ani S s indexem podle strany. Obdobně A<sub>0</sub> značí patu výšky z A. Běžné vrcholy jsou velkými stojatými písmeny. Názvy čar a popisky bodů nezaměňuj.
+- Narýsovanou rovnoběžku označ přímo ve výkresu: na výchozí i nové čáře jsou dvě krátké čárky vedle sebe, kolmé k příslušné čáře. Platí také pro rovnoběžku ke straně nebo úsečce a při přehrávání postupu, jakmile je rovnoběžka narýsovaná. Pouhá vizuální rovnoběžnost se takto neoznačuje. Zápis `q ∥ p` v postupu zůstává.
 - Samostatný bod má křížek; bod na přímce nebo úsečce a kraj úsečky mají krátkou kolmou čárku. V průsečíku protínajících se čar ani ve vrcholu útvaru nepřidávej další křížek. Anonymní technický bod se nevypisuje ani nevykresluje jako samostatný bod.
 - Přímku popiš u kraje výkresu, vrcholy a názvy stran vně útvaru, ostatní popisky mimo čáry. V hotovém i sdíleném postupu rozmísti popisky podle celého výkresu dopředu, aby při listování kroky nepřeskakovaly.
 - Skutečná konstrukce je černá, pomocné čáry tenké a zpravidla plné. **Osa úsečky je čerchovaná**, přinejmenším v základních konstrukcích. Pomocný oblouk má být vidět a má protínat druhý útvar právě tam, kde se používá.
