@@ -48,6 +48,13 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Závěrečný krok `△ABC` nebo `Čtyřúhelník ABCD` spojí už sestrojené vrcholy. Nepřidávej zvláštní číslované kroky pro zbytečné dorýsování každé strany. Každé požadované **neshodné** řešení dokonči zvlášť a ověř, zda žádná větev nechybí; pouhé zrcadlení stejného tvaru nepředstírej jako další neshodné řešení.
 - Při přehrávání používej stávající nativní nástroje a animace. Šipky v panelu i na klávesnici ovládají stejný seznam; panel se při přechodu na skrytý krok posune. Platí také pro sdílené odkazy.
 
+## Těžnice, výšky a střední příčky v základních konstrukcích
+
+- **Těžnice:** v náčrtku i v konstrukčním výkrese označuj těžnici malým kurzivním *t* s dolním indexem příslušné strany, například *t*<sub>a</sub>. Narýsuj vždy dvě těžnice a jejich průsečík označ velkým **T** (těžiště).
+- **Střed strany pro těžnici:** použij dva pomocné oblouky stejného poloměru, po jednom z každého krajního bodu. Přilož pravítko a na straně udělej jen krátkou kolmou čárku označující střed. Celou osu strany nerýsuj ani ji nevypisuj do postupu. Tato zkrácená konstrukce nemění postup samostatné úlohy na osu úsečky.
+- **Výšky:** v náčrtku i v konstrukčním výkrese označuj výšku velkým *V* s dolním indexem příslušné strany, například *V*<sub>a</sub>. Narýsuj vždy dvě výšky a označ jejich průsečík (ortocentrum). Je-li třeba, výšku veď na prodloužení strany a ortocentrum urči na průsečíku nositelek výšek.
+- **Střední příčky:** narýsuj všechny tři. Značky těžnic a výšek jsou názvy konstrukčních prvků, ne automatické názvy stran. Tato konvence je výslovně pro kapitolu **Základní geometrické konstrukce**; do jiných kapitol ji zatím nepřenášej.
+
 ## Výchozí nastavení a ruční rýsování
 
 - Volby pro celý výkres i pro jeden vybraný prvek zůstanou oddělené. Samostatně se zapínají body a vrcholy, názvy čar a stran a mřížka. Body a vrcholy se ve výchozím stavu pojmenují; automatické názvy stran v rozepsané konstrukci neukazuj. Skrytí prvku skryje i jeho popisky. Ruční přesun popisku respektuj a ukládej s výkresem.
