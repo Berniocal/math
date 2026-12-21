@@ -86,6 +86,7 @@ def sketch(world,order,specs):
  labelset=list(order)
  side_names={tuple(sorted((order[i-1],order[i]))):chr(97+((i+1)%3 if len(order)==3 else (i-1)%len(order))) for i in range(len(order))}
  lengths={}
+ special_names={}
  labels={k:k for k in order}
  seg={}; arcs=[];circ=[]
  def line(a,b,known=False,helper=False):
@@ -102,7 +103,9 @@ def sketch(world,order,specs):
    line(*refs,True);lengths[tuple(sorted(refs))]=n
   elif typ in ('alt','median'):
    a,b,c=refs;q=mid(pts[b],pts[c]) if typ=='median' else foot(pts[a],pts[b],pts[c]);h=helper(q,a+'_0' if typ=='alt' else 'S_'+a.lower())
-   lengths[tuple(sorted((a,h)))]=n
+   key=tuple(sorted((a,h)));lengths[key]=n
+   side=side_names[tuple(sorted((b,c)))]
+   special_names[key]=('t_' if typ=='median' else 'v_')+side
    line(a,h,True,True)
    if typ=='alt':
     tip=min((z for z in (b,c) if d(pts[z],q)>1e-6),key=lambda z:d(pts[z],q),default=b)
@@ -125,7 +128,7 @@ def sketch(world,order,specs):
  cx=[(min(q[i] for q in bounds)+max(q[i] for q in bounds))/2 for i in (0,1)]
  scale=max(max(q[i] for q in bounds)-min(q[i] for q in bounds) for i in (0,1))
  assert math.isfinite(scale) and scale>0.01
- return {'points':[[k,round((p[0]-cx[0])/scale,5),round(-(p[1]-cx[1])/scale,5),labels.get(k,'')] for k,p in pts.items()],'edges':[[*row,side_names.get(key,''),lengths.get(key)] for key,row in seg.items()],'angles':arcs,'circles':circ}
+ return {'points':[[k,round((p[0]-cx[0])/scale,5),round(-(p[1]-cx[1])/scale,5),labels.get(k,'')] for k,p in pts.items()],'edges':[[*row,special_names.get(key,side_names.get(key,'')),lengths.get(key)] for key,row in seg.items()],'angles':arcs,'circles':circ}
 def write(path,o):path.write_text(json.dumps(o,ensure_ascii=False,separators=(',',':'))+'\n')
 for kind,rows in data.items():
  out=[]

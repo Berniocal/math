@@ -11,9 +11,9 @@
   ['angle-60','Úhel 60° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 60°.'],
   ['angle-30','Úhel 30° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 30°.'],
   ['angle-90','Úhel 90° bez úhloměru','Úhly','Je dáno: polopřímka ↦VA. Pravítkem a kružítkem sestrojte úhel AVX o velikosti 90°.'],
-  ['altitude','Výška trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte výšku na stranu <i>a</i> a vyznačte patu kolmice.'],
-  ['median','Těžnice trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte těžnici strany <i>a</i>.'],
-  ['midline','Střední příčka trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte střední příčku rovnoběžnou se stranou <i>a</i>.'],
+  ['altitude','Výšky a ortocentrum trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte výšky na strany <i>a</i> a <i>b</i>, vyznačte jejich paty a označte ortocentrum.'],
+  ['median','Těžnice a těžiště trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte těžnice stran <i>a</i> a <i>b</i> a označte těžiště.'],
+  ['midline','Střední příčky trojúhelníku','Trojúhelník','Je dáno: trojúhelník ABC. Sestrojte všechny tři střední příčky.'],
   ['ratio','Dělení úsečky v poměru 2 : 3','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte na ní bod X tak, aby délky AX a XB byly v poměru 2 : 3.'],
   ['extend','Prodloužení úsečky v poměru 3 : 2','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Prodlužte ji za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
   ['shorten','Zkrácení úsečky v poměru 2 : 3','Poměry','Je dáno: úsečka AB dlouhá 6 cm. Sestrojte na ní bod X tak, aby délky AX a AB byly v poměru 2 : 3.'],
@@ -21,6 +21,8 @@
   ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů','Je dáno: body A a B vzdálené 6 cm. Sestrojte množinu všech bodů, které jsou od obou bodů stejně vzdálené.'],
   ['locus-line','Daná vzdálenost od přímky','Množiny bodů','Je dáno: přímka p. Sestrojte množinu všech bodů, které jsou od ní vzdálené 2 cm.'],
  ];
+ const triangle={A:{x:-1,y:-3.3},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
+ const middle=(a,b)=>G.mul(G.add(a,b),.5);
  const sketchFor=key=>{
   const sketch={points:[],edges:[],circles:[],angles:[]};
   const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
@@ -38,15 +40,23 @@
     sketch.angles.push(['A','V','X',Number(key.slice(6))]);
    }
   }else if(['altitude','median','midline'].includes(key)){
-   point('A',-.18,-.60,'A',true);point('B',-.65,.50,'B',true);point('C',.65,.50,'C',true);
+   const {A,B,C}=triangle,put=(key,p,label=key,given=false)=>point(key,p.x/5,p.y/5,label,given);
+   put('A',A,'A',true);put('B',B,'B',true);put('C',C,'C',true);
    edge('A','B',true,'c');edge('B','C',true,'a');edge('C','A',true,'b');
+   const Sa=middle(B,C),Sb=middle(A,C),Sc=middle(A,B);
    if(key==='altitude'){
-    point('foot',-.18,.50,'A_0');edge('A','foot');
-    sketch.angles.push(['A','foot','C',null,false]);
+    const F=G.project(A,B,C),J=G.project(B,A,C);
+    put('fa',F,'A_0');put('fb',J,'B_0');edge('A','fa',false,'v_a');edge('B','fb',false,'v_b');
+    sketch.angles.push(['A','fa','C',null,false],['B','fb','C',null,false]);
+    const [H]=G.intersections({type:'segment',a:A,b:F},{type:'segment',a:B,b:J});
+    put('H',H);
    }else if(key==='median'){
-    point('m',0,.50,G.midpointLabel('B','C'));edge('A','m');
+    put('sa',Sa,G.midpointLabel('B','C'));put('sb',Sb,G.midpointLabel('A','C'));
+    edge('A','sa',false,'t_a');edge('B','sb',false,'t_b');
+    put('T',G.mul(G.add(G.add(A,B),C),1/3));
    }else{
-    point('m',-.415,-.05,G.midpointLabel('A','B'));point('n',.235,-.05,G.midpointLabel('A','C'));edge('m','n');
+    put('sa',Sa,G.midpointLabel('B','C'));put('sb',Sb,G.midpointLabel('A','C'));put('sc',Sc,G.midpointLabel('A','B'));
+    edge('sa','sb');edge('sb','sc');edge('sc','sa');
    }
   }else if(key==='locus-point'){
    point('S',0,0,'S',true);point('T',.52,0,'');edge('S','T',true,'r',3);
@@ -136,6 +146,21 @@
    const name=G.midpointLabel(a.label,b.label);
    return meet(axis,o,name,undefined,'střed úsečky '+axis.name);
   }
+  function markedMidpoint(a,b,base,opposite){
+   const m=middle(a,b),r=G.dist(a,b)*.62,ref=fmt(r)+' cm';
+   const hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
+   const aim=hits.sort((p,q)=>G.dist(q,opposite)-G.dist(p,opposite))[0];
+   arc(a,r,aim,ref,.31);arc(b,r,aim,ref,.31);
+   const name=G.midpointLabel(a.label,b.label);
+   const p={...point(m,name,{kind:'ratio',edge:base.key,t:.5}),rulerTick:true};
+   step(name+'; střed úsečky '+base.name,[p]);
+   return p;
+  }
+  function namedSegment(a,b,name){
+   const o=obj('segment',name,{a:a.id,b:b.id},2);
+   step(name+'; '+a.label+b.label,[],[o]);
+   return {type:'segment',a,b,key:o.id,name};
+  }
   function baseRay(){
    const V=free(-3,1,'V'),A=free(1,1,'A'),arm=line(V,A,'','ray');
    return {V,A,arm};
@@ -181,17 +206,21 @@
    break;
   }
   case 'altitude':case 'median':case 'midline':{
-   const A=free(-1,-3.3,'A'),B=free(-3,1.8,'B'),C=free(3,1.8,'C');
+   const [A,B,C]=Object.entries(triangle).map(([name,p])=>free(p.x,p.y,name));
    const ab=line(A,B,'','segment'),bc=line(B,C,'','segment'),ac=line(A,C,'','segment');
    if(key==='altitude'){
-    const p=derived('perp',bc,A,'p'),F=meet(bc,p,'A_0');line(A,F,'','segment',true,'výška na stranu a');
+    const p=derived('perp',bc,A,'p'),F=meet(bc,p,'A_0'),va=namedSegment(A,F,'v_a');
+    const q=derived('perp',ac,B,'q'),J=meet(ac,q,'B_0'),vb=namedSegment(B,J,'v_b');
+    meet(va,vb,'H',undefined,'ortocentrum');
    }else if(key==='median'){
-    const S=midpoint(B,C,4,bc,['U','W','o']);line(A,S,'','segment',true,'těžnice strany a');
+    const Sa=markedMidpoint(B,C,bc,A),ta=namedSegment(A,Sa,'t_a');
+    const Sb=markedMidpoint(A,C,ac,B),tb=namedSegment(B,Sb,'t_b');
+    meet(ta,tb,'T',undefined,'těžiště');
    }else{
-    const S=midpoint(A,B,3.4,ab,['U','W','o']),p=derived('parallel',bc,S,'p');
-    // p cuts AC exactly at its midpoint, so no second bisector is necessary.
-    const T=meet(p,ac,G.midpointLabel(A.label,C.label),undefined,'střed úsečky AC');
-    line(S,T,'','segment',true,'střední příčka rovnoběžná se stranou a');
+    const Sa=markedMidpoint(B,C,bc,A),Sb=markedMidpoint(A,C,ac,B),Sc=markedMidpoint(A,B,ab,C);
+    line(Sa,Sb,'','segment',true,'střední příčka rovnoběžná se stranou c');
+    line(Sb,Sc,'','segment',true,'střední příčka rovnoběžná se stranou a');
+    line(Sc,Sa,'','segment',true,'střední příčka rovnoběžná se stranou b');
    }
    break;
   }

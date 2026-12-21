@@ -570,6 +570,10 @@ function tickPath(p,normal){
 }
 function markForPoint(p,q,straightEdges,excluded){
  if(p.owner||p.dep?.kind==='intersection'||excluded.has(p.id))return null;
+ if(p.rulerTick&&p.dep?.kind==='ratio'){
+  const c=straightEdges.find(c=>c.key===p.dep.edge);
+  if(c){const v=G.sub(c.b,c.a),len=G.len(v);if(len>=G.EPS)return {x:-v.y/len,y:v.x/len};}
+ }
  let unit=null;
  for(const c of straightEdges){
   const v=G.sub(c.b,c.a),len=G.len(v);if(len<G.EPS)continue;
@@ -2781,6 +2785,12 @@ function renderReplayDemo(part){
  };
  const draw=(shape,amount)=>{
   if(amount<=0||shape.type==='point')return;
+  if(shape.type==='rulerTick'){
+   const q=toScreen(shape.at),v=G.sub(shape.edge.b,shape.edge.a),l=G.len(v);
+   if(l<G.EPS)return;
+   const n={x:-v.y/l,y:v.x/l};
+   el('path',{d:tickPath(q,G.mul(n,amount)),stroke:'#000000','stroke-width':1.55,'stroke-linecap':'round','data-replay-stroke':'rulerTick'},layer);return;
+  }
   if(shape.type==='angleMark'){
    const {c,start,sweep,appearance}=shape;
    drawAngleMark(c,start,sweep*amount,28,layer,appearance.color);
@@ -2808,7 +2818,11 @@ function renderReplayDemo(part){
   return;
  }
  if(!state.settings.showInstruments||item.rightMark||item.noInstrument)return;
- if(item.type==='angleMark'){
+ if(item.type==='rulerTick'){
+  const dir=G.sub(item.edge.b,item.edge.a),l=G.len(dir);
+  if(l>G.EPS){const offset=G.mul({x:-dir.y/l,y:dir.x/l},px(18)*(1-settle));
+   drawRuler(G.add(item.edge.a,offset),dir,null,layer,Math.ceil(l));}
+ }else if(item.type==='angleMark'){
   drawAngleInstrument(item.c,item.arm,item.sweep<0?-1:1,Math.abs(item.sweep)*180/Math.PI,layer);
  }else if(item.type==='angle'){
   const v=G.add(item.arm.a,{x:0,y:-px(28)*(1-settle)});
