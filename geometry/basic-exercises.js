@@ -225,29 +225,26 @@
    const inside=hits.sort((u,v)=>G.dist(u,aim)-G.dist(v,aim))[0];
    return crossArcs(a,b,inside,label,measure(a,b),r);
   }
-  function bisector(V,p,q,arms,target,finalAngle=null){
+  function bisector(V,p,q,arms,target){
    const d=2,u=G.sub(p,V),v=G.sub(q,V),half=Math.abs(Math.atan2(G.cross(u,v),G.dot(u,v)))/2;
    const heading=G.add(G.mul(u,1/G.len(u)),G.mul(v,1/G.len(v)));
    const first=arc(V,d,G.add(V,heading),fmt(d)+' cm',half+.15);
    const a=meet(arms[0],first,'P'),b=meet(arms[1],first,'Q');
    const x=bisectorCrossing(V,a,b,target);
-   if(finalAngle)return angle(finalAngle.start,V,x,finalAngle.degrees,true);
    return line(V,x,'','ray',true,'|∡'+p.label+V.label+x.label+'| = |∡'+x.label+V.label+q.label+'|','dashdot');
   }
   function oppositeFrom(V,A,p,l,label='Z'){
    return meet(p,l,label,q=>G.dot(G.sub(q,V),G.sub(A,V))<0);
   }
-  function perpendicularFrom(V,A,p,{result=false,separateStages=false}={}){
+  function perpendicularFrom(V,A,p,result=false){
    const d=G.dist(V,A),ref=measure(V,A);
-   // For 135°, pause after marking Z. The arc for halving the right angle
-   // is deliberately introduced later at a different radius.
-   const onlyZ=result||separateStages;
-   const l=arc(V,d,G.radial(V,d,onlyZ?-Math.PI:-3*Math.PI/4),ref,onlyZ ? .21 : .95);
+   // One compass stroke centered at V supplies Z and, for the two bisectors,
+   // the point at the same distance on the new perpendicular.
+   const l=arc(V,d,G.radial(V,d,result?-Math.PI:-3*Math.PI/4),ref,result?.34:.95);
    const Z=oppositeFrom(V,A,p,l),r=d*1.5;
    const aim=G.intersections({type:'circle',c:A,r},{type:'circle',c:Z,r}).find(q=>q.y<V.y);
    const X=crossArcs(A,Z,aim,result?'B':'D',fmt(r)+' cm',r);
    if(result){angle(A,V,X,90,true);return;}
-   if(separateStages)return {Z,D:X,ray:angle(Z,V,X,90)};
    const name='↦'+V.label+X.label;
    const ray=line(V,X,'','ray',false,name+' ⟂ '+p.name);
    return {M:meet(ray,l,'M'),Z};
@@ -292,9 +289,11 @@
   }
   case 'angle-90':case 'angle-45':case 'angle-135':{
    const {V,A,arm}=baseArm(true);
-   const perp=perpendicularFrom(V,A,arm,{result:key==='angle-90',separateStages:key==='angle-135'});
-   if(key==='angle-45')angle(A,V,bisectorCrossing(V,perp.M,A,'B'),45,true);
-   if(key==='angle-135')bisector(V,perp.D,perp.Z,[perp.ray,arm],'B',{start:A,degrees:135});
+   const perp=perpendicularFrom(V,A,arm,key==='angle-90');
+   if(perp){
+    const toward=key==='angle-45'?A:perp.Z;
+    angle(A,V,bisectorCrossing(V,perp.M,toward,'B'),key==='angle-45'?45:135,true);
+   }
    break;
   }
   case 'angle-120':case 'angle-150':{
