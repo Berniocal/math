@@ -54,7 +54,7 @@
   return 'Pro zakreslení použijte souřadnice v centimetrech: '+position+'. '+(same(specs)?
    'Sestrojte množinu všech středů kružnic o poloměru '+cm(specs[0].d)+', které '+[
     passage.length?'procházejí '+(passage.length===1?'bodem ':'body ')+join(passage):'',
-    tangencies.length?'se dotýkají '+join(tangencies):''].filter(Boolean).join(' a ')+'.':
+    tangencies.length?(passage.length?'dotýkají se ':'se dotýkají ')+join(tangencies):''].filter(Boolean).join(' a ')+'.':
    'Sestrojte všechny body, které jsou vzdálené '+join(specs.map(s=>cm(s.d)+' od '+name(s)))+'.');
  }
  const entries=Object.entries(cases).map(([id,[group,title,specs]])=>[id,title,groups[group],prompt(specs)]);
