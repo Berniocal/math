@@ -56,7 +56,7 @@ test('worksheet constructions are solid black and genuine angle steps use the an
   if(!library.replays[e.id])continue;
   const r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
   for(const step of r.construction.steps) for(const o of step.patch.o){
-   assert.equal(o.color,'#000000');assert.equal(o.dash,'solid');
+   assert.equal(o.color,'#000000');assert.equal(o.dash,o.setSquareBisector?'dashdot':'solid');
    if(o.type==='angle'){actual++;assert.ok(Math.abs(o.angle)>0&&Math.abs(o.angle)<=Math.PI);}
   }
  }
@@ -336,4 +336,21 @@ test('line labels favor a clear visible border and stay next to the correct stro
   assert.ok(Math.min(at.x-bounds.x,bounds.right-at.x,at.y-bounds.y,bounds.bottom-at.y)<40);
  }
  assert.equal(R.lineLabelSeats([{x:0,y:-11},{x:800,y:-11}],bounds,22,18),null);
+});
+test('the square, rhombus and kite guide use one compass pair and the marked set square',()=>{
+ const D=require('./replay-demo.js'),G=require('./core.js');
+ for(const id of ['quad-sq-e','quad-rho-ef','quad-kite-abf']){
+  const [p,f]=get(id),r=R.build(p,f,{points:[],objects:[]},A.diff,1,A.angleObject);
+  const i=r.construction.steps.findIndex(s=>s.patch.o.some(o=>o.setSquareBisector));
+  assert.ok(i>=3,id);
+  const old=A.at(r.construction,i),after=A.at(r.construction,i+1);
+  const o=after.objects.find(o=>o.setSquareBisector),base=after.objects.find(p=>p.id===o.base);
+  const arcs=old.objects.filter(o=>o.type==='arc');
+  assert.equal(arcs.length,2,id);
+  assert.deepEqual(new Set(arcs.map(o=>o.center)),new Set([base.a,base.b]),id);
+  const shape=D.plan(old,after).find(piece=>piece.setSquareGuide);
+  assert.ok(shape,id);
+  const {edge,crossing}=shape.setSquareGuide;
+  assert.ok(Math.abs(G.dist(edge.a,crossing)-G.dist(edge.b,crossing))<1e-8,id);
+ }
 });

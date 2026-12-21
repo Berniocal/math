@@ -27,8 +27,8 @@
    case 'altitude': named('v_a','v_b');point('H');break;
    case 'median': named('t_a','t_b');point('T');break;
    case 'midline': add(objects.filter(o=>o.type==='segment').slice(-3));break;
-   case 'incircle': add([last('circle')]);point('I');break;
-   case 'circumcircle': add([last('circle')]);point('O');break;
+   case 'incircle': add([last('circle')]);point('S_{V}');break;
+   case 'circumcircle': case 'circumcircle-right': case 'circumcircle-obtuse': add([last('circle')]);point('S_{O}');break;
    case 'ratio': point('X');break;
    case 'extend': add([objects.find(o=>o.type==='segment'),last('segment')]);break;
    case 'shorten': add([last('segment')]);break;

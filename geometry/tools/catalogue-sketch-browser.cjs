@@ -36,7 +36,7 @@ const RED='#bd293b',INK='#233652';
    if(['bas-midpoint','bas-locus-two-points'].includes(p.id)){
     assert.ok(shapes.some(s=>s.stroke===INK&&s.dash),p.id+' axis');
     const before=(await page.locator('#constructionSteps button').allTextContents()).map(s=>s.replace(/\s/g,''));
-    assert.equal(before.filter(s=>s.includes('4cm')&&s.includes('(')).length,4);
+    assert.equal(before.filter(s=>s.includes('(')&&/cm\)$/.test(s)).length,p.id==='bas-midpoint'?4:2);
     await page.locator('#replayEnd').click();
     assert.ok((await sketch(page)).some(s=>s.stroke==='#000000'&&s.dash));
    }

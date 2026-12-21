@@ -132,7 +132,7 @@
   });
  }
  function framing(p){
-  const bounds=Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
+  const bounds=Circles.framing(p?.key)|| (Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]]);
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
  function build(problem,base,nextId){
@@ -201,15 +201,25 @@
    return meet(axis,o,name,undefined,'střed úsečky '+axis.name,
     {rulerTick:true,rulerGuide:{edge:axis.key,through:[p.id,q.id]}});
   }
-  function markedMidpoint(a,b,base,opposite){
-   const m=middle(a,b),r=G.dist(a,b)*.62,ref=fmt(r)+' cm';
+  function oneSidedArcs(a,b,outside){
+   const r=G.dist(a,b)*.62,ref=fmt(r)+' cm',d=G.sub(b,a);
    const hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
-   const aim=hits.sort((p,q)=>G.dist(q,opposite)-G.dist(p,opposite))[0];
-   const left=arc(a,r,aim,ref,.31),right=arc(b,r,aim,ref,.31);
+   const side=outside&&G.cross(d,G.sub(outside,a));
+   const aim=side?hits.find(p=>G.cross(d,G.sub(p,a))*side<0):hits.sort((p,q)=>p.y-q.y||p.x-q.x)[0];
+   return [arc(a,r,aim,ref,.31),arc(b,r,aim,ref,.31)];
+  }
+  function markedMidpoint(a,b,base,opposite){
+   const m=middle(a,b),[left,right]=oneSidedArcs(a,b,opposite);
    const name=G.midpointLabel(a.label,b.label);
    const p={...point(m,name,{kind:'ratio',edge:base.key,t:.5}),rulerTick:true,rulerGuide:{edge:base.key,arcs:[left.key,right.key]}};
    step(name+'; '+name+' – střed strany '+base.name,[p]);
    return p;
+  }
+  function oneSidedAxis(base,pointName,axisName,opposite,markMidpoint=false,result=false){
+   const {a,b}=base,[left,right]=oneSidedArcs(a,b,opposite),crossing=meet(left,right,pointName);
+   const axis=derived('perp',base,crossing,axisName,result,{dash:'dashdot',setSquareBisector:true});
+   const mid=markMidpoint?meet(base,axis,G.midpointLabel(a.label,b.label)):null;
+   return {axis,mid,crossing};
   }
   function namedSegment(a,b,name){
    const o=obj('segment',name,{a:a.id,b:b.id},2);
@@ -270,13 +280,15 @@
   }
   const extension=Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
-   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,markedMidpoint,namedSegment,givenSegment,givenTriangle});
+   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle});
    return {scene,construction:{base,steps},nextId};
   }
   switch(key){
   case 'midpoint': case 'locus-two-points':{
    const ab=givenSegment({x:-3,y:0},{x:3,y:0});
-   midpoint(ab.a,ab.b,4,ab,['U','W','o'],true);break;
+   if(key==='midpoint')midpoint(ab.a,ab.b,4,ab,['U','W','o'],true);
+   else oneSidedAxis(ab,'U','o',null,true,true);
+   break;
   }
   case 'angle-bisector':{
    const {V,A,arm}=baseArm(),b=G.radial(V,G.dist(V,A),-68*Math.PI/180),B=free(b.x,b.y,'B');

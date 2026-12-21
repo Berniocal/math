@@ -48,9 +48,9 @@
   const A=makePoint(radiusPoint,'A',{kind:'curveAngle',edge:k.id,t:0});
   step('A; A ∈ k',[A]);
   const vertices=[A];vertices.length=n;
-  function straight(a,b,name){
+  function straight(a,b,name,visual={}){
    if(G.dist(a,b)<G.EPS)throw Error('Přímka vyžaduje dva různé body.');
-   const o=makeObject('line',name,{a:a.id,b:b.id});
+   const o=makeObject('line',name,{a:a.id,b:b.id,...visual});
    step(name+'; '+name+' = ↔'+a.label+b.label,[],[o]);
    return {type:'line',a,b,key:o.id,name};
   }
@@ -107,7 +107,8 @@
      // The circles of radius R meet at S and beyond the side. The
      // second meeting point and S determine its perpendicular bisector.
      const x=G.add(p,q),a=compass(p,R,x,'SA'),b=compass(q,R,x,'SA');
-     return straight(S,meet(a,b,name,()=>true),line);
+     const cross=meet(a,b,name,()=>true);
+     return straight(S,cross,line,{dash:'dashdot',setSquareBisector:{ends:[p.id,q.id],crossing:cross.id}});
     };
     const r=bisect(A,B,'U','r'),s=bisect(B,C,'V','s');
     vertices[1]=meet(circle,r,'B',u=>u.x>0);
