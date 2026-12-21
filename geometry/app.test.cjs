@@ -614,3 +614,20 @@ test('shared viewing never writes the regular autosave, and editing a copy uses 
  ctx.practiceKey='draft.cviceni.tri-sss';save();
  assert.deepEqual(writes.map(x=>x.slice(0,2)),[['session','copy'],['local','draft'],['session','draft.cviceni.tri-sss']]);
 });
+test('parallel marks are paired perpendicular double ticks on the construction and its base only',()=>{
+ const a=app(),s=a.initial();a.setState(s);
+ const p=(x,y)=>a.createPoint({x,y});
+ const base=a.addObject({type:'segment',a:p(-3,0),b:p(3,0)});
+ a.addObject({type:'line',a:p(-3,3),b:p(3,3)});
+ const parallel=a.makeConstraint('parallel',base.id,{x:1,y:1});
+ a.makeConstraint('perp',base.id,{x:2,y:2});
+ function marks(){a.render();const crawl=n=>[n,...(n.children||[]).flatMap(crawl)];return crawl(a.node('plot')).filter(n=>n['data-parallel-mark']);}
+ const drawn=marks();assert.deepEqual(drawn.map(n=>n['data-parallel-mark']),[base.id,parallel.id]);
+ for(const n of drawn){
+  const strokes=[...n.d.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)];
+  assert.equal(strokes.length,2);
+  for(const [,x1,y1,x2,y2] of strokes){assert.equal(+x1,+x2);assert.equal(Math.abs(+y2-y1),10);}
+  assert.notEqual(strokes[0][1],strokes[1][1]);assert.equal(n['pointer-events'],'none');
+ }
+ parallel.hidden=true;assert.equal(marks().length,0);
+});

@@ -475,6 +475,50 @@ function noteFrame(n){
  const y=p.y>=0&&p.y<=size.h&&h<=size.h-8?Math.max(4,Math.min(size.h-h-4,p.y)):p.y;
  return {x,y,width,h,layout};
 }
+// Double ticks denote constructed parallelism, not coincidental alignment.
+function parallelMarkPath(c,avoid){
+ const o=toScreen(c.a),end=toScreen(c.b),v=G.sub(end,o),len=G.len(v);
+ if(len<G.EPS)return null;
+ const u=G.mul(v,1/len),n={x:-u.y,y:u.x};
+ let lo=c.type==='line'?-Infinity:11,hi=c.type==='segment'?len-11:Infinity;
+ for(const [a,d,limit] of [[o.x,u.x,size.w],[o.y,u.y,size.h]]){
+  if(Math.abs(d)<1e-8){if(a<16||a>limit-16)return null;continue;}
+  const t=(16-a)/d,z=(limit-16-a)/d;lo=Math.max(lo,Math.min(t,z));hi=Math.min(hi,Math.max(t,z));
+ }
+ if(hi<lo)return null;
+ const preferred=c.type==='segment'?Math.max(lo,Math.min(hi,len*.5)):(lo*.65+hi*.35);
+ const clear=t=>{const q=G.add(o,G.mul(u,t));return !avoid.some(b=>q.x>=b.x-8&&q.x<=b.x+b.width+8&&q.y>=b.y-8&&q.y<=b.y+b.height+8);};
+ const pos=[preferred,...[.50,.65,.25,.75,.15,.85,.05,.95].map(f=>lo+(hi-lo)*f)].find(clear);
+ if(pos===undefined)return null;
+ return [-3.8,3.8].map(t=>{
+  const q=G.add(o,G.mul(u,pos+t)),a=G.add(q,G.mul(n,-5)),b=G.add(q,G.mul(n,5));
+  return 'M'+a.x+' '+a.y+'L'+b.x+' '+b.y;
+ }).join('');
+}
+function drawParallelMarks(parent,lineMask){
+ const drawn=new Set();
+ const masked=lineMask.mask?[...svg.querySelectorAll('#worksheetLineMask rect[fill="black"]')].map(e=>e.getBBox()):[];
+ const item=key=>{
+  if(typeof key!=='string')return null;
+  const owner=oBy(key.split(':')[0]),c=owner&&!owner.hidden&&visibleOnBoard(owner)&&curve(key);
+  if(!c?.a)return null;
+  const d=parallelMarkPath(c,c.type!=='segment'&&!isSketch(owner)?masked:[]);
+  return {owner,c,d};
+ };
+ for(const o of state.objects){
+  if(o.type!=='parallel')continue;
+  const derived=item(o.id),base=item(o.base);
+  if(!derived||!base||isSketch(derived.owner)!==isSketch(base.owner))continue;
+  for(const entry of [base,derived]){
+   const {owner,c,d}=entry;
+   if(!d||drawn.has(c.key))continue;
+   el('path',{d,...(c.type!=='segment'&&!isSketch(owner)?lineMask:{}),fill:'none',
+    stroke:owner.color||'#000000','stroke-width':Math.max(1.35,Math.min(2.5,owner.width||2)),
+    'stroke-linecap':'round','pointer-events':'none','data-parallel-mark':c.key},parent);
+   drawn.add(c.key);
+  }
+ }
+}
 function drawNotes(){
  for(const n of state.notes||[]){
   if(state.exerciseAssignment?.mode==='practice'){
@@ -789,6 +833,7 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
  for(const p of pointLayer.querySelectorAll('path')){
   const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,1.8);
  }
+ for(const p of marks.querySelectorAll('[data-parallel-mark]')){const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,2);}
  for(const p of new Set([...marks.querySelectorAll('[data-right-angle], text'),...svg.querySelectorAll('[data-angle-stroke], [data-measure-stroke], [data-right-angle]')])){
   if(p.hasAttribute('data-measure-stroke')){
    const n=p.getTotalLength();push(p.getPointAtLength(0),p.getPointAtLength(n),(Number(p.getAttribute('stroke-width'))||2)/2+1.4);
@@ -896,6 +941,7 @@ function renderBoard(sketchOnly,locked){
   }
  }
 
+ drawParallelMarks(marks,lineMask);
  if(!sketchOnly&&snapHint&&tool!=='select'&&snapHint.kind!=='free'){const s=toScreen(snapHint);el('circle',{cx:s.x,cy:s.y,r:8,fill:'#f4a92f20',stroke:'#d69a32','stroke-width':1.3},marks);const t=el('text',{x:s.x+13,y:s.y-12,fill:'#99732f','font-size':12,'paint-order':'stroke',stroke:'white','stroke-width':3},marks);t.textContent=snapHint.hint||'';}
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
  for(const p of state.points){if(!visibleOnBoard(p)||!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);const mark=markForPoint(p,q,straightEdges,noCross);
