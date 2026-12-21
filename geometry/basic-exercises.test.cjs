@@ -266,7 +266,7 @@ test('exact-angle guides extend the given ray at most once and keep AVB across t
   const b=solve(p.key),steps=b.construction.steps;
   assert.equal(steps[0].text,'↦VA');
   assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='line')).length,Number(both.includes(d)));
-  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='angle')).length,1);
+  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='angle')).length,d===135?2:1);
   assert.ok(!steps.some(s=>/^↦VZ/.test(s.text)));
   if(both.includes(d)){
    const before=A.at(b.construction,1),after=A.at(b.construction,2),[piece]=D.plan(before,after);
@@ -274,6 +274,25 @@ test('exact-angle guides extend the given ray at most once and keep AVB across t
    assert.ok(piece.b.x<piece.a.x,'the old right arm must not be redrawn');
   }
   const count=steps.length;
-  assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:13,150:10}[d],p.id+' '+count);
+  assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:15,150:10}[d],p.id+' '+count);
  }
+});
+
+test('135° separates locating Z, constructing the right angle and bisecting it',()=>{
+ const {scene,construction:{steps}}=solve('angle-135');
+ const V=named(scene,'V'),Z=named(scene,'Z'),P=named(scene,'P'),Q=named(scene,'Q');
+ const arcs=scene.objects.filter(o=>o.type==='arc');
+ const [L1,L2,L3,L4,L5,L6]=arcs;
+ assert.equal(arcs.length,6);
+ assert.equal(L1.center,V.id);assert.ok(L1.sweep<Math.PI/6);
+ assert.ok([Z.dep.a,Z.dep.b].includes(L1.id));
+ const right=steps.findIndex(s=>s.text==='∡ZVD; |∡ZVD| = 90°');
+ const when=o=>steps.findIndex(s=>s.patch.o.some(item=>item.id===o.id));
+ assert.ok(when(L1)<when(L2)&&when(L2)<when(L3)&&when(L3)<right&&right<when(L4)&&when(L4)<when(L5)&&when(L5)<when(L6));
+ assert.equal(L4.center,V.id);
+ assert.ok([P.dep.a,P.dep.b].includes(L4.id));assert.ok([Q.dep.a,Q.dep.b].includes(L4.id));
+ assert.ok(![P.dep.a,P.dep.b,Q.dep.a,Q.dep.b].includes(L1.id));
+ close(G.dist(V,scene.points.find(p=>p.id===L4.through)),2);
+ assert.ok(G.dist(V,scene.points.find(p=>p.id===L4.through))<G.dist(V,scene.points.find(p=>p.id===L1.through)));
+ assert.ok(!steps.some(s=>s.text.startsWith('↦VZ')));
 });
