@@ -274,6 +274,6 @@ test('exact-angle guides extend the given ray at most once and keep AVB across t
    assert.ok(piece.b.x<piece.a.x,'the old right arm must not be redrawn');
   }
   const count=steps.length;
-  assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:13,150:12}[d],p.id+' '+count);
+  assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:13,150:10}[d],p.id+' '+count);
  }
 });

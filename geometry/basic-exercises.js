@@ -249,15 +249,22 @@
    const ray=line(V,X,'','ray',false,name+' ⟂ '+p.name);
    return {M:meet(ray,l,'M'),Z};
   }
-  function angle120From(V,A,p,target=120){
+  function angle120From(V,A){
    const r=G.dist(V,A),ref=measure(V,A),at=degrees=>G.radial(V,r,-degrees*Math.PI/180);
-   // Reuse the same circumference for the two transfers, and for Z at 180°.
-   const both=target===150,l=arc(V,r,at(both?120:90),ref,both?1.22:.73);
+   // One arc contains both points at 60° and 120°.
+   const l=arc(V,r,at(90),ref,.73);
    const M=meet(l,arc(A,r,at(60),ref),'M');
-   const N=meet(l,arc(M,r,at(120),ref),both?'N':'B');
-   if(!both){angle(A,V,N,120,true);return;}
-   const Z=oppositeFrom(V,A,p,l),B=bisectorCrossing(V,N,Z,'B');
-   angle(A,V,B,150,true);
+   const B=meet(l,arc(M,r,at(120),ref),'B');
+   angle(A,V,B,120,true);
+  }
+  function angle150From(V,A,p){
+   const r=G.dist(V,A),ref=measure(V,A),at=degrees=>G.radial(V,r,-degrees*Math.PI/180);
+   // Construct 30° from the opposite direction rather than first constructing 120° from A.
+   // Z and the equilateral-triangle vertex use the same arc centered at V.
+   const l=arc(V,r,at(150),ref,.75);
+   const Z=oppositeFrom(V,A,p,l);
+   const N=meet(l,arc(Z,r,at(120),ref),'N');
+   angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
   const extension=Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
@@ -291,7 +298,7 @@
   }
   case 'angle-120':case 'angle-150':{
    const {V,A,arm}=baseArm(key==='angle-150');
-   angle120From(V,A,arm,key==='angle-120'?120:150);
+   if(key==='angle-120')angle120From(V,A);else angle150From(V,A,arm);
    break;
   }
   case 'altitude':case 'median':case 'midline':{
