@@ -4,6 +4,40 @@
  const tau=2*Math.PI;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const smooth=x=>x*x*(3-2*x);
+ // The stroke domain, not merely its supporting line, determines whether ink is new.
+ function uncoveredStraight(stroke,existing){
+  const u=G.sub(stroke.b,stroke.a),len=G.len(u),e=1e-5;
+  if(len<=e)return [];
+  const axis=G.mul(u,1/len),at=t=>G.add(stroke.a,G.mul(axis,t));
+  const project=p=>G.dot(G.sub(p,stroke.a),axis);
+  const domain=c=>{
+   const a=project(c.a),b=project(c.b),dir=Math.sign(b-a)||1;
+   if(c.type==='line')return [-Infinity,Infinity];
+   const end=c.type!=='ray'?b:Number.isFinite(c.visualLength)&&c.visualLength>0?a+c.visualLength*dir:dir*Infinity;
+   return [Math.min(a,end),Math.max(a,end)];
+  };
+  const full=domain(stroke);
+  let pieces=[full];
+  for(const old of existing){
+   const v=G.sub(old.b,old.a);
+   if(G.len(v)<=e||Math.abs(G.cross(axis,G.mul(v,1/G.len(v))))>1e-6||
+      [old.a,old.b].some(p=>Math.abs(G.cross(axis,G.sub(p,stroke.a)))>e))continue;
+   const [l,h]=domain(old);
+   pieces=pieces.flatMap(([a,b])=>{
+    if(h<=a+e||l>=b-e)return [[a,b]];
+    const remain=[];
+    if(l>a+e)remain.push([a,l]);
+    if(h<b-e)remain.push([h,b]);
+    return remain;
+   });
+   if(!pieces.length)break;
+  }
+  if(pieces.length===1&&pieces[0][0]===full[0]&&pieces[0][1]===full[1])return [stroke];
+  const piece={...stroke};delete piece.visualLength;
+  return pieces.map(([lo,hi])=>!Number.isFinite(lo)?{...piece,type:'ray',a:at(hi),b:at(hi-1)}:
+   !Number.isFinite(hi)?{...piece,type:'ray',a:at(lo),b:at(lo+1)}:
+    {...piece,type:'segment',a:at(lo),b:at(hi)});
+ }
  function plan(previous,next,resolvePoint=null){
   const was=new Set(previous.objects.map(o=>o.id)),points=new Map(next.points.map(p=>[p.id,p]));
   const pos=resolvePoint||((id)=>points.get(id));
@@ -56,26 +90,38 @@
    // Older shared drawings already contain the midpoint. Never show a ruler measuring along the edge.
    return {...data,instrument:'set-square',crossings:[]};
   }
+  const appearanceOf=o=>({color:o.color||'#000000',width:o.width||1.1,dash:o.dash||'solid'});
+  const prior=[];
+  for(const o of previous.objects){
+   if(o.hidden||o.sketch||o.sketchAuto)continue;
+   const appearance=appearanceOf(o);
+   const keys=o.type==='angle'?[o.id+':arm',o.id]:o.type==='polygon'?o.vertices.map((_,i)=>o.id+':'+i):[o.id];
+   for(const k of keys){const c=straight(k);if(c)prior.push({...c,appearance});}
+  }
+  const unseen=(c,appearance)=>appearance.dash==='solid'?uncoveredStraight(c,prior.filter(p=>p.appearance.color===appearance.color&&p.appearance.dash==='solid')):[c];
   const items=[];
+
   for(const o of next.objects){
    if(was.has(o.id)||o.sketch||o.sketchAuto||o.hidden)continue;
-   const appearance={color:o.color||'#000000',width:o.width||1.1,dash:o.dash||'solid'};
+   const appearance=appearanceOf(o);
    if(['segment','line','parallel','perp','ray'].includes(o.type)){
     const c=straight(o.id);
-    if(c)items.push({...c,tool:o.type,appearance,duration:760,setup:.27,...(o.compassAxis?{guideCrossings:[c.a,c.b]}:{})});
+    if(c)for(const part of unseen(c,appearance))items.push({...part,tool:o.type,appearance,duration:760,setup:.27,...(o.compassAxis?{guideCrossings:[c.a,c.b]}:{})});
    }else if(o.type==='polygon'){
     for(let i=0;i<o.vertices.length;i++){
      const c=straight(o.id+':'+i);
-     if(c)items.push({...c,tool:'segment',appearance,duration:430,setup:.23});
+     if(c)for(const part of unseen(c,appearance))items.push({...part,tool:'segment',appearance,duration:430,setup:.23});
     }
    }else if(o.type==='angle'){
     const arm=straight(o.id+':arm'),end=straight(o.id);
     if(arm&&end){
+     const armInk=unseen(arm,appearance),endInk=unseen(end,appearance);
+     const start=Math.atan2(arm.b.y-arm.a.y,arm.b.x-arm.a.x);
      if(o.compassConstructed){
-      items.push({...end,tool:'ray',appearance,duration:760,setup:.27});
-      const start=Math.atan2(arm.b.y-arm.a.y,arm.b.x-arm.a.x);
+      for(const part of endInk)items.push({...part,tool:'ray',appearance,duration:760,setup:.27});
       items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
-     }else items.push({type:'angle',arm,end,angle:o.angle,appearance,duration:1150,setup:.39});
+     }else if(!armInk.length&&!endInk.length)items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
+     else items.push({type:'angle',arm,end,armInk,endInk,angle:o.angle,appearance,duration:1150,setup:.39});
     }
    }else if(o.type==='measure'){
     const [a,b,c]=o.refs.map(pos);
@@ -139,5 +185,5 @@
   const {c,r,start,sweep}=item;
   return {type:item.type==='circle'&&progress>=1?'circle':'arc',c,r,start,sweep:sweep*progress};
  }
- return {plan,sample,trace,visibleStraight};
+ return {plan,sample,trace,visibleStraight,uncoveredStraight};
 });

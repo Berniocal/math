@@ -58,15 +58,15 @@ test('segment axes are constructed by four separate compass arcs and bisect at a
 });
 test('an angle bisector makes equal angles; exact 60 and 30 degrees are obtained without a protractor',()=>{
  for(const key of ['angle-bisector','angle-60','angle-30','angle-90']){
-  const {scene}=solve(key),v=named(scene,'V'),a=named(scene,'A'),x=named(scene,'X'),b=named(scene,'B');
+  const {scene}=solve(key),v=named(scene,'V'),a=named(scene,'A'),b=named(scene,'B');
   const angle=(u,w)=>Math.abs(G.angleDelta(Math.atan2(u.y-v.y,u.x-v.x),Math.atan2(w.y-v.y,w.x-v.x)));
-  close(angle(a,x),key==='angle-bisector'?angle(x,b):(key==='angle-90'?Math.PI/2:key==='angle-60'?Math.PI/3:Math.PI/6));
-  assert.ok(scene.objects.some(o=>o.type==='arc'));
-  if(key==='angle-bisector'||key==='angle-30'){
+  if(key==='angle-bisector'){
+   const x=named(scene,'X');close(angle(a,x),angle(x,b));
    const P=named(scene,'P'),Q=named(scene,'Q');
    assert.equal(P.dep.b,Q.dep.b);
    assert.equal(scene.objects.find(o=>o.id===P.dep.b).center,v.id);
-  }
+  }else close(angle(a,b),Number(key.slice(6))*Math.PI/180);
+  assert.ok(scene.objects.some(o=>o.type==='arc'));
  }
 });
 test('height, median, midsegment and Thales-ratio constructions are exact',()=>{
@@ -112,7 +112,7 @@ test('basic sketches distinguish givens and outcomes without drawing the method'
 test('basic angle steps use native marks and the arc-shaped Czech notation',()=>{
  for(const degree of [30,45,60,90,120,135,150]){
   const baked=solve('angle-'+degree),last=baked.construction.steps.at(-1),angle=last.patch.o[0];
-  assert.equal(last.text,'∡AVX; |∡AVX| = '+degree+'°');
+  assert.equal(last.text,'∡AVB; |∡AVB| = '+degree+'°');
   assert.equal(angle.type,'angle');
   assert.equal(angle.showAngles,false);
   assert.equal(angle.compassConstructed,true);
@@ -253,5 +253,27 @@ test('locus branches and triangle circles correspond to the mathematical conditi
   const circle=s.objects.find(o=>o.type==='circle'&&o.center===O.id);
   const r=G.dist(O,s.points.find(p=>p.id===circle.through));
   for(const [a,b] of [[A,B],[B,C],[C,A]])close(key==='incircle'?G.dist(O,G.project(O,a,b)):G.dist(O,a),r);
+ }
+});
+
+
+test('exact-angle guides extend the given ray at most once and keep AVB across text, sketch and result',()=>{
+ const D=require('./replay-demo.js'),both=[45,90,135,150];
+ for(const d of [30,45,60,90,120,135,150]){
+  const p=B.find('bas-angle-'+d);
+  assert.equal(p.prompt,'Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti '+d+'°.');
+  assert.ok(p.sketch.angles.some(a=>a.slice(0,4).join(',')==='A,V,B,'+d));
+  const b=solve(p.key),steps=b.construction.steps;
+  assert.equal(steps[0].text,'↦VA');
+  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='line')).length,Number(both.includes(d)));
+  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='angle')).length,1);
+  assert.ok(!steps.some(s=>/^↦VZ/.test(s.text)));
+  if(both.includes(d)){
+   const before=A.at(b.construction,1),after=A.at(b.construction,2),[piece]=D.plan(before,after);
+   assert.equal(piece.type,'ray');assert.equal(piece.tool,'line');
+   assert.ok(piece.b.x<piece.a.x,'the old right arm must not be redrawn');
+  }
+  const count=steps.length;
+  assert.ok(count<={30:8,45:13,60:5,90:8,120:7,135:13,150:12}[d],p.id+' '+count);
  }
 });

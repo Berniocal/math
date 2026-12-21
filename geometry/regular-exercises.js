@@ -19,7 +19,7 @@
  const clockwise=(p,q)=>G.mod(Math.atan2(p.y,p.x)-Math.atan2(q.y,q.x),G.TAU);
  const catalogue=entries.map(([n,title,count])=>{
   const labels=letters.slice(0,n);
-  const prompt='Je dáno: kružnice se středem S a poloměrem 4 cm. '+
+  const prompt='Je dána kružnice se středem S a poloměrem 4 cm. '+
    'Pravítkem a kružítkem ji rozdělte na '+count+' stejných oblouků. Sousední dělicí body spojte v pravidelný mnohoúhelník.';
   const note=n===10?'Délku strany desetiúhelníku získáš ze stejné pomocné konstrukce jako u pětiúhelníku. Při přenášení tětivy začni ze dvou protilehlých bodů.':
    n===6?'Přenášej vzdálenost ze dvou protilehlých bodů, z každého na obě strany.':

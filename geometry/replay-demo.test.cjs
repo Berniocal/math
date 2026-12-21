@@ -56,3 +56,31 @@ test('a dependent point is animated at its resolved position and ink keeps origi
  assert.deepEqual(stroke.appearance,{color:'#cc2288',dash:'dashed',width:4});
  assert.deepEqual(D.plan(before,{...after,objects:[]},lookup)[0].points,[{x:5,y:0}]);
 });
+
+test('already drawn rays and polygon sides are not redrawn; a line only adds the opposite part',()=>{
+ const points=[{id:'p',x:0,y:0,label:'V'},{id:'a',x:5,y:0,label:'A'},{id:'b',x:-5,y:0,label:'B'},{id:'c',x:0,y:4,label:'C'}];
+ const ray={id:'old',type:'ray',a:'p',b:'a'};
+ const line={id:'ext',type:'line',a:'p',b:'a'};
+ const first={points,objects:[ray]};
+ const extension={points,objects:[ray,line]};
+ const [newPart]=D.plan(first,extension);
+ assert.equal(newPart.type,'ray');assert.equal(newPart.tool,'line');
+ assert.ok(newPart.b.x<newPart.a.x);
+ const closed={id:'end',type:'polygon',vertices:['a','b','c']};
+ assert.equal(D.plan(extension,{points,objects:[ray,line,closed]}).length,2);
+ const s=(a,b)=>({type:'segment',a:{x:a,y:0},b:{x:b,y:0}});
+ assert.deepEqual(D.uncoveredStraight(s(0,10),[s(2,5),s(4,8)]),[s(0,2),s(8,10)]);
+ assert.deepEqual(D.uncoveredStraight(s(0,10),[s(0,5),s(5,10)]),[]);
+});
+
+test('drawing an angle from an existing arm only animates new strokes',()=>{
+ const points=[{id:'v',x:0,y:0,label:'V'},{id:'a',x:5,y:0,label:'A'},{id:'b',x:0,y:-4,label:'B'}];
+ const first={id:'p',type:'line',a:'v',b:'a'},second={id:'q',type:'ray',a:'v',b:'b'};
+ const angle={id:'o',type:'angle',vertex:'v',arm:'a',end:'b',angle:-Math.PI/2};
+ const before={points,objects:[first]},after={points,objects:[first,angle]};
+ const [item]=D.plan(before,after);
+ assert.equal(item.type,'angle');
+ assert.deepEqual(item.armInk,[]);
+ assert.equal(item.endInk.length,1);
+ assert.deepEqual(D.plan({points,objects:[first,second]},{points,objects:[first,second,angle]}).map(x=>x.type),['angleMark']);
+});

@@ -37,7 +37,7 @@
    const p=point({x,y},label,dep);
    step(label+'; '+caption,[p]);return p;
   };
-  const base=(name,y=0)=>line(at(-3.5,y),at(3.5,y),name,'line',false,'daná přímka');
+  const base=(name,y=0)=>line(at(-3.5,y),at(3.5,y),name,'line',false,null);
   const offset=(p,a,d,names=['q','U','W','r','s'])=>{
    const q=derived('perp',p,a,names[0]),vec=G.sub(q.b,q.a),unit=G.mul(vec,1/G.len(vec));
    return [-1,1].map((s,i)=>{
@@ -65,7 +65,7 @@
   case 'locus-crossing-lines':{
    const v={x:0,y:0};
    const p=base('p'),d={x:3*Math.cos(legAngle),y:-3*Math.sin(legAngle)};
-   const q=line(at(-d.x,-d.y),at(d.x,d.y),'q','line',false,'daná přímka');
+   const q=line(at(-d.x,-d.y),at(d.x,d.y),'q','line',false,null);
    const O=meet(p,q,'O'),R=2;
    const ab=arc(O,R,G.radial(v,R,-legAngle/2),'2 cm',legAngle/2+.1);
    const A=meet(ab,p,'A'),B=meet(ab,q,'B');
@@ -111,7 +111,7 @@
   }
   case 'locus-two-line-distances':{
    const p=base('p'),a=-75*Math.PI/180,d={x:3*Math.cos(a),y:3*Math.sin(a)};
-   const q=line(at(-d.x,-d.y),at(d.x,d.y),'q','line',false,'daná přímka');
+   const q=line(at(-d.x,-d.y),at(d.x,d.y),'q','line',false,null);
    const O=meet(p,q,'O');
    const ps=offset(p,O,3.2,['v','P_1','P_2','p_1','p_2']);
    const qs=offset(q,O,1,['w','Q_1','Q_2','q_1','q_2']);
