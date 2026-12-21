@@ -162,3 +162,36 @@ test('two labeled altitudes and two labeled medians intersect in their centers; 
  const refs=[['A','B'],['B','C'],['A','C']].map(([a,b])=>G.dist(named(scene,a),named(scene,b))/2).sort((a,b)=>a-b);
  sections.map(o=>G.dist(scene.points.find(p=>p.id===o.a),scene.points.find(p=>p.id===o.b))).sort((a,b)=>a-b).forEach((value,i)=>close(value,refs[i]));
 });
+
+test('midpoint animation guides the pencil along the perpendicular through the actual compass crossings',()=>{
+ const demo=require('./replay-demo.js');
+ function previewAt(baked,i){return demo.plan(A.at(baked.construction,i),A.at(baked.construction,i+1))[0];}
+ for(const key of ['median','midline']){
+  const baked=solve(key),{steps}=baked.construction;
+  const placements=steps.flatMap((step,i)=>step.patch.p.some(p=>p.rulerTick)?[i]:[]);
+  assert.equal(placements.length,key==='median'?2:3);
+  assert.ok(baked.scene.objects.every(o=>o.type!=='line'&&o.type!=='perp'),key);
+  for(const i of placements){
+   const p=steps[i].patch.p[0],guide=previewAt(baked,i);
+   assert.equal(guide.type,'rulerTick');assert.equal(guide.instrument,'set-square');
+   assert.equal(guide.crossings.length,1);const [x]=guide.crossings;
+   assert.ok(p.rulerGuide.arcs.every((key,position)=>key===steps[i-2+position].patch.o[0].id),key);
+   close(G.dist(x,guide.edge.a),G.dist(x,guide.edge.b));
+   close(G.dot(G.sub(guide.edge.b,guide.edge.a),G.sub(x,p)),0);
+   close(G.dist(p,guide.edge.a),G.dist(p,guide.edge.b));
+  }
+ }
+ for(const key of ['midpoint','locus-two-points']){
+  const baked=solve(key),{steps}=baked.construction, axisIndex=steps.findIndex(s=>s.patch.o[0]?.compassAxis);
+  assert.ok(axisIndex>0);
+  const axis=previewAt(baked,axisIndex),mark=previewAt(baked,steps.length-1);
+  assert.equal(axis.type,'line');assert.equal(axis.appearance.dash,'dashdot');
+  assert.equal(mark.type,'rulerTick');assert.equal(mark.instrument,'straight');
+  assert.deepEqual(axis.guideCrossings,mark.crossings);
+  close(G.cross(G.sub(mark.at,axis.a),G.sub(axis.b,axis.a)),0);
+  close(G.dot(G.sub(mark.edge.b,mark.edge.a),G.sub(axis.b,axis.a)),0);
+  const axisEarly=A.at(baked.construction,axisIndex);
+  assert.equal(axisEarly.objects.filter(x=>x.type==='arc').length,4);
+  assert.ok(!axisEarly.objects.some(x=>x.compassAxis));
+ }
+});

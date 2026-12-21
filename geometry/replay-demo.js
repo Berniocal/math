@@ -1,5 +1,5 @@
 /* A reversible visual preview of one native construction step. */
-((root,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryReplayDemo=api;})(globalThis,()=>{
+((root,factory)=>{const cjs=typeof module==='object'&&module.exports;const api=factory(cjs?require('./core.js'):root.Geometry);if(cjs)module.exports=api;else root.GeometryReplayDemo=api;})(globalThis,(G)=>{
  'use strict';
  const tau=2*Math.PI;
  const clamp=x=>Math.max(0,Math.min(1,x));
@@ -30,13 +30,39 @@
    }else{a=pos(o.a);b=pos(o.b);}
    return two(a,b)?{type:o.type==='angle'?'ray':o.type==='polygon'?'segment':o.type,a,b,visualLength:o.worksheetRayLimit}:null;
   }
+  function circular(id){
+   const o=objects.get(id);
+   if(!o||o.type!=='arc'&&o.type!=='circle')return null;
+   const c=pos(o.center),p=pos(o.through);
+   if(!two(c,p))return null;
+   const r=G.dist(c,p),heading=Math.atan2(p.y-c.y,p.x-c.x);
+   const start=o.startFromThrough||o.type==='circle'?heading:o.start,sweep=o.type==='circle'?tau:o.sweep;
+   return Number.isFinite(start)&&Number.isFinite(sweep)?{type:o.type,c,r,start,sweep}:null;
+  }
+  function rulerAt(p,at){
+   if(!p.rulerTick)return null;
+   const g=p.rulerGuide,edge=straight(g?.edge??(p.dep?.kind==='ratio'?p.dep.edge:null));
+   if(!edge)return null;
+   const data={type:'rulerTick',at,edge,duration:740,setup:.43};
+   if(Array.isArray(g?.through)&&g.through.length===2){
+    const crossings=g.through.map(pos);
+    if(two(...crossings))return {...data,instrument:'straight',crossings};
+   }
+   if(Array.isArray(g?.arcs)&&g.arcs.length===2){
+    const arcs=g.arcs.map(circular);
+    const crossings=arcs.every(Boolean)?G.intersections(...arcs):[];
+    if(crossings.length===1)return {...data,instrument:'set-square',crossings};
+   }
+   // Older shared drawings already contain the midpoint. Never show a ruler measuring along the edge.
+   return {...data,instrument:'set-square',crossings:[]};
+  }
   const items=[];
   for(const o of next.objects){
    if(was.has(o.id)||o.sketch||o.sketchAuto||o.hidden)continue;
    const appearance={color:o.color||'#000000',width:o.width||1.1,dash:o.dash||'solid'};
    if(['segment','line','parallel','perp','ray'].includes(o.type)){
     const c=straight(o.id);
-    if(c)items.push({...c,tool:o.type,appearance,duration:760,setup:.27});
+    if(c)items.push({...c,tool:o.type,appearance,duration:760,setup:.27,...(o.compassAxis?{guideCrossings:[c.a,c.b]}:{})});
    }else if(o.type==='polygon'){
     for(let i=0;i<o.vertices.length;i++){
      const c=straight(o.id+':'+i);
@@ -74,9 +100,8 @@
   const born=[],ticks=[];
   for(const p of added){
    const at=pos(p.id);if(!usable(at))continue;
-   const edge=p.rulerTick&&p.dep?.kind==='ratio'&&straight(p.dep.edge);
-   if(edge)ticks.push({type:'rulerTick',at,edge,duration:620,setup:.36});
-   else born.push(at);
+   const tick=rulerAt(p,at);
+   if(tick)ticks.push(tick);else born.push(at);
   }
   return born.length?[{type:'point',points:born,duration:420,setup:0},...ticks]:ticks;
 

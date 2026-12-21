@@ -569,11 +569,13 @@ function tickPath(p,normal){
  return `M${p.x-dx} ${p.y-dy}L${p.x+dx} ${p.y+dy}`;
 }
 function markForPoint(p,q,straightEdges,excluded){
- if(p.owner||p.dep?.kind==='intersection'||excluded.has(p.id))return null;
- if(p.rulerTick&&p.dep?.kind==='ratio'){
-  const c=straightEdges.find(c=>c.key===p.dep.edge);
+ if(p.owner||excluded.has(p.id))return null;
+ if(p.rulerTick){
+  const key=p.rulerGuide?.edge??(p.dep?.kind==='ratio'?p.dep.edge:null);
+  const c=straightEdges.find(c=>c.key===key);
   if(c){const v=G.sub(c.b,c.a),len=G.len(v);if(len>=G.EPS)return {x:-v.y/len,y:v.x/len};}
  }
+ if(p.dep?.kind==='intersection')return null;
  let unit=null;
  for(const c of straightEdges){
   const v=G.sub(c.b,c.a),len=G.len(v);if(len<G.EPS)continue;
@@ -1004,11 +1006,11 @@ function scaledSetSquare(corner,leg,d,mode,parent=svg){
  el('path',{d:`M0 0L${d/2} ${d/2}`,stroke:'#85455a','stroke-width':1.5,'data-set-square-guide':'true'},g);
  el('path',{d:`M${d*.11} 0V${d*.11}H0`,stroke:'#557789','stroke-width':.85,fill:'none'},g);
 }
-function drawSetSquare(foot,direction,parent=svg){
+function drawSetSquare(foot,direction,parent=svg,{span=setSquareSize(),mode='perpendicular'}={}){
  const l=G.len(direction);if(l<G.EPS)return;
- const d=setSquareSize(),edge=G.mul(direction,1/l),axis={x:edge.y,y:-edge.x};
+ const d=span,edge=G.mul(direction,1/l),axis={x:edge.y,y:-edge.x};
  const firstLeg={x:(axis.x+axis.y)/Math.SQRT2,y:(axis.y-axis.x)/Math.SQRT2};
- scaledSetSquare(G.sub(foot,G.mul(axis,px(d/Math.SQRT2))),firstLeg,d,'perpendicular',parent);
+ scaledSetSquare(G.sub(foot,G.mul(axis,px(d/Math.SQRT2))),firstLeg,d,mode,parent);
 }
 function parallelInstrumentGeometry(base,target,anchor){
  const raw=G.sub(base.b,base.a),length=G.len(raw);if(length<G.EPS)return null;
@@ -2777,19 +2779,41 @@ function renderReplayDemo(part){
  const layer=el('g',{'data-replay-preview':item.type,'pointer-events':'none','aria-hidden':'true'});
  const low=fromScreen({x:0,y:0}),high=fromScreen({x:size.w,y:size.h});
  const bounds={l:low.x,t:low.y,r:high.x,b:high.y};
- const bottom=shape=>api.visibleStraight(shape,bounds);
+ const bottom=shape=>{
+  if(shape.guideCrossings){
+   const [a,b]=shape.guideCrossings,v=G.sub(b,a),len=G.len(v);
+   if(len>G.EPS){const pad=G.mul(v,.3/len);return [G.sub(a,pad),G.add(b,pad)];}
+  }
+  return api.visibleStraight(shape,bounds);
+ };
  const ink=(shape,curve,mask=false)=>{
   if(!curve)return;
   el('path',{d:pathFor(curve),...style(shape.appearance),'data-replay-stroke':shape.type,
    mask:mask&&svg.querySelector('#worksheetLineMask')?'url(#worksheetLineMask)':null},layer);
  };
+ const pencil=tip=>{
+  const shaft=el('g',{'data-replay-pencil':'true'},layer);
+  el('path',{d:`M${tip.x} ${tip.y}l8 -16 4 2 -12 14Z`,fill:'#dda551',stroke:'#825628','stroke-width':.85},shaft);
+  el('circle',{cx:tip.x,cy:tip.y,r:1.55,fill:'#242932'},shaft);
+ };
+ const tickStroke=(shape,amount)=>{
+  const q=toScreen(shape.at),v=G.sub(shape.edge.b,shape.edge.a),l=G.len(v);
+  if(l<G.EPS)return null;
+  const n={x:-v.y/l,y:v.x/l};
+  return [G.add(q,G.mul(n,-4.5)),G.add(q,G.mul(n,-4.5+9*amount))];
+ };
+ const rulerThrough=([a,b],offset,mode)=>{
+  const dir=G.sub(b,a),length=G.len(dir);if(length<G.EPS)return;
+  const u=G.mul(dir,1/length),shift=G.mul({x:-u.y,y:u.x},offset);
+  const marker=el('g',{'data-replay-guide':mode},layer);
+  drawRuler(G.add(G.sub(a,G.mul(u,.35)),shift),dir,null,marker,Math.max(3,Math.ceil(length+.7)));
+ };
  const draw=(shape,amount)=>{
   if(amount<=0||shape.type==='point')return;
   if(shape.type==='rulerTick'){
-   const q=toScreen(shape.at),v=G.sub(shape.edge.b,shape.edge.a),l=G.len(v);
-   if(l<G.EPS)return;
-   const n={x:-v.y/l,y:v.x/l};
-   el('path',{d:tickPath(q,G.mul(n,amount)),stroke:'#000000','stroke-width':1.55,'stroke-linecap':'round','data-replay-stroke':'rulerTick'},layer);return;
+   const ends=tickStroke(shape,amount);
+   if(ends){const [a,b]=ends;el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,stroke:'#000000','stroke-width':1.55,'stroke-linecap':'round','data-replay-stroke':'rulerTick'},layer);}
+   return;
   }
   if(shape.type==='angleMark'){
    const {c,start,sweep,appearance}=shape;
@@ -2819,9 +2843,18 @@ function renderReplayDemo(part){
  }
  if(!state.settings.showInstruments||item.rightMark||item.noInstrument)return;
  if(item.type==='rulerTick'){
-  const dir=G.sub(item.edge.b,item.edge.a),l=G.len(dir);
-  if(l>G.EPS){const offset=G.mul({x:-dir.y/l,y:dir.x/l},px(18)*(1-settle));
-   drawRuler(G.add(item.edge.a,offset),dir,null,layer,Math.ceil(l));}
+  if(item.instrument==='straight')rulerThrough(item.crossings,px(18)*(1-settle),'midpoint-straight');
+  else{
+   const base=G.sub(item.edge.b,item.edge.a),l=G.len(base);
+   if(l>G.EPS){
+    const along=G.mul(base,1/l),n={x:-along.y,y:along.x};
+    const hit=item.crossings[0],distance=hit?G.dist(hit,item.at)*view.scale:0;
+    const direction=hit&&G.dot(G.sub(hit,item.at),n)<0?G.mul(n,-1):n;
+    const foot=G.add(item.at,G.mul(along,px(18)*(1-settle)));
+    drawSetSquare(foot,direction,layer,{span:Math.max(setSquareSize(),(distance+12)*Math.SQRT2),mode:'midpoint'});
+   }
+  }
+  if(progress>0){const ends=tickStroke(item,progress);if(ends)pencil(ends[1]);}
  }else if(item.type==='angleMark'){
   drawAngleInstrument(item.c,item.arm,item.sweep<0?-1:1,Math.abs(item.sweep)*180/Math.PI,layer);
  }else if(item.type==='angle'){
@@ -2841,11 +2874,10 @@ function renderReplayDemo(part){
   else if(item.tool==='parallel'){
    const base=item.base,foot=G.project(item.a,base.a,base.b);
    drawParallelInstruments(base,G.add(foot,G.mul(G.sub(item.a,foot),settle)),item.a,layer);
-  }else drawRuler(G.add(a,approach),dir,null,layer,item.type==='segment'?Math.max(4,Math.min(30,Math.ceil(length+1))):rulerLength(length));
+  }else if(item.guideCrossings)rulerThrough(item.guideCrossings,px(20)*(1-settle),'segment-bisector');
+  else drawRuler(G.add(a,approach),dir,null,layer,item.type==='segment'?Math.max(4,Math.min(30,Math.ceil(length+1))):rulerLength(length));
   if(progress>0){
-   const tip=toScreen(G.add(a,G.mul(dir,progress))),shaft=el('g',{'data-replay-pencil':'true'},layer);
-   el('path',{d:`M${tip.x} ${tip.y}l8 -16 4 2 -12 14Z`,fill:'#dda551',stroke:'#825628','stroke-width':.85},shaft);
-   el('circle',{cx:tip.x,cy:tip.y,r:1.55,fill:'#242932'},shaft);
+   pencil(toScreen(G.add(a,G.mul(dir,progress))));
   }
  }else{
   const c=G.add(item.c,{x:px(18)*(1-settle),y:-px(33)*(1-settle)});
