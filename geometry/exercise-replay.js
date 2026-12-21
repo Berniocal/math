@@ -840,13 +840,20 @@
      const ref=['parallel','perp'].includes(piece.type)&&S.objects.find(o=>o.id===piece.base&&o.type==='segment');
      return ref&&on(angleDir(byId.get(ref.a),byId.get(ref.b))+(piece.type==='perp'?Math.PI/2:0));
     };
-    const secondArm=exercise.id==='tri-b-gamma-ta'&&S.objects.find(o=>o.type==='angle'&&o.vertex===B.id&&
-     Math.abs(delta(angleDir(B,byId.get(o.end)),angleDir(B,A)))<.0002);
-    const line=secondArm||(exercise.id==='tri-b-va-ta'&&S.objects.find(common))||object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
+    // A transfer can use the existing continuation of an angle arm; it
+    // need not create a coincident line or a new numbered construction.
+    let reusedArm=null;
+    for(const o of S.objects){
+     if(o.type!=='angle'||o.sketch||o.hidden||o.vertex!==B.id)continue;
+     if(Number.isFinite(o.worksheetRayLimit)&&distance(B,P)>o.worksheetRayLimit+.0002)continue;
+     const arm=['arm','end'].find(key=>byId.get(o[key])&&Math.abs(delta(angleDir(B,byId.get(o[key])),angleDir(B,A)))<.0002);
+     if(arm){reusedArm={o,arm};break;}
+    }
+    const line=reusedArm?.o||(exercise.id==='tri-b-va-ta'&&S.objects.find(common))||object(lineKey,'helper',{type:'line',a:B.id,b:A.id,label:curveLabel(lineKey,'line'),labelOverride:true});
     const r=distance(A,B),start=angleDir(A,P)-Math.PI/8,sweep=Math.PI/4,V=radial(A,r,start);
     const arc=object(arcKey,'helper',{type:'arc',center:A.id,through:pid(V.x,V.y),start,sweep,startFromThrough:true,
      label:curveLabel(arcKey,'arc'),labelOverride:true,worksheetRadiusRef:B.id});
-    P.worksheetTransfer={center:A.id,source:B.id,line:line.id,arc:arc.id,...(secondArm?{arm:'end'}:{})};
+    P.worksheetTransfer={center:A.id,source:B.id,line:line.id,arc:arc.id,...(reusedArm?{arm:reusedArm.arm}:{})};
    }
    const outlines=[];
    if(order.length>=3){
