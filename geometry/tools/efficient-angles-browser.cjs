@@ -16,7 +16,8 @@ const url=process.env.GEOM_URL||'http://127.0.0.1:8809/geometry/';
    assert.ok(!note.includes('↦'));
    const labels=await p.locator('#constructionSteps button').allTextContents();
    assert.equal(labels[0],'↦VA');
-   assert.equal(labels.at(-1),'∡AVB; |∡AVB| = '+d+'°');
+   assert.equal(labels.at(-2),'∡AVB; |∡AVB| = '+d+'°');
+   assert.equal(labels.at(-1),'Zvýraznění výsledku');
    assert.equal(labels.filter(x=>x.startsWith('p;')).length,Number([45,90,135,150].includes(d)));
    assert.ok(!labels.some(x=>x.startsWith('↦VZ')));
    if(d===135){
