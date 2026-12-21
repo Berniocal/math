@@ -20,8 +20,8 @@ function draftStore(){
 }
 const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
-const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map();
-const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:2,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
+const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map(),DEFAULT_STROKE=1.5;
+const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,strokeDefaultsVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:DEFAULT_STROKE,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
 let state=initial(),view={x:0,y:0,scale:phoneScale()},size={w:900,h:550},tool='select',family='triangle',selected=null,pending={},mouse=null,snapHint=null,drag=null,space=false,editing=null;
 let multiSelection=new Set(),pulseSerial=0,objectRotation=null;
 const selectedIds=()=>multiSelection.size?[...multiSelection]:selected?[selected]:[];
@@ -334,10 +334,10 @@ function rotateSelected(delta){
  transact(()=>{const p=S.rotate(o.vertices.map(id=>point(id)),delta);o.vertices.forEach((id,i)=>Object.assign(pBy(id),p[i]));});
 }
 function dashPattern(o,closedLength=0){
- return window.GeometryDashes?.pattern(o.dash||o.style?.dash||'solid',view.scale,o.width||o.style?.width||2,closedLength)||null;
+ return window.GeometryDashes?.pattern(o.dash||o.style?.dash||'solid',view.scale,o.width||o.style?.width||DEFAULT_STROKE,closedLength)||null;
 }
 function style(o,closedLength=0){
- const width=o.width||o.style?.width||2,recipe=dashPattern(o,closedLength);
+ const width=o.width||o.style?.width||DEFAULT_STROKE,recipe=dashPattern(o,closedLength);
  return {stroke:o.color||o.style?.color||'#000000','stroke-width':width,
   'stroke-dasharray':recipe?.rhythm.join(' ')||null,'stroke-dashoffset':recipe?.offset||null,
   'stroke-linecap':'round','stroke-linejoin':'round','shape-rendering':'geometricPrecision',fill:'none'};
@@ -420,14 +420,18 @@ function labelVisible(d){
 }
 // Parse the tiny notation without treating labels as HTML. Nested midpoint indices
 // can occur when the construction uses a half of a median.
-function appendNotation(parent,text,{svgText=false,italic=new Set(),legacy=false}={}){
+function appendNotation(parent,text,{svgText=false,italic=new Set(),joined=new Map(),legacy=false}={}){
  function plain(node,value){
   if(!italic.size||svgText){node.appendChild(document.createTextNode(value));return;}
   let cursor=0;
   for(const m of value.matchAll(/[\p{L}][\p{L}\p{N}_]*/gu)){
-   if(!italic.has(m[0]))continue;
+   const parts=joined.get(m[0]);
+   if(!parts&&!italic.has(m[0]))continue;
    node.appendChild(document.createTextNode(value.slice(cursor,m.index)));
-   const em=document.createElement('i');em.textContent=m[0];node.appendChild(em);
+   for(const part of parts||[m[0]]){
+    if(italic.has(part)){const em=document.createElement('i');em.textContent=part;node.appendChild(em);}
+    else node.appendChild(document.createTextNode(part));
+   }
    cursor=m.index+m[0].length;
   }
   node.appendChild(document.createTextNode(value.slice(cursor)));
@@ -486,9 +490,17 @@ function parallelMarkPath(c,avoid){
   const t=(16-a)/d,z=(limit-16-a)/d;lo=Math.max(lo,Math.min(t,z));hi=Math.min(hi,Math.max(t,z));
  }
  if(hi<lo)return null;
- const preferred=c.type==='segment'?Math.max(lo,Math.min(hi,len*.5)):(lo*.65+hi*.35);
- const clear=t=>{const q=G.add(o,G.mul(u,t));return !avoid.some(b=>q.x>=b.x-8&&q.x<=b.x+b.width+8&&q.y>=b.y-8&&q.y<=b.y+b.height+8);};
- const pos=[preferred,...[.50,.65,.25,.75,.15,.85,.05,.95].map(f=>lo+(hi-lo)*f)].find(clear);
+ // Use a margin inside the visible edge for lines and an outer quarter for segments.
+ // Keep the middle of a segment free for its midpoint construction.
+ const candidates=c.type==='segment'
+  ?[.23,.77,.30,.70,.16,.84,.35,.65].map(f=>len*f)
+  :[.12,.88,.18,.82,.25,.75].map(f=>lo+(hi-lo)*(u.x< -1e-8||Math.abs(u.x)<=1e-8&&u.y<0?1-f:f));
+ const clear=t=>{
+  if(t<lo||t>hi)return false;
+  const q=G.add(o,G.mul(u,t));
+  return !avoid.some(b=>q.x>=b.x-8&&q.x<=b.x+b.width+8&&q.y>=b.y-8&&q.y<=b.y+b.height+8);
+ };
+ const pos=candidates.find(clear);
  if(pos===undefined)return null;
  return [-3.8,3.8].map(t=>{
   const q=G.add(o,G.mul(u,pos+t)),a=G.add(q,G.mul(n,-5)),b=G.add(q,G.mul(n,5));
@@ -497,12 +509,14 @@ function parallelMarkPath(c,avoid){
 }
 function drawParallelMarks(parent,lineMask){
  const drawn=new Set();
+ const pointSeats=state.points.filter(p=>visibleOnBoard(p)&&pointIsShown(p)).map(p=>point(p.id)).filter(Boolean)
+  .map(p=>{const q=toScreen(p);return {x:q.x-4,y:q.y-4,width:8,height:8};});
  const masked=lineMask.mask?[...svg.querySelectorAll('#worksheetLineMask rect[fill="black"]')].map(e=>e.getBBox()):[];
  const item=key=>{
   if(typeof key!=='string')return null;
   const owner=oBy(key.split(':')[0]),c=owner&&!owner.hidden&&visibleOnBoard(owner)&&curve(key);
   if(!c?.a)return null;
-  const d=parallelMarkPath(c,c.type!=='segment'&&!isSketch(owner)?masked:[]);
+  const d=parallelMarkPath(c,c.type!=='segment'&&!isSketch(owner)?[...pointSeats,...masked]:pointSeats);
   return {owner,c,d};
  };
  for(const o of state.objects){
@@ -513,7 +527,7 @@ function drawParallelMarks(parent,lineMask){
    const {owner,c,d}=entry;
    if(!d||drawn.has(c.key))continue;
    el('path',{d,...(c.type!=='segment'&&!isSketch(owner)?lineMask:{}),fill:'none',
-    stroke:owner.color||'#000000','stroke-width':Math.max(1.35,Math.min(2.5,owner.width||2)),
+    stroke:owner.color||'#000000','stroke-width':Math.max(1.35,Math.min(2.5,owner.width||DEFAULT_STROKE)),
     'stroke-linecap':'round','pointer-events':'none','data-parallel-mark':c.key},parent);
    drawn.add(c.key);
   }
@@ -829,7 +843,7 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
   lines.push([a,b,pad]);
  };
  for(const c of placedCurves){
-  const o=oBy(c.key.split(':')[0]),pad=(o?.width||2)/2+1.4;
+  const o=oBy(c.key.split(':')[0]),pad=(o?.width||DEFAULT_STROKE)/2+1.4;
   if(c.a){const ends=straightEnds(c);if(ends)push(...ends,pad);}
   else{const center=toScreen(c.c),r=c.r*view.scale;
    if(center.x+r+pad<0||center.y+r+pad<0||center.x-r-pad>size.w||center.y-r-pad>size.h)continue;
@@ -924,13 +938,13 @@ function renderBoard(sketchOnly,locked){
  for(const o of state.objects){
   if(o.hidden||!visibleOnBoard(o))continue;
   if(o.type==='measure'){drawMeasureObject(o,objectsLayer,measureValues);continue;}
-  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,...lineMask,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...lineMask,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,lineMask);}}
+  if(o.type==='angle'){const c=curve(o.id+':arm');if(c){const d=pathFor(c);if(isSelected(o.id))el('path',{d,...lineMask,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...lineMask,...style(o),'data-object':o.id,'data-edge':o.id+':arm'},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,lineMask);}}
   if(o.type==='polygon'){const pts=o.vertices.map(p=>point(p));if(pts.some(p=>!p))continue;const coords=pts.map(toScreen),points=coords.map(p=>p.x+','+p.y).join(' ');el('polygon',{points,fill:'transparent','fill-opacity':0,stroke:'none','data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);
    const length=coords.reduce((sum,p,i)=>sum+G.dist(p,coords[(i+1)%coords.length]),0);
-   if(isSelected(o.id))el('polygon',{points,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'stroke-linejoin':'round','pointer-events':'none'},objectsLayer);
+   if(isSelected(o.id))el('polygon',{points,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'stroke-linejoin':'round','pointer-events':'none'},objectsLayer);
    el('polygon',{points,...style(o,length),'pointer-events':'none'},objectsLayer);protectPolygonDash(o,coords,objectsLayer,dashCrossings);
    o.vertices.forEach((_,i)=>{const c=curve(o.id+':'+i),d=pathFor(c);el('path',{d,fill:'none',stroke:'transparent','stroke-width':14,'data-edge':o.id+':'+i,'data-object':o.id,'data-sketch':isSketch(o)?'true':null},objectsLayer);});
-  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c),clip=c.a&&c.type!=='segment'&&!isSketch(o)?lineMask:{};if(isSelected(o.id))el('path',{d,...clip,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||2)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...clip,...style(o,!c.a&&(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01)?G.TAU*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,clip);el('path',{d,...clip,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
+  }else{const c=curve(o.id);if(!c)continue;const d=pathFor(c),clip=c.a&&c.type!=='segment'&&!isSketch(o)?lineMask:{};if(isSelected(o.id))el('path',{d,...clip,fill:'none',stroke:'#9cb6ff','stroke-width':(o.width||DEFAULT_STROKE)+6,opacity:.4,'pointer-events':'none'},objectsLayer);el('path',{d,...clip,...style(o,!c.a&&(c.type==='circle'||Math.abs(c.sweep)>=G.TAU-.01)?G.TAU*c.r*view.scale:0),'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);protectDash(o,c,objectsLayer,dashCrossings,clip);el('path',{d,...clip,fill:'none',stroke:'transparent','stroke-width':14,'data-object':o.id,'data-edge':c.a?o.id:null},objectsLayer);
    if(o.type==='arc'&&o.exerciseRightMark){
     const pt=toScreen(G.radial(c.c,c.r*.60,c.start+c.sweep/2));
     el('circle',{cx:pt.x,cy:pt.y,r:2,fill:o.color,'pointer-events':'none','data-right-angle':'dot'},marks);
@@ -952,7 +966,7 @@ function renderBoard(sketchOnly,locked){
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
  for(const p of state.points){if(!visibleOnBoard(p)||!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);const mark=markForPoint(p,q,straightEdges,noCross);
  if(mark){const isCross=mark==='cross';
-  el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||1.8,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
+  el('path',{[isCross?'data-point-cross':'data-point-tick']:p.id,d:isCross?`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`:tickPath(s,mark),stroke:color,'stroke-width':p.style?.width||DEFAULT_STROKE,'stroke-linecap':'round','pointer-events':'none'},pointLayer);
  }el('circle',{cx:s.x,cy:s.y,r:9,fill:'transparent','data-point':p.id,'data-sketch':isSketch(p)?'true':null,'data-resize':p.owner?true:null},pointLayer);}
  for(const o of state.objects){if(!visibleOnBoard(o))continue;drawLabel(o.id,labels);if(o.type==='polygon'&&o.sideLabels)o.sideLabels.forEach((_,i)=>drawLabel(o.id+':side:'+i,labels));}for(const p of state.points)if(!p.helper&&visibleOnBoard(p))drawLabel(p.id,labels);
  if(sketchOnly){placeDrawingLabels(labels,pointLayer,marks,true,locked);return;}
@@ -1151,7 +1165,7 @@ function flashSelection(ids){
   const o=oBy(id);if(!o)continue;
   let pieces=o.vertices?o.vertices.map((_,i)=>curve(o.id+':'+i)):o.type==='angle'?[curve(id+':arm'),curve(id)]:[curve(id)];
   if(o.type==='measure'){const pts=o.refs.map(pid=>point(pid));pieces=pts.slice(1).map((b,i)=>pts[i]&&b?{type:'segment',a:pts[i],b}:null);}
-  for(const c of pieces.filter(Boolean))el('path',{d:pathFor(c),...pen,'stroke-width':Math.max(7,(o.width||2)+5)},group);
+  for(const c of pieces.filter(Boolean))el('path',{d:pathFor(c),...pen,'stroke-width':Math.max(7,(o.width||DEFAULT_STROKE)+5)},group);
  }
  const token=pulseSerial;
  setTimeout(()=>{if(token===pulseSerial)clearSelectionPulse();},window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?320:640);
@@ -1536,7 +1550,7 @@ function refreshUI(){
  sketchButton.hidden=!!replaySource||!group.length;
  sketchButton.textContent=group.length&&group.every(id=>isSketch(oBy(id)||pBy(id)))?'Vrátit do postupu':'Označit jako náčrtek';
  $('selectionTitle').textContent=multiSelection.size?'Vybráno: '+multiSelection.size:obj?(isPoint?'Bod '+obj.label:'Vlastnosti: '+(obj.type==='polygon'?shapeTitle(obj):obj.label||'objekt')):'Vlastnosti nové kresby';
- $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('toggleSelectedVisibility').hidden=!group.length;$('delete').hidden=!group.length&&!pictureBy(selectedPicture);$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||2;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
+ $('newColor').value=state.defaults.color;$('transformSettings').hidden=obj?.type!=='polygon';$('toggleSelectedVisibility').hidden=!group.length;$('delete').hidden=!group.length&&!pictureBy(selectedPicture);$('color').value=styleObj?.color||'#000000';$('dash').value=styleObj?.dash||'solid';$('width').value=styleObj?.width||DEFAULT_STROKE;$('label').value=obj?.type==='polygon'?'':(obj&&labelDescriptor(obj.id)?.text)||obj?.label||'';$('label').disabled=!obj||obj.type==='polygon';
  $('colorButton').disabled=!!replaySource;if(replaySource)setColorPalette(false);
  $('colorPreview').style.backgroundColor=$('color').value;
  for(const b of $('colorPalette').querySelectorAll('[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===$('color').value));
@@ -1714,7 +1728,7 @@ $('compassRadius').addEventListener('input',confirmCompassInput);
 
 for(const key of ['showGrid','snapGrid','snapPoints','snapParts','snapObjects','snapArcFractions','showInstruments','autoNames'])$(key).addEventListener('change',()=>{transact(()=>{state.settings[key==='snapGrid'&&onMobile()?'mobileSnapGrid':key]=$(key).checked;});});
 $('gridStep').addEventListener('change',()=>{const step=Number($('gridStep').value);if(step>=.1&&step<=10){transact(()=>{state.settings.gridStep=step;});}else refreshUI();});
-$('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);$('zoomIn').addEventListener('click',()=>zoom(1.2));$('zoomOut').addEventListener('click',()=>zoom(1/1.2));$('cancel').addEventListener('click',()=>cancel());$('delete').addEventListener('click',deleteSelection);
+$('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);$('cancel').addEventListener('click',()=>cancel());$('delete').addEventListener('click',deleteSelection);
 function clearDrawing(){
  // In playback, restore the editable drawing before taking the undo snapshot.
  leaveReplay();setTool('select');
@@ -2538,8 +2552,7 @@ function constructionBaseName(key){
  return o?.label||key;
 }
 function parallelDistanceName(o,baseName=constructionBaseName(o.base)){
- const base=oBy(o.base.split(':')[0]);
- return ['line','parallel','perp'].includes(base?.type)?baseName+o.label:baseName+', '+o.label;
+ return baseName+o.label;
 }
 function describeParallel(o){
  const baseName=constructionBaseName(o.base),base=curve(o.base),through=point(o.through),description=o.label+'; '+o.label+' ∥ '+baseName;
@@ -2951,14 +2964,18 @@ function leaveReplay(){
 }
 function appendStepLabel(node,step){
  const text=printedIndices(step.text);
- const names=new Set();
+ const names=new Set(),joined=new Map();
  for(const o of step.patch?.o||[]){
-  for(const label of [o.label,o.base&&constructionBaseName(o.base),o.type==='parallel'&&parallelDistanceName(o)])
+  for(const label of [o.label,o.base&&constructionBaseName(o.base)])
    if(label&&/^[a-z]/.test(label))names.add(printedIndices(label));
+  if(o.type==='parallel'&&o.base){
+   const parts=[constructionBaseName(o.base),o.label].map(printedIndices);
+   joined.set(parts.join(''),parts);
+  }
  }
  for(const p of step.patch?.p||[])for(const label of constructionIntersection(p)||[])
   if(/^[a-z]/.test(label))names.add(printedIndices(label));
- appendNotation(node,text,{italic:names});
+ appendNotation(node,text,{italic:names,joined});
 }
 // Scroll only the construction panel, never the canvas or the browser page.
 function revealConstructionStep(){
@@ -3137,7 +3154,7 @@ function normalizeDuplicateLabels(data){
  patch(data.construction.base?.points);patch(data.construction.base?.objects);
  for(const step of Array.isArray(data.construction.steps)?data.construction.steps:[]){patch(step?.patch?.p);patch(step?.patch?.o);}
 }
-function normalize(data){const fresh=initial();data.notes=N.normalize(data.notes);data.pictures=I.normalize(data.pictures);data.settings={...fresh.settings,...data.settings};data.defaults={...fresh.defaults,...data.defaults};if(data.appearanceVersion!==4){if(data.appearanceVersion!==3&&data.defaults.color==='#355fe0')data.defaults.color='#000000';data.defaults.labelVisible=true;data.defaults.pointLabelsVisible=true;data.appearanceVersion=4;}if(data.labelPolicyVersion!==1){
+function normalize(data){const fresh=initial();data.notes=N.normalize(data.notes);data.pictures=I.normalize(data.pictures);data.settings={...fresh.settings,...data.settings};data.defaults={...fresh.defaults,...data.defaults};if(data.strokeDefaultsVersion!==1){if(data.defaults.width===2)data.defaults.width=DEFAULT_STROKE;data.strokeDefaultsVersion=1;}if(data.appearanceVersion!==4){if(data.appearanceVersion!==3&&data.defaults.color==='#355fe0')data.defaults.color='#000000';data.defaults.labelVisible=true;data.defaults.pointLabelsVisible=true;data.appearanceVersion=4;}if(data.labelPolicyVersion!==1){
  const migrate=(points,objects)=>{
   for(const point of points||[])if(!point.helper&&typeof point.labelVisible==='boolean'&&point.labelVisible!==data.defaults.pointLabelsVisible)point.legacyLabelOverride=point.labelVisible;
   for(const o of objects||[])if(typeof o.labelVisible==='boolean'&&o.labelVisible!==data.defaults.labelVisible)o.labelOverride=o.labelVisible;
@@ -3336,9 +3353,11 @@ function syncMobileLayout(){
  }
 }
 for(const button of document.querySelectorAll('[data-mobile-page]'))button.addEventListener('click',()=>setMobilePage(button.dataset.mobilePage));
+$('mobileZoomOut')?.addEventListener('click',()=>zoom(1/1.2));
+$('mobileZoomIn')?.addEventListener('click',()=>zoom(1.2));
 $('mobileFit')?.addEventListener('click',fit);
 $('mobilePlaceShape')?.addEventListener('click',()=>setMobilePage('canvas'));
-for(const [m,d] of [['mobileUndo','undo'],['mobileRedo','redo'],['mobileZoomOut','zoomOut'],['mobileZoomIn','zoomIn'],['mobilePrev','replayPrev'],['mobileNext','replayNext']]){
+for(const [m,d] of [['mobileUndo','undo'],['mobileRedo','redo'],['mobilePrev','replayPrev'],['mobileNext','replayNext']]){
  $(m)?.addEventListener('click',()=>$(d).click());
 }
 $('toolDrawer').addEventListener('click',e=>{

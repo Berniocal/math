@@ -380,7 +380,7 @@ test('constructed triangle keeps midpoint, circle, parallel and an actual inters
  mouse(a,'pointerdown',3,0);mouse(a,'pointerdown',Math.sqrt(5),-2);
  const steps=s.construction.steps;
  // Naming the midpoint by its segment leaves C available for the vertex.
- assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','S_{AB}; střed úsečky AB','k_1; (S_{AB}; 3 cm)','p; p ∥ AB; |AB, p| = 2 cm','C; C ∈ k_1 ∩ p','△ABC']);
+ assert.deepEqual(Array.from(steps.map(x=>x.text)),['AB; |AB| = 6 cm','S_{AB}; střed úsečky AB','k_1; (S_{AB}; 3 cm)','p; p ∥ AB; |ABp| = 2 cm','C; C ∈ k_1 ∩ p','△ABC']);
  assert.equal(steps.at(-1).patch.o.length,2);
  assert.ok(a.validConstruction(s.construction,s));
  a.showReplay(steps.length-1);assert.equal(a.getState().objects.length,3);assert.ok(a.pointIsShown(a.getState().points.find(x=>x.id===vertex.id)));
