@@ -63,6 +63,7 @@ const base=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
     await animated.goto(base+'?reseni=circ-chord-obtuse');
     await current(animated,'circ-chord-obtuse','guide');
     await animated.locator('#constructionSteps button').first().click();
+    await animated.waitForFunction(()=>window.GeometryExerciseBoard.current().index===1);
     await animated.locator('#replayNext').click();
     await animated.locator('[data-replay-preview=protractorMark] [data-protractor-reading]').filter({hasText:/^120°$/}).waitFor();
     await animated.waitForFunction(()=>window.GeometryExerciseBoard.current().index===2);
