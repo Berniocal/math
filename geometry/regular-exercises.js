@@ -27,7 +27,7 @@
   return {id:'reg-'+n,n,title:title+' · '+count+' dílů',cat:'Dělení kružnice',prompt,note,
    method:'Pravítko a kružítko · přesně',positioned:true,labels,
    // The sketch only supplies the circle and radius, never the division points.
-   sketch:{points:[['S',0,0,'S'],['A',.46,0,'A']],edges:[['S','A',true,false,'r',R]],circles:[['S','A']],angles:[]}};
+   sketch:{points:[['S',0,0,'S'],['A',.46,0,'']],edges:[['S','A',true,false,'r',R]],circles:[['S','A']],angles:[]}};
  });
  function framing(){return [{points:[[-1.42*R,-1.42*R],[1.42*R,1.42*R]],edges:[],circles:[[0,0,R]],arcs:[]}];}
  function build(problem,base,nextId){
@@ -37,13 +37,14 @@
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
   const makePoint=(q,label='',dep=null,visible=true)=>({id:id('p'),x:q.x,y:q.y,label,helper:!visible,labelOverride:visible,labelVisible:visible,style:{...pointStyle},...(dep?{dep}:{})});
-  const free=(q,label,text)=>{const a=makePoint(q,label);step(text||label+'; bod',[a]);return a;};
   const makeObject=(type,label,fields)=>({id:id('o'),type,label,labelOverride:!!label,...ink,...fields});
   let numArc=0;
-  const S=free(origin,'S'),A=free({x:R,y:0},'A','A; |SA| = 4 cm');
-  const k=makeObject('circle','k',{center:S.id,through:A.id,width:1.7});
-  step('k; (S; |SA|)',[],[k]);
+  const S=makePoint(origin,'S'),radiusPoint=makePoint({x:R,y:0},'',null,false);
+  const k=makeObject('circle','k',{center:S.id,through:radiusPoint.id,width:1.7});
+  step('k; (S; 4 cm)',[S,radiusPoint],[k]);
   const circle={type:'circle',c:S,r:R,key:k.id,name:'k'};
+  const A=makePoint(radiusPoint,'A',{kind:'curveAngle',edge:k.id,t:0});
+  step('A; A ∈ k (libovolně)',[A]);
   const vertices=[A];vertices.length=n;
   function straight(a,b,name){
    if(G.dist(a,b)<G.EPS)throw Error('Přímka vyžaduje dva různé body.');
@@ -114,11 +115,10 @@
    }
   }else if(n===5||n===10){
    const axis=straight(S,A,'p'),q=perpendicular(axis,S,'q'),Q=meet(circle,q,'Q',u=>u.y<0);
-   // Exact midpoint of SA via equal-radius intersections on each side.
-   const cross=G.intersections({type:'circle',c:S,r:R},{type:'circle',c:A,r:R});
-   const midpointMark=(aim,label)=>meet(compass(S,R,aim,'SA'),compass(A,R,aim,'SA'),label,()=>true);
-   const U=midpointMark(cross.find(u=>u.y<0),'U'),V=midpointMark(cross.find(u=>u.y>0),'V');
-   const M=meet(axis,straight(U,V,'r'),G.midpointLabel(S.label,A.label),()=>true,'střed úsečky AS'),d=G.dist(M,Q);
+   // The midpoint of the already determined segment is an elementary action.
+   const mid=G.mul(G.add(S,A),.5),M=makePoint(mid,'S_{SA}',{kind:'ratio',edge:axis.key,t:.5});
+   step(M.label+'; střed úsečky SA',[M]);
+   const d=G.dist(M,Q);
    const target=G.intersections(axis,{type:'circle',c:M,r:d}).find(u=>u.x<0);
    const T=meet(axis,compass(M,d,target,M.label+Q.label),'T',()=>true);
    if(n===5){

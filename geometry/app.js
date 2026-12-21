@@ -2072,6 +2072,30 @@ function nativeExerciseSteps(baked){
    return sideOutlines.has(o.id)?{...next,sideOutline:sideOutlines.get(o.id)}:next;
   };
   const rename=text=>text.replace(/\b[kl]_\d+\b/g,name=>numbers.get(name)||name);
+  // When the guide opens with a known circle, introducing its center is
+  // part of setting the compass, not a second numbered construction.
+  const [centerStep,circleStep]=steps,firstCircle=circleStep?.patch.o[0];
+  const center=centerStep?.patch.p.find(p=>p.id===firstCircle?.center);
+  if(center&&firstCircle?.type==='circle'&&centerStep.patch.p.filter(p=>p.label&&!p.helper).length===1&&
+     /^.+; bod$/.test(centerStep.text)&&/^k(?:_\d+)?; \(.+; [\d,.]+ cm\)$/.test(circleStep.text)&&
+     !centerStep.patch.o.length&&circleStep.patch.o.length===1&&
+     !centerStep.patch.r.length&&!circleStep.patch.r.length&&!circleStep.patch.p.some(p=>p.label&&!p.helper)){
+   const first=clone(source.base);A.apply(first,centerStep.patch);A.apply(first,circleStep.patch);
+   steps.splice(0,2,{text:circleStep.text,patch:A.diff(source.base,first)});
+  }else if(firstCircle?.type==='circle'&&center&&centerStep.patch.o.length===1&&circleStep.patch.o.length===1&&
+     !centerStep.patch.r.length&&!circleStep.patch.r.length&&centerStep.patch.o[0].type==='segment'){
+   const radius=centerStep.patch.o[0],end=[radius.a,radius.b].find(id=>id!==center.id),P=centerStep.patch.p.find(p=>p.id===end),
+    tip=circleStep.patch.p.find(p=>p.id===firstCircle.through);
+   // A radius needed for a later tangent is still drawn, but after the
+   // already given circle and its independently chosen contact point.
+   if([radius.a,radius.b].includes(center.id)&&P?.label&&tip?.helper&&
+      firstCircle.worksheetRadiusRef===P.id&&G.near({x:G.dist(center,P),y:0},{x:G.dist(center,tip),y:0},1e-5)&&
+      centerStep.patch.p.every(p=>p===center||p===P)&&circleStep.patch.p.every(p=>p.helper)){
+    steps.splice(0,2,
+     {text:firstCircle.label+'; ('+center.label+'; '+fmtCm(G.dist(center,tip))+' cm)',patch:{p:[center,...circleStep.patch.p],o:[firstCircle],r:[]}},
+     {text:center.label+P.label+'; '+P.label+' ∈ '+firstCircle.label+' (libovolně)',patch:{p:[P],o:[radius],r:[]}});
+   }
+  }
   return {...baked,scene:{...baked.scene,objects:baked.scene.objects.map(relabel)},
    construction:{base:source.base,steps:steps.map(s=>({...s,text:rename(s.text),patch:{...s.patch,o:s.patch.o.map(relabel)}}))}};
  }finally{state=final;invalidate();}
