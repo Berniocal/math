@@ -10,7 +10,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   await desk.goto(URL+'?ulohy=tri');
   await desk.locator('.exercise-choice').first().waitFor();
   await desk.getByRole('searchbox').fill('polohová');
-  await desk.locator('.exercise-choice').filter({hasText:'těžnice na stranu a'}).first().click();
+  await desk.locator('.exercise-choice').filter({hasText:'těžnice strany a'}).first().click();
   assert.equal(await desk.locator('#exercisesContent figure').count(),0);
   assert.match(await desk.locator('.exercise-question').textContent(),/^Je dáno: úsečka BC délky 6 cm/);
   const pop=desk.waitForEvent('popup');await desk.getByRole('link',{name:'Zkusit vyřešit sám'}).click();const practice=await pop;

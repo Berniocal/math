@@ -52,6 +52,6 @@ test('positioned exercises define their initial given; other tasks leave the sta
   assert.equal(p.prompt.startsWith('Je dáno: '),Boolean(p.positioned),p.id);
   assert.doesNotMatch(p.prompt,/začněte|(?:výška|těžnice) z vrcholu/i);
  }
- assert.match(rows.find(p=>p.id==='tri-b-va-tb').prompt,/těžnice na stranu <i>b<\/i>/i);
+ assert.match(rows.find(p=>p.id==='tri-b-va-tb').prompt,/těžnice strany <i>b<\/i>/i);
  assert.match(rows.find(p=>p.id==='tri-ab-ta').prompt,/^Je dáno: úsečka BC délky 6 cm/);
 });

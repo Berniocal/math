@@ -223,7 +223,7 @@ function recognize(a,b){
   if(o.vertices.length===4){if([a,b].includes(o.vertices[0])&&[a,b].includes(o.vertices[2]))return {label:'e',semantic:'Úhlopříčka '+pBy(a).label+pBy(b).label};if([a,b].includes(o.vertices[1])&&[a,b].includes(o.vertices[3]))return {label:'f',semantic:'Úhlopříčka '+pBy(a).label+pBy(b).label};}
   if(o.vertices.length===3)for(let i=0;i<3;i++){
    const vertex=o.vertices[i],v=point(vertex),pa=a===vertex?b:b===vertex?a:null;if(!pa)continue;const p=point(pa),edge=o.id+':'+((i+1)%3),c=curve(edge);if(!p||!v||!c)continue;const mid=G.mul(G.add(c.a,c.b),.5),name=pBy(vertex).label;
-   if(G.near(p,mid,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel){pp.midpointOf=segmentEndpoints(edge);pp.label=uniqueLabel(G.midpointLabel(...pp.midpointOf.map(id=>pBy(id)?.label)),state.points,pp.id);}return {label:'t'+subscript(name),labelOffset:{x:-18,y:-8},semantic:'Těžnice na stranu '+name.toLowerCase()};}
+   if(G.near(p,mid,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel){pp.midpointOf=segmentEndpoints(edge);pp.label=uniqueLabel(G.midpointLabel(...pp.midpointOf.map(id=>pBy(id)?.label)),state.points,pp.id);}return {label:'t'+subscript(name),labelOffset:{x:-18,y:-8},semantic:'Těžnice strany '+name.toLowerCase()};}
    const foot=G.project(v,c.a,c.b);if(G.near(p,foot,1e-6)){const pp=pBy(pa);if(pp&&!pp.customLabel)pp.label=uniqueLabel(name+'_0',state.points,pp.id);return {label:'v'+subscript(name),labelOffset:{x:19,y:8},semantic:'Výška na stranu '+name.toLowerCase()};}
   }
  }
