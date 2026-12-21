@@ -19,6 +19,16 @@ const url=process.env.GEOM_URL||'http://127.0.0.1:8809/geometry/';
    assert.equal(labels.at(-1),'∡AVB; |∡AVB| = '+d+'°');
    assert.equal(labels.filter(x=>x.startsWith('p;')).length,Number([45,90,135,150].includes(d)));
    assert.ok(!labels.some(x=>x.startsWith('↦VZ')));
+   if(d===135){
+    const right=labels.indexOf('∡ZVD; |∡ZVD| = 90°');
+    const first=labels.findIndex(l=>l.startsWith('l₁;'));
+    const split=labels.indexOf('l₄; (V; 2 cm)');
+    assert.ok(first>1&&first<right&&right<split,labels.join('\n'));
+    const replay=p.locator('#constructionSteps button');
+    await replay.nth(right).click();
+    assert.ok(await p.locator('#plot [data-right-angle="dot"]').count());
+    assert.match(await p.locator('#replayPosition').textContent(),new RegExp('^'+(right+1)+' /'));
+   }
    await p.locator('#replayEnd').click();
    await p.waitForFunction(()=>{const x=window.GeometryExerciseBoard.current();return x.index===x.total});
    assert.ok(await p.locator('#plot [data-angle-stroke]').count());
