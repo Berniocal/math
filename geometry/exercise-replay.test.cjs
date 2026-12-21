@@ -319,3 +319,17 @@ test('side label boxes must be outside for both windings, including concave outl
  assert.ok(R.outsideSideBox(concave,notch,{l:48,r:62,t:33,b:43}));
  assert.ok(!R.outsideSideBox(concave,notch,{l:48,r:62,t:80,b:90}),'do not cross into another lobe');
 });
+
+test('line labels favor a clear visible border and stay next to the correct stroke',()=>{
+ const bounds={x:5,y:5,right:795,bottom:495};
+ for(const [a,b] of [[{x:-900,y:230},{x:1200,y:230}],[{x:340,y:-700},{x:340,y:1300}],[{x:-500,y:-500},{x:1600,y:1100}]]){
+  const stroke=[a,b,2],seats=R.lineLabelSeats([a,b],bounds,22,18);
+  assert.ok(seats.seats.length>=2);
+  const [first]=seats.seats;
+  const [at]=R.placeReadableLabels([{...first,w:22,h:18,...seats}],[stroke],bounds,
+   [{l:first.x-26,r:first.x+26,t:first.y-26,b:first.y+26}]);
+  assert.ok(at&&Math.hypot(at.x-first.x,at.y-first.y)>35);
+  assert.ok(Math.min(at.x-bounds.x,bounds.right-at.x,at.y-bounds.y,bounds.bottom-at.y)<40);
+ }
+ assert.equal(R.lineLabelSeats([{x:0,y:-11},{x:800,y:-11}],bounds,22,18),null);
+});
