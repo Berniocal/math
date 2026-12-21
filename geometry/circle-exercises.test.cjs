@@ -1,14 +1,16 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const G=require('./core'),N=require('./advanced'),B=require('./basic-exercises'),R=require('./exercise-results');
-const list=B.circleCatalogue(),solve=key=>B.build(list.find(p=>p.key===key),{points:[],objects:[]},1);
+const circles=B.circleCatalogue(),moved=B.circleCatalogue(true),list=[...circles,...moved],solve=key=>B.build(list.find(p=>p.key===key),{points:[],objects:[]},1);
 const same=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 const byName=(scene,label)=>scene.points.find(q=>q.label===label);
 
 test('the circle chapter has chronological editable geometry, native sketches and one final result step per exercise',()=>{
- assert.equal(list.length,10);
+ assert.equal(circles.length,9);
+ assert.deepEqual(moved.map(p=>p.key),['radius-through','radius-touch','radius-touch-inner']);
+ assert.ok(moved.every(p=>p.locusGroup===6&&p.cat==='Konstrukční výzvy'&&B.find(p.id)?.key===p.key));
  for(const p of list){
-  assert.match(p.prompt,/^Je dána /u);
+  assert.match(p.prompt,/^(Je dána |Jsou dány )/u);
   const baked=solve(p.key),final=R.addStep(p,baked);
   assert.equal(final.construction.steps.at(-1).text,'Zvýraznění výsledku');
   let s=baked.construction.base;
@@ -83,6 +85,31 @@ test('tangent paths and constrained circles meet the requested incidences and di
    const C=scene.points.find(q=>q.id===k.center);
    if(!separation){same(G.dist(C,byName(scene,'A')),4);same(G.dist(C,byName(scene,'B')),4);}
    else{same(G.dist(C,byName(scene,'P')),2);same(G.dist(C,byName(scene,'S')),separation);}
+  }
+ }
+});
+
+test('two perpendicular bisectors locate the unknown centre; practice contains only the givens',()=>{
+ for(const key of ['find-center','through-three']){
+  const task=list.find(p=>p.key===key),baked=solve(key),{scene}=baked,{base,steps}=baked.construction;
+  const starter=B.starter(task),S=byName(scene,'S');
+  assert.ok(S&&S.locusAnswer);
+  assert.deepEqual(starter.points,base.points);
+  assert.deepEqual(starter.objects,base.objects);
+  assert.ok(!base.points.some(p=>p.label==='S'));
+  assert.equal(base.objects.length,key==='find-center'?1:0);
+  assert.deepEqual(base.points.filter(p=>!p.helper).map(p=>p.label),key==='find-center'?[]:['A','B','C']);
+  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.setSquareBisector)).length,2);
+  assert.equal(steps.filter(s=>s.patch.o.some(o=>o.type==='arc')).length,4);
+  const a=byName(scene,'A'),b=byName(scene,'B'),c=byName(scene,'C');
+  same(G.dist(S,a),G.dist(S,b));same(G.dist(S,b),G.dist(S,c));
+  const circle=scene.objects.find(o=>o.type==='circle');
+  if(key==='find-center'){
+   const hidden=scene.points.find(q=>q.id===circle.center);assert.ok(hidden.helper);
+   same(G.dist(S,hidden),0);assert.equal(R.selection(task,scene).objectIds.size,0);
+  }else{
+   assert.equal(circle.center,S.id);assert.equal(circle.through,a.id);
+   assert.ok(R.selection(task,scene).objectIds.has(circle.id));
   }
  }
 });

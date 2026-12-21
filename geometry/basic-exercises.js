@@ -303,10 +303,14 @@
    const N=meet(l,arc(Z,r,at(120),ref),'N');
    angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
-  const extension=chosen.id.startsWith('circ-')?CircleChapter:Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  const nativeCircle=chosen.id.startsWith('circ-');
+  const extension=nativeCircle?CircleChapter:Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
+   const given=nativeCircle?CircleChapter.seed(key,{point,obj}):null;
+   if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
+   const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
    extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
-   return {scene,construction:{base,steps},nextId};
+   return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){
   case 'midpoint': case 'locus-two-points':{
@@ -468,6 +472,12 @@
   circleRows.set(p.id,result);return result;
  }
  const circleFraming=p=>circleData(p).framing;
- const circleCatalogue=()=>CircleChapter.catalogue.map(p=>circleData(p).exercise);
- return {catalogue,find,vary,framing,build,circleCatalogue};
+ const circleCatalogue=(locus=false)=>CircleChapter.catalogue.filter(p=>(p.locusGroup!==undefined)===locus).map(p=>circleData(p).exercise);
+ const starter=p=>{
+  if(!['find-center','through-three'].includes(p.key)||!p.id.startsWith('circ-'))return null;
+  const {construction:{base},nextId}=build(p,{points:[],objects:[]},1);
+  // Only the givens, never the constructed centre, are copied into practice.
+  return {points:base.points,objects:base.objects,nextId};
+ };
+ return {catalogue,find,vary,framing,build,circleCatalogue,starter};
 });
