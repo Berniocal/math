@@ -54,15 +54,36 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    });
   },exerciseLink);
   assert.equal(exerciseSides.length,3);assert.ok(exerciseSides.every(Boolean));
+  await desk.goto(URL+'?reseni=tri-bc-va');
+  await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0);
+  await desk.locator('#replayEnd').click();
+  await desk.locator('#share').evaluate(n=>n.click());
+  const catalogueLink=await desk.locator('#shareUrl').inputValue();
+  await desk.locator('#closeShare').click();
+  const cataloguePlacement=await desk.evaluate(async link=>{
+   const {state}=await window.GeometryAdvanced.decode(new URLSearchParams(new URL(link).hash.slice(1)).get('g2')),
+    svg=document.querySelector('#plot'),{width,height}=svg.viewBox.baseVal;
+   const nearEdge=n=>{
+    const b=n.getBBox(),m=n.transform.baseVal.consolidate()?.matrix;
+    const x=b.x+b.width/2+(m?.e||0),y=b.y+b.height/2+(m?.f||0);
+    return Math.min(x,width-x,y,height-y)<Math.min(70,Math.min(width,height)*.21);
+   };
+   return state.objects.filter(o=>['line','perp','parallel'].includes(o.type)).flatMap(o=>{
+    const n=svg.querySelector('text[data-label="'+o.id+'"]:not([visibility=hidden])');return n?[nearEdge(n)]:[];
+   });
+  },catalogueLink);
+  assert.ok(cataloguePlacement.length&&cataloguePlacement.every(Boolean),'catalogue line names at edge');
   const share=await desk.evaluate(async ({url,link})=>{
    const st=(await window.GeometryAdvanced.decode(new URLSearchParams(new URL(link).hash.slice(1)).get('g2'))).state;
-   const point=(id,x,y,label)=>({id,x,y,label,labelOverride:true,style:{color:'#000000',width:2,dash:'solid'}});
+   const point=(id,x,y,label)=>({id,x,y,label,customLabel:true,labelOverride:true,style:{color:'#000000',width:2,dash:'solid'}});
    const pts=[point('p1',-3,-2,'A'),point('p2',3,-2,'B'),point('p3',3,2,'C'),point('p4',0,.2,'D'),point('p5',-3,2,'E')];
    const poly={id:'o1',type:'polygon',vertices:pts.map(p=>p.id),sideLabels:['a','b','c','d','e'],sideOffsets:Array.from({length:5},()=>({x:0,y:20})),label:'',labelOverride:true,color:'#000000',width:2,dash:'solid'};
    const q=[point('p6',-6,-3,'F'),point('p7',6,-3,'G')];
    const line={id:'o2',type:'line',a:'p6',b:'p7',label:'p',labelOverride:true,color:'#000000',width:2,dash:'solid'};
-   const construction={base:{points:[],objects:[]},steps:[{text:'ABCDE',patch:{p:pts,o:[poly],r:[]}},{text:'p',patch:{p:q,o:[line],r:[]}}]};
-   return url+'#g2='+await window.GeometryAdvanced.encode({...st,notes:[],pictures:[],points:[...pts,...q],objects:[poly,line],construction},{x:0,y:0,scale:35});
+   const center=point('p8',0,4,'S'),onCircle=point('p9',1,4,'H');
+   const circle={id:'o3',type:'circle',center:center.id,through:onCircle.id,label:'k',labelOverride:true,color:'#000000',width:2,dash:'solid'};
+   const construction={base:{points:[],objects:[]},steps:[{text:'ABCDE',patch:{p:pts,o:[poly],r:[]}},{text:'p',patch:{p:[...q,center,onCircle],o:[line,circle],r:[]}}]};
+   return url+'#g2='+await window.GeometryAdvanced.encode({...st,notes:[],pictures:[],points:[...pts,...q,center,onCircle],objects:[poly,line,circle],construction},{x:0,y:0,scale:35});
   },{url:URL,link:exerciseLink});
   for(const p of [desk,phone]){
    await p.goto(share);
@@ -78,7 +99,28 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
     });
    });
    assert.equal(outside.length,5);assert.ok(outside.every(Boolean));
+   await p.keyboard.press('ArrowRight');
+   const placement=await p.evaluate(()=>{
+    const svg=document.querySelector('#plot'),polygon=svg.querySelector('polygon[data-object=o1]'),
+     R=window.GeometryExerciseReplay,{width,height}=svg.viewBox.baseVal;
+    const poly=Array.from(polygon.points,a=>({x:a.x,y:a.y}));
+    const labelBox=id=>{
+     const n=svg.querySelector('text[data-label="'+id+'"]:not([visibility=hidden])');
+     if(!n)throw Error('Missing visible label: '+id);
+     const b=n.getBBox(),m=n.transform.baseVal.consolidate()?.matrix,l=b.x+(m?.e||0),t=b.y+(m?.f||0);
+     return {l,r:l+b.width,t,b:t+b.height};
+    };
+    const screenPoint=id=>{
+     const p=svg.querySelector('circle[data-point="'+id+'"]');return {x:+p.getAttribute('cx'),y:+p.getAttribute('cy')};
+    };
+    const line=labelBox('o2'),x=(line.l+line.r)/2,y=(line.t+line.b)/2,c=screenPoint('p8'),h=screenPoint('p9');
+    return {edge:Math.min(x,width-x,y,height-y),lineGap:Math.abs(y-screenPoint('p6').y),
+     polygon:['p1','p2','p3','p4','p5'].map(id=>R.outsidePolygonBox(poly,labelBox(id))),
+     circle:R.outsideCircleBox(c,Math.hypot(c.x-h.x,c.y-h.y),labelBox('p9'))};
+   });
+   assert.ok(placement.edge<63&&placement.lineGap<40,JSON.stringify(placement));
+   assert.ok(placement.polygon.every(Boolean)&&placement.circle,JSON.stringify(placement));
   }
-  console.log('Catalogue and portable links retain label coordinates through all steps; all tested side glyphs are outside on desktop and phone.');
+  console.log('Catalogue and portable links retain label coordinates through all steps; lines are named at an edge, polygon side and vertex glyphs and circumference point labels are outside on desktop and phone.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

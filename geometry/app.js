@@ -605,7 +605,7 @@ function renderWithReplayLabels(sketchOnly){
  const mode=exportAll?'export':sketchOnly?'sketch':onMobile()?'phone':'canvas';
  // A deliberate zoom or resize can change which labels fit; freeze again
  // at that scale, never in response to a step changing.
- const layoutKey=`${size.w}/${size.h}/${view.scale}`;
+ const layoutKey=`${size.w}/${size.h}/${view.scale}/${view.x}/${view.y}`;
  const last=layouts.get(mode);
  let locked=last?.key===layoutKey?last.offsets:null;
  if(!locked&&size.w>=50&&size.h>=50){
@@ -658,10 +658,43 @@ function applyLabelShift(node,dx,dy){
  node.dataset.autoDx=dx;node.dataset.autoDy=dy;
  node.setAttribute('transform',`translate(${dx} ${dy})`);
 }
+// Includes explicit polygons, catalogue outlines and standalone segment loops.
+function polygonLabelOutlines(){
+ const result=[],keys=new Set(),graph=new Map();
+ const add=ids=>{
+  const key=[...ids].sort().join(':');if(keys.has(key))return;
+  const ps=ids.map(id=>point(id));if(!ps.every(Boolean))return;
+  keys.add(key);result.push({ids,points:ps.map(toScreen)});
+ };
+ for(const o of state.objects){
+  if(o.hidden||!visibleOnBoard(o))continue;
+  if(o.type==='polygon')add(o.vertices);
+  else if(o.type==='segment'){
+   if(o.sideOutline)add(o.sideOutline);
+   else for(const [a,b] of [[o.a,o.b],[o.b,o.a]]){
+    if(!graph.has(a))graph.set(a,new Set());
+    graph.get(a).add(b);
+   }
+  }
+ }
+ const visited=new Set();
+ for(const start of graph.keys()){
+  if(visited.has(start)||graph.get(start).size!==2)continue;
+  const loop=[];let p=start,prior=null;
+  while(p&&!visited.has(p)&&graph.get(p)?.size===2&&loop.length<=40){
+   visited.add(p);loop.push(p);
+   const next=[...graph.get(p)].find(id=>id!==prior);prior=p;p=next;
+  }
+  if(p===start&&loop.length>=3&&loop.length<=40&&loop.every((id,i)=>isSketch(pBy(id))===isSketch(pBy(start))))add(loop);
+ }
+ return result;
+}
 function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
+ const hide=node=>{node.setAttribute('visibility','hidden');recordingReplayLabels?.set(node.dataset.label,null);};
  if(locked){
   for(const node of labels.children){
    const at=locked.get(node.dataset.label);
+   if(at===null){hide(node);continue;}
    if(at){
     const d=labelDescriptor(node.dataset.label);
     if(d)applyLabelShift(node,at.x-d.offset.x,at.y-d.offset.y);
@@ -673,13 +706,24 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
  const worksheet=state.points.some(p=>p.exerciseSketch)&&(!!replaySource||sketchOnly);
  const R=window.GeometryExerciseReplay,bounds={x:5,y:5,right:size.w-5,bottom:size.h-5};
  if(!R||typeof svg.getBBox!=='function'||size.w<50||size.h<50)return;
- const obstacles=[],lines=[],nodes=[];
+ const obstacles=[],lines=[],nodes=[],outlineByVertex=new Map(),placedCurves=curves();
+ for(const {ids,points} of polygonLabelOutlines()){
+  ids.forEach((id,i)=>{
+   const left=R.polygonSideGeometry(points,(i+ids.length-1)%ids.length),right=R.polygonSideGeometry(points,i);
+   if(!left||!right)return;
+   const datum={points,normal:G.add(left.normal,right.normal)},list=outlineByVertex.get(id)||[];
+   list.push(datum);outlineByVertex.set(id,list);
+  });
+ }
+ const masked=[...svg.querySelectorAll('#worksheetLineMask rect[fill="black"]')].map(n=>{
+  const b=n.getBBox();return {l:b.x,r:b.x+b.width,t:b.y,b:b.y+b.height};
+ });
  const reserve=(x,y,w,h,pad=0)=>obstacles.push({l:x-pad,r:x+w+pad,t:y-pad,b:y+h+pad});
  const push=(a,b,pad)=>{
   if(Math.max(a.x,b.x)+pad<0||Math.min(a.x,b.x)-pad>size.w||Math.max(a.y,b.y)+pad<0||Math.min(a.y,b.y)-pad>size.h)return;
   lines.push([a,b,pad]);
  };
- for(const c of curves()){
+ for(const c of placedCurves){
   const o=oBy(c.key.split(':')[0]),pad=(o?.width||2)/2+1.4;
   if(c.a){const ends=straightEnds(c);if(ends)push(...ends,pad);}
   else{const center=toScreen(c.c),r=c.r*view.scale;
@@ -698,7 +742,11 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
    for(let i=1;i<=count;i++){const to=p.getPointAtLength(n*i/count);push(from,to,2.1);from=to;}
   }else{const b=p.getBBox();reserve(b.x,b.y,b.width,b.height,2);}
  }
- if(!sketchOnly&&!onMobile()){
+ if(!sketchOnly){
+  if(!exportAll&&!$('coords').hidden){
+   const b=$('coords').getBoundingClientRect(),at=svg.getBoundingClientRect();
+   if(b.width&&b.height)reserve(b.left-at.left,b.top-at.top,b.width,b.height,2);
+  }
   for(const n of svg.querySelectorAll('g[data-note]')){const b=n.getBBox();reserve(b.x,b.y,b.width,b.height,1);}
   if(!exportAll&&!$('toolDrawer').hidden){
    const r=$('toolDrawer').getBoundingClientRect(),s=svg.getBoundingClientRect();
@@ -708,31 +756,54 @@ function placeDrawingLabels(labels,pointLayer,marks,sketchOnly,locked){
  for(const n of svg.querySelectorAll('text[data-label-kind="measurement"]')){const b=n.getBBox();reserve(b.x,b.y,b.width,b.height,2);}
  for(const node of [...labels.children].sort((a,b)=>(b.dataset.labelKind==='point')-(a.dataset.labelKind==='point'))){
   const b=node.getBBox();if(!b.width||!b.height)continue;
-  const x=b.x+b.width/2,y=b.y+b.height/2;
+  const x=b.x+b.width/2,y=b.y+b.height/2,w=b.width+4,h=b.height+4;
+  const descriptor=labelDescriptor(node.dataset.label),side=labelSide(descriptor),o=descriptor?.target;
+  const c=!descriptor?.point&&['line','perp','parallel'].includes(o?.type)&&!o.foot&&curve(o.id);
+  if(c?.a&&(!o.labelOffset||o.labelOffset.x===10&&o.labelOffset.y===-10)){
+   const ends=straightEnds(c),placement=ends&&R.lineLabelSeats(ends,bounds,w,h);
+   if(!placement){hide(node);continue;}
+   const {seats,accept,backup}=placement;
+   const clear=box=>!masked.some(mask=>box.l<=mask.r&&box.r>=mask.l&&box.t<=mask.b&&box.b>=mask.t);
+   nodes.push({node,x:seats[0].x,y:seats[0].y,originX:x,originY:y,w,h,seats,descriptor,
+    accept:box=>accept(box)&&clear(box),backup:box=>backup(box)&&clear(box)});
+   continue;
+  }
   // Do not pull labels into view from objects deliberately panned offscreen.
   if(b.x+b.width<0||b.y+b.height<0||b.x>size.w||b.y>size.h)continue;
-  const descriptor=labelDescriptor(node.dataset.label),side=labelSide(descriptor);
-  let accept;
+  let accept,normal=side?.side.normal;
   if(side){
    const poly=side.points.map(toScreen),screen=R.polygonSideGeometry(poly,side.index);
    if(screen)accept=box=>R.outsideSideBox(poly,screen,box);
+  }else if(descriptor?.point){
+   const polygons=outlineByVertex.get(o.id);
+   if(polygons?.length){
+    accept=box=>polygons.every(({points})=>R.outsidePolygonBox(points,box));
+    normal=polygons.reduce((n,p)=>G.add(n,p.normal),{x:0,y:0});
+   }else if(!o.labelOffset||o.exerciseSketch){
+    const circles=placedCurves.filter(c=>c.type==='circle'&&c.r>G.EPS&&Math.abs(G.dist(c.c,descriptor.pos)-c.r)<1e-5);
+    if(circles.length){
+     accept=box=>circles.every(c=>R.outsideCircleBox(toScreen(c.c),c.r*view.scale,box));
+     normal=circles.reduce((n,c)=>G.add(n,G.mul(G.sub(descriptor.pos,c.c),1/c.r)),{x:0,y:0});
+    }
+   }
   }
-  nodes.push({node,x,y,w:b.width+4,h:b.height+4,accept,descriptor,normal:side?.side.normal});
+  if(normal&&G.len(normal)>G.EPS)normal=G.mul(normal,1/G.len(normal));
+  else normal=null;
+  nodes.push({node,x,y,w,h,accept,descriptor,normal});
  }
 
  const positions=R.placeReadableLabels(nodes,lines,bounds,obstacles);
- nodes.forEach(({node,x,y,w,h,accept,descriptor,normal},i)=>{
+ nodes.forEach(({node,x,y,originX=x,originY=y,w,h,accept,descriptor,normal,seats},i)=>{
   let at=positions[i];
-  if(!at&&accept){
-   // In a crowded or cropped view do not put a side name inside the
-   // polygon as a fallback. An outward label can stay outside the viewport.
+  if(!at&&accept&&normal){
+   // A cropped outward label can remain outside the viewport instead of crossing the shape.
    for(let r=0;r<=Math.hypot(size.w,size.h)+w+h;r+=5){
     const q={x:x+normal.x*r,y:y+normal.y*r};
     if(accept({l:q.x-w/2,r:q.x+w/2,t:q.y-h/2,b:q.y+h/2})){at=q;break;}
    }
   }
-  if(!at){if(worksheet&&!recordingReplayLabels)node.setAttribute('visibility','hidden');return;}
-  const dx=at.x-x,dy=at.y-y;
+  if(!at){if(seats||normal||worksheet&&!recordingReplayLabels)hide(node);return;}
+  const dx=at.x-originX,dy=at.y-originY;
   if(descriptor)recordingReplayLabels?.set(node.dataset.label,{x:descriptor.offset.x+dx,y:descriptor.offset.y+dy});
   applyLabelShift(node,dx,dy);
  });

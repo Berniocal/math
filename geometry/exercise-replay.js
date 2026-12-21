@@ -10,15 +10,45 @@
   for(let i=1;i<=n;i++){const next=radial(center,r,start+sweep*i/n);a.push([prior,next]);prior=next;}
   return a;
  }
- function hitsBox(a,b,box){
+ function clipSegment(a,b,box,interval=false){
   // Segment/rectangle clipping, including the whitespace between glyphs.
   let lo=0,hi=1;
   for(const [x,v,low,high] of [[a.x,b.x-a.x,box.l,box.r],[a.y,b.y-a.y,box.t,box.b]]){
-   if(Math.abs(v)<1e-8){if(x<low||x>high)return false;continue;}
+   if(Math.abs(v)<1e-8){if(x<low||x>high)return null;continue;}
    const u=(low-x)/v,w=(high-x)/v;
-   lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));if(lo>hi)return false;
+   lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));if(lo>hi)return null;
   }
-  return true;
+  return !interval||[lo,hi].map(t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}));
+ }
+ function hitsBox(a,b,box){return !!clipSegment(a,b,box);}
+ // Put a stroke label near either visible end, with clearance for the whole glyph.
+ function lineLabelSeats(ends,bounds,w,h){
+  const [a,b]=ends,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-8)return null;
+  const n={x:-dy/len,y:dx/len},gap=6+Math.abs(n.x)*w/2+Math.abs(n.y)*h/2;
+  const fit={l:bounds.x+w/2+3,r:bounds.right-w/2-3,t:bounds.y+h/2+3,b:bounds.bottom-h/2-3};
+  const seats=[],add=(gap,sign)=>{
+   const q=p=>({x:p.x+sign*gap*n.x,y:p.y+sign*gap*n.y});
+   const span=clipSegment(q(a),q(b),fit,true);
+   if(span)seats.push(...span.map(p=>({x:p.x,y:p.y})));
+  };
+  if(fit.l>fit.r||fit.t>fit.b||!clipSegment(a,b,{l:bounds.x-5,r:bounds.right+5,t:bounds.y-5,b:bounds.bottom+5}))return null;
+  add(gap,-1);add(gap,1);
+  const midX=(bounds.x+bounds.right)/2;
+  seats.sort((p,q)=>Math.abs(q.x-midX)-Math.abs(p.x-midX)||q.x-p.x||q.y-p.y);
+  const narrow=Math.min(bounds.right-bounds.x,bounds.bottom-bounds.y);
+  const close=(box,inset,clearance)=>{
+
+   const x=(box.l+box.r)/2,y=(box.t+box.b)/2;
+   return Math.min(x-bounds.x,bounds.right-x,y-bounds.y,bounds.bottom-y)<=inset&&
+    Math.abs((x-a.x)*n.x+(y-a.y)*n.y)<=gap+clearance;
+  };
+  return seats.length?{seats,accept:box=>close(box,Math.min(63,narrow*.19),13),
+   backup:box=>close(box,Math.min(125,narrow*.26),31)}:null;
+ }
+ function outsideCircleBox(center,r,box){
+  const x=Math.max(box.l,Math.min(box.r,center.x)),y=Math.max(box.t,Math.min(box.b,center.y));
+  return Math.hypot(x-center.x,y-center.y)>r+1;
  }
  function polygonSideGeometry(points,i){
   const a=points[i],b=points[(i+1)%points.length];
@@ -38,8 +68,11 @@
   const corners=[{x:box.l,y:box.t},{x:box.r,y:box.t},{x:box.l,y:box.b},{x:box.r,y:box.b}];
   if(corners.some(p=>(p.x-a.x)*n.x+(p.y-a.y)*n.y<1))return false;
   // Another part of a concave polygon can reach across this side's line.
+  return outsidePolygonBox(points,box);
+ }
+ function outsidePolygonBox(points,box){
   let inside=false;
-  const p=corners[0];
+  const p={x:box.l,y:box.t};
   for(let i=0;i<points.length;i++){
    const u=points[i],v=points[(i+1)%points.length];
    if(hitsBox(u,v,box))return false;
@@ -83,21 +116,30 @@
    const free=z=>!occupied.some(o=>touching(grow(z,2),o))&&
     !candidates.some(({a,b,pad,box})=>touching(box,z)&&hitsBox(a,b,grow(z,pad)));
    const seen=new Set();
-   let best=null,dist=Infinity;
+   let best=null,dist=Infinity,accept=label.accept;
    const tryAt=(u,v)=>{
     const x=Math.max(bounds.x+w/2,Math.min(bounds.right-w/2,u)),y=Math.max(bounds.y+h/2,Math.min(bounds.bottom-h/2,v));
     if(x+w/2>bounds.right||y+h/2>bounds.bottom)return;
     const d=(x-ox)**2+(y-oy)**2,key=Math.round(x*2)+':'+Math.round(y*2);
     if(d>=dist||seen.has(key))return;seen.add(key);
     const z=box(x,y);
-    if(label.accept&&!label.accept(z))return;
+    if(accept&&!accept(z))return;
     if((!touching(searchBox,z)||z.l<searchBox.l||z.r>searchBox.r||z.t<searchBox.t||z.b>searchBox.b)&&candidates===near){
      candidates=segments;const clear=free(z);candidates=near;if(!clear)return;
     }else if(!free(z))return;
     best={x,y};dist=d;
    };
-   tryAt(ox,oy);
-   if(dist>0)for(let r=5;r<=145;r+=5){
+   if(label.seats){
+    // Try all ends first; a second edge is better than moving inward past a note.
+    for(const seat of label.seats){tryAt(seat.x,seat.y);if(best)break;}
+   }else tryAt(ox,oy);
+   if(!best&&label.seats){
+    for(let r=5;r<=65&&!best;r+=5)for(const seat of label.seats){
+     for(let i=0;i<16;i++){const a=i*tau/16;tryAt(seat.x+r*Math.cos(a),seat.y+r*Math.sin(a));}
+     if(best)break;
+    }
+   }
+   if(!label.seats&&dist>0)for(let r=5;r<=145;r+=5){
     for(let i=0;i<24;i++){
      const a=i*tau/24;tryAt(ox+r*Math.cos(a),oy+r*Math.sin(a));
     }
@@ -106,6 +148,13 @@
    if(!best){
     candidates=segments;seen.clear();
     for(let y=bounds.y;y<=bounds.bottom;y+=8)for(let x=bounds.x;x<=bounds.right;x+=8)tryAt(x,y);
+   }
+   if(!best&&label.backup){
+    accept=label.backup;seen.clear();
+    for(let r=5;r<=135&&!best;r+=5)for(const seat of label.seats){
+     for(let i=0;i<24;i++){const a=i*tau/24;tryAt(seat.x+r*Math.cos(a),seat.y+r*Math.sin(a));}
+     if(best)break;
+    }
    }
    if(best)occupied.push(box(best.x,best.y));
    out.push(best);
@@ -795,5 +844,5 @@
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,exactStages,compassStages};
+ return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
 });
