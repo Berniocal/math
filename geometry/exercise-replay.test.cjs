@@ -303,3 +303,19 @@ test('both analytic roots close separately and give different side lengths in ei
   }
  }
 });
+test('side label boxes must be outside for both windings, including concave outlines',()=>{
+ const rect=[{x:0,y:0},{x:120,y:0},{x:120,y:100},{x:0,y:100}];
+ const top={l:45,r:75,t:-26,b:-8},inside={l:45,r:75,t:4,b:23};
+ for(const [poly,index] of [[rect,0],[rect.slice().reverse(),2]]){
+  const edge=R.polygonSideGeometry(poly,index);
+  assert.ok(R.outsideSideBox(poly,edge,top));
+  assert.ok(!R.outsideSideBox(poly,edge,inside));
+  const [placed]=R.placeReadableLabels([{x:60,y:4,w:30,h:14,accept:box=>R.outsideSideBox(poly,edge,box)}],[],
+   {x:-100,y:-100,right:200,bottom:200});
+  assert.ok(placed.y+7<=-1);
+ }
+ const concave=[{x:0,y:0},{x:100,y:0},{x:100,y:25},{x:25,y:25},{x:25,y:75},{x:100,y:75},{x:100,y:100},{x:0,y:100}];
+ const notch=R.polygonSideGeometry(concave,2);
+ assert.ok(R.outsideSideBox(concave,notch,{l:48,r:62,t:33,b:43}));
+ assert.ok(!R.outsideSideBox(concave,notch,{l:48,r:62,t:80,b:90}),'do not cross into another lobe');
+});

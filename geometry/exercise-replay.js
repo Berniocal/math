@@ -20,6 +20,33 @@
   }
   return true;
  }
+ function polygonSideGeometry(points,i){
+  const a=points[i],b=points[(i+1)%points.length];
+  if(!a||!b)return null;
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  // Winding, not the centroid: a concave side can face the centroid.
+  const winding=points.reduce((sum,p,j)=>{
+   const q=points[(j+1)%points.length];
+   return sum+(p.x-a.x)*(q.y-a.y)-(p.y-a.y)*(q.x-a.x);
+  },0);
+  if(len<1e-8||Math.abs(winding)<1e-8)return null;
+  const sign=Math.sign(winding);
+  return {a,normal:{x:sign*dy/len,y:-sign*dx/len}};
+ }
+ function outsideSideBox(points,side,box){
+  const {a,normal:n}=side;
+  const corners=[{x:box.l,y:box.t},{x:box.r,y:box.t},{x:box.l,y:box.b},{x:box.r,y:box.b}];
+  if(corners.some(p=>(p.x-a.x)*n.x+(p.y-a.y)*n.y<1))return false;
+  // Another part of a concave polygon can reach across this side's line.
+  let inside=false;
+  const p=corners[0];
+  for(let i=0;i<points.length;i++){
+   const u=points[i],v=points[(i+1)%points.length];
+   if(hitsBox(u,v,box))return false;
+   if((u.y>p.y)!==(v.y>p.y)&&p.x<(v.x-u.x)*(p.y-u.y)/(v.y-u.y)+u.x)inside=!inside;
+  }
+  return !inside;
+ }
  function placeLabels(labels,segments,bounds){
   const used=[];
   return labels.map(({x,y,w,h})=>{
@@ -63,6 +90,7 @@
     const d=(x-ox)**2+(y-oy)**2,key=Math.round(x*2)+':'+Math.round(y*2);
     if(d>=dist||seen.has(key))return;seen.add(key);
     const z=box(x,y);
+    if(label.accept&&!label.accept(z))return;
     if((!touching(searchBox,z)||z.l<searchBox.l||z.r>searchBox.r||z.t<searchBox.t||z.b>searchBox.b)&&candidates===near){
      candidates=segments;const clear=free(z);candidates=near;if(!clear)return;
     }else if(!free(z))return;
@@ -767,5 +795,5 @@
   }
   return {scene:previous,construction:{base,steps},nextId};
  }
- return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,exactStages,compassStages};
+ return {build,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,exactStages,compassStages};
 });
