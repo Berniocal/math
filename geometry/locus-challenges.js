@@ -18,7 +18,7 @@
  const tangencies=[-1,1].map(s=>xy(2.5**2/6,s*2.5*Math.sqrt(1-(2.5/6)**2)));
  const triangle=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y])=>xy(x*1.8,y*2.4));
  function build(key,h){
-  const {scene,step,point,obj,line,free,arc,meet,derived,fmt,givenSegment,markedMidpoint,angle,oneSidedAxis}=h;
+  const {scene,step,point,obj,line,free,arc,meet,derived,fmt,givenSegment,markedMidpoint,measuredArm,oneSidedAxis}=h;
   const circle=(c,r,name,result=false,note='')=>{
    const t=point({x:c.x+r,y:c.y},'',{kind:'distance',from:c.id,length:r,angle:0});
    const o=obj('circle',name,{center:c.id,through:t.id,locusAnswer:result});
@@ -48,7 +48,7 @@
   }else if(key==='locus-challenge-corner'){
    const V=point(xy(0,0),'V'),A=point(xy(5,0),'A');
    const arm=line(V,A,'','ray');
-   const B=free(0,-5,'B'),ab=angle(A,V,B,90,false,true); // the second given arm and its right-angle mark
+   const {vb:ab}=measuredArm(A,V,90); // the second given arm and its right-angle mark
    const T=point(xy(3,0),'T',{kind:'ratio',edge:arm.key,t:.6});
    step('T; T ∈ ↦VA; |VT| = 3 cm',[T]);
    const d=arc(V,3,xy(2,-2),'|VT|',.88),U=meet(d,ab,'U');

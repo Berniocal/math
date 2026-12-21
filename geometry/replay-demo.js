@@ -128,11 +128,16 @@
     if(arm&&end){
      const armInk=unseen(arm,appearance),endInk=unseen(end,appearance);
      const start=Math.atan2(arm.b.y-arm.a.y,arm.b.x-arm.a.x);
-     if(o.compassConstructed){
-      for(const part of endInk)items.push({...part,tool:'ray',appearance,duration:760,setup:.27});
-      items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
-     }else if(!armInk.length&&!endInk.length)items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
-     else items.push({type:'angle',arm,end,armInk,endInk,angle:o.angle,appearance,duration:1150,setup:.39});
+     const alreadyMeasured=previous.points.some(p=>{
+      const g=p.protractorGuide;
+      return g?.vertex===o.vertex&&g.arm===o.arm&&Math.abs(G.angleDelta(g.angle,o.angle))<1e-7;
+     });
+     const ray=piece=>({...piece,tool:'ray',appearance,duration:670,setup:.27});
+     for(const part of armInk)items.push(ray(part));
+     if(!o.compassConstructed&&!alreadyMeasured&&endInk.length)
+      items.push({type:'protractorMark',c:arm.a,arm:arm.b,sweep:o.angle,duration:1080,setup:.48});
+     for(const part of endInk)items.push(ray(part));
+     items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
     }
    }else if(o.type==='measure'){
     const [a,b,c]=o.refs.map(pos);
@@ -150,6 +155,14 @@
     if(r>1e-6&&Number.isFinite(start)&&Number.isFinite(sweep)&&Math.abs(sweep)>1e-6)
      items.push({type:o.type,c,r,start,sweep,appearance,rightMark:!!o.exerciseRightMark,duration:o.exerciseRightMark?380:1040,setup:o.exerciseRightMark?0:.27});
    }
+  }
+  const previousPoints=new Set(previous.points.map(p=>p.id));
+  for(const p of next.points){
+   const g=p.protractorGuide;
+   if(!g||previousPoints.has(p.id))continue;
+   const c=pos(g.vertex),arm=pos(g.arm),at=pos(p.id);
+   if(two(c,arm)&&two(c,at)&&Number.isFinite(g.angle))
+    items.push({type:'protractorMark',c,arm,at,sweep:g.angle,duration:1080,setup:.48});
   }
   if(items.length)return items;
   const before=new Set(previous.points.filter(p=>p.label&&!p.helper).map(p=>p.id));

@@ -37,12 +37,12 @@ test('guide animation resolves actual parallels, perpendiculars and both angle r
   {id:'c',type:'perp',base:'b',through:'s'},
   {id:'d',type:'angle',vertex:'p',arm:'q',end:'r',angle:Math.atan2(2,1)}];
  const plan=D.plan({points,objects},{points,objects:next});
- assert.deepEqual(plan.map(x=>[x.type,x.tool]),[['line','parallel'],['line','perp'],['angle',undefined]]);
+ assert.deepEqual(plan.map(x=>[x.type,x.tool]),[['line','parallel'],['line','perp'],['ray','ray'],['protractorMark',undefined],['ray','ray'],['angleMark',undefined]]);
  const box={l:-5,r:5,t:-4,b:4};
  assert.deepEqual(D.visibleStraight(plan[0],box),[{x:-5,y:2},{x:5,y:2}]);
  assert.deepEqual(D.visibleStraight(plan[1],box),[{x:3,y:-4},{x:3,y:4}]);
- assert.deepEqual(D.visibleStraight(plan[2].end,box),[{x:0,y:0},{x:2,y:4}]);
- assert.deepEqual(D.visibleStraight({...plan[2].end,visualLength:Math.sqrt(5)},box),[{x:0,y:0},{x:1,y:2}]);
+ assert.deepEqual(D.visibleStraight(plan[4],box),[{x:0,y:0},{x:2,y:4}]);
+ assert.deepEqual(D.visibleStraight({...plan[4],visualLength:Math.sqrt(5)},box),[{x:0,y:0},{x:1,y:2}]);
  assert.equal(D.visibleStraight(plan[0],{...box,b:1}),null);
 });
 
@@ -78,9 +78,9 @@ test('drawing an angle from an existing arm only animates new strokes',()=>{
  const first={id:'p',type:'line',a:'v',b:'a'},second={id:'q',type:'ray',a:'v',b:'b'};
  const angle={id:'o',type:'angle',vertex:'v',arm:'a',end:'b',angle:-Math.PI/2};
  const before={points,objects:[first]},after={points,objects:[first,angle]};
- const [item]=D.plan(before,after);
- assert.equal(item.type,'angle');
- assert.deepEqual(item.armInk,[]);
- assert.equal(item.endInk.length,1);
+ const items=D.plan(before,after);
+ assert.deepEqual(items.map(p=>p.type),['protractorMark','ray','angleMark']);
+ assert.deepEqual([items[0].c.x,items[0].c.y],[0,0]);
+ assert.equal(items[0].sweep,-Math.PI/2);
  assert.deepEqual(D.plan({points,objects:[first,second]},{points,objects:[first,second,angle]}).map(x=>x.type),['angleMark']);
 });

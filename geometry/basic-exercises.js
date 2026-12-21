@@ -7,7 +7,7 @@
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
-  ['angle-bisector','Osa ostrého úhlu 68°','Osy','Je dána polopřímka VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti 68°. Potom pravítkem a kružítkem sestrojte jeho osu.'],
+  ['angle-bisector','Osa úhlu','Osy','Je dána polopřímka VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti 68°. Potom pravítkem a kružítkem sestrojte jeho osu.'],
   ['angle-60','Úhel 60° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 60°.'],
   ['angle-30','Úhel 30° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 30°.'],
   ['angle-90','Úhel 90° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 90°.'],
@@ -19,9 +19,9 @@
   ['median','Těžnice a těžiště trojúhelníku','Trojúhelník','V trojúhelníku ABC sestrojte těžnice stran <i>a</i> a <i>b</i> a označte těžiště.'],
   ['midline','Střední příčky trojúhelníku','Trojúhelník','V trojúhelníku ABC sestrojte všechny tři střední příčky.'],
   ...Circles.entries,
-  ['ratio','Dělení úsečky v poměru 2 : 3','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a XB byly v poměru 2 : 3.'],
-  ['extend','Prodloužení úsečky v poměru 3 : 2','Poměry','Prodlužte úsečku AB dlouhou 6 cm za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
-  ['shorten','Zkrácení úsečky v poměru 2 : 3','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a AB byly v poměru 2 : 3.'],
+  ['ratio','Dělení úsečky v daném poměru','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a XB byly v poměru 2 : 3.'],
+  ['extend','Prodloužení úsečky v daném poměru','Poměry','Prodlužte úsečku AB dlouhou 6 cm za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
+  ['shorten','Zkrácení úsečky v daném poměru','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a AB byly v poměru 2 : 3.'],
   ['locus-point','Daná vzdálenost od bodu','Množiny bodů dané vlastnosti · Vzdálenost','Sestrojte množinu všech bodů vzdálených 3 cm od bodu S.'],
   ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů dané vlastnosti · Stejná vzdálenost','Jsou dány body A a B vzdálené 6 cm. Sestrojte množinu všech středů kružnic, které procházejí body A a B.'],
   ['locus-line','Daná vzdálenost od přímky','Množiny bodů dané vlastnosti · Vzdálenost','Sestrojte množinu všech bodů vzdálených 2 cm od přímky <i>p</i>.'],
@@ -36,7 +36,9 @@
   extend:[[3,2],[4,3],[5,4],[5,3],[7,5],[7,4]],
   shorten:[[2,3],[1,2],[3,4],[3,5],[4,5],[5,7]],
  };
- const sketchFor=(key,values=ratioSets[key]?.[0])=>{
+ const measureSets={'angle-bisector':Array.from({length:41},(_,i)=>40+i),midpoint:[4,5,6,7,8]};
+ const defaults={'angle-bisector':68,midpoint:6};
+ const sketchFor=(key,values=ratioSets[key]?.[0],value=defaults[key])=>{
   if(Challenges.specs[key])return Challenges.sketchFor(key);
   if(Combinations.cases[key])return Combinations.sketchFor(key);
   if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key);
@@ -45,11 +47,11 @@
   const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
   const edge=(a,b,given=false,label='',length=null,dash='solid')=>sketch.edges.push([a,b,given,false,label,length,dash]);
   if(key.startsWith('angle-')){
-   const V={x:0,y:.30},x=.74,phi=key==='angle-bisector'?68*Math.PI/180:-Number(key.slice(6))*Math.PI/180;
+   const V={x:0,y:.30},x=.74,phi=key==='angle-bisector'?value*Math.PI/180:-Number(key.slice(6))*Math.PI/180;
    point('V',V.x,V.y,'V',true);point('A',V.x+x,V.y,'A',true);edge('V','A',true);
    if(key==='angle-bisector'){
     const B=G.radial(V,x,-phi);point('B',B.x,B.y,'B',true);edge('V','B',true);
-    sketch.angles.push(['A','V','B',68]);const X=G.radial(V,x,-phi/2);
+    sketch.angles.push(['A','V','B',value]);const X=G.radial(V,x,-phi/2);
     point('X',X.x,X.y);edge('V','X',false,'o',null,'dashdot');
    }else{
     const B=G.radial(V,x,phi);point('B',B.x,B.y);edge('V','B');
@@ -88,7 +90,7 @@
    const a=-.72,b=key==='extend'?.30:.65;
    point('A',a,0,'A',true);point('B',b,0,'B',true);
    if(key==='midpoint'||key==='locus-two-points'){
-    if(key==='midpoint')edge('A','B',true,'',6);
+    if(key==='midpoint')edge('A','B',true,'',value);
     // For the locus only A and B are given, not the joining segment.
     const m=(a+b)/2;point('M',m,0,key==='midpoint'?G.midpointLabel('A','B'):'');
     point('L',m,-.60,'');point('R',m,.60,'');edge('L','R',false,'o',null,'dashdot');
@@ -109,22 +111,34 @@
   return {id:'bas-'+key,key,title,cat,prompt,...(Challenges.specs[key]?Challenges.classify():Combinations.classify(key)),
    positioned:true,method:key==='angle-bisector'?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
  });
- const ratioTitles={ratio:'Dělení',extend:'Prodloužení',shorten:'Zkrácení'};
  function variant(key,num,den){
   const base=catalogue.find(x=>x.key===key),ratio=num+' : '+den;
   if(!base||!ratioSets[key]?.some(x=>x[0]===num&&x[1]===den))return null;
   const question=key==='ratio'?'Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a XB byly v poměru '+ratio+'.':
    key==='extend'?'Prodlužte úsečku AB dlouhou 6 cm za bod B tak, aby nová délka AX byla k původní délce AB v poměru '+ratio+'.':
    'Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a AB byly v poměru '+ratio+'.';
-  return {...base,id:'bas-'+key+'-'+num+'-'+den,title:ratioTitles[key]+' úsečky v poměru '+ratio,
+  return {...base,id:'bas-'+key+'-'+num+'-'+den,
    prompt:question,ratio:[num,den],sketch:sketchFor(key,[num,den])};
  }
+ function measureVariant(key,value){
+  const base=catalogue.find(x=>x.key===key);
+  if(!base||!measureSets[key]?.includes(value))return null;
+  const prompt=key==='midpoint'?'Sestrojte osu úsečky AB dlouhé '+value+' cm a označte její střed.':
+   'Je dána polopřímka VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti '+value+'°. Potom pravítkem a kružítkem sestrojte jeho osu.';
+  return {...base,id:'bas-'+key+'-'+value,value,prompt,sketch:sketchFor(key,undefined,value)};
+ }
  function find(id){
+  const measured=/^bas-(angle-bisector|midpoint)-(\d+)$/.exec(id);
+  if(measured)return measureVariant(measured[1],Number(measured[2]));
   const m=/^bas-(ratio|extend|shorten)-(\d+)-(\d+)$/.exec(id);
   return m?variant(m[1],Number(m[2]),Number(m[3])):catalogue.find(x=>x.id===id)||null;
  }
  function vary(previous={},random=Math.random){
   return catalogue.map(x=>{
+   if(measureSets[x.key]){
+    const pool=measureSets[x.key].filter(v=>'bas-'+x.key+'-'+v!==previous[x.key]);
+    return measureVariant(x.key,pool[Math.min(pool.length-1,Math.floor(Math.max(0,random())*pool.length))]);
+   }
    if(!ratioSets[x.key])return x;
    const pool=ratioSets[x.key].filter(([a,b])=>'bas-'+x.key+'-'+a+'-'+b!==previous[x.key]);
    const [a,b]=pool[Math.min(pool.length-1,Math.floor(Math.max(0,random())*pool.length))];
@@ -138,7 +152,7 @@
  function build(problem,base,nextId){
   const chosen=find(problem.id);
   if(!chosen)throw Error('Neznámá základní konstrukce.');
-  const key=chosen.key,values=chosen.ratio||ratioSets[key]?.[0];
+  const key=chosen.key,values=chosen.ratio||ratioSets[key]?.[0],value=chosen.value??defaults[key];
   const scene={points:base.points.slice(),objects:base.objects.slice()},steps=[];
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
@@ -160,12 +174,21 @@
    const bc=line(B,C,'','segment',false,null),ac=line(A,C,'','segment',false,null);
    return {A,B,C,ab,bc,ac};
   };
-  const angle=(a,v,b,known=null,result=false,withProtractor=false)=>{
+  const angle=(a,v,b,known=null,result=false,measured=false)=>{
    const u=G.sub(a,v),w=G.sub(b,v),turn=Math.atan2(G.cross(u,w),G.dot(u,w)),name='∡'+a.label+v.label+b.label;
-   const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{reuseWorksheetArm:true,...(known!==null&&!withProtractor?{compassConstructed:true}:{})},result?2:1.05)});
-   step(name+(known===null?'':'; |'+name+'| = '+known+'°'),[],[o]);
+   const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{reuseWorksheetArm:true,...(known!==null&&!measured?{compassConstructed:true}:{})},result?2:1.05)});
+   const text=measured?'↦'+v.label+b.label+'; '+name:name+(known===null?'':'; |'+name+'| = '+known+'°');
+   step(text,[b].filter(p=>!scene.points.includes(p)),[o]);
    return {type:'ray',a:v,b,key:o.id,name:'↦'+v.label+b.label};
   };
+  function measuredArm(A,V,degrees){
+   const radians=-degrees*Math.PI/180,heading=Math.atan2(A.y-V.y,A.x-V.x)+radians;
+   const helper=point(G.radial(V,3.2,heading),'',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius:3.2});
+   helper.protractorGuide={vertex:V.id,arm:A.id,angle:radians};
+   step('|∡'+A.label+V.label+'B| = '+degrees+'°',[helper]);
+   const radius=G.dist(V,A),B=point(G.radial(V,radius,heading),'B',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius});
+   return {B,vb:angle(A,V,B,degrees,false,true)};
+  }
   const measure=(a,b)=>'|'+a.label+b.label+'|';
   const fmt=n=>Number(n.toFixed(5)).toString().replace('.',',');
   let arcNo=0;
@@ -280,19 +303,18 @@
   }
   const extension=Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
-   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle});
+   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
    return {scene,construction:{base,steps},nextId};
   }
   switch(key){
   case 'midpoint': case 'locus-two-points':{
-   const ab=givenSegment({x:-3,y:0},{x:3,y:0});
-   if(key==='midpoint')midpoint(ab.a,ab.b,4,ab,['U','W','o'],true);
+   const len=key==='midpoint'?value:6,ab=givenSegment({x:-len/2,y:0},{x:len/2,y:0});
+   if(key==='midpoint')midpoint(ab.a,ab.b,len/2+1,ab,['U','W','o'],true);
    else oneSidedAxis(ab,'U','o',null,true,true);
    break;
   }
   case 'angle-bisector':{
-   const {V,A,arm}=baseArm(),b=G.radial(V,G.dist(V,A),-68*Math.PI/180),B=free(b.x,b.y,'B');
-   const vb=angle(A,V,B,68,false,true);
+   const {V,A,arm}=baseArm(),{B,vb}=measuredArm(A,V,value);
    bisector(V,A,B,[arm,vb],'X');break;
   }
   case 'angle-60':case 'angle-30':{
