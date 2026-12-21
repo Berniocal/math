@@ -2895,13 +2895,9 @@ function refreshAdvancedUI(){
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 let longShareUrl='',longShareInfo='',shortShareRequest=null;
-function setShortShareConsent(visible){
- $('shortShareConsent').hidden=!visible;
- $('shortShare').setAttribute('aria-expanded',String(visible));
-}
 function resetShareDialog(){
- shortShareRequest?.abort();shortShareRequest=null;setShortShareConsent(false);
- $('restoreShare').hidden=true;$('shortShare').hidden=false;$('confirmShortShare').disabled=false;
+ shortShareRequest?.abort();shortShareRequest=null;
+ $('restoreShare').hidden=true;$('shortShare').hidden=false;$('shortShare').disabled=false;
 }
 async function shareDrawing(){
  finishEdit();const button=$('share');button.disabled=true;
@@ -2916,45 +2912,34 @@ async function shareDrawing(){
  }catch(e){status('Odkaz se nepodařilo vytvořit: '+e.message);}
  finally{button.disabled=false;}
 }
-$('shortShare').addEventListener('click',()=>{
- if(shortShareRequest)return;
- if(longShareUrl.length>window.GeometryShareShortener.limit){
-  $('shareInfo').textContent='Odkaz má víc než 8 192 znaků. Služba tak dlouhý odkaz nezkrátí, ale můžeš zkopírovat původní.';
-  return;
- }
- if(location.protocol!=='https:'){$('shareInfo').textContent='Zkrácení je dostupné jen na webu přes HTTPS.';return;}
- const visible=$('shortShareConsent').hidden;
- setShortShareConsent(visible);
- if(visible)$('confirmShortShare').focus({preventScroll:true});
-});
-$('cancelShortShare').addEventListener('click',()=>{
- shortShareRequest?.abort();shortShareRequest=null;setShortShareConsent(false);
- $('confirmShortShare').disabled=false;$('shareInfo').textContent=longShareInfo;
- $('shortShare').focus({preventScroll:true});
-});
 $('restoreShare').addEventListener('click',()=>{
  resetShareDialog();$('shareUrl').value=longShareUrl;$('shareInfo').textContent=longShareInfo;
  $('shortShare').focus({preventScroll:true});
 });
 $('shareDialog').addEventListener('close',resetShareDialog);
-$('confirmShortShare').addEventListener('click',async()=>{
+$('shortShare').addEventListener('click',async()=>{
  if(shortShareRequest)return;
+ if(longShareUrl.length>window.GeometryShareShortener.limit){
+  $('shareInfo').textContent='Odkaz má víc než 8 192 znaků. Můžeš zkopírovat původní.';
+  return;
+ }
+ if(location.protocol!=='https:'){$('shareInfo').textContent='Zkrácení je dostupné jen na webu přes HTTPS.';return;}
  const controller=new AbortController();shortShareRequest=controller;
- $('confirmShortShare').disabled=true;$('shareInfo').textContent='Zkracuju odkaz…';
- const timer=setTimeout(()=>controller.abort(),12000);
+ $('shortShare').disabled=true;$('shareInfo').textContent='Zkracuju odkaz…';
+ const timer=setTimeout(()=>controller.abort(),18000);
  try{
   const short=await window.GeometryShareShortener.shorten(longShareUrl,{signal:controller.signal});
   if(shortShareRequest!==controller||!$('shareDialog').open)return;
-  $('shareUrl').value=short;$('restoreShare').hidden=false;$('shortShare').hidden=true;setShortShareConsent(false);
-  $('shareInfo').textContent='Krátký odkaz je připravený. Původní můžeš kdykoli obnovit.';
+  $('shareUrl').value=short;$('restoreShare').hidden=false;$('shortShare').hidden=true;
+  $('shareInfo').textContent='Krátký odkaz je připravený.';
   $('copyShare').focus({preventScroll:true});
  }catch(error){
   if(shortShareRequest===controller&&$('shareDialog').open)
    $('shareInfo').textContent=(error.name==='AbortError'||error instanceof TypeError)?
-    'Se službou se nepodařilo spojit. Dlouhý odkaz funguje dál.':error.message;
+    'Zkracovač neodpověděl. Můžeš to zkusit znovu nebo zkopírovat dlouhý odkaz.':error.message;
  }finally{
   clearTimeout(timer);
-  if(shortShareRequest===controller){shortShareRequest=null;$('confirmShortShare').disabled=false;}
+  if(shortShareRequest===controller){shortShareRequest=null;$('shortShare').disabled=false;}
  }
 });
 
