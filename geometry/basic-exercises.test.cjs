@@ -123,7 +123,7 @@ test('basic angle steps use native marks and the arc-shaped Czech notation',()=>
   assert.equal(preview.at(-1).noInstrument,true);
  }
  const b=solve('angle-bisector');
- assert.equal(b.construction.steps.at(-1).text,'↦VX; osa ∡AVB');
+ assert.equal(b.construction.steps.at(-1).text,'↦VX; |∡AVX| = |∡XVB|');
  const shown=b.construction.steps.find(s=>s.text==='∡AVB; |∡AVB| = 68°');
  assert.equal(shown.patch.o[0].compassConstructed,undefined);
  close(Math.abs(shown.patch.o[0].angle),68*Math.PI/180);
@@ -211,7 +211,7 @@ test('each given segment, triangle and circle uses only the native steps it need
  }
  for(const key of ['altitude','median','midline','incircle','circumcircle']){
   const first=solve(key).construction.steps.slice(0,4);
-  assert.deepEqual(first.map(s=>s.text),['AB','C; bod','BC','AC']);
+  assert.deepEqual(first.map(s=>s.text),['AB','C','BC','AC']);
   assert.deepEqual(first[0].patch.p.map(p=>p.label),['A','B']);
  }
  const first=solve('locus-circle-both').construction.steps[0];
@@ -242,7 +242,7 @@ test('locus branches and triangle circles correspond to the mathematical conditi
   const baked=solve(key),s=baked.scene;
   const found=s.objects.filter(o=>o.type==='circle').map(o=>G.dist(s.points.find(p=>p.id===o.center),s.points.find(p=>p.id===o.through))).sort((a,b)=>a-b);
   assert.deepEqual(found,radii);
-  if(key==='locus-circle-limit')assert.match(baked.construction.steps.at(-1).text,/řešením je také O/);
+  if(key==='locus-circle-limit')assert.match(baked.construction.steps.at(-1).text,/k_1 ∪ \{O\}/);
  }
  const l=solve('locus-two-line-distances').scene;
  const xs=l.points.filter(p=>/^X_/.test(p.label));

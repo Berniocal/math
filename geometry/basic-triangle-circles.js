@@ -68,7 +68,7 @@
    const aim=hits.reduce((a,b)=>G.dot(G.sub(a,v),heading)>G.dot(G.sub(b,v),heading)?a:b);
    const X=meet(arc(P,len,aim,measure(P,Q)),arc(Q,len,aim,measure(P,Q)),labels[2]);
    const name=labels[3];
-   return line(v,X,name,'line',false,'osa ∡'+a.label+v.label+b.label,'dashdot',{compassAxis:true});
+   return line(v,X,name,'line',false,name+' = ↔'+v.label+X.label+'; |∡'+a.label+v.label+X.label+'| = |∡'+X.label+v.label+b.label+'|','dashdot',{compassAxis:true});
   }
   const oA=axis(A,B,C,ab,ac,['P','Q','U','o_α']);
   const oB=axis(B,A,C,ab,bc,['R','S','V','o_β']);

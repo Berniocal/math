@@ -234,7 +234,7 @@ function makeConstraint(type,base,q){
  const through=addPoint(q,{helper:true,label:'',labelVisible:false});
  const t=type==='perp'?triangleForEdge(base,through):null;let special=null,foot=null;
  if(type==='perp'&&t&&through===t.vertex&&state.settings.autoNames){const v=point(through),c=curve(base),pos=G.project(v,c.a,c.b);foot=state.points.find(p=>{const x=point(p.id);return !p.helper&&x&&G.near(x,pos,1e-7);})?.id||addPoint(pos,{dep:{kind:'foot',edge:base,from:through},label:t.name+'_0'});const footPoint=pBy(foot),alias=t.name+'_0';if(footPoint.label!==alias&&!footPoint.customLabel){footPoint.aliases??=[];if(!footPoint.aliases.includes(alias))footPoint.aliases.push(alias);}special={label:'v'+subscript(t.name),labelOffset:{x:20,y:8},semantic:'Výška na stranu '+t.name.toLowerCase(),foot};}
- return addObject({type,base,through,label:straightLabel(),...(special||{})});
+ return addObject({type,base,through,label:type==='perp'&&usesDirectBisector(base,through)?'o':straightLabel(),...(special||{})});
 }
 const shapeMenuSections={triangle:'triangleSection',quad:'quadSection',regular:'regularSection',display:'displaySection',measure:'measureSection',construction:'constructionSection'};
 const shapeMenuTitles={triangle:'Trojúhelníky',quad:'Čtyřúhelníky',regular:'Pravidelné mnohoúhelníky',display:'Zobrazení a přichytávání',measure:'Měření',construction:'Postup konstrukce'};
@@ -457,7 +457,7 @@ function appendNotation(parent,text,{svgText=false,italic=new Set(),joined=new M
  }
  write(parent,text);
 }
-function constructionStatus(text){const node=$('status');node.replaceChildren();appendNotation(node,printedIndices(text));}
+function constructionStatus(text){const node=$('status');node.replaceChildren();appendNotation(node,printedIndices(symbolicStepText(text)));}
 function drawLabel(key,parent){const d=labelDescriptor(key);if(!d||!d.text||!labelVisible(d))return;const s=toScreen(d.pos),o=d.offset,kind=d.point?'point':d.side!==undefined||['line','segment','parallel','perp','circle','arc'].includes(d.target.type)?'line':'object';const node=el('text',{x:s.x+o.x,y:s.y+o.y,fill:d.color,'font-size':d.size,'text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'#ffffff','stroke-width':4,'stroke-linejoin':'round','data-label':key,'data-label-kind':kind,'pointer-events':tool==='select'&&!replaySource?'all':'none','font-family':'Inter, system-ui, Segoe UI, sans-serif','font-style':kind==='line'?'italic':'normal'},parent);appendNotation(node,d.text,{svgText:true,legacy:true});}
 const noteBy=id=>state.notes?.find(n=>n.id===id);
 const noteMetrics=new Map();
@@ -2166,7 +2166,7 @@ function nativeExerciseSteps(baked){
       centerStep.patch.p.every(p=>p===center||p===P)&&circleStep.patch.p.every(p=>p.helper)){
     steps.splice(0,2,
      {text:firstCircle.label+'; ('+center.label+'; '+fmtCm(G.dist(center,tip))+' cm)',patch:{p:[center,...circleStep.patch.p],o:[firstCircle],r:[]}},
-     {text:center.label+P.label+'; '+P.label+' ∈ '+firstCircle.label+' (libovolně)',patch:{p:[P],o:[radius],r:[]}});
+     {text:center.label+P.label+'; '+P.label+' ∈ '+firstCircle.label,patch:{p:[P],o:[radius],r:[]}});
    }
   }
   return {...baked,scene:{...baked.scene,objects:baked.scene.objects.map(relabel)},
@@ -2560,9 +2560,17 @@ function describeParallel(o){
  const distance=G.dist(through,G.project(through,base.a,base.b));
  return description+'; |'+parallelDistanceName(o,baseName)+'| = '+fmtCm(distance)+' cm';
 }
+function usesDirectBisector(base,through){
+ const ends=segmentEndpoints(base);
+ const anchor=pBy(through);
+ if(!ends||!anchor||anchor.dep?.kind==='intersection'||anchor.rulerGuide)return false;
+ const [a,b]=ends.map(id=>point(id)),at=point(through);
+ return !!(a&&b&&at&&G.dist(a,b)>G.EPS&&G.near(at,G.mul(G.add(a,b),.5),1e-7));
+}
 function describePerpendicular(o){
- const through=pBy(o.through);
- return o.label+'; '+o.label+' ⟂ '+constructionBaseName(o.base)
+ const through=pBy(o.through),name=constructionBaseName(o.base);
+ if(usesDirectBisector(o.base,o.through))return o.label+'; '+o.label+' – osa úsečky '+name;
+ return o.label+'; '+o.label+' ⟂ '+name
   +(through&&!through.helper&&through.label?'; '+through.label+' ∈ '+o.label:'');
 }
 function segmentDivision(p){
@@ -2595,10 +2603,20 @@ function describeConstructionPoint(p,facts=null){
  if(ratio){const {start,end,denominator}=ratio,side=start+end;return p.label+'; '+p.label+' ∈ '+side+'; |'+start+p.label+'| = |'+side+'|/'+denominator;}
  const division=segmentDivision(p)||facts?.division;
  if(division){const {name,start,numerator,denominator}=division;
-  return p.label+'; '+(denominator===2?'střed úsečky '+name:numerator+'/'+denominator+' úsečky '+name+' od '+start);
+  if(denominator===2)return p.label+'; '+p.label+' – střed '+(p.dep?.kind==='ratio'?'strany ':'úsečky ')+name;
+  return p.label+'; '+p.label+' ∈ '+name+'; |'+start+p.label+'| = '+numerator+'/'+denominator+' · |'+name+'|';
  }
- if(facts?.on)return p.label+'; '+p.label+' ∈ '+facts.on+(facts.free?' (libovolně)':'');
- return p.label+'; bod'+(p.dep?.kind==='ratio'?' na '+constructionBaseName(p.dep.edge):'');
+ const dep=p.dep,on=facts?.on||(dep?.edge&&['ratio','curveAngle'].includes(dep.kind)&&curve(dep.edge)?constructionBaseName(dep.edge):'');
+ return p.label+(on?'; '+p.label+' ∈ '+on:'');
+}
+function symbolicStepText(text){
+ // Display old automatically generated records in the same notation as new ones.
+ return text.split(' · ').map(part=>part.trim()
+  .replace(/^([^;]+); bod na ([^;]+)$/u,'$1; $1 ∈ $2')
+  .replace(/^([^;]+); (?:bod|přímka|polopřímka|úsečka)$/u,'$1')
+  .replace(/^([^;]+); daný úhel$/u,'$1')
+  .replace(/; ramena ↦[^;]+$/u,'')
+  .replace(/ \(libovolně\)$/u,'')).join(' · ');
 }
 function isSketch(e){return !!(e?.sketch||e?.sketchAuto);}
 function toggleSketch(ids=selectedIds()){
@@ -2643,19 +2661,19 @@ function toggleSketch(ids=selectedIds()){
 $('markSketch').addEventListener('click',()=>toggleSketch());
 function describeStep(patch,{worksheet=false}={}){const objects=patch.o.filter(o=>!isSketch(o));if(objects.length)return objects.map(o=>{if(o.type==='segment'){
  const points=[pBy(o.a),pBy(o.b)];
- if(worksheet&&!points.every(p=>p?.label&&!p.helper))return o.label?o.label+'; úsečka':'Úsečka';
- return ((worksheet?'':o.label)||points.map(p=>p.label).join(''))+'; '+measurementSummary(o)+(o.fixedLength?' (pevná)':'');
+ if(worksheet&&!points.every(p=>p?.label&&!p.helper))return o.label;
+ return ((worksheet?'':o.label)||points.map(p=>p.label).join(''))+'; '+measurementSummary(o);
  }if(o.type==='line'){
  const line=lineThroughPoints(o);if(line)return o.label+'; '+o.label+' = '+line;
  if(worksheet){
   const c=curve(o.id),on=c&&state.points.filter(p=>p.label&&!p.helper&&!isSketch(p)&&point(p.id)&&G.dist(point(p.id),G.project(point(p.id),c.a,c.b))<.00024);
   const tangent=c&&state.objects.find(q=>q.type==='circle'&&q.id!==o.id&&!isSketch(q)&&(()=>{const z=curve(q.id);return z&&Math.abs(G.dist(z.c,G.project(z.c,c.a,c.b))-z.r)<.00018;})());
   const named=on?.map(p=>p.label)||[];
-  if(tangent)return o.label+'; tečna ke kružnici '+tangent.label+(named.length?'; '+named[0]+' ∈ '+o.label:'');
+  if(tangent)return o.label+'; |'+pBy(tangent.center)?.label+o.label+'| = '+fmtCm(curve(tangent.id).r)+' cm'+(named.length?'; '+named[0]+' ∈ '+o.label:'');
   if(named.length===1)return o.label+'; '+named[0]+' ∈ '+o.label;
  }
- return o.label+'; přímka';
- }if(o.type==='polygon')return o.vertices.map(id=>pBy(id).label).join('')+'; '+(shapeNames[o.kind]|| (o.kind==='triangle'?'trojúhelník':'pravidelný '+o.vertices.length+'-úhelník'));if(o.type==='parallel'){
+ return o.label;
+ }if(o.type==='polygon')return o.vertices.length<=4?constructionOutlineTitle(o.vertices):o.vertices.map(id=>pBy(id).label).join('');if(o.type==='parallel'){
  const p=worksheet&&pBy(o.through),name=constructionBaseName(o.base);
  return (p?.label&&!p.helper?o.label+'; '+o.label+' ∥ '+name+'; '+p.label+' ∈ '+o.label:describeParallel(o))+(worksheet&&o.worksheetReason?'; '+o.worksheetReason:'');
  }if(o.type==='perp')return describePerpendicular(o);if(o.type==='circle'||o.type==='arc'){
@@ -2663,7 +2681,7 @@ function describeStep(patch,{worksheet=false}={}){const objects=patch.o.filter(o
  const formula=o.worksheetReason&&/^2 · \|/.test(o.worksheetReason);
  return o.label+'; ('+center+(formula?'; '+o.worksheetReason:radius?'; |'+center+radius+'|':Number.isFinite(r)?'; '+fmtCm(r)+' cm':'')+')'+
   (worksheet&&o.worksheetReason&&!formula?'; '+o.worksheetReason:'');
- }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+(worksheet?(o.worksheetReason?'; '+o.worksheetReason:''):'; ramena '+constructionBaseName(o.id+':arm')+' a '+constructionBaseName(o.id));if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
+ }if(o.type==='angle')return angleName([o.arm,o.vertex,o.end])+'; '+measurementSummary(o)+(worksheet?(o.worksheetReason?'; '+o.worksheetReason:''):'');if(o.type==='measure')return measurementSummary(o);return o.label;}).join(' · ');return patch.p.filter(p=>!isSketch(p)).map(describeConstructionPoint).join(' · ').slice(0,1000);}
 function constructionOutlineTitle(ids){
   const labels=ids.map(id=>pBy(id).label),compare=(a,b)=>a.localeCompare(b,'cs',{numeric:true});
   const first=labels.reduce((min,_,i)=>compare(labels[i],labels[min])<0?i:min,0);
@@ -2963,7 +2981,7 @@ function leaveReplay(){
  $('app').classList.toggle('exercise-guide',false);if(state.exerciseAssignment)exerciseEvent();
 }
 function appendStepLabel(node,step){
- const text=printedIndices(step.text);
+ const text=printedIndices(symbolicStepText(step.text));
  const names=new Set(),joined=new Map();
  for(const o of step.patch?.o||[]){
   for(const label of [o.label,o.base&&constructionBaseName(o.base)])
@@ -2973,8 +2991,10 @@ function appendStepLabel(node,step){
    joined.set(parts.join(''),parts);
   }
  }
- for(const p of step.patch?.p||[])for(const label of constructionIntersection(p)||[])
-  if(/^[a-z]/.test(label))names.add(printedIndices(label));
+ for(const p of step.patch?.p||[]){
+  const carriers=constructionIntersection(p)||(p.dep?.edge?[constructionBaseName(p.dep.edge)]:[]);
+  for(const label of carriers)if(/^[a-z]/.test(label))names.add(printedIndices(label));
+ }
  appendNotation(node,text,{italic:names,joined});
 }
 // Scroll only the construction panel, never the canvas or the browser page.

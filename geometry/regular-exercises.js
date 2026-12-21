@@ -46,7 +46,7 @@
   step('k; (S; 4 cm)',[S,radiusPoint],[k]);
   const circle={type:'circle',c:S,r:R,key:k.id,name:'k'};
   const A=makePoint(radiusPoint,'A',{kind:'curveAngle',edge:k.id,t:0});
-  step('A; A ∈ k (libovolně)',[A]);
+  step('A; A ∈ k',[A]);
   const vertices=[A];vertices.length=n;
   function straight(a,b,name){
    if(G.dist(a,b)<G.EPS)throw Error('Přímka vyžaduje dva různé body.');

@@ -141,14 +141,14 @@
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
   const point=({x,y},label='',dep=null)=>({id:id('p'),x,y,label,helper:!label,labelOverride:!!label,labelVisible:!!label,style:{color:'#000000',width:1.55,dash:'solid'},...(dep?{dep}:{})});
-  const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label+'; bod',[a]);return a;};
+  const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label,[a]);return a;};
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
   const line=(a,b,name='',type='line',result=false,extra='',dash='solid',visual={})=>{
    const o=obj(type,name,{a:a.id,b:b.id,dash,...visual},result?2:1.05),ab=a.label+b.label;
    const title=type==='segment'?ab:type==='ray'?'↦'+ab:name;
    const description=extra===null?'':extra||(
     type==='segment'?'|'+ab+'| = '+fmt(G.dist(a,b))+' cm':
-    type==='ray'?'polopřímka':name+' = ↔'+ab);
+    type==='ray'?'':name+' = ↔'+ab);
    step(title+(description?'; '+description:''),[a,b].filter(p=>!scene.points.includes(p)),[o]);
    return {type,a,b,key:o.id,name:name||(type==='ray'?'↦':'')+ab};
   };
@@ -161,7 +161,7 @@
   const angle=(a,v,b,known=null,result=false,withProtractor=false)=>{
    const u=G.sub(a,v),w=G.sub(b,v),turn=Math.atan2(G.cross(u,w),G.dot(u,w)),name='∡'+a.label+v.label+b.label;
    const o=Native.angleObject(v.id,a.id,b.id,turn,{...obj('angle','',{...(known!==null&&!withProtractor?{compassConstructed:true}:{})},result?2:1.05)});
-   step(name+'; '+(known===null?'daný úhel':'|'+name+'| = '+known+'°'),[],[o]);
+   step(name+(known===null?'':'; |'+name+'| = '+known+'°'),[],[o]);
    return {type:'ray',a:v,b,key:o.id,name:'↦'+v.label+b.label};
   };
   const measure=(a,b)=>'|'+a.label+b.label+'|';
@@ -194,7 +194,7 @@
    // back and forth. Only mark the two crossings once all four arcs are drawn.
    const upperA=arc(a,r,u,ref),lowerA=arc(a,r,v,ref),upperB=arc(b,r,u,ref),lowerB=arc(b,r,v,ref);
    const p=meet(upperA,upperB,names[0]),q=meet(lowerA,lowerB,names[1]);
-   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+(drawAxis?'osa úsečky '+axis.name:'↔'+p.label+q.label),'dashdot',{compassAxis:true});
+   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+names[2]+' = ↔'+p.label+q.label,'dashdot',{compassAxis:true});
    const name=G.midpointLabel(a.label,b.label);
    return meet(axis,o,name,undefined,'střed úsečky '+axis.name,
     {rulerTick:true,rulerGuide:{edge:axis.key,through:[p.id,q.id]}});
@@ -206,7 +206,7 @@
    const left=arc(a,r,aim,ref,.31),right=arc(b,r,aim,ref,.31);
    const name=G.midpointLabel(a.label,b.label);
    const p={...point(m,name,{kind:'ratio',edge:base.key,t:.5}),rulerTick:true,rulerGuide:{edge:base.key,arcs:[left.key,right.key]}};
-   step(name+'; střed úsečky '+base.name,[p]);
+   step(name+'; '+name+' – střed strany '+base.name,[p]);
    return p;
   }
   function namedSegment(a,b,name){
@@ -227,7 +227,7 @@
    const r=G.dist(a,b)*.72,hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
    const inside=hits.sort((u,v)=>G.dist(u,aim)-G.dist(v,aim))[0];
    const x=crossArcs(a,b,inside,target,measure(a,b),r);
-   if(degrees===null)return line(V,x,'','ray',true,'osa ∡'+p.label+V.label+q.label,'dashdot');
+   if(degrees===null)return line(V,x,'','ray',true,'|∡'+p.label+V.label+x.label+'| = |∡'+x.label+V.label+q.label+'|','dashdot');
    return angle(angleStart,V,x,degrees,true);
   }
   function oppositeFrom(V,A,arm,label='Y'){
@@ -296,16 +296,16 @@
    if(key==='altitude'){
     const p=derived('perp',bc,A,'p'),F=meet(bc,p,'A_0'),va=namedSegment(A,F,'v_a');
     const q=derived('perp',ac,B,'q'),J=meet(ac,q,'B_0'),vb=namedSegment(B,J,'v_b');
-    meet(va,vb,'H',undefined,'ortocentrum');
+    meet(va,vb,'H');
    }else if(key==='median'){
     const Sa=markedMidpoint(B,C,bc,A),ta=namedSegment(A,Sa,'t_a');
     const Sb=markedMidpoint(A,C,ac,B),tb=namedSegment(B,Sb,'t_b');
-    meet(ta,tb,'T',undefined,'těžiště');
+    meet(ta,tb,'T');
    }else{
     const Sa=markedMidpoint(B,C,bc,A),Sb=markedMidpoint(A,C,ac,B),Sc=markedMidpoint(A,B,ab,C);
-    line(Sa,Sb,'','segment',true,'střední příčka rovnoběžná se stranou c');
-    line(Sb,Sc,'','segment',true,'střední příčka rovnoběžná se stranou a');
-    line(Sc,Sa,'','segment',true,'střední příčka rovnoběžná se stranou b');
+    line(Sa,Sb,'','segment',true,Sa.label+Sb.label+' ∥ AB');
+    line(Sb,Sc,'','segment',true,Sb.label+Sc.label+' ∥ BC');
+    line(Sc,Sa,'','segment',true,Sc.label+Sa.label+' ∥ AC');
    }
    break;
   }
