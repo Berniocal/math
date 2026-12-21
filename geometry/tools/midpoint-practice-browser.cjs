@@ -46,9 +46,25 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(!identity.names.some(([id,name])=>identity.strokes.includes(id)&&/^[abc](?:[₀-₉\d]*)$/.test(name)));
   const old=await guide.evaluate(()=>window.GeometryExerciseBoard.current().total);
   assert.ok(old>=4);
-  await desk.goto(URL+'?reseni=reg-5');
-  await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.id==='reg-5');
-  assert.equal(await desk.locator('#constructionSteps button').filter({hasText:'střed úsečky AS'}).locator('sub').first().textContent(),'AS');
+  for(const [id,first] of [
+   ['reg-5','k; (S; 4 cm)'],['reg-10','k; (S; 4 cm)'],['tri-circum-ab','k₁; (O; 4 cm)'],
+   ['tri-circum-angles','k₁; (O; 4 cm)'],['tri-r-angles','k₁; (I; 1,5 cm)'],
+   ['tri-circum-a-va','k₁; (O; 4 cm)'],['quad-cyclic-rabc','k₁; (O; 5 cm)'],
+  ]){
+   await desk.goto(URL+'?reseni='+id);
+   await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.mode==='guide');
+   const steps=desk.locator('#constructionSteps button');
+   assert.equal(await steps.first().textContent(),first,id);
+   await steps.first().click();
+   assert.equal(await desk.locator('#plot path[data-object][stroke="#000000"]:not([data-sketch])').count(),1,id);
+   assert.equal(await desk.locator('#plot [data-point]:not([data-sketch])').count(),1,id);
+   if(id.startsWith('reg-')){
+    const midpoint=steps.filter({hasText:'střed úsečky SA'});
+    assert.equal(await midpoint.locator('sub').first().textContent(),'SA',id);
+    const before=(await steps.allTextContents()).slice(0,(await midpoint.evaluate(n=>[...n.closest('ol').children].indexOf(n.closest('li')))));
+    assert.ok(!before.some(t=>t.startsWith('l')),id);
+   }
+  }
   console.log('Practice only shows its text; guide preserves sketch sides; midpoint indices in the SVG and construction list are real subscripts.');
  }finally{await b.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

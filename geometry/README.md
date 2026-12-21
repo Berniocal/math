@@ -110,3 +110,5 @@ V seznamu úloh jsou přesné konstrukce rozdělení kružnice na 3, 4, 5, 6, 8 
 V hotovém postupu se poloha popisků připraví ze všech kroků najednou. Při dalším nebo předchozím kroku tak už vykreslené popisky nepřeskakují; platí to také pro sdílené odkazy. Zvýšení měřítka nebo změna velikosti okna připraví nové rozložení pro daný pohled. Písmena stran patří vždy vně mnohoúhelníku.
 
 Střed úsečky značíme velkým **S** s oběma krajními body v dolním indexu (např. S<sub>BC</sub>). V zadání používáme „výška na stranu *b*“ a „těžnice strany *b*“. Polohová úloha začíná větou „Je dáno: …“, která určuje výchozí objekt; nepolohová úloha neurčuje pořadí konstrukce. Při samostatném řešení je na ploše jen zadání. Náčrtek (včetně názvů stran) je součástí krokového řešení, nikoli součástí vlastní konstrukce.
+
+Je-li na začátku daná kružnice se známým poloměrem, zapíše se rovnou, např. `k; (S; 4 cm)`. Libovolný bod na ní se volí až při použití. Když je potřeba jen střed známé úsečky, zapíše se přímo bez pomocných oblouků. Když je potřeba celá osa úsečky, oba pomocné oblouky v postupu zůstanou. V kapitole základních konstrukcí se podrobně ukazuje i konstrukce samotného středu.

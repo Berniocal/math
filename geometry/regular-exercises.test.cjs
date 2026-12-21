@@ -74,3 +74,22 @@ test('chord transfer revisits diametrically opposite anchors instead of drifting
   }
  }
 });
+
+test('the circle is given in one step and the midpoint of SA uses no auxiliary arcs',()=>{
+ for(const p of R.catalogue){
+  const b=R.build(p,{points:[],objects:[]},1),[first,second]=b.construction.steps;
+  assert.equal(first.text,'k; (S; 4 cm)');
+  assert.deepEqual(first.patch.p.filter(p=>!p.helper).map(p=>p.label),['S']);
+  assert.equal(first.patch.o[0].type,'circle');
+  assert.match(second.text,/^A; A ∈ k/);
+  assert.equal(second.patch.p[0].dep.edge,first.patch.o[0].id);
+  if(p.n===8)assert.equal(b.scene.objects.filter(o=>o.type==='arc').length,4,
+   'The octagon genuinely uses two perpendicular bisectors; keep their witness arcs.');
+  if(p.n!==5&&p.n!==10)continue;
+  const i=b.construction.steps.findIndex(s=>s.text==='S_{SA}; střed úsečky SA');
+  assert.ok(i>1);
+  assert.ok(!b.construction.steps.slice(0,i).some(s=>s.patch.o.some(o=>o.type==='arc')));
+  assert.equal(b.construction.steps[i].patch.p[0].dep.t,.5);
+  assert.equal(b.construction.steps[i].patch.o.length,0);
+ }
+});
