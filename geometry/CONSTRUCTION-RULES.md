@@ -16,6 +16,8 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Zápis a značení
 
+- **V každém náčrtku napříč kapitolami:** je-li zobrazená těžnice, označ ji malým *t* s dolním indexem malé strany, například *t*<sub>a</sub>. Výšku označ velkým *V* se stejným typem dolního indexu, například *V*<sub>a</sub>. V základních geometrických konstrukcích použij tyto značky také v samotném konstrukčním výkrese.
+
 - **Úsečka:** `AB; |AB| = 6 cm`
 - **Přímka dvěma body:** `p; p = ↔AB`
 - **Polopřímka:** `↦BX` (první písmeno je počátek)
@@ -50,10 +52,10 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Těžnice, výšky a střední příčky v základních konstrukcích
 
-- **Těžnice:** v náčrtku i v konstrukčním výkrese označuj těžnici malým kurzivním *t* s dolním indexem příslušné strany, například *t*<sub>a</sub>. Narýsuj vždy dvě těžnice a jejich průsečík označ velkým **T** (těžiště).
+- **Těžnice:** použij značení z oddílu Zápis a značení i v konstrukčním výkrese. Narýsuj vždy dvě těžnice a jejich průsečík označ velkým **T** (těžiště).
 - **Střed strany pro těžnici:** použij dva pomocné oblouky stejného poloměru, po jednom z každého krajního bodu. Přilož pravítko a na straně udělej jen krátkou kolmou čárku označující střed. Celou osu strany nerýsuj ani ji nevypisuj do postupu. Tato zkrácená konstrukce nemění postup samostatné úlohy na osu úsečky.
-- **Výšky:** v náčrtku i v konstrukčním výkrese označuj výšku velkým *V* s dolním indexem příslušné strany, například *V*<sub>a</sub>. Narýsuj vždy dvě výšky a označ jejich průsečík (ortocentrum). Je-li třeba, výšku veď na prodloužení strany a ortocentrum urči na průsečíku nositelek výšek.
-- **Střední příčky:** narýsuj všechny tři. Značky těžnic a výšek jsou názvy konstrukčních prvků, ne automatické názvy stran. Tato konvence je výslovně pro kapitolu **Základní geometrické konstrukce**; do jiných kapitol ji zatím nepřenášej.
+- **Výšky:** použij značení z oddílu Zápis a značení i v konstrukčním výkrese. Narýsuj vždy dvě výšky a označ jejich průsečík (ortocentrum). Je-li třeba, výšku veď na prodloužení strany a ortocentrum urči na průsečíku nositelek výšek.
+- **Střední příčky:** narýsuj všechny tři. Značky těžnic a výšek jsou názvy konstrukčních prvků, ne automatické názvy stran. Počty a postupy v tomto oddílu platí pro **Základní geometrické konstrukce**. Značení v náčrtcích platí napříč kapitolami.
 
 ## Výchozí nastavení a ruční rýsování
 
