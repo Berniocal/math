@@ -99,8 +99,8 @@
   const point=({x,y},label='',dep=null)=>({id:id('p'),x,y,label,helper:!label,labelOverride:!!label,labelVisible:!!label,style:{color:'#000000',width:1.55,dash:'solid'},...(dep?{dep}:{})});
   const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label+'; bod',[a]);return a;};
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
-  const line=(a,b,name='',type='line',result=false,extra='',dash='solid')=>{
-   const o=obj(type,name,{a:a.id,b:b.id,dash},result?2:1.05),ab=a.label+b.label;
+  const line=(a,b,name='',type='line',result=false,extra='',dash='solid',visual={})=>{
+   const o=obj(type,name,{a:a.id,b:b.id,dash,...visual},result?2:1.05),ab=a.label+b.label;
    step((type==='segment'?ab:type==='ray'?'↦'+ab:name)+'; '+(extra||(
     type==='segment'?'|'+ab+'| = '+fmt(G.dist(a,b))+' cm':
     type==='ray'?'polopřímka':name+' = ↔'+ab)),[a,b].filter(p=>p.helper&&!scene.points.includes(p)),[o]);
@@ -122,10 +122,10 @@
    step(name+'; ('+c.label+'; '+reference+')',[helper],[o]);
    return {type:'arc',c,r,start,sweep:2*span,key:o.id,name};
   };
-  const meet=(a,b,label,predicate=()=>true,suffix='')=>{
+  const meet=(a,b,label,predicate=()=>true,suffix='',visual={})=>{
    const hits=G.intersections(a,b),branch=hits.findIndex(predicate);
    if(branch<0||hits.filter(predicate).length!==1)throw Error('Nejednoznačný průsečík '+label);
-   const p=point(hits[branch],label,{kind:'intersection',a:a.key,b:b.key,branch});
+   const p={...point(hits[branch],label,{kind:'intersection',a:a.key,b:b.key,branch}),...visual};
    step(label+'; '+label+' ∈ '+a.name+' ∩ '+b.name+(suffix?'; '+suffix:''),[p]);return p;
   };
   const derived=(type,base,at,name,result=false)=>{
@@ -142,17 +142,18 @@
    // back and forth. Only mark the two crossings once all four arcs are drawn.
    const upperA=arc(a,r,u,ref),lowerA=arc(a,r,v,ref),upperB=arc(b,r,u,ref),lowerB=arc(b,r,v,ref);
    const p=meet(upperA,upperB,names[0]),q=meet(lowerA,lowerB,names[1]);
-   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+(drawAxis?'osa úsečky '+axis.name:'↔'+p.label+q.label),'dashdot');
+   const o=line(p,q,names[2],'line',drawAxis,names[2]+' ⟂ '+axis.name+'; '+(drawAxis?'osa úsečky '+axis.name:'↔'+p.label+q.label),'dashdot',{compassAxis:true});
    const name=G.midpointLabel(a.label,b.label);
-   return meet(axis,o,name,undefined,'střed úsečky '+axis.name);
+   return meet(axis,o,name,undefined,'střed úsečky '+axis.name,
+    {rulerTick:true,rulerGuide:{edge:axis.key,through:[p.id,q.id]}});
   }
   function markedMidpoint(a,b,base,opposite){
    const m=middle(a,b),r=G.dist(a,b)*.62,ref=fmt(r)+' cm';
    const hits=G.intersections({type:'circle',c:a,r},{type:'circle',c:b,r});
    const aim=hits.sort((p,q)=>G.dist(q,opposite)-G.dist(p,opposite))[0];
-   arc(a,r,aim,ref,.31);arc(b,r,aim,ref,.31);
+   const left=arc(a,r,aim,ref,.31),right=arc(b,r,aim,ref,.31);
    const name=G.midpointLabel(a.label,b.label);
-   const p={...point(m,name,{kind:'ratio',edge:base.key,t:.5}),rulerTick:true};
+   const p={...point(m,name,{kind:'ratio',edge:base.key,t:.5}),rulerTick:true,rulerGuide:{edge:base.key,arcs:[left.key,right.key]}};
    step(name+'; střed úsečky '+base.name,[p]);
    return p;
   }
