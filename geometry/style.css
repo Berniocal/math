@@ -240,3 +240,4 @@
  #app>.sidebar{left:152px}
  .tool-dock{grid-template-rows:repeat(6,42px);gap:clamp(0px,calc((100dvh - 268px) / 5),5px) 6px}
 }
+.exercise-locus-mode{margin:12px 0 4px;color:#516482;font-size:.75rem;font-weight:650}

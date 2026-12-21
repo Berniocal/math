@@ -16,11 +16,11 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Seznam úloh a základní kapitola
 
-- Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Trojúhelníky, 3. Čtyřúhelníky, 4. Pravidelné mnohoúhelníky**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
-- Základní konstrukce čleň na osy, úhly, trojúhelník, poměry a tematické skupiny množin bodů dané vlastnosti. Jako zdroj slouží 3A8 (zaklady.html, mnoziny.html, mnoziny-cviceni-3.html a mnoziny-ulohy.html), ale zadání i řešení kresli nativně v této aplikaci.
+- Kapitoly řaď: **1. Základní geometrické konstrukce, 2. Množiny bodů dané vlastnosti, 3. Trojúhelníky, 4. Čtyřúhelníky, 5. Pravidelné mnohoúhelníky**. Seznam si v prohlížeči pamatuje naposledy otevřenou záložku i po zavření nebo obnovení stránky. Při prvním otevření začíná první kapitolou.
+- Základní konstrukce čleň na osy, úhly, trojúhelník a poměry; množiny bodů dané vlastnosti mají vlastní kapitolu. Jako zdroj slouží 3A8 (zaklady.html, mnoziny.html, mnoziny-cviceni-3.html a mnoziny-ulohy.html), ale zadání i řešení kresli nativně v této aplikaci.
 - U osy úsečky uveď délku dané úsečky; u osy úhlu uveď velikost daného úhlu. Pokud je vzdělávacím cílem odměřit zadaný úhel úhloměrem, ukaž jeho použití při konstrukci vstupu, nikoli místo konstrukce samotné osy. Úlohy na konstrukci úhlů bez úhloměru mají samostatný postup pravítkem a kružítkem. V zadání piš například „Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 135°.“ Značky ↦ a ∡ patří do symbolického postupu, nikoli vedle slovního názvu v zadání.
 - U dělení, prodlužování a zkracování úsečky se po novém otevření seznamu střídají rozumné poměry. Vybraná čísla musí být součástí identity odkazu, aby zadání, náčrtek, řešení i opětovné otevření vždy používaly tentýž poměr.
-- U množin bodů dané vlastnosti rozlišuj vzdálenost od bodu, přímky či nejbližšího bodu kružnice, podmínky stejné vzdálenosti, obvodový úhel, kombinace podmínek a středy kružnic. U vzdálenosti od kružnice ukaž všechny větve včetně hraničního případu; při dotyku odliš vnitřní a vnější dotyk. Například Thaletova množina neobsahuje konce daného průměru.
+- Množiny bodů dané vlastnosti řaď: základní množiny (bod/dva body, přímka/dvě rovnoběžky/dvě různoběžky, kružnice/dvě kružnice), body a přímky, přímky a kružnice, kružnice a body, všechny tři druhy a nakonec samostatný obvodový úhel. U kombinací odliš zadané různé vzdálenosti od stejné vzdálenosti. Při různých vzdálenostech se hledají body, při stejné střed kružnice procházející danými body a tečné k daným přímkám či kružnicím. Je-li společná vzdálenost v zadání daná, vyjádři ji jako poloměr. U kružnice rozliš obě možné větve a hraniční případ; při dotyku odliš vnitřní a vnější dotyk. Thaletova množina neobsahuje konce daného průměru.
 
 ## Zápis a značení
 

@@ -9,8 +9,8 @@
   ['locus-circle-both','Vzdálenost od kružnice: uvnitř i vně','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 4 cm. Sestrojte množinu všech poloh bodu S, který je od nejbližšího bodu kružnice vzdálen právě 1,5 cm.'],
   ['locus-circle-limit','Vzdálenost od kružnice: vzdálenost rovná poloměru','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 2,5 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 2,5 cm.'],
   ['locus-circle-outer','Vzdálenost od kružnice: jen vnější větev','Daná vzdálenost','Je dána kružnice <i>k</i> se středem O a poloměrem 2 cm. Sestrojte množinu všech bodů, které jsou od nejbližšího bodu kružnice vzdálené právě 3 cm.'],
-  ['locus-parallel-lines','Stejná vzdálenost od rovnoběžek','Stejná vzdálenost','Jsou dány dvě rovnoběžky <i>p</i> a <i>q</i> vzdálené 4 cm. Sestrojte množinu všech bodů stejně vzdálených od obou přímek.'],
-  ['locus-crossing-lines','Stejná vzdálenost od různoběžek','Stejná vzdálenost','Jsou dány dvě různoběžky <i>p</i> a <i>q</i>. Sestrojte množinu všech bodů stejně vzdálených od obou přímek.'],
+  ['locus-parallel-lines','Stejná vzdálenost od rovnoběžek','Stejná vzdálenost','Jsou dány dvě rovnoběžky <i>p</i> a <i>q</i> vzdálené 4 cm. Sestrojte množinu všech středů kružnic, které se dotýkají obou přímek.'],
+  ['locus-crossing-lines','Stejná vzdálenost od různoběžek','Stejná vzdálenost','Jsou dány dvě různoběžky <i>p</i> a <i>q</i>. Sestrojte množinu všech středů kružnic, které se dotýkají obou přímek.'],
   ['locus-two-centers','Dané vzdálenosti od dvou bodů','Kombinace podmínek','Jsou dány body A a B vzdálené 5 cm. Sestrojte všechny body, které jsou od A vzdálené 3 cm a od B vzdálené 4 cm.'],
   ['locus-line-and-point','Dané vzdálenosti od přímky a bodu na ní','Kombinace podmínek','Je dána přímka <i>p</i> a bod A na ní. Sestrojte všechny body vzdálené 3 cm od A a 1,5 cm od přímky <i>p</i>.'],
   ['locus-equidistant-and-line','Stejná vzdálenost od dvou bodů a daná vzdálenost od přímky','Kombinace podmínek','Je dána úsečka AB dlouhá 6 cm. Sestrojte všechny body, které jsou stejně vzdálené od A a B a leží 2 cm od přímky AB.'],
@@ -73,8 +73,8 @@
    const aim=hits.reduce((a,b)=>G.dist(a,O)>G.dist(b,O)?a:b);
    const l1=arc(A,len,aim,'|AB|'),l2=arc(B,len,aim,'|AB|');
    const X=meet(l1,l2,'X');
-   const o1=line(O,X,'o_1','line',true,'osa jedné dvojice vrcholových úhlů','dashdot');
-   derived('perp',o1,O,'o_2',true,{dash:'dashdot'}); break;
+   const o1=line(O,X,'o_1','line',true,null,'dashdot');
+   derived('perp',o1,O,'o_2',true,{dash:'dashdot'},'(o_1 ∪ o_2) ∖ {O}'); break;
   }
   case 'locus-two-centers':{
    const A=free(-2.5,0,'A'),B=free(2.5,0,'B');

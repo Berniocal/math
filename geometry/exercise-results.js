@@ -14,6 +14,8 @@
   const mark=(predicate,role='point')=>points.filter(predicate).forEach(p=>pointRoles.set(p.id,role));
   const point=(...labels)=>mark(p=>labels.includes(p.label));
   const xy=()=>mark(p=>/^X(?:_|$)/.test(p.label));
+  add(objects.filter(o=>o.locusAnswer));
+  mark(p=>p.locusAnswer);
   const id=exercise.id;
   const key=exercise.key||id.slice(4);
   if(id.startsWith('tri-')||id.startsWith('quad-'))add(objects.filter(o=>Array.isArray(o.sideOutline)));
@@ -38,7 +40,7 @@
    case 'locus-tangent-centers': named('k_1','k_2');break;
    case 'locus-circle-limit': named('k_1');point('O');break;
    case 'locus-circle-outer': named('k_1');break;
-   case 'locus-crossing-lines': named('o_1','o_2');break;
+   case 'locus-crossing-lines': named('o_1','o_2');mark(p=>p.label==='O','excluded');break;
    case 'locus-two-centers':
    case 'locus-line-and-point':
    case 'locus-equidistant-and-line':

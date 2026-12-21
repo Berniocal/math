@@ -1,9 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native,Loci,Circles)=>{
+})(globalThis,(G,Native,Loci,Circles,Combinations)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
@@ -23,9 +23,10 @@
   ['extend','Prodloužení úsečky v poměru 3 : 2','Poměry','Prodlužte úsečku AB dlouhou 6 cm za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
   ['shorten','Zkrácení úsečky v poměru 2 : 3','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a AB byly v poměru 2 : 3.'],
   ['locus-point','Daná vzdálenost od bodu','Množiny bodů dané vlastnosti · Vzdálenost','Sestrojte množinu všech bodů vzdálených 3 cm od bodu S.'],
-  ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů dané vlastnosti · Stejná vzdálenost','Sestrojte množinu všech bodů stejně vzdálených od bodů A a B. Body A a B jsou od sebe vzdálené 6 cm.'],
+  ['locus-two-points','Stejná vzdálenost od dvou bodů','Množiny bodů dané vlastnosti · Stejná vzdálenost','Jsou dány body A a B vzdálené 6 cm. Sestrojte množinu všech středů kružnic, které procházejí body A a B.'],
   ['locus-line','Daná vzdálenost od přímky','Množiny bodů dané vlastnosti · Vzdálenost','Sestrojte množinu všech bodů vzdálených 2 cm od přímky <i>p</i>.'],
   ...Loci.entries,
+  ...Combinations.entries,
  ];
  const triangle={A:{x:-1,y:-3.3},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
  const middle=(a,b)=>G.mul(G.add(a,b),.5);
@@ -35,6 +36,7 @@
   shorten:[[2,3],[1,2],[3,4],[3,5],[4,5],[5,7]],
  };
  const sketchFor=(key,values=ratioSets[key]?.[0])=>{
+  if(Combinations.cases[key])return Combinations.sketchFor(key);
   if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key);
   if(Loci.entries.some(r=>r[0]===key))return Loci.sketchFor(key);
   const sketch={points:[],edges:[],circles:[],angles:[]};
@@ -102,9 +104,7 @@
   return sketch;
  };
  const catalogue=entries.map(([key,title,cat,prompt])=>{
-  const circleDistance=/^locus-circle-/.test(key);
-  const grouping=key.startsWith('locus-')?(cat.startsWith('Množiny bodů')?cat:'Množiny bodů dané vlastnosti · '+(circleDistance?'Vzdálenost od kružnice':cat)):cat;
-  return {id:'bas-'+key,key,title,cat:grouping,prompt,
+  return {id:'bas-'+key,key,title,cat,prompt,...Combinations.classify(key),
    positioned:true,method:key==='angle-bisector'?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
  });
  const ratioTitles={ratio:'Dělení',extend:'Prodloužení',shorten:'Zkrácení'};
@@ -130,7 +130,7 @@
   });
  }
  function framing(p){
-  const bounds=p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
+  const bounds=Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]];
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
  function build(problem,base,nextId){
@@ -180,10 +180,10 @@
    const p={...point(hits[branch],label,{kind:'intersection',a:a.key,b:b.key,branch}),...visual};
    step(label+'; '+label+' ∈ '+a.name+' ∩ '+b.name+(suffix?'; '+suffix:''),[p]);return p;
   };
-  const derived=(type,base,at,name,result=false,visual={})=>{
+  const derived=(type,base,at,name,result=false,visual={},suffix='')=>{
    const d=G.sub(base.b,base.a),p=type==='perp';
    const o=obj(type,name,{base:base.key,through:at.id,...visual},result?2:1.05);
-   step(name+'; '+name+(p?' ⟂ ':' ∥ ')+base.name+'; '+at.label+' ∈ '+name,[],[o]);
+   step(name+'; '+name+(p?' ⟂ ':' ∥ ')+base.name+'; '+at.label+' ∈ '+name+(suffix?'; '+suffix:''),[],[o]);
    return {type:'line',a:at,b:G.add(at,p?{x:-d.y,y:d.x}:d),key:o.id,name};
   };
   const crossArcs=(a,b,aim,side,ref,r)=>meet(arc(a,r,aim,ref),arc(b,r,aim,ref),side);
@@ -266,7 +266,7 @@
    const N=meet(l,arc(Z,r,at(120),ref),'N');
    angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
-  const extension=Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  const extension=Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
    extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,markedMidpoint,namedSegment,givenSegment,givenTriangle});
    return {scene,construction:{base,steps},nextId};
