@@ -9,7 +9,7 @@
   ['inscribed-central','Středový úhel z obvodového úhlu','Úhly v kružnici','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Na kružnici vyznačte obvodový úhel AXB o velikosti 40° a sestrojte k němu příslušný středový úhel ASB. Určete jeho velikost.'],
   ['tangent-chord-angle','Úhel mezi tečnou a tětivou','Úhly v kružnici','Je dána kružnice <i>k</i> o poloměru 3 cm. Sestrojte tětivu AB příslušnou ke středovému úhlu 120° a tečnu v bodě A. Určete ostrý úhel mezi tečnou a tětivou a porovnejte jej s příslušným obvodovým úhlem.'],
   ['chord-acute','Úsečka viděná pod ostrým úhlem','Úsečka pod daným úhlem','Je dána úsečka AB dlouhá 6 cm. Sestrojte množinu všech bodů, z nichž je úsečka AB vidět pod úhlem 55°.'],
-  ['chord-right','Úsečka viděná pod pravým úhlem','Úsečka pod daným úhlem','Je dána úsečka AB dlouhá 6 cm. Sestrojte množinu všech bodů, z nichž je úsečka AB vidět pod pravým úhlem.'],
+  ['chord-right','Thaletova kružnice – úsečka pod pravým úhlem','Úsečka pod daným úhlem','Je dána úsečka AB dlouhá 6 cm. Sestrojte množinu všech bodů, z nichž je úsečka AB vidět pod pravým úhlem.'],
   ['chord-obtuse','Úsečka viděná pod tupým úhlem','Úsečka pod daným úhlem','Je dána úsečka AB dlouhá 6 cm. Sestrojte množinu všech bodů, z nichž je úsečka AB vidět pod úhlem 120°.'],
   ['tangent-at','Tečna v bodě kružnice','Tečny','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Na kružnici zvolte bod T a sestrojte v něm tečnu.'],
   ['tangent-from','Tečny z vnějšího bodu','Tečny','Je dána kružnice <i>k</i> se středem S a poloměrem 3 cm. Bod P leží 6 cm od S. Sestrojte všechny tečny kružnice <i>k</i> procházející bodem P.'],
@@ -32,7 +32,8 @@
   ['through-three','Kružnice procházející třemi body','Střed a konstrukce kružnice','Jsou dány tři body A, B a C, které neleží na jedné přímce. Sestrojte střed S kružnice, která těmito body prochází, a narýsujte ji.'],
  );
  const relocated=new Set(['radius-through','radius-touch','radius-touch-inner']);
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'circ-'+key,key,title,cat,prompt,positioned:true,...(relocated.has(key)?{cat:'Konstrukční výzvy',locusGroup:6,distanceMode:-1}:{}),
+ const angleLoci=new Set(['chord-acute','chord-right','chord-obtuse']);
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'circ-'+key,key,title,cat,prompt,positioned:true,...(relocated.has(key)?{cat:'Konstrukční výzvy',locusGroup:6,distanceMode:-1}:angleLoci.has(key)?{cat:'Obvodový úhel',locusGroup:5,distanceMode:-1}:{}),
    method:['central-inscribed','inscribed-central','tangent-chord-angle','tangent-angle','chord-acute','chord-obtuse'].includes(key)?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko'}));
  function seed(key,h){
   const {point,obj}=h;

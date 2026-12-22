@@ -1,9 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges,cjs?require('./circle-exercises.js'):root.GeometryCircleExercises);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges,cjs?require('./circle-exercises.js'):root.GeometryCircleExercises,cjs?require('./axis-symmetry-exercises.js'):root.GeometryAxisSymmetryExercises,cjs?require('./central-symmetry-exercises.js'):root.GeometryCentralSymmetryExercises);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges,CircleChapter)=>{
+})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges,CircleChapter,AxisChapter,CentralChapter)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
@@ -127,8 +127,9 @@
    'Je dána polopřímka VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti '+value+'°. Potom pravítkem a kružítkem sestrojte jeho osu.';
   return {...base,id:'bas-'+key+'-'+value,value,prompt,sketch:sketchFor(key,undefined,value)};
  }
+ const nativeChapter=id=>id.startsWith('circ-')?CircleChapter:id.startsWith('axis-')?AxisChapter:id.startsWith('cen-')?CentralChapter:null;
  function find(id){
-  if(id.startsWith('circ-'))return CircleChapter.catalogue.find(x=>x.id===id)||null;
+  const chapter=nativeChapter(id);if(chapter)return chapter.catalogue.find(x=>x.id===id)||null;
   const measured=/^bas-(angle-bisector|midpoint)-(\d+)$/.exec(id);
   if(measured)return measureVariant(measured[1],Number(measured[2]));
   const m=/^bas-(ratio|extend|shorten)-(\d+)-(\d+)$/.exec(id);
@@ -147,7 +148,7 @@
   });
  }
  function framing(p){
-  if(p?.id.startsWith('circ-'))return circleFraming(p);
+  if(p?.id&&nativeChapter(p.id))return circleFraming(p);
   const bounds=Circles.framing(p?.key)|| (Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]]);
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
@@ -158,6 +159,13 @@
   const scene={points:base.points.slice(),objects:base.objects.slice()},steps=[];
   const id=prefix=>prefix+(nextId++);
   const step=(text,p=[],o=[])=>{scene.points.push(...p);scene.objects.push(...o);steps.push({text,patch:{p,o,r:[]}});};
+  // One symbolic transformation, many chronological physical construction operations.
+  const group=(text,fn)=>{const first=steps.length,before=Native.scene(scene),result=fn();
+   const microsteps=steps.splice(first);if(!microsteps.length)return result;
+   const patch=Native.diff(before,scene);
+   const phases=microsteps.flatMap(s=>s.microsteps||[[s.patch.p.map(p=>p.id),s.patch.o.map(o=>o.id)]]).filter(([p,o])=>p.length||o.length);
+   if(patch.r.length)throw Error('Zobrazení nesmí odstraňovat prvky.');
+   const entry={text,patch,microsteps:phases};Native.microPatches(entry);steps.push(entry);return result;};
   const point=({x,y},label='',dep=null)=>({id:id('p'),x,y,label,helper:!label,labelOverride:!!label,labelVisible:!!label,style:{color:'#000000',width:1.55,dash:'solid'},...(dep?{dep}:{})});
   const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label,[a]);return a;};
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
@@ -303,13 +311,13 @@
    const N=meet(l,arc(Z,r,at(120),ref),'N');
    angle(A,V,bisectorCrossing(V,N,Z,'B'),150,true);
   }
-  const nativeCircle=chosen.id.startsWith('circ-');
-  const extension=nativeCircle?CircleChapter:Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
+  const native=nativeChapter(chosen.id);
+  const extension=native?native:Challenges.specs[key]?Challenges:Combinations.cases[key]?Combinations:Circles.entries.some(row=>row[0]===key)?Circles:Loci.entries.some(row=>row[0]===key)?Loci:null;
   if(extension){
-   const given=nativeCircle?CircleChapter.seed(key,{point,obj}):null;
+   const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
+   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){
@@ -403,13 +411,14 @@
  function circleData(p){
   if(circleRows.has(p.id))return circleRows.get(p.id);
   const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
+  const symmetry=/^(axis|cen)-/.test(p.id);
   const byId=new Map(points.map(q=>[q.id,q])),byObject=new Map(objects.map(o=>[o.id,o]));
   const sketch={points:[],edges:[],circles:[],arcs:[],angles:[]},mapped=new Set();
   const addP=(q,label=q.label,given=q.circleSketchRole==='given')=>{
    if(!mapped.has(q.id)){mapped.add(q.id);sketch.points.push([q.id,q.x/12,q.y/12,label,given]);}
    return q.id;
   };
-  const sketchEdge=(a,b,given,name='',length=null)=>sketch.edges.push([addP(a),addP(b),given,false,name,length]);
+  const sketchEdge=(a,b,given,name='',length=null,dash='solid')=>sketch.edges.push([addP(a),addP(b),given,false,name,length,dash]);
   for(const q of points.filter(q=>q.circleSketchRole))addP(q);
   const curves=new Map();
   function curve(o){
@@ -432,25 +441,29 @@
     sketch.circles.push([addP(c.c),addP(byId.get(o.through)),given,o.label]);
    }else if(o.type==='arc'){
     sketch.arcs.push([addP(c.c),addP(byId.get(o.through)),c.sweep,given,o.label]);
-   }else if(o.type==='segment'){
-    sketchEdge(c.a,c.b,given,'',given?G.dist(c.a,c.b):o.circleSketchLength??null);
+   }else if(o.type==='segment'||o.type==='ray'){
+    sketchEdge(c.a,c.b,given,o.circleSketchLabel??(o.type==='ray'?o.label:''),o.type==='segment'&&given&&!symmetry?G.dist(c.a,c.b):o.circleSketchLength??null);
+   }else if(o.type==='polygon'){
+    const vertices=o.vertices.map(id=>byId.get(id));for(let i=0;i<vertices.length;i++)sketchEdge(vertices[i],vertices[(i+1)%vertices.length],given);
+   }else if(o.type==='angle'){
+    const [a,v,b]=[o.arm,o.vertex,o.end].map(id=>byId.get(id));sketchEdge(v,a,given);sketchEdge(v,b,given);sketch.angles.push([addP(a),addP(v),addP(b),Object.hasOwn(o,'circleSketchAngleValue')?o.circleSketchAngleValue:Math.abs(Native.angle(a,v,b))*180/Math.PI,given]);
    }else if(c?.a&&c?.b){
     const u=G.mul(G.sub(c.b,c.a),1/G.dist(c.a,c.b)),at=o.through?byId.get(o.through):G.mul(G.add(c.a,c.b),.5);
     if(o.type==='line'&&o.a&&o.b&&!given){
      const left=G.add(c.a,G.mul(u,-.65)),right=G.add(c.b,G.mul(u,.65));
-     sketchEdge({...left,id:o.id+'a',label:''},{...right,id:o.id+'b',label:''},false,o.label);
+     sketchEdge({...left,id:o.id+'a',label:''},{...right,id:o.id+'b',label:''},false,o.label,null,o.dash);
      for(const q of [c.a,c.b])if(q.label)addP(q);
     }else{
-     sketchEdge({...G.add(at,G.mul(u,-3.65)),id:o.id+'a',label:''},{...G.add(at,G.mul(u,3.65)),id:o.id+'b',label:''},given,o.label);
+     sketchEdge({...G.add(at,G.mul(u,-3.65)),id:o.id+'a',label:''},{...G.add(at,G.mul(u,3.65)),id:o.id+'b',label:''},given,o.label,null,o.dash);
      if(at.label)addP(at);
     }
    }else if(o.type==='measure'&&o.mode==='angle'){
     const [a,v,b]=o.refs.map(id=>byId.get(id));
-    if(given||o.circleSketchArms){sketchEdge(v,a,given);sketchEdge(v,b,given);}
-    sketch.angles.push([addP(a),addP(v),addP(b),Math.abs(Native.angle(a,v,b))*180/Math.PI,given]);
+    if(given&&!symmetry||o.circleSketchArms){sketchEdge(v,a,given);sketchEdge(v,b,given);}
+    sketch.angles.push([addP(a),addP(v),addP(b),Object.hasOwn(o,'circleSketchAngleValue')?o.circleSketchAngleValue:Math.abs(Native.angle(a,v,b))*180/Math.PI,given]);
    }
   }
-  if(p.key.startsWith('chord-')){
+  if(p.id.startsWith('circ-')&&p.key.startsWith('chord-')){
    const A=points.find(q=>q.label==='A'),B=points.find(q=>q.label==='B');
    const upper=objects.find(o=>o.locusAnswer),c=curve(upper);
    const phi=upper.type==='circle'?-Math.PI/2:c.start+c.sweep/2;
@@ -473,11 +486,12 @@
  }
  const circleFraming=p=>circleData(p).framing;
  const circleCatalogue=(locus=false)=>CircleChapter.catalogue.filter(p=>(p.locusGroup!==undefined)===locus).map(p=>circleData(p).exercise);
+ const symmetryCatalogue=kind=>(kind==='axis'?AxisChapter:kind==='cen'?CentralChapter:null)?.catalogue.map(p=>circleData(p).exercise)||[];
  const starter=p=>{
   if(!['find-center','through-three'].includes(p.key)||!p.id.startsWith('circ-'))return null;
   const {construction:{base},nextId}=build(p,{points:[],objects:[]},1);
   // Only the givens, never the constructed centre, are copied into practice.
   return {points:base.points,objects:base.objects,nextId};
  };
- return {catalogue,find,vary,framing,build,circleCatalogue,starter};
+ return {catalogue,find,vary,framing,build,circleCatalogue,symmetryCatalogue,starter};
 });
