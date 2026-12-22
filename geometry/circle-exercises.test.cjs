@@ -173,3 +173,17 @@ test('converse inscribed angle and tangent-chord theorem use the correct angle a
   }
  }
 });
+
+test('tangent steps state only the defining relation, not already established touch-point intersections',()=>{
+ const keys=['tangent-at','tangent-from','tangent-parallel','tangent-perpendicular','tangent-angle','tangent-chord-angle','common-separated','common-external-touch','common-intersect','common-internal-touch'];
+ for(const key of keys){
+  const {scene,construction}=solve(key),byId=new Map(scene.points.map(p=>[p.id,p]));
+  const steps=construction.steps.filter(s=>s.patch.o.some(o=>/^t(?:_\d+)?$/.test(o.label)&&o.locusAnswer));
+  assert.ok(steps.length,key);
+  for(const s of steps){
+   const o=s.patch.o[0];assert.doesNotMatch(s.text,/∩|\{/u,key+' '+s.text);
+   if(o.type==='line')assert.equal(s.text,o.label+'; '+o.label+' = ↔'+byId.get(o.a).label+byId.get(o.b).label);
+   else assert.match(s.text,/ [⟂∥] /u);
+  }
+ }
+});

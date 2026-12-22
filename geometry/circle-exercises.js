@@ -79,8 +79,8 @@
   };
   const lineGiven=(a,b,name,type='line')=>line(a,b,name,type,false,null,'solid',known);
   const tangent=(k,t,other,name,radial=null)=>{
-   if(radial)return derived('perp',radial,t,name,false,answer,name+' ∩ '+k.name+' = {'+t.label+'}');
-   return line(other,t,name,'line',false,name+' = ↔'+other.label+t.label+'; '+name+' ∩ '+k.name+' = {'+t.label+'}','solid',answer);
+   if(radial)return derived('perp',radial,t,name,false,answer);
+   return line(other,t,name,'line',false,name+' = ↔'+other.label+t.label,'solid',answer);
   };
   const angleLabel=(u,v,w)=>'∡'+u.label+v.label+w.label;
   const marking=(u,v,w,role,reason='',sketchArms=false)=>{
@@ -113,12 +113,12 @@
    const touching=()=>{
     const T=meet(k1,axis,'T_'+(++tangentNo),undefined,'',{circleSketchRole:'result'});
     const name='t_'+tangentNo;
-    derived('perp',axis,T,name,false,answer,name+' ∩ k_1 = '+name+' ∩ k_2 = {'+T.label+'}');
+    derived('perp',axis,T,name,false,answer);
    };
    if(d===r1-r2){
     // The point of internal tangency lies beyond S2.
     const T=meet(k1,axis,'T_1',q=>q.x>S1.x,'',{circleSketchRole:'result'});
-    derived('perp',axis,T,'t_1',false,answer,'t_1 ∩ k_1 = t_1 ∩ k_2 = {T_1}');return;
+    derived('perp',axis,T,'t_1',false,answer);return;
    }
    const M=knownMidpoint(axis),thales=shape(M,d/2,'k_3',{through:S2});
    const solveTangents=(outer)=>{
@@ -130,7 +130,7 @@
      const normal=derived('parallel',radial,S2,'n_'+j);
      const V=meet(k2,normal,'V_'+j,q=>Math.sign(G.dot(G.sub(q,S2),G.sub(U,S1)))===(outer?1:-1),'',{circleSketchRole:'result'});
      const t='t_'+j;
-     line(T,V,t,'line',false,t+' = ↔'+T.label+V.label+'; '+t+' ∩ k_1 = {'+T.label+'}; '+t+' ∩ k_2 = {'+V.label+'}','solid',answer);
+     line(T,V,t,'line',false,t+' = ↔'+T.label+V.label,'solid',answer);
     }
    };
    solveTangents(true);
@@ -224,7 +224,7 @@
    if(key==='tangent-perpendicular'){
     for(const [i,s] of [-1,1].entries()){
      const T=meet(k,n,'T_'+(i+1),q=>Math.sign(q.x)===s,'',{circleSketchRole:'result'});
-     derived('perp',p,T,'t_'+(i+1),false,answer,'t_'+(i+1)+' ∩ k = {'+T.label+'}');
+     derived('perp',p,T,'t_'+(i+1),false,answer);
     }
     return;
    }
@@ -234,7 +234,7 @@
      const j=i+1,{ray}=measureRay(A,S,deg,'X_'+j,'q_'+j),normal=derived('perp',ray,S,'m_'+j);
      for(const [z,s] of [-1,1].entries()){
       const ix=2*i+z+1,T=meet(k,normal,'T_'+ix,q=>Math.sign(q.y)===s,'',{circleSketchRole:'result'});
-      derived('parallel',ray,T,'t_'+ix,false,answer,'t_'+ix+' ∩ k = {'+T.label+'}');
+      derived('parallel',ray,T,'t_'+ix,false,answer);
      }
     }
     return;
@@ -291,7 +291,7 @@
    const p=lineGiven(P(-4,4),P(4,4),'p'),n=derived('perp',p,S,'n');
    for(const [i,s] of [-1,1].entries()){
     const T=meet(k,n,'T_'+(i+1),q=>Math.sign(q.y)===s);
-    derived('parallel',p,T,'t_'+(i+1),false,answer,'t_'+(i+1)+' ∩ k = {'+T.label+'}');
+    derived('parallel',p,T,'t_'+(i+1),false,answer);
    }
    return;
   }
