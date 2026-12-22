@@ -121,7 +121,7 @@
  async function list(){
   const stamp=++request;
   selected=null;
-  $('exercisesTitle').textContent='Seznam úloh';
+  $('exercisesTitle').textContent='Řešené úlohy';
   content.replaceChildren();content.scrollTop=0;
   const tabs=node('div','','exercise-categories');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Typ konstrukce');
   for(const [index,kind] of Object.keys(families).entries()){
@@ -130,7 +130,7 @@
    tab.append(number,document.createTextNode(families[kind]));
    tab.setAttribute('aria-pressed',String(kind===category));tabs.append(tab);
   }
-  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':category==='circ'?'Hledat úlohu, např. tečna':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v seznamu úloh');input.value=query;
+  const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':category==='circ'?'Hledat úlohu, např. tečna':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v řešených úlohách');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
   content.append(tabs,input,results);
   let rows;
@@ -198,7 +198,7 @@
  function detail(focusHeading=false){
   if(!selected)return;
   const p=selected;
-  $('exercisesTitle').textContent='Seznam úloh';
+  $('exercisesTitle').textContent='Řešené úlohy';
   content.replaceChildren(button('← Zpět na seznam',list,'btn exercise-back'));
   const prompt=node('section','','exercise-statement');
   const title=fill(node('h3'),p.title);title.tabIndex=-1;
