@@ -667,3 +667,32 @@ test('the midpoint and its perpendicular bisector use the two agreed word except
  a.transact(()=>a.makeConstraint('perp',ac.id,{x:1,y:0}));
  assert.equal(s.construction.steps.at(-1).text,'p; p ⟂ AC');
 });
+
+test('free circles and arcs hide new radius handles but retain deliberately selected existing points',()=>{
+ const a=app(),s=a.initial();s.settings.snapGrid=false;s.settings.snapPoints=true;s.settings.snapObjects=false;a.setState(s);
+ a.setTool('circle');mouse(a,'pointerdown',0,0);mouse(a,'pointerdown',3,0);
+ let c=s.objects[0],p=s.points.find(x=>x.id===c.through),center=s.points.find(x=>x.id===c.center);
+ assert.equal(p.label,'');assert.equal(p.helper,true);assert(!a.pointIsShown(p));assert(a.pointIsShown(center));assert.equal(center.label,'S');
+ assert.equal(a.curve(c.id).r,3);assert.equal(s.construction.steps[0].text,'k_1; (S; 3 cm)');
+ a.setTool('point');mouse(a,'pointerdown',10,3);const existing=s.points.at(-1);
+ a.setTool('circle');mouse(a,'pointerdown',10,0);mouse(a,'pointerdown',10,3);
+ c=s.objects[1];assert.equal(c.through,existing.id);assert(a.pointIsShown(existing));assert.equal(existing.label,'A');
+ a.setTool('arc');mouse(a,'pointerdown',20,0);mouse(a,'pointerdown',23,0);mouse(a,'pointermove',22,2);mouse(a,'pointerdown',20,3);
+ const arc=s.objects[2];assert.equal(arc.type,'arc');assert(!a.pointIsShown(s.points.find(x=>x.id===arc.through)));
+ assert(a.validConstruction(s.construction,s));
+ // An automatic circumference point from before the fix is safe to migrate;
+ // an explicit point from a prior step must keep its name and visibility.
+ p.label='Z';p.helper=false;p.labelVisible=true;let oldBirth=s.construction.steps[0].patch.p.find(x=>x.id===p.id);Object.assign(oldBirth,p);
+ const old=a.normalize(s);assert(old.points.find(x=>x.id===p.id).helper);assert(!old.points.find(x=>x.id===existing.id).helper);
+});
+test('new ordinary segments have hidden names independently of past global display changes',()=>{
+ const a=app(),s=a.initial();a.setState(s);
+ const one=a.makeTwoPoint('segment',{x:0,y:0},{x:4,y:0});
+ assert(!a.labelVisible(a.labelDescriptor(one.id)));
+ assert(a.pointIsShown(s.points.find(x=>x.id===one.a)));
+ a.applyGlobalLabels('names',true);assert(a.labelVisible(a.labelDescriptor(one.id)));
+ const two=a.makeTwoPoint('segment',{x:0,y:2},{x:4,y:2});
+ assert(!a.labelVisible(a.labelDescriptor(two.id)));
+ a.select(two.id);a.setCurveLabels(true);assert(a.labelVisible(a.labelDescriptor(two.id)));
+ a.setCurveLabels(false);assert(!a.labelVisible(a.labelDescriptor(two.id)));
+});
