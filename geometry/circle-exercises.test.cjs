@@ -6,7 +6,7 @@ const same=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 const byName=(scene,label)=>scene.points.find(q=>q.label===label);
 
 test('the circle chapter has chronological editable geometry, native sketches and one final result step per exercise',()=>{
- assert.equal(circles.length,9);
+ assert.equal(circles.length,20);
  assert.deepEqual(moved.map(p=>p.key),['radius-through','radius-touch','radius-touch-inner']);
  assert.ok(moved.every(p=>p.locusGroup===6&&p.cat==='Konstrukční výzvy'&&B.find(p.id)?.key===p.key));
  for(const p of list){
@@ -110,6 +110,66 @@ test('two perpendicular bisectors locate the unknown centre; practice contains o
   }else{
    assert.equal(circle.center,S.id);assert.equal(circle.through,a.id);
    assert.ok(R.selection(task,scene).objectIds.has(circle.id));
+  }
+ }
+});
+
+const cv=(scene,o)=>{
+ const get=id=>scene.points.find(p=>p.id===id);
+ if(o.a&&o.b)return {a:get(o.a),b:get(o.b)};
+ if(o.base){const c=cv(scene,scene.objects.find(x=>x.id===o.base)),at=get(o.through),d=G.sub(c.b,c.a);return {a:at,b:G.add(at,o.type==='perp'?{x:-d.y,y:d.x}:d)};}
+ throw Error('Not a line '+o.type);
+};
+const distanceToLine=(P,c)=>Math.abs(G.cross(G.sub(c.b,c.a),G.sub(P,c.a)))/G.dist(c.a,c.b);
+const lineAngle=(a,b)=>Math.acos(Math.min(1,Math.abs(G.dot(G.sub(a.b,a.a),G.sub(b.b,b.a)))/(G.dist(a.a,a.b)*G.dist(b.a,b.b))))*180/Math.PI;
+const sameLine=(a,b)=>distanceToLine(a.a,b)<1e-8&&distanceToLine(a.b,b)<1e-8;
+test('all four inclined tangents and both perpendicular tangents are distinct and actually tangent',()=>{
+ for(const [key,count,degree] of [['tangent-perpendicular',2,90],['tangent-angle',4,40]]){
+  const {scene}=solve(key),S=byName(scene,'S'),p=cv(scene,scene.objects.find(o=>o.label==='p'));
+  const ts=scene.objects.filter(o=>o.locusAnswer).map(o=>cv(scene,o));assert.equal(ts.length,count);
+  for(const [i,t] of ts.entries()){
+   same(distanceToLine(S,t),3);same(lineAngle(t,p),degree);assert.ok(ts.slice(0,i).every(u=>!sameLine(u,t)));
+  }
+ }
+});
+test('common tangents include all five positional cases, without duplicate or phantom solutions',()=>{
+ for(const [key,count,inner] of [['common-separated',4,2],['common-external-touch',3,1],['common-intersect',2,0],['common-internal-touch',1,0],['common-nested',0,0]]){
+  const {scene,construction}=solve(key),s=byName(scene,'S_1'),u=byName(scene,'S_2');
+  const ts=scene.objects.filter(o=>o.locusAnswer).map(o=>cv(scene,o));assert.equal(ts.length,count);
+  let crossing=0;
+  for(const [i,t] of ts.entries()){
+   same(distanceToLine(s,t),2.5);same(distanceToLine(u,t),1.5);
+   const v=G.sub(t.b,t.a);
+   if(G.cross(v,G.sub(s,t.a))*G.cross(v,G.sub(u,t.a))<0)crossing++;
+   assert.ok(ts.slice(0,i).every(q=>!sameLine(q,t)));
+  }
+  assert.equal(crossing,inner);
+  if(count===0)assert.equal(construction.steps.at(-1).text,'∅');
+ }
+});
+test('the two chords in each problem have exact length, distinct supports and satisfy the condition',()=>{
+ for(const key of ['secant-parallel-length','secant-point-length']){
+  const {scene}=solve(key),S=byName(scene,'S'),cs=scene.objects.filter(o=>o.locusAnswer).map(o=>cv(scene,o));
+  assert.equal(cs.length,2);assert.ok(!sameLine(cs[0],cs[1]));
+  for(const c of cs){
+   same(G.dist(c.a,c.b),4);same(G.dist(S,c.a),3);same(G.dist(S,c.b),3);
+   if(key==='secant-parallel-length'){
+    const p=cv(scene,scene.objects.find(o=>o.label==='p'));
+    same(lineAngle(c,p),0);
+   }else{
+    const P=byName(scene,'P');same(distanceToLine(P,c),0);assert.ok(G.dot(G.sub(P,c.a),G.sub(P,c.b))<0);
+   }
+  }
+ }
+});
+test('converse inscribed angle and tangent-chord theorem use the correct angle and same arc',()=>{
+ for(const [key,central,inscribed] of [['inscribed-central',80,40],['tangent-chord-angle',120,60]]){
+  const {scene}=solve(key),A=byName(scene,'A'),B0=byName(scene,'B'),S=byName(scene,'S'),X=byName(scene,'X');
+  same(N.angle(A,S,B0)*180/Math.PI,central);same(N.angle(A,X,B0)*180/Math.PI,inscribed);
+  for(const p of [A,B0,X])same(G.dist(S,p),3);
+  if(key==='tangent-chord-angle'){
+   const t=cv(scene,scene.objects.find(o=>o.label==='t')),T=byName(scene,'T');
+   same(distanceToLine(S,t),3);same(distanceToLine(T,t),0);same(N.angle(T,A,B0)*180/Math.PI,60);
   }
  }
 });

@@ -53,7 +53,7 @@
  }
  function addStep(exercise,baked){
   const {objectIds,pointRoles}=selection(exercise,baked.scene);
-  if(!objectIds.size&&!pointRoles.size)return baked;
+  if(!objectIds.size&&!pointRoles.size&&exercise.key!=='common-nested')return baked;
   const objects=baked.scene.objects.map(o=>objectIds.has(o.id)?{...o,exerciseResultHighlight:true}:o);
   const points=baked.scene.points.map(p=>pointRoles.has(p.id)?{...p,exerciseResultHighlight:pointRoles.get(p.id)}:p);
   const patch={o:objects.filter(o=>objectIds.has(o.id)),p:points.filter(p=>pointRoles.has(p.id)),r:[]};

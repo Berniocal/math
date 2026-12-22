@@ -391,7 +391,7 @@ function labelDescriptor(key){
   return outwardLabel({target:o,side:i,text:o.sideLabels[i],pos:G.mul(G.add(c.a,c.b),.5),offset:o.sideOffsets?.[i]||{x:0,y:0},color:o.color,size:17});
  }
  let pos=null;if(o.type==='angle')pos=point(o.vertex);else if(o.type==='measure'){const ps=o.refs.map(id=>point(id));if(ps.every(Boolean))pos=o.mode==='angle'?ps[1]:G.mul(G.add(ps[0],ps[1]),.5);}else if(o.foot&&point(o.through)&&point(o.foot))pos=G.mul(G.add(point(o.through),point(o.foot)),.5);else if(o.type==='polygon')pos=polyCenter(o);else{const c=curve(id);if(c?.a)pos=G.mul(G.add(c.a,c.b),.5);else if(c){const angle=o.type==='arc'?c.start+c.sweep/2:-Math.PI/4;pos=G.add(c.c,{x:c.r*Math.cos(angle),y:c.r*Math.sin(angle)});}}
- const text=o.label||(o.type==='segment'&&!o.customLabel?(pBy(o.a)?.label||'')+(pBy(o.b)?.label||''):'');
+ const text=(o.exerciseSketchValue&&!o.customLabel?o.exerciseSketchValue:o.label)||(o.type==='segment'&&!o.customLabel?(pBy(o.a)?.label||'')+(pBy(o.b)?.label||''):'');
  return pos?outwardLabel({target:o,text,pos,offset:o.labelOffset||{x:10,y:-10},color:o.color,size:o.exerciseSketch?14:17}):null;
 }
 const pointRefs=o=>o.vertices||[o.a,o.b,o.center,o.through,o.vertex,o.arm,o.end,o.foot,...(o.refs||[])];
@@ -545,7 +545,7 @@ function drawNotes(){
   const g=el('g',{'data-note':n.id,'pointer-events':interactive?'all':'none',tabindex:interactive?0:null,role:interactive?'button':null,'aria-label':n.runs.map(r=>r.text).join('')});
   el('rect',{x,y,width,height:h,rx:3,fill:n.background||'transparent',stroke:n.borderWidth?n.borderColor:'none','stroke-width':n.borderWidth},g);
   for(const f of layout.fragments){
-   const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,style:'white-space:pre'},g);
+   const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,style:'white-space:pre;font-family:Arial,sans-serif'},g);
    if(f.italic)t.setAttribute('font-style','italic');
    t.textContent=f.text;
   }
@@ -764,7 +764,21 @@ function exerciseLineMask(){
  }
  if(pts.length){
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys);
-  boxes.push({x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y});
+  const sketchRight=Math.max(...xs),sketchBottom=Math.max(...ys);
+  boxes.push({x,y,w:sketchRight-x,h:sketchBottom-y});
+  if(state.objects.some(o=>o.circleSketchRole&&!isSketch(o))){
+   const real=state.points.filter(p=>!isSketch(p)&&!p.hidden).map(p=>point(p.id)).filter(Boolean).map(toScreen);
+   for(const o of state.objects.filter(o=>!isSketch(o)&&!o.hidden)){
+    const c=curve(o.id);if(c?.type==='circle'){const at=toScreen(c.c),r=c.r*view.scale;real.push({x:at.x-r,y:at.y-r},{x:at.x+r,y:at.y+r});}
+   }
+   if(real.length){
+    const left=Math.min(...real.map(p=>p.x)),top=Math.min(...real.map(p=>p.y));
+    if(left>sketchRight+10)boxes.push({x:0,y:0,w:sketchRight+5,h:size.h});
+    else if(top>sketchBottom+10)boxes.push({x:0,y:0,w:size.w,h:sketchBottom+5});
+    const noteBottom=Math.max(0,...boxes.slice(0,2).map(b=>b.y+b.h));
+    if(top>noteBottom+10)boxes.push({x:0,y:0,w:size.w,h:noteBottom+5});
+   }
+  }
  }
  if(!boxes.length)return {};
  const mask=el('mask',{id:'worksheetLineMask',maskUnits:'userSpaceOnUse',x:0,y:0,width:size.w,height:size.h},el('defs'));
@@ -1939,7 +1953,7 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
   const sideOutline=outlineIds.every(Boolean)&&outline.some((x,i)=>{
    const y=outline[(i+1)%outline.length];return x===a&&y===b||x===b&&y===a;
   })?outlineIds:undefined;
-  const item=addObject({type:'segment',a:ids.get(a),b:ids.get(b),...specs(k?given:normal,k?2.45:h?1.15:1.5),dash,label,labelOverride:!!label,sideOutline});
+  const item=addObject({type:'segment',a:ids.get(a),b:ids.get(b),...specs(k?given:normal,k?2.45:h?1.15:1.5),dash,label:Number.isFinite(len)?name:label,...(Number.isFinite(len)?{exerciseSketchValue:label}:{}),labelOverride:!!label,sideOutline});
   if(label){
    const distance=13+Math.abs(u.x)*Math.min(38,measureNote(label,14,false)/2);
    addLabel(m,G.add(m,G.mul(u,distance)),label,o=>{item.labelOffset=o;});
@@ -1971,7 +1985,7 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
   const start=Math.atan2(u.y,u.x),sweep=Math.atan2(G.cross(u,v),G.dot(u,v)),r=Math.min(24,G.len(u)*.37,G.len(v)*.37);
   const through=addPoint(fromScreen(G.radial(p,r,start)),{sketch:true,helper:true,labelVisible:false});
   const label=Number.isFinite(deg)?fmt(deg)+'°':'';
-  const item=addObject({type:'arc',center:ids.get(b),through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...specs(isGiven?given:normal,2.1),label,labelOverride:!!label});
+  const item=addObject({type:'arc',center:ids.get(b),through,start,sweep,exerciseRightMark:Math.abs(Math.abs(sweep)-Math.PI/2)<.01,...specs(isGiven?given:normal,2.1),label:'',exerciseSketchValue:label,labelOverride:!!label});
   segments.push(...R.curveSegments(p,r,start,sweep));
   if(label){
    const where=start+sweep/2,pos=G.radial(p,r,where);
