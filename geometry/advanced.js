@@ -38,6 +38,21 @@ function scene(state){return {points:copy(state.points),objects:copy(state.objec
 function diff(before,after){const old=new Map([...before.points,...before.objects].map(o=>[o.id,JSON.stringify(o)])),now=[...after.points,...after.objects],ids=new Set(now.map(o=>o.id));return {p:after.points.filter(o=>old.get(o.id)!==JSON.stringify(o)),o:after.objects.filter(o=>old.get(o.id)!==JSON.stringify(o)),r:[...old.keys()].filter(id=>!ids.has(id))};}
 function apply(base,patch){const removed=new Set(patch.r||[]);for(const [key,list]of [['points',patch.p||[]],['objects',patch.o||[]]]){const updates=new Map(list.map(o=>[o.id,copy(o)])),result=base[key].filter(o=>!removed.has(o.id)).map(o=>{const v=updates.get(o.id)||o;updates.delete(o.id);return v;});result.push(...updates.values());base[key]=result;}return base;}
 function at(construction,index){const result=copy(construction.base);for(const step of construction.steps.slice(0,index))apply(result,step.patch);return result;}
+// Grouped transformation steps retain their physical order using IDs of the
+// elements in the outer patch. Old four-field share steps remain unchanged.
+function microPatches(step){
+ if(step.microsteps===undefined)return [step.patch];
+ const phases=step.microsteps;
+ if(!Array.isArray(phases)||!phases.length||phases.length>128||step.patch.r?.length)throw Error('Neplatné dílčí kroky konstrukce.');
+ const maps=[new Map((step.patch.p||[]).map(x=>[x.id,x])),new Map((step.patch.o||[]).map(x=>[x.id,x]))];
+ const seen=new Set(),take=(ids,map)=>ids.map(id=>{if(typeof id!=='string'||seen.has(id)||!map.has(id))throw Error('Neplatný dílčí prvek konstrukce.');seen.add(id);return map.get(id);});
+ const patches=phases.map(phase=>{
+  if(!Array.isArray(phase)||phase.length!==2||!phase.every(Array.isArray)||!phase[0].length&&!phase[1].length)throw Error('Neplatný dílčí krok konstrukce.');
+  return {p:take(phase[0],maps[0]),o:take(phase[1],maps[1]),r:[]};
+ });
+ if(seen.size!==maps[0].size+maps[1].size)throw Error('Neúplné dílčí kroky konstrukce.');
+ return patches;
+}
 // A construction is a list of surviving creation steps, not an edit log.
 function reconcileConstruction(construction,current,describe,splitPoint=()=>false){
  const entries=[...current.points,...current.objects],ids=new Set(entries.map(e=>e.id)),birth=new Map();
@@ -71,6 +86,8 @@ function reconcileConstruction(construction,current,describe,splitPoint=()=>fals
  const ordered=[...stages].filter(([n])=>n>0).sort(([a],[b])=>a-b),output=[];
  let availableSplits=Math.max(0,2000-ordered.length);
  for(const [n,patch] of ordered){
+  const original=steps[n-1];
+  if(original?.microsteps){const d=diff({points:original.patch.p,objects:original.patch.o},{points:patch.p,objects:patch.o});if(!d.p.length&&!d.o.length&&!d.r.length){output.push({...original,patch});continue;}}
   if(patch.o.some(o=>!sketch(o))&&availableSplits){
    // A selected division point may be born with a circle, but its supporting edge must already exist.
    patch.p=patch.p.filter(point=>{
@@ -86,8 +103,8 @@ function reconcileConstruction(construction,current,describe,splitPoint=()=>fals
  }
  return {base:{points:zero.p,objects:zero.o},steps:output};
 }
-function compact(state,view){const c=state.construction||{base:scene(state),steps:[]};return {v:2,av:state.appearanceVersion,...(state.constructionPolicyVersion===12?{cp:12}:{}),b:[c.base.points,c.base.objects],s:c.steps.map(s=>[s.text,s.patch.p||[],s.patch.o||[],s.patch.r||[]]),d:state.defaults,t:state.settings,w:view,...(state.notes?.length?{n:state.notes}:{}),...(state.pictures?.length?{i:state.pictures}:{})};}
-function expand(data){if(data?.v!==2||!Array.isArray(data.b)||data.b.length!==2||!Array.isArray(data.s)||data.s.length>2000)throw Error('Neplatný odkaz Geometry.');const construction={base:{points:data.b[0],objects:data.b[1]},steps:data.s.map(s=>{if(!Array.isArray(s)||s.length!==4||typeof s[0]!=='string'||s[0].length>1000||!s.slice(1).every(Array.isArray))throw Error('Neplatný krok konstrukce.');return {text:s[0],patch:{p:s[1],o:s[2],r:s[3]}};})};const result=at(construction,construction.steps.length);return {state:{version:1,appearanceVersion:data.av,...(data.cp===12?{constructionPolicyVersion:12}:{}),nextId:1,...result,defaults:data.d,settings:data.t,notes:data.n,pictures:data.i,construction},view:data.w};}
+function compact(state,view){const c=state.construction||{base:scene(state),steps:[]};return {v:2,av:state.appearanceVersion,...(state.constructionPolicyVersion===12?{cp:12}:{}),b:[c.base.points,c.base.objects],s:c.steps.map(s=>[s.text,s.patch.p||[],s.patch.o||[],s.patch.r||[],...(s.microsteps?[s.microsteps]:[])]),d:state.defaults,t:state.settings,w:view,...(state.notes?.length?{n:state.notes}:{}),...(state.pictures?.length?{i:state.pictures}:{})};}
+function expand(data){if(data?.v!==2||!Array.isArray(data.b)||data.b.length!==2||!Array.isArray(data.s)||data.s.length>2000)throw Error('Neplatný odkaz Geometry.');const construction={base:{points:data.b[0],objects:data.b[1]},steps:data.s.map(s=>{if(!Array.isArray(s)||![4,5].includes(s.length)||typeof s[0]!=='string'||s[0].length>1000||!s.slice(1).every(Array.isArray))throw Error('Neplatný krok konstrukce.');const step={text:s[0],patch:{p:s[1],o:s[2],r:s[3]},...(s.length===5?{microsteps:s[4]}:{})};microPatches(step);return step;})};const result=at(construction,construction.steps.length);return {state:{version:1,appearanceVersion:data.av,...(data.cp===12?{constructionPolicyVersion:12}:{}),nextId:1,...result,defaults:data.d,settings:data.t,notes:data.n,pictures:data.i,construction},view:data.w};}
 function base64(bytes){let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function encode(state,view){const bytes=new TextEncoder().encode(JSON.stringify(compact(state,view)));if(typeof CompressionStream==='function'){const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));const compressed=new Uint8Array(await new Response(stream).arrayBuffer());return 'z'+base64(compressed);}return 'j'+base64(bytes);}
 async function decode(code){if(typeof code!=='string'||code.length>2000000||!/^[zj][\w-]+$/.test(code))throw Error('Neplatný nebo příliš velký odkaz.');const raw=code.slice(1).replace(/-/g,'+').replace(/_/g,'/');let bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));if(code[0]==='z'){if(typeof DecompressionStream!=='function')throw Error('Tento prohlížeč neumí rozbalit odkaz. Otevři jej v novějším prohlížeči.');const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();const chunks=[];let total=0;while(true){const {value,done}=await reader.read();if(done)break;total+=value.length;if(total>8000000){await reader.cancel();throw Error('Nákres v odkazu je příliš velký.');}chunks.push(value);}bytes=new Uint8Array(total);let i=0;for(const c of chunks){bytes.set(c,i);i+=c.length;}}if(bytes.length>8000000)throw Error('Nákres v odkazu je příliš velký.');return expand(JSON.parse(new TextDecoder().decode(bytes)));}
@@ -95,5 +112,5 @@ async function decode(code){if(typeof code!=='string'||code.length>2000000||!/^[
 function angleObject(vertex,arm,end,angle,extra={}){
  return {type:'angle',vertex,arm,end,angle,label:'',showAngles:false,labelOffset:{x:23,y:-25},...extra};
 }
-return {area,angle,angleObject,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,reconcileConstruction,compact,expand,encode,decode};
+return {area,angle,angleObject,triangleType,constrainedResize,fixedEndpoint,scene,diff,apply,at,reconcileConstruction,microPatches,compact,expand,encode,decode};
 });

@@ -63,3 +63,17 @@ test('sharing an existing native procedure does not trigger a reconstruction of 
  assert.equal(restored.state.constructionPolicyVersion,12);
  assert.deepEqual(restored.state.construction,construction);
 });
+
+test('symbolic transformation shares physical phases as one reversible construction step',async()=>{
+ const base={points:[],objects:[]},p={id:'p1',x:0,y:0},q={id:'p2',x:2,y:0},o={id:'o3',type:'segment',a:p.id,b:q.id};
+ const step={text:'A′; O(o): A → A′',patch:{p:[p,q],o:[o],r:[]},microsteps:[[[p.id],[]],[[q.id],[]],[[],[o.id]]]};
+ const construction={base,steps:[step]},next=A.at(construction,1);
+ const phases=A.microPatches(step),replayed=phases.reduce(A.apply,A.scene(base));
+ assert.deepEqual(replayed,next);assert.deepEqual(A.at(construction,0),base);
+ const restored=await A.decode(await A.encode({...next,construction},{x:0,y:0,scale:42}));
+ assert.deepEqual(restored.state.construction,construction);
+ assert.throws(()=>A.microPatches({...step,microsteps:[[[p.id],[]],[[p.id,q.id],[o.id]]]}));
+ assert.throws(()=>A.microPatches({...step,microsteps:[[[p.id],[]],[[],[o.id]]]}));
+ const reconciled=A.reconcileConstruction(construction,next,()=>'?');
+ assert.deepEqual(reconciled.steps,construction.steps);
+});

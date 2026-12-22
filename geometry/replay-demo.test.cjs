@@ -84,3 +84,17 @@ test('drawing an angle from an existing arm only animates new strokes',()=>{
  assert.equal(items[0].sweep,-Math.PI/2);
  assert.deepEqual(D.plan({points,objects:[first,second]},{points,objects:[first,second,angle]}).map(x=>x.type),['angleMark']);
 });
+
+test('one symbolic image step animates perpendicular, point, compass arc and image point in physical order',()=>{
+ const A=require('./advanced'),p={id:'p1',x:-2,y:0,label:'A'},x={id:'p2',x:0,y:-4,helper:true},y={id:'p3',x:0,y:4,helper:true},
+ o={id:'o4',type:'line',a:x.id,b:y.id,label:'o'},perp={id:'o5',type:'perp',through:p.id,base:o.id,label:'q'},
+ foot={id:'p6',x:0,y:0,label:'H'},handle={id:'p7',x:Math.sqrt(4)*Math.cos(.2),y:2*Math.sin(.2),helper:true},
+ arc={id:'o8',type:'arc',center:foot.id,through:handle.id,start:-.2,sweep:.4},out={id:'p9',x:2,y:0,label:'A′'};
+ const before={points:[p,x,y],objects:[o]};
+ const phases=[{p:[],o:[perp],r:[]},{p:[foot],o:[],r:[]},{p:[handle],o:[arc],r:[]},{p:[out],o:[],r:[]}];
+ const result=D.planPhases(before,phases,(prior,patch)=>A.apply(A.scene(prior),patch));
+ assert.deepEqual(result.map(o=>o.type),['line','point','arc','point']);
+ assert.ok(result[1].persist&&result[3].persist);
+ assert.ok(result[0].tool==='perp'&&result[2].c.x===0);
+ assert.equal(D.sample(result,result.reduce((n,x)=>n+x.duration,0)).item,null);
+});

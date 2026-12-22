@@ -12,13 +12,13 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const practiceKey=/^(?:tri|quad|reg|bas|circ|axis|cen)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas|circ)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas|circ|axis|cen)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map(),DEFAULT_STROKE=1.5;
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,strokeDefaultsVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:DEFAULT_STROKE,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -2069,7 +2069,7 @@ function nameWorksheetMidpoints(p,baked){
   steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
 }
 function buildExercise(p,frames,base,nextId){
- const baked=/^(bas|circ)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
+ const baked=/^(bas|circ|axis|cen)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
   p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
    nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
  return window.GeometryExerciseResults.addStep(p,baked);
@@ -2758,7 +2758,7 @@ function groupClosedOutlines(c){
  c.base.objects.forEach(add);
  for(const step of c.steps){
   const {patch}=step;
-  if(patch.p.length||patch.r.length||!patch.o.length||!patch.o.every(o=>o.type==='segment'&&!isSketch(o))){
+  if(step.microsteps||patch.p.length||patch.r.length||!patch.o.length||!patch.o.every(o=>o.type==='segment'&&!isSketch(o))){
    output.push(step);patch.o.forEach(add);continue;
   }
   for(const o of patch.o){
@@ -2915,7 +2915,10 @@ function renderReplayDemo(part){
  const protractorTarget=shape=>shape.at?toScreen(shape.at):toScreen(G.radial(shape.c,px(protractorRadius()),
   Math.atan2(shape.arm.y-shape.c.y,shape.arm.x-shape.c.x)+shape.sweep));
  const draw=(shape,amount)=>{
-  if(amount<=0||shape.type==='point')return;
+  if(amount<=0)return;
+  if(shape.type==='point'){
+   if(shape.persist&&amount>=.9)for(const p of shape.points){const q=toScreen(p);el('path',{d:`M${q.x-3} ${q.y-3}l6 6M${q.x-3} ${q.y+3}l6 -6`,stroke:'#000','stroke-width':1.2,'data-replay-stroke':'point'},layer);}return;
+  }
   if(shape.type==='result'){paintExerciseResults(layer,shape.objectIds,shape.pointRoles,amount);return;}
   if(shape.type==='protractorMark'){
    const at=protractorTarget(shape);
@@ -3011,7 +3014,9 @@ function startReplayMotion(index,scene){
  const points=new Map(scene.points.map(p=>[p.id,p])),objects=new Map(scene.objects.map(o=>[o.id,o]));
  const lookup={point:id=>points.get(id),object:id=>objects.get(id)},positions=new Map();
  const resolve=id=>{if(!positions.has(id))positions.set(id,point(id,new Set(),lookup));return positions.get(id);};
- const items=replayDemo().plan(A.at(replaySource.construction,replayCursor),scene,resolve);
+ const entry=replaySource.construction.steps[index-1],previous=A.at(replaySource.construction,replayCursor);
+ const items=entry.microsteps?replayDemo().planPhases(previous,A.microPatches(entry),(prior,patch)=>A.apply(A.scene(prior),patch),resolve):
+  replayDemo().plan(previous,scene,resolve);
  if(!items.length)return false;
  const demo={index,items,start:null,frame:0};demoMotion=demo;
  constructionStatus(replaySource.construction.steps[index-1].text);
@@ -3181,7 +3186,7 @@ async function loadShared(){
  }catch(e){if(ticket===sharedRead&&hash===location.hash)status('Odkaz se nepodařilo otevřít: '+e.message);}
 }
 function validSavedView(v){return v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.scale>=10&&v.scale<=220;}
-function validConstruction(c,finalScene=null){try{if(!c||!c.base||!Array.isArray(c.steps)||c.steps.length>2000)return false;let scene=clone(c.base);const check=scene=>validData({version:1,nextId:1,...scene});if(!check(scene))return false;for(const step of c.steps){if(typeof step.text!=='string'||step.text.length>1000||!step.patch||!['p','o','r'].every(k=>Array.isArray(step.patch[k]||[])))return false;scene=A.apply(scene,step.patch);if(!check(scene))return false;}if(finalScene){const delta=A.diff(scene,A.scene(finalScene));if(delta.p.length||delta.o.length||delta.r.length)return false;}return true;}catch(e){return false;}}
+function validConstruction(c,finalScene=null){try{if(!c||!c.base||!Array.isArray(c.steps)||c.steps.length>2000)return false;let scene=clone(c.base);const check=scene=>validData({version:1,nextId:1,...scene});if(!check(scene))return false;for(const step of c.steps){if(typeof step.text!=='string'||step.text.length>1000||!step.patch||!['p','o','r'].every(k=>Array.isArray(step.patch[k]||[])))return false;for(const sub of A.microPatches(step)){scene=A.apply(scene,sub);if(!check(scene))return false;}}if(finalScene){const delta=A.diff(scene,A.scene(finalScene));if(delta.p.length||delta.o.length||delta.r.length)return false;}return true;}catch(e){return false;}}
 function setupAdvanced(){$('showLengths').addEventListener('change',()=>{
  const ids=selectedIds();
  if(!ids.length||!ids.every(id=>['polygon','segment'].includes(oBy(id)?.type)))return;

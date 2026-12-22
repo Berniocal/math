@@ -6,9 +6,11 @@ const same=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 const byName=(scene,label)=>scene.points.find(q=>q.label===label);
 
 test('the circle chapter has chronological editable geometry, native sketches and one final result step per exercise',()=>{
- assert.equal(circles.length,20);
- assert.deepEqual(moved.map(p=>p.key),['radius-through','radius-touch','radius-touch-inner']);
- assert.ok(moved.every(p=>p.locusGroup===6&&p.cat==='Konstrukční výzvy'&&B.find(p.id)?.key===p.key));
+ assert.equal(circles.length,17);
+ assert.deepEqual(moved.map(p=>p.key),['chord-acute','chord-right','chord-obtuse','radius-through','radius-touch','radius-touch-inner']);
+ assert.ok(moved.every(p=>B.find(p.id)?.key===p.key));
+ assert.ok(moved.slice(0,3).every(p=>p.locusGroup===5&&p.cat==='Obvodový úhel'));
+ assert.ok(moved.slice(3).every(p=>p.locusGroup===6&&p.cat==='Konstrukční výzvy'));
  for(const p of list){
   assert.match(p.prompt,/^(Je dána |Jsou dány )/u);
   const baked=solve(p.key),final=R.addStep(p,baked);

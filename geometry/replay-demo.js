@@ -176,6 +176,21 @@
   return born.length?[{type:'point',points:born,duration:420,setup:0},...ticks]:ticks;
 
  }
+ // A symbolic step may contain several proper physical operations. Plan each
+ // against only its prerequisites; don't batch all points after all strokes.
+ function planPhases(previous,patches,apply,resolvePoint){
+  let prior=previous;const items=[];
+  for(const patch of patches){
+   const next=apply(prior,patch);
+   const coords=new Map(next.points.map(p=>[p.id,p]));
+   const resolve=resolvePoint||((id)=>coords.get(id));
+   const part=plan(prior,next,resolve);
+   const born=patch.p.filter(p=>p.label&&!p.helper&&!p.hidden&&!p.sketch&&!p.sketchAuto&&!prior.points.some(q=>q.id===p.id)).map(p=>resolve(p.id)).filter(Boolean);
+   if(!part.some(o=>o.type==='point')&&born.length)part.push({type:'point',points:born,duration:270,setup:0});
+   items.push(...part.map(o=>o.type==='point'?{...o,persist:true}:o));prior=next;
+  }
+  return items;
+ }
  function sample(items,elapsed){
   let n=0;const done=[];
   for(const item of items){
@@ -209,5 +224,5 @@
   const {c,r,start,sweep}=item;
   return {type:item.type==='circle'&&progress>=1?'circle':'arc',c,r,start,sweep:sweep*progress};
  }
- return {plan,sample,trace,visibleStraight,uncoveredStraight};
+ return {plan,planPhases,sample,trace,visibleStraight,uncoveredStraight};
 });
