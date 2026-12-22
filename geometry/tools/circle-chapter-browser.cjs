@@ -15,7 +15,7 @@ const base=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
    const choices=p.locator('.exercise-choice');
    await choices.first().waitFor();
    assert.deepEqual(await choices.evaluateAll(bs=>bs.map(b=>Number(b.dataset.exerciseNumber))),catalogue.map((_,i)=>i+1));
-   await choices.nth(1).click();
+   await choices.filter({hasText:'Úsečka viděná pod ostrým úhlem'}).click();
    const open=async(pg,selector)=>{const [tab]=await Promise.all([pg.waitForEvent('popup'),locator(pg,selector).click()]);return tab;};
    const locator=(pg,selector)=>typeof selector==='string'?pg.locator(selector):pg.getByRole('link',selector);
    const practice=await open(p,{name:'Zkusit vyřešit sám'});
@@ -28,7 +28,7 @@ const base=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
    const guide=await open(practice,'#exerciseShowSolution');
    await current(guide,'circ-chord-acute','guide');
    await current(practice,'circ-chord-acute','practice');
-   assert.match(await p.locator('.exercise-statement h3').textContent(),/^2\. Úsečka/);
+   assert.match(await p.locator('.exercise-statement h3').textContent(),/^4\. Úsečka/);
    await practice.close();
    for(const e of catalogue){
     await guide.goto(base+'?reseni='+e.id);
@@ -40,10 +40,24 @@ const base=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
     await steps.last().click();
     if(mobile)await guide.getByRole('button',{name:'Výkres',exact:true}).tap();
     const results=accent(guide).locator('[data-result-object]');
-    assert.ok(await results.count(),e.id);
+    if(e.key==='common-nested')assert.equal(await results.count(),0);
+    else if(e.key==='find-center')assert.equal(await accent(guide).locator('[data-result-role=point]').count(),1);
+    else assert.ok(await results.count(),e.id);
     for(const obj of await results.evaluateAll(ns=>ns.map(n=>n.getAttribute('d')||'')))assert.doesNotMatch(obj,/NaN|Infinity/,e.id);
     if(e.key.startsWith('chord-'))assert.equal(await accent(guide).locator('[data-result-role=excluded]').count(),2);
     if(e.key==='central-inscribed')assert.equal(await results.count(),3);
+    if(!mobile&&e.key==='common-separated'){
+     const overlaps=await guide.locator('#plot [data-note="n1"] text').evaluateAll(ns=>ns.slice(0,-1).map((n,i)=>{
+      const a=n.getBBox(),b=ns[i+1].getBBox();
+      return Math.abs(Number(n.getAttribute('y'))-Number(ns[i+1].getAttribute('y')))<1&&a.x+a.width>b.x+2;
+     }));
+     assert.ok(!overlaps.some(Boolean),'styled prompt fragments must not overlap');
+    }
+    if(!mobile&&e.key==='secant-point-length'){
+     const labels=await guide.locator('#plot [data-label]').allTextContents();
+     assert.equal(labels.filter(x=>x==='4 cm').length,2);
+     assert.ok(!labels.some(x=>/^4 cm[₁₂]$/.test(x)));
+    }
     if(mobile)await guide.getByRole('button',{name:'Postup',exact:true}).tap();
     await steps.nth(await steps.count()-2).click();
     if(mobile)await guide.getByRole('button',{name:'Výkres',exact:true}).tap();
@@ -75,7 +89,7 @@ const base=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
     await animated.close();
    }
    assert.deepEqual(errors,[]);
-   console.log(width+' px: ten native solutions, final highlights, practice and solution in separate tabs');
+   console.log(width+' px: twenty native solutions, final highlights, practice and solution in separate tabs');
    await context.close();
   }
  }finally{await browser.close();}

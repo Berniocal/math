@@ -4,7 +4,7 @@ const B=require('../basic-exercises'),R=require('../regular-exercises');
 const origin=process.env.GEOM_URL||'http://127.0.0.1:8805/geometry/';
 const size=[
  B.catalogue.filter(p=>p.locusGroup===undefined).length,
- B.catalogue.filter(p=>p.locusGroup!==undefined).length,
+ B.catalogue.filter(p=>p.locusGroup!==undefined).length+B.circleCatalogue(true).length,
  require('../exercises/tri.json').exercises.length,
  require('../exercises/quad.json').exercises.length,
  R.catalogue.length,

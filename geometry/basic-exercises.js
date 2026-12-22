@@ -433,7 +433,7 @@
    }else if(o.type==='arc'){
     sketch.arcs.push([addP(c.c),addP(byId.get(o.through)),c.sweep,given,o.label]);
    }else if(o.type==='segment'){
-    sketchEdge(c.a,c.b,given,'',given?G.dist(c.a,c.b):null);
+    sketchEdge(c.a,c.b,given,'',given?G.dist(c.a,c.b):o.circleSketchLength??null);
    }else if(c?.a&&c?.b){
     const u=G.mul(G.sub(c.b,c.a),1/G.dist(c.a,c.b)),at=o.through?byId.get(o.through):G.mul(G.add(c.a,c.b),.5);
     if(o.type==='line'&&o.a&&o.b&&!given){
@@ -446,7 +446,7 @@
     }
    }else if(o.type==='measure'&&o.mode==='angle'){
     const [a,v,b]=o.refs.map(id=>byId.get(id));
-    if(given){sketchEdge(v,a,true);sketchEdge(v,b,true);}
+    if(given||o.circleSketchArms){sketchEdge(v,a,given);sketchEdge(v,b,given);}
     sketch.angles.push([addP(a),addP(v),addP(b),Math.abs(Native.angle(a,v,b))*180/Math.PI,given]);
    }
   }
