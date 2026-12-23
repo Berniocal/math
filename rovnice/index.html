@@ -2281,7 +2281,7 @@ function generateEquationLinePreserveShape(eq,vars,values,d){
 
     const vals=tokens.map((t,i)=>fixedValues[i]!==undefined?fixedValues[i]:txt);
     const cand=repl(eq,tokens.map((t,i)=>({t,v:String(vals[i])})));
-    if(!sameTokenCountAndOperators(eq,cand))continue;
+    if(!sameTokenCountAndOperators(eq,cand)||!candidateHasNaturalDenominators(cand))continue;
     try{
       if(Math.abs(equationLineValueAt(cand,vars,values))<1e-8)return cand;
     }catch(e){}
@@ -2369,7 +2369,7 @@ async function generateFactorableHigher(){
     const cand=repl(raw,tokens.map((t,i)=>({t,v:String(vals[i])})));
     // Nepřidávej nový znak dělení: vygenerovaný příklad má mít stejný tvar
     // jako zápis v editoru, jen s jinými čísly.
-    if((cand.match(/\//g)||[]).length !== (raw.match(/\//g)||[]).length) continue;
+    if((cand.match(/\//g)||[]).length !== (raw.match(/\//g)||[]).length||!candidateHasNaturalDenominators(cand)) continue;
     try{
       const [l,r]=cand.split('=');
       const allOk=targets.every(x=>isValidEquationRoot(l,r,x));
@@ -2802,6 +2802,7 @@ async function generateInequalityByLinearFit(line,targets,d){
     if(!ok) continue;
 
     const candEq=repl(eqRaw,tokens.map((t,i)=>({t,v:String(vals[i])})));
+    if(!candidateHasNaturalDenominators(candEq))continue;
     try{
       const [l,r]=candEq.split('=');
       const allOk=targets.every(x=>isValidEquationRoot(l,r,x));
@@ -2916,7 +2917,13 @@ function rememberGeneratedCandidate(candidate){
   while(full.length>12) full.shift();
   generatorRecentFullBySignature[sig]=full;
 }
+function candidateHasNaturalDenominators(candidate){
+  const text=String(candidate??'');
+  if(!/[\/÷]/.test(text))return true;
+  return window.EquationEquivalentForms?.hasNaturalDenominators(text)===true;
+}
 function candidateRespectsCurrentCoeffLimits(candidate){
+  if(!candidateHasNaturalDenominators(candidate))return false;
   const ranges=logbaseCallRanges(candidate);
   const all=toks(candidate).filter(t=>!tokenInsideAnyLogBase(t,ranges));
   return all.every(t=>{
@@ -3340,6 +3347,7 @@ async function generateSimilar(){
    for(const c of vals){
      if(generatorTimedOut(started)) break;
      const cand=repl(raw,rs.concat({t:ts[adj],v:c}));
+     if(!candidateHasNaturalDenominators(cand))continue;
      try{
        const [l,r]=cand.split('=');
        if(Math.abs(evalJS(l,target)-evalJS(r,target))<1e-9){
@@ -3621,7 +3629,7 @@ async function transformEquivalent(mode){
  if(equivalentSessionKey!==sessionKey){equivalentSessionKey=sessionKey;equivalentHistory=[];}
  const next=window.EquationEquivalentForms?.transform(input,mode,Math.random,limits,mode==='simpler'?[]:equivalentHistory.concat(input));
  box.querySelector('.equivalentNotice')?.remove();
- if(!next){if(lastGeneratedCalc&&!window.EquationEquivalentForms?.respectsLimits(lastGeneratedCalc,limits)){lastGeneratedCalc='';lastGeneratedLatex='';box.replaceChildren();}const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení v nastaveném rozsahu koeficientů není k dispozici.':'Nepodařilo se najít jiný vhodný tvar v nastaveném rozsahu koeficientů.';box.append(notice);return;}
+ if(!next){if(lastGeneratedCalc&&(!window.EquationEquivalentForms?.respectsLimits(lastGeneratedCalc,limits)||!candidateHasNaturalDenominators(lastGeneratedCalc))){lastGeneratedCalc='';lastGeneratedLatex='';box.replaceChildren();}const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení v nastaveném rozsahu koeficientů není k dispozici.':'Nepodařilo se najít jiný vhodný tvar v nastaveném rozsahu koeficientů.';box.append(notice);return;}
  lastGeneratedCalc=next.calc;generatedFromRaw=raw;equivalentHistory.push(input,next.calc);equivalentHistory=[...new Set(equivalentHistory)].slice(-24);
  const lines=next.calc.split(/\n|;/).filter(Boolean);
  lastGeneratedLatex=lines.length>1?'\\left\\{\\begin{aligned}'+lines.map(l=>calcToLatexSimple(l).replace('=','&=')).join('\\\\')+'\\end{aligned}\\right.':calcToLatexSimple(lines[0]);
@@ -4307,6 +4315,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="equivalent-forms.js?v=4"></script><script src="exercise-library.js?v=2"></script><script src="exercise-library-ui.js?v=3"></script>
+<script src="equivalent-forms.js?v=5"></script><script src="exercise-library.js?v=2"></script><script src="exercise-library-ui.js?v=3"></script>
 </body>
 </html>

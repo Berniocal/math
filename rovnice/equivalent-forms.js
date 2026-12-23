@@ -263,7 +263,41 @@
   if(isOp(a,'*')&&isOp(b,'*')&&isSum(a.b)&&isSum(b.b)&&sameQ(nodeConstant(a.a),nodeConstant(b.a)))return true;
   return false;
  }
- function naturalLooking(row){const m=rowStats(row);return row.raw.length<=250&&m.groups<=2&&m.fractions<=3&&m.depth<=2&&!mirroredWrapper(row);}
+ // A generated school fraction needs a genuine, positive numerical
+ // denominator. Reject /1, /(-1), and negative constant denominators;
+ // variable denominators, including x-1, retain their original domain.
+ function naturalDenominatorNode(n){
+  if(n.kind==='number'||n.kind==='variable')return true;
+  if(n.kind==='unary')return naturalDenominatorNode(n.a);
+  if(n.kind==='function')return n.args.every(naturalDenominatorNode);
+  if(n.op==='/'){
+   const d=nodeConstant(n.b);
+   if(d&&(d.n<=Z||d.n===d.d))return false;
+  }
+  return naturalDenominatorNode(n.a)&&naturalDenominatorNode(n.b);
+ }
+ // For existing user-entered trivial fractions, the simpler button can
+ // remove them without touching any variable denominator or other domain.
+ function cleanDenominators(n){
+  if(n.kind==='number'||n.kind==='variable')return n;
+  if(n.kind==='unary')return {...n,a:cleanDenominators(n.a)};
+  if(n.kind==='function')return {...n,args:n.args.map(cleanDenominators)};
+  const a=cleanDenominators(n.a),b=cleanDenominators(n.b);
+  if(n.op==='/'){
+   const d=nodeConstant(b);
+   if(d?.n===d?.d&&d)return a;
+   if(d&&d.n===-d.d)return {kind:'unary',op:'-',a};
+   if(d&&d.n<Z)return {kind:'unary',op:'-',a:bin('/',a,numberNode(neg(d)))};
+  }
+  return bin(n.op,a,b);
+ }
+ function naturalDenominatorRow(r){return naturalDenominatorNode(r.L.node)&&naturalDenominatorNode(r.R.node);}
+ function hasNaturalDenominators(raw){
+  raw=String(raw??'');
+  if(!raw.includes('/')&&!raw.includes('÷'))return true;
+  try{const rows=raw.split(/[\n;]/).filter(s=>s.trim());return rows.length>0&&rows.map(splitRow).every(naturalDenominatorRow);}catch{return false;}
+ }
+ function naturalLooking(row){const m=rowStats(row);return row.raw.length<=250&&m.groups<=2&&m.fractions<=3&&m.depth<=2&&!mirroredWrapper(row)&&naturalDenominatorRow(row);}
  function samePoly(a,b){return a.size===b.size&&[...a].every(([k,v])=>sameQ(v,b.get(k)));}
  const equalResidual=(before,after,k)=>!!before.L.p&&!!before.R.p&&!!after.L.p&&!!after.R.p&&samePoly(scale(combine(before.L.p,before.R.p,-1),k),combine(after.L.p,after.R.p,-1));
  const lcm=(a,b)=>a*b/gcd(a,b);
@@ -508,9 +542,13 @@
    const rows=raw.split(/[\n;]/).filter(s=>s.trim());if(!rows.length||rows.length>3)return null;
    const parsed=rows.map(splitRow);const options=[];
    for(let i=0;i<parsed.length;i++){
-    const row=parsed[i];if(parsed.some((r,j)=>j!==i&&!withinRow(r,limits)))continue;
+    const row=parsed[i];if(parsed.some((r,j)=>j!==i&&(!withinRow(r,limits)||!naturalDenominatorRow(r))))continue;
     const originalStats=rowStats(row),originalScore=score(row);
     const baseline=variants(row,rng);
+    if(!naturalDenominatorRow(row)){
+     const calc=writeNode(cleanDenominators(row.L.node))+row.op+writeNode(cleanDenominators(row.R.node));
+     if(calc!==row.raw)baseline.push({calc,label:'Odstraníme dělení jedničkou a upravíme znaménko zlomku.',kind:'cleanDenominator',scale:1,force:'cleanDenominator'});
+    }
     let all=baseline.concat(mixedShapes(row,limits,mode));
     if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode));
     if(mode==='harder'&&(!row.L.p||!row.R.p))all=all.concat(hardNonPolynomial(row,rng,limits));
@@ -521,7 +559,7 @@
      const m=rowStats(r),delta=score(r)-originalScore;
      if(mode==='simpler'){
       // Only a genuinely simpler step, or a zero-product factorization.
-      if(!((v.force==='simpler'&&delta<-.35)||(v.force==='factorZero')))continue;
+      if(!((v.force==='simpler'&&delta<-.35)||(v.force==='factorZero')||(v.force==='cleanDenominator')))continue;
      }else if(mode==='harder'){
       // Do not increase complexity merely by multiplying both sides. A
       // genuinely harder example adds useful algebraic structure or terms.
@@ -581,5 +619,5 @@
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
- return {transform,respectsLimits};
+ return {transform,respectsLimits,hasNaturalDenominators};
 });

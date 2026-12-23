@@ -18,6 +18,7 @@ function independentBounds(raw,min,max){
  assert(eq.respectsLimits(raw,{min,max}),raw+' implicit coefficient outside limit');
 }
 function shapeCheck(raw){
+ assert(eq.hasNaturalDenominators(raw),raw+' bad denominator');
  function walk(n,d=0){if(n.type!=='binary')return n.type==='unary'?walk(n.arg,d):{depth:d,groups:0,fractions:0};
   const sum=a=>a.type==='binary'&&['+','-'].includes(a.op);
   const a=n.op==='*'&&sum(n.left)||n.op==='^'&&n.left.type==='binary'?1:0,b=n.op==='*'&&sum(n.right)?1:0,f=n.op==='/'?1:0;
@@ -92,4 +93,14 @@ test('a bracket can open while another part of the same equation is factored',()
  const raw='2*(x+3)=6*x+9',random=rng(9801),history=[];let found;
  for(let i=0;i<35;i++){const out=eq.transform(raw,'same',random,{min:1,max:20},history);if(!out)continue;history.push(out.calc);verify(raw,out,points);independentBounds(out.calc,1,20);if(out.kind==='mixed'){found=out;break;}}
  assert(found,'mixed transformation missing');assert.match(found.calc,/2\*x\+6=3\*\(2\*x\+3\)/);
+});
+test('generated fractions never use unit, zero or negative constant denominators',()=>{
+ for(const bad of ['x/1=2','x/(-1)=2','((x+2)/((1)))=3','x/(2-3)=1','x/(3-3)=1','x/(-4)=2','x/2=1\ny/1=2','sqrt(x)/(-1)=2'])assert.equal(eq.hasNaturalDenominators(bad),false,bad);
+ for(const good of ['x/2=1','x/(x-1)=2','-((x+2)/(3))=1','x/(1+x)=2','x/10=1','x/(2^2)=1'])assert.equal(eq.hasNaturalDenominators(good),true,good);
+ for(const raw of ['x/1=2','x/(-1)=2','x/(-3)=2','sqrt(x)/(-1)=2','((x+3)/(2))=4','((x+3)/(2))+3*(x-1)=9']){
+  const random=rng(3171);let count=0;
+  for(const mode of modes)for(let i=0;i<15;i++){const out=eq.transform(raw,mode,random,{min:1,max:10});if(!out)continue;count++;assert(eq.hasNaturalDenominators(out.calc),out.calc);verify(raw,out,points);independentBounds(out.calc,1,10);}
+  assert(count>0,raw);
+ }
+ const clean=eq.transform('sqrt(x)/(-1)=-2','simpler',rng(17),{min:1,max:10});assert(clean);assert(!clean.calc.includes('/'),clean.calc);verify('sqrt(x)/(-1)=-2',clean,points);
 });
