@@ -66,3 +66,33 @@ test('interactive pair/context suggestions from catalogue are all exact checked 
  }
  assert(count>350,count);console.log(count+' exact interactive transformations checked');
 });
+
+test('screenshot mixed integer/fraction common denominator respects coefficient limit',()=>{
+ const raw='1/5*x^2+3>=1/5*(x-1)*(x+5)+5-6/5*x';
+ const sel={row:0,side:'right',indices:[1]};
+ const target=E.interactiveOptions(raw,sel,bounds).targets.find(t=>t.index===2);
+ assert.equal(target.kind,'combine');
+ const factored=target.options.find(x=>x.kind==='combineFractionsFactored');assert(factored);
+ assert.match(factored.calc,/5\*5-6\*x/);verify(raw,factored);
+ const wide={min:1,max:30};
+ const simple=E.interactiveOptions(raw,sel,wide).targets.find(t=>t.index===2).options[0];
+ assert.match(simple.calc,/25-6\*x/);assert(E.respectsLimits(simple.calc,wide));
+ const simplify=E.manualTransform(factored.calc,{row:0,side:'right',action:'fractionSimplify',term:1},wide);
+ assert.equal(simplify.calc,simple.calc);
+ assert(E.manualTransform(raw,{...sel,indices:[1,2],action:'combineFractions'},bounds).error);
+});
+test('denominator options are genuine different denominators, all exact and bounded',()=>{
+ const inputs=['1/5*x^2+3>=1/5*(x-1)*(x+5)+5-6/5*x','(x+2)/5+y/5=3','x/5+y/5=2\n3*x/5-2*y/5=4','3+x/(x-1)=8'];
+ const candidates=E.denominatorOptions(inputs[0],bounds);
+ assert(candidates.some(x=>x.kind==='fractionShift'&&x.calc.includes('((7*x)/(10))')&&x.calc.includes('((x)/(2))')));
+ for(const raw of inputs)for(const r of E.denominatorOptions(raw,bounds)){
+  verify(raw,r);assert.equal(E.manualTransform(raw,r.choice,bounds).calc,r.calc);
+  assert(!/\/(?:\(1\)|\(-1\)|\(0\))/.test(r.calc));
+ }
+ assert.deepEqual(E.denominatorOptions(inputs.at(-1),bounds),[]);
+ assert.deepEqual(E.denominatorOptions('x/5=2',{min:1,max:5}),[]);
+ const chain='-3<((x+1)/(5))<=7';
+ const old=E.linearInequalityInfo(chain);
+ const options=E.denominatorOptions(chain,bounds);assert(options.length);
+ for(const r of options){assert.deepEqual(E.linearInequalityInfo(r.calc),old);assert(E.respectsLimits(r.calc,bounds));}
+});
