@@ -262,3 +262,15 @@
 .given-checkbox{display:inline-flex;align-items:center;gap:6px;min-height:27px;font-size:13px;font-weight:600;color:#233652;padding:3px 7px;background:#fff;border:1px solid #dfe6ef;border-radius:7px;cursor:pointer;white-space:nowrap}.given-checkbox input{margin:0;cursor:pointer;width:16px;height:16px}#exerciseGivenToggle{position:absolute;z-index:6;touch-action:manipulation}
 
 .settings-menu{width:34px;min-width:34px;padding:4px;line-height:1;font-size:19px;background:white;color:#233652;flex:none}#plot.pencil{cursor:crosshair}
+
+#exerciseCheckStatus{font-size:13px;font-weight:600;line-height:1.25;max-width:45%;color:#526075}
+#exerciseCheckStatus.success{color:#176739;background:#e8f7ed;border-radius:7px;padding:4px 8px;white-space:nowrap}
+#exerciseCheck{flex:none;color:#176739;border-color:#bddac8;background:#f4faf6}
+#exerciseAnswerDialog input,#exerciseAnswerDialog select{width:100%;margin:12px 0;padding:8px;font:inherit}
+
+.transform-details{font:12px/1.5 Arial,sans-serif;margin:1px 5px 5px;color:#667991}
+.transform-details summary{cursor:pointer;padding:3px 0;pointer-events:auto}
+.transform-details ol{margin:4px 0 2px;padding-left:17px;font:12px/1.5 Cambria,Georgia,serif;color:#50657d}
+.transform-details ol li{margin:3px 0}
+
+.plot-status:has(#exerciseCheckStatus:not([hidden])) #status{visibility:hidden}

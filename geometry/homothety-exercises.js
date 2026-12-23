@@ -118,6 +118,7 @@
    return meet(sx,p,name,q=>G.near(q,aim,1e-6),len(S,{label:name})+' : '+len(S,X)+' = '+n+' : '+d+(suffix?'; '+suffix:''),role);
   }
   function scale(X,S,n,d,label=X.label+'′',role=image,explain=false){
+   return h.describeGroup(label+'; H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,()=>{
    if(G.dist(X,S)<1e-8){step(X.label+'′; '+X.label+'′ = '+X.label);return X;}
    const sx=baseRay(S,X,n,d),count=Math.abs(n);
    const ratio=len(S,{label})+' : '+len(S,X)+' = '+count+' : '+d;
@@ -147,17 +148,20 @@
     return meet(sx,l,label,q=>G.near(q,aim,1e-6),finish,role);
    }
    return previous;
+   });
   }
   const mapPoint=(X,S,n,d,label=X.label+'′',role=image)=>group(label+'; H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,()=>scale(X,S,n,d,label,role));
   // Once a vertex of a polygon is mapped, the corresponding next side is
   // parallel to the original. Intersect it with the next vertex's carrier;
   // no need to divide the centre-to-vertex distance again for every vertex.
   function mapAdjacent(edge,X,knownImage,S,n,d){
+   return h.describeGroup(X.label+'′; H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+X.label+'′',()=>{
    const direction=G.sub(edge.b,edge.a),carrierDirection=G.sub(X,S);
    if(Math.abs(G.cross(direction,carrierDirection))<1e-8)return scale(X,S,n,d);
    const sx=baseRay(S,X,n,d),p=derived('parallel',edge,knownImage,fresh());
    const aim=target(X,S,n,d),label=X.label+'′';
    return meet(sx,p,label,q=>G.near(q,aim,1e-6),'H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,image);
+   });
   }
   function mapLine(p,S,n,d,label=p.name+'′',grouped=true,role=guide){
    const run=()=>{const A=chooseOn(p,.37,'X'),X=scale(A,S,n,d,'X′',guide);return derived('parallel',p,X,label,false,role);};

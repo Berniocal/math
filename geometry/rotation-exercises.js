@@ -50,6 +50,7 @@
    step(name+(value!==null?'; |'+name+'| = '+deg(Math.abs(value)):''),[],[obj('measure','',{mode:'angle',refs:[a.id,v.id,b.id],circleSketchAngleValue:value==null?null:Math.abs(value),circleSketchArms:arms,measureLabels:{angle:{text:''}},...role},1.5)]);
   }
   function rotation(X,S,n,label=X.label+'′',role=image,explain=false){
+   return h.describeGroup(label+'; R('+S.label+'; '+deg(n)+'): '+X.label+' → '+label,()=>{
    const r=G.dist(X,S),target=rotated(X,S,n),turn=radians(n),ref=len(S,X);
    if(r<1e-8){step(X.label+'′; '+X.label+'′ = '+X.label);return X;}
    const name='↦'+S.label+X.label;
@@ -65,6 +66,7 @@
    const {edge:second}=h.measuredStraight(X,S,-n,nameU,Math.max(1.3,r*.72));
    const l=swing();
    return meet(l,second,label,undefined,len(S,{label})+' = '+ref+(explain?'; |∡'+X.label+S.label+label+'| = '+deg(Math.abs(n)):''),role);
+   });
   }
   const mapPoint=(X,S,n,label=X.label+'′',role=image)=>group(label+'; R('+S.label+'; '+deg(n)+'): '+X.label+' → '+label,()=>rotation(X,S,n,label,role));
   function drawCircle(S,r,label,role=given){

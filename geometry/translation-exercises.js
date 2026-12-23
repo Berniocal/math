@@ -45,12 +45,14 @@
   const shift=(p,v)=>G.add(p,delta(v));
   const mapLabel=p=>p.label+'′';
   function move(p,v,label=mapLabel(p),role=image,explain=false,support=null){
+   return h.describeGroup(label+'; '+notation(v,p.label,label),()=>{
    const q=shift(p,v),d=delta(v),r=G.len(d);
    if(r<1e-8)throw Error('Posunutí má mít nenulový vektor.');
    const carrier=support||derived('parallel',v,p,'p_'+(++parallelNo),false,guide);
    const l=arc(p,r,q,len(v.a,v.b));
    return meet(carrier,l,label,hit=>G.dot(G.sub(hit,p),d)>0,
     len(p,{label})+' = '+len(v.a,v.b)+'; '+notation(v,p.label,label)+(explain?'; ve stejném směru jako '+v.a.label+v.b.label:''),role);
+   });
   }
   function mapPoint(p,v,label=mapLabel(p),role=image,support=null){
    return group(label+'; '+notation(v,p.label,label),()=>move(p,v,label,role,false,support));

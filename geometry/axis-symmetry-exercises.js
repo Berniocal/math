@@ -46,12 +46,14 @@
   // Full construction: perpendicular (set square), foot, distance transfer
   // (compass arc), uniquely determined new point; fixed points are not copied.
   function reflect(p,o,result=false,display=true,label=imageLabel(p)){
+   return h.describeGroup(label+'; '+O(o,p.label,label),()=>{
    if(isOn(p,o)){step(label+'; '+O(o,p.label,label)+'; '+label+' = '+p.label+'; '+p.label+' ∈ '+o.name);return p;}
    const q=imageCoord(p,o);
    const n=++normals,carrier=derived('perp',o,p,'n_'+n);
    const H=meet(o,carrier,/^[A-Z]$/.test(p.label)?p.label+'_0':'H_'+n);
    const a=arc(H,hypot(H,p),q,len(H,p));
    return meet(carrier,a,label,hit=>hypot(hit,q)<1e-7,O(o,p.label,label)+(key==='point'?'; '+len(H,p)+' = '+len(H,{label})+'; osa půlí úsečku '+p.label+label:''),resultIf(result,display));
+   });
   }
   function poly(points,role){
    const outline=()=>{for(let i=0;i<points.length;i++){

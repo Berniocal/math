@@ -172,7 +172,12 @@
    const patch=Native.diff(before,scene);
    const phases=microsteps.flatMap(s=>s.microsteps||[[s.patch.p.map(p=>p.id),s.patch.o.map(o=>o.id)]]).filter(([p,o])=>p.length||o.length);
    if(patch.r.length)throw Error('Zobrazení nesmí odstraňovat prvky.');
-   const entry={text,patch,microsteps:phases};Native.microPatches(entry);steps.push(entry);return result;};
+   const microtexts=microsteps.flatMap(s=>s.microtexts||[s.text]).filter(Boolean);
+   const entry={text,patch,microsteps:phases,microtexts};Native.microPatches(entry);steps.push(entry);return result;};
+  // Mark a full physical construction without changing the source-level steps;
+  // the worksheet groups these after extracting its explicitly given objects.
+  const describeGroup=(text,fn)=>{const first=steps.length,result=fn(),count=steps.length-first;
+   if(count)steps.at(-1).transformGroup={text,count};return result;};
   const point=({x,y},label='',dep=null)=>({id:id('p'),x,y,label,helper:!label,labelOverride:!!label,labelVisible:!!label,style:{color:'#000000',width:1.55,dash:'solid'},...(dep?{dep}:{})});
   const free=(x,y,label)=>{const a=point({x,y},label);if(label)step(label,[a]);return a;};
   const obj=(type,label,fields,width=1.05)=>({id:id('o'),type,label,labelOverride:!!label,width,color:'#000000',dash:'solid',fill:false,...fields});
@@ -347,7 +352,7 @@
    const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,measuredStraight,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints,polygonPoints:problem.polygonPoints,triangleCoords:problem.triangleCoords});
+   extension.build(key,{G,scene,step,group,describeGroup,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,measuredStraight,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints,polygonPoints:problem.polygonPoints,triangleCoords:problem.triangleCoords});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){

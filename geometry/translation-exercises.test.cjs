@@ -22,6 +22,7 @@ test('all 18 translation lessons have chronological native patches, complete nat
  for(const row of rows){
   const b=solve(row.key),f=R.addStep(row,b);
   assert.equal(f.construction.steps.at(-1).text,'Zvýraznění výsledku',row.id);
+  const published=require('./exercise-transform-steps').collapse(row,f);
   let scene=b.construction.base;
   for(const s of b.construction.steps)for(const patch of N.microPatches(s)){
    const usable=new Set([...scene.points,...scene.objects].map(q=>q.id));
@@ -30,7 +31,7 @@ test('all 18 translation lessons have chronological native patches, complete nat
    scene=N.apply(scene,patch);
   }
   assert.deepEqual(scene,b.scene);
-  assert.deepEqual(N.expand(N.compact({...f.scene,construction:f.construction},{x:0,y:0,scale:42})).state.construction.steps,f.construction.steps);
+  assert.deepEqual(N.expand(N.compact({...published.scene,construction:published.construction},{x:0,y:0,scale:42})).state.construction.steps,published.construction.steps);
   const sk=row.sketch,ids=new Set(sk.points.map(q=>q[0]));assert.ok(sk.points.length>0&&sk.points.every(([,x,y])=>Math.abs(x)<=1&&Math.abs(y)<=1),row.id);
   assert.equal(ids.size,sk.points.length);assert.ok([...sk.edges,...sk.circles,...sk.arcs].every(([a,b])=>ids.has(a)&&ids.has(b))&&sk.angles.every(([a,v,b])=>[a,v,b].every(q=>ids.has(q))));
   const sel=R.selection(row,b.scene);assert.ok(sel.objectIds.size+sel.pointRoles.size>0,row.id);

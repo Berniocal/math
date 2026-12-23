@@ -41,12 +41,14 @@
   const center=(name='S')=>knownP(0,0,name);
   const fixed=(S,role)=>{step(S.label+'′; '+S.label+'′ = '+S.label);return S;};
   function reflect(X,S,label=X.label+'′',role=image,explain=false,existingSupport=null){
+   return h.describeGroup(label+'; S('+S.label+'): '+X.label+' → '+label,()=>{
    const r=G.dist(X,S);
    if(r<1e-8)return fixed(S,role);
    const name=existingSupport?.name||carrierName(),support=existingSupport||line(X,S,name,'line',false,name+' = ↔'+X.label+S.label+(explain?'; přímka prochází vzorem a středem souměrnosti':''),'solid',guide);
    const target=G.sub(G.mul(S,2),X),l=arc(S,r,target,len(S,X));
    return meet(support,l,label,p=>G.dot(G.sub(p,S),G.sub(X,S))<0,
     len(S,{label})+' = '+len(S,X)+(explain?'; S je středem úsečky '+X.label+label:''),role);
+   });
   }
   function mapPoint(X,S,label=X.label+'′',role=image){
    return group(label+'; S('+S.label+'): '+X.label+' → '+label,()=>reflect(X,S,label,role));

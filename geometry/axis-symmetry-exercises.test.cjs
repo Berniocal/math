@@ -10,6 +10,7 @@ test('all 16 reflection lessons build genuine chronological patches and complete
  assert.equal(rows.length,16);assert.equal(new Set(rows.map(p=>p.id)).size,rows.length);
  for(const row of rows){
   const baked=solve(row.key),final=R.addStep(row,baked);assert.equal(final.construction.steps.at(-1).text,'Zvýraznění výsledku',row.id);
+  const published=require('./exercise-transform-steps').collapse(row,final);
   let scene=baked.construction.base;
   for(const step of baked.construction.steps){
    for(const patch of N.microPatches(step)){
@@ -20,8 +21,8 @@ test('all 16 reflection lessons build genuine chronological patches and complete
    }
   }
   assert.deepEqual(scene,baked.scene);
-  const expected=N.expand(N.compact({...final.scene,construction:final.construction},{x:0,y:0,scale:42})).state;
-  assert.deepEqual(expected.construction.steps,final.construction.steps);
+  const expected=N.expand(N.compact({...published.scene,construction:published.construction},{x:0,y:0,scale:42})).state;
+  assert.deepEqual(expected.construction.steps,published.construction.steps);
   const sk=row.sketch,ids=new Set(sk.points.map(q=>q[0]));assert.ok(sk.points.length>0&&sk.points.every(([,x,y])=>Math.abs(x)<=1&&Math.abs(y)<=1));assert.equal(ids.size,sk.points.length);
   assert.ok([...sk.edges,...sk.circles,...sk.arcs].every(([a,b])=>ids.has(a)&&ids.has(b))&&sk.angles.every(([a,v,b])=>[a,v,b].every(q=>ids.has(q))));
  }

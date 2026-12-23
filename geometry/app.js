@@ -32,6 +32,8 @@ const compassTool=t=>t==='circle'||t==='arc';
 const compassMeasuresOnCanvas=()=>{const input=$('compassRadius');return !input.validity?.badInput&&!input.value.trim();};
 let placing=null,shapeValues={},dimensionKey='';
 let replaySource=null,replayCursor=0,recordedScene=A.scene(state);
+let practiceCheck=null,checkTimer=null,lastCheckGeometry='',checkAnswer='';
+const expandedTransformSteps=new Set();
 const replayLabelLayouts=new WeakMap();
 let recordingReplayLabels=null;
 let undoStack=[],redoStack=[],lastInstrument=null,intersectionCache=null,pointLabelOwners=null,frame=0,storageOK=true;
@@ -53,7 +55,7 @@ function saveLocal(){
    if(onMobile())savedMobileView={...view};else savedDesktopView={...view};
    payload.view=savedDesktopView;if(savedMobileView)payload.mobileView=savedMobileView;
   }
-  area.setItem(key,JSON.stringify(payload));storageOK=true;
+  area.setItem(key,JSON.stringify(payload));storageOK=true;schedulePracticeCheck();
  }catch(e){storageOK=false;status('Nákres se nepodařilo automaticky uložit. Použij Uložit do PC nebo Uložit do prohlížeče.');}
 }
 let pendingPicture=null,selectedPicture=null,pictureRead=0;
@@ -499,6 +501,7 @@ function measureNote(text,size,bold,italic=false){
 function noteFrame(n){
  const p=toScreen(n),width=Math.min(n.width,Math.max(90,size.w-16));
  const layout=N.layout(n,width-16,measureNote),h=Math.max(n.height,layout.height+14);
+ if(state.exerciseAssignment?.mode==='practice'&&n.id==='n1'&&!exportAll)return {x:12,y:12,width,h,layout};
  const rawX=n.left?p.x-width:p.x;
  const x=p.x>=0&&p.x<=size.w?Math.max(4,Math.min(size.w-width-4,rawX)):rawX;
  const y=p.y>=0&&p.y<=size.h&&h<=size.h-8?Math.max(4,Math.min(size.h-h-4,p.y)):p.y;
@@ -566,9 +569,9 @@ function drawNotes(){
   }else if(onMobile()&&!exportAll&&exerciseNote(n))continue;
   const {x,y,width,h,layout}=noteFrame(n);
   if(x+width<0||x>size.w||y>size.h||y+h<0)continue;
-  const interactive=tool==='select'&&!replaySource;
+  const interactive=tool==='select'&&!replaySource&&!(state.exerciseAssignment?.mode==='practice'&&n.id==='n1');
   const g=el('g',{'data-note':n.id,'pointer-events':interactive?'all':'none',tabindex:interactive?0:null,role:interactive?'button':null,'aria-label':n.runs.map(r=>r.text).join('')});
-  el('rect',{x,y,width,height:h,rx:3,fill:n.background||'transparent',stroke:n.borderWidth?n.borderColor:'none','stroke-width':n.borderWidth},g);
+  el('rect',{x,y,width,height:h,rx:3,fill:state.exerciseAssignment&&n.id==='n1'?'#ffffff':n.background||'transparent',stroke:n.borderWidth?n.borderColor:'none','stroke-width':n.borderWidth},g);
   for(const f of layout.fragments){
    const t=el('text',{x:x+8+f.x,y:y+6+f.y,fill:f.color,'font-family':'Arial, sans-serif','font-size':f.font,'font-weight':f.bold?700:400,style:'white-space:pre;font-family:Arial,sans-serif'},g);
    if(f.italic)t.setAttribute('font-style','italic');
@@ -772,7 +775,7 @@ function renderWithReplayLabels(sketchOnly){
 // Protect the worksheet areas without changing the geometry of the lines.
 function exerciseLineMask(){
  const sketchPoints=state.points.filter(p=>p.exerciseSketch&&!p.hidden&&visibleOnBoard(p));
- if(!sketchPoints.length||onMobile()&&!exportAll)return {};
+ if(!sketchPoints.length&&state.exerciseAssignment?.mode!=='practice'||onMobile()&&!exportAll&&state.exerciseAssignment?.mode!=='practice')return {};
  const boxes=(state.notes||[]).filter(n=>['n1','n2'].includes(n.id)).map(n=>{
   const {x,y,width,h}=noteFrame(n);return {x,y,w:width,h};
  });
@@ -1046,6 +1049,7 @@ function renderBoard(sketchOnly,locked){
   el('circle',{cx:at.x,cy:at.y,r:3.2,fill:'#2547ae'},g);
  }
  if(drag?.type==='box'&&drag.moved){const a=toScreen(drag.start),b=toScreen(drag.current),cross=b.x<a.x;el('rect',{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),width:Math.abs(b.x-a.x),height:Math.abs(b.y-a.y),fill:cross?'#35a55a22':'#4169d522',stroke:cross?'#287943':'#426ee8','stroke-width':1.4,'stroke-dasharray':cross?'5 3':null,'data-selection-box':cross?'crossing':'enclosed','pointer-events':'none'});}
+ if(state.exerciseAssignment){const assignment=svg.querySelector('[data-note="n1"]');if(assignment)svg.append(assignment);}
 
 }
 function requestRender(){if(!frame)frame=requestAnimationFrame(render);}
@@ -2119,6 +2123,68 @@ function toggleExerciseGivens(checked){
  }
  positionGivenToggle();
 }
+function checkModel(scene){
+ const points=new Map(scene.points.map(p=>[p.id,p])),objects=new Map(scene.objects.map(o=>[o.id,o]));
+ const lookup={point:id=>points.get(id),object:id=>objects.get(id)};
+ return window.GeometryExerciseCheck.model(scene,id=>point(id,new Set(),lookup),id=>curve(id,new Set(),lookup));
+}
+function installPracticeCheck(p,frames){
+ const x=state.exerciseAssignment;
+ if(!x||x.mode!=='practice'||x.id!==p.id||(x.variantSeed||0)!==(p.variantSeed||0))return;
+ const built=buildExercise(p,frames,{points:[],objects:[]},1);
+ const starter=Given.available(p)?Given.split(p,built).starter:{points:[],objects:[]};
+ practiceCheck={id:p.id,seed:p.variantSeed||0,p,scene:built.scene,ref:checkModel(built.scene),given:checkModel(starter)};
+ lastCheckGeometry='';checkAnswer='';
+ $('exerciseCheck').hidden=false;$('exerciseCheckStatus').textContent='';
+ schedulePracticeCheck();
+}
+function activePracticeCheck(){
+ const x=state.exerciseAssignment;
+ return !replaySource&&x?.mode==='practice'&&practiceCheck?.id===x.id&&practiceCheck.seed===(x.variantSeed||0);
+}
+function showCheck(result,manual){
+ const out=$('exerciseCheckStatus');
+ out.hidden=!result.complete&&!manual;out.textContent=result.complete||manual?result.message:'';
+ out.classList.toggle('success',!!result.complete);out.classList.toggle('unsure',!result.complete);
+
+}
+function runPracticeCheck(manual=false){
+ if(!activePracticeCheck())return;
+ const x=state.exerciseAssignment,geometry=JSON.stringify([state.points,state.objects,x.showGivens,checkAnswer]);
+ if(!manual&&lastCheckGeometry===geometry)return;
+ lastCheckGeometry=geometry;
+ try{
+  const c=practiceCheck;
+  const result=window.GeometryExerciseCheck.check(c.p,c.ref,c.given,checkModel(state),c.scene,{locked:!!x.showGivens,answer:checkAnswer});
+  showCheck(result,manual);
+ }catch(e){if(manual)showCheck({complete:false,message:'Výsledek se nepodařilo spolehlivě ověřit.'},true);}
+}
+function schedulePracticeCheck(){
+ const b=$('exerciseCheck'),out=$('exerciseCheckStatus');
+ if(!b||!out)return;
+ b.hidden=!activePracticeCheck();
+ if(b.hidden){clearTimeout(checkTimer);out.hidden=true;return;}
+ const x=state.exerciseAssignment,geometry=JSON.stringify([state.points,state.objects,x.showGivens,checkAnswer]);
+ if(geometry===lastCheckGeometry)return;
+ out.hidden=true;clearTimeout(checkTimer);checkTimer=setTimeout(()=>runPracticeCheck(),350);
+}
+$('exerciseCheck').addEventListener('click',()=>{
+ if(!activePracticeCheck())return;
+ const id=practiceCheck.id,dialog=$('exerciseAnswerDialog'),input=$('exerciseAnswerInput'),label=$('exerciseAnswerLabel'),choices=$('exerciseAnswerChoices');
+ const fixed=/^(?:cen|rot)-fixed-point$|^(?:axis|cen|pos)-fixed-lines?$|^axis-fixed-point$|^hom-fixed-point$/.test(id);
+ if(id==='circ-common-nested'||id==='hom-find-coefficient'||fixed){
+  input.hidden=id!=='hom-find-coefficient';choices.hidden=!input.hidden;
+  label.textContent=id==='hom-find-coefficient'?'Koeficient stejnolehlosti (číslo nebo zlomek):':fixed?'Splývá obraz se vzorem?':'Mají kružnice společnou tečnu?';
+  choices.replaceChildren(new Option('Vyber odpověď',''),new Option(fixed?'Ano, obraz splývá se vzorem.':'Ne, nemají společnou tečnu.',fixed?'same':'none'),new Option(fixed?'Ne, obraz je jiný.':'Ano, mají společnou tečnu.','other'));
+  if(input.hidden)choices.value=checkAnswer||'';else input.value=checkAnswer||'';
+  dialog.showModal();return;
+ }
+ runPracticeCheck(true);
+});
+$('exerciseAnswerConfirm').addEventListener('click',()=>{
+ const input=$('exerciseAnswerInput');checkAnswer=input.hidden?$('exerciseAnswerChoices').value:input.value.trim().replace('−','-');
+ $('exerciseAnswerDialog').close();runPracticeCheck(true);
+});
 function fullGivenGuide(p,baked){
  if(!Given.baseIds.has(p.id))return baked;
  const base=A.scene(baked.construction.base),given={p:base.points.filter(q=>!isSketch(q)),o:base.objects.filter(q=>!isSketch(q)),r:[]};
@@ -2397,7 +2463,7 @@ function beginExercise(p,frames,onStart,{isolated=false,practiceFrames=null}={})
  if(guide){
   const test=buildExercise(p,frames,{points:[],objects:[]},1);
   if(!validConstruction(test.construction,{...initial(),...test.scene}))throw Error('Konstrukční postup se nepodařilo načíst.');
-  previewSteps=(showGivens?Given.split(p,test):fullGivenGuide(p,test)).construction.steps;
+  previewSteps=window.GeometryTransformSteps.collapse(p,showGivens?Given.split(p,test):fullGivenGuide(p,test)).construction.steps;
  }
  const start=()=>{
   stopReplayDemo();finishEdit();abortDrag();cancel(false);
@@ -2423,8 +2489,8 @@ function beginExercise(p,frames,onStart,{isolated=false,practiceFrames=null}={})
    if(showGivens)Object.assign(state,{points:given.points.map(q=>({...q,exerciseGiven:true})),objects:given.objects.map(q=>({...q,exerciseGiven:true}))});
   }
   if(guide){
-   const raw=buildExercise(p,frames,A.scene(state),state.nextId),full=fullGivenGuide(p,raw);
-   const short=hasGivens?Given.split(p,raw):full;
+   const raw=buildExercise(p,frames,A.scene(state),state.nextId),full=window.GeometryTransformSteps.collapse(p,fullGivenGuide(p,raw));
+   const short=hasGivens?window.GeometryTransformSteps.collapse(p,Given.split(p,raw)):full;
    givenGuide=hasGivens?{full,short}:null;
    const baked=showGivens?short:full;
    if(!validConstruction(baked.construction,{...initial(),...baked.scene}))throw Error('Zadané útvary se nepodařilo načíst.');
@@ -2433,6 +2499,7 @@ function beginExercise(p,frames,onStart,{isolated=false,practiceFrames=null}={})
   }else{
    state.construction={base:A.scene(state),steps:[]};
    recordedScene=A.scene(state);invalidate();saveLocal();refreshUI();render();
+   installPracticeCheck(p,practiceFrames);
    status('Rýsuj přímo na ploše. Řešení si můžeš otevřít vedle svého výkresu.');
   }
   exerciseEvent();onStart?.();
@@ -2500,6 +2567,7 @@ window.GeometryExerciseBoard={
  open:beginExercise,preferences:()=>exercisePreferences(replaySource||state),
  current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,catalogue:!!catalogueExercise(),index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
  setNavigation:setExerciseNavigation,
+ attachPracticeCheck:installPracticeCheck,
  attachPracticeGivens(p,frames){
   const x=state.exerciseAssignment;
   if(!x||x.mode!=='practice'||x.id!==p.id||x.givensAvailable!==undefined)return;
@@ -2537,7 +2605,7 @@ function startNewTask(){
  if(onMobile()&&mobilePage!=='canvas')setMobilePage('canvas');
  clearDrawing();
  if(state.exerciseAssignment?.userShowGrid!==undefined)state.settings.showGrid=state.exerciseAssignment.userShowGrid;
- delete state.exerciseAssignment;givenGuide=null;$('app').classList.toggle('exercise-guide',false);
+ delete state.exerciseAssignment;practiceCheck=null;checkAnswer='';schedulePracticeCheck();givenGuide=null;$('app').classList.toggle('exercise-guide',false);
  const url=new URL(location.href);if(url.searchParams.has('reseni')||new URLSearchParams(url.hash.slice(1)).has('g2')){url.searchParams.delete('reseni');url.hash='';history.replaceState(null,'',url);sharedMode=null;}
  view={x:0,y:0,scale:phoneScale()};saveLocal();render();exerciseEvent();
  status('Nová úloha je připravená.');
@@ -3321,7 +3389,14 @@ function refreshAdvancedUI(){
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
  const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;updateExerciseNavigation();$('replayEdit').hidden=!replaySource;$('exerciseGenerate').hidden=catalogueExercise()?.mode!=='guide';$('exerciseGenerate').disabled=(replaySource||state).exerciseAssignment?.id==='cen-fixed-point';$('exerciseGenerate').title=$('exerciseGenerate').disabled?'Samodružný střed nemá číselný parametr.':'Vygeneruje obdobnou úlohu v této kartě.';$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
  updateMobileUI();updateReplayDemo();
- const list=$('constructionSteps'),scroll=list.scrollTop||0;list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});list.scrollTop=scroll;$('constructionHint').hidden=!!replaySource;$('constructionHint').textContent='Kroky se ukládají automaticky při rýsování.';
+ const list=$('constructionSteps'),scroll=list.scrollTop||0;list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);
+ if(step.microtexts?.length>1&&/[OSTRH]\([^)]*\):[^]*→/.test(step.text)){
+  const details=document.createElement('details'),summary=document.createElement('summary'),sub=document.createElement('ol'),key=i+'|'+step.text;
+  details.className='transform-details';summary.textContent='Dílčí konstrukce';details.append(summary,sub);
+  for(const text of step.microtexts){const part=document.createElement('li');appendStepLabel(part,{text,patch:step.patch});sub.append(part);}
+  details.open=expandedTransformSteps.has(key);details.addEventListener('toggle',()=>{if(details.open)expandedTransformSteps.add(key);else expandedTransformSteps.delete(key);});li.append(details);
+ }
+ list.appendChild(li);});list.scrollTop=scroll;$('constructionHint').hidden=!!replaySource;$('constructionHint').textContent='Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||['polygon','stroke'].includes(type)))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 let longShareUrl='',longShareInfo='',shortShareRequest=null;
@@ -3543,7 +3618,7 @@ function positionCompassToolbar(){
  const active=compassAnchor?.getClientRects?.().length?compassAnchor:fallback;
  const r=active.getBoundingClientRect(),width=panel.offsetWidth||160,height=panel.offsetHeight||80;
  const phone=onMobile();
- if(phone){panel.style.left='8px';panel.style.top=(shell.getBoundingClientRect().top-bounds.top+6)+'px';return;}
+ if(phone){panel.style.left='8px';const note=state.exerciseAssignment?.mode==='practice'&&noteBy('n1');const offset=note?noteFrame(note).y+noteFrame(note).h+(state.exerciseAssignment.givensAvailable?34:4):6;panel.style.top=(shell.getBoundingClientRect().top-bounds.top+offset)+'px';return;}
  const x=phone?r.left-bounds.left:r.right-bounds.left+8,y=phone?r.bottom-bounds.top+5:r.top-bounds.top;
  panel.style.left=Math.max(6,Math.min(bounds.width-width-6,x))+'px';
  panel.style.top=Math.max(6,Math.min(bounds.height-height-6,y))+'px';
