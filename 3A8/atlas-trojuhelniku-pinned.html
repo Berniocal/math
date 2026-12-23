@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas konstrukcí trojúhelníku</title>
+<style>
+:root{
+  --bg:#f6f7fb; --panel:#fff; --ink:#172033; --muted:#64748b; --line:#dbe2ea;
+  --accent:#315efb; --soft:#eef3ff; --good:#137a43; --warn:#a85b00; --bad:#b42318;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:330px 1fr}
+aside{background:#0f172a;color:white;padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-size:22px;font-weight:800;line-height:1.15;margin-bottom:6px}
+.brand small{display:block;color:#cbd5e1;font-size:13px;font-weight:500;margin-top:7px;line-height:1.45}
+.search{width:100%;margin:16px 0 10px;border:0;border-radius:11px;padding:11px 12px;background:#1e293b;color:white;outline:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.filters button{border:1px solid #334155;background:#172033;color:#cbd5e1;border-radius:999px;padding:6px 9px;cursor:pointer;font-size:12px}
+.filters button.active{background:white;color:#0f172a;border-color:white}
+.star-note{color:#cbd5e1;font-size:11.5px;line-height:1.4;margin:-2px 2px 12px;padding:8px 9px;border:1px solid #334155;border-radius:9px;background:#111c31}
+.problem-list{display:grid;gap:6px}
+.problem-item{width:100%;text-align:left;border:0;background:transparent;color:#dbeafe;padding:9px 10px;border-radius:9px;cursor:pointer}
+.problem-item:hover{background:#1e293b}
+.problem-item.active{background:#315efb;color:#fff}
+.problem-item b{display:block;font-size:14px}
+.problem-item span{font-size:12px;color:#94a3b8}
+.problem-item.active span{color:#dbeafe}
+main{padding:28px;min-width:0}
+.topbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:18px}
+.navbtn{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 12px;cursor:pointer}
+.progress{color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1.15fr);gap:20px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 4px 18px rgba(15,23,42,.04)}
+.eyebrow{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+h1{font-size:30px;line-height:1.15;margin:6px 0 10px}
+.lead{color:var(--muted);line-height:1.6;margin:0 0 16px}
+.badges{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
+.badge{background:var(--soft);color:#2448bd;border-radius:999px;padding:6px 9px;font-size:12px;font-weight:700}
+.kv{display:grid;grid-template-columns:135px 1fr;gap:8px 12px;margin:12px 0}
+.kv dt{color:var(--muted);font-weight:700}
+.kv dd{margin:0}
+.notice{border-left:4px solid var(--accent);background:#f8faff;padding:12px 14px;border-radius:10px;line-height:1.55;margin:15px 0}
+.notice.warn{border-color:#e99800;background:#fff8e8}
+.solution-toggle{width:100%;border:0;background:#137a43;color:white;padding:12px 14px;border-radius:11px;font-weight:800;cursor:pointer;margin-top:8px}
+.solution{display:none;margin-top:16px}
+.solution.open{display:block}
+.steps{display:grid;gap:9px;margin-top:10px}
+.step{border:1px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer}
+.step.active{border-color:#8ca6ff;background:#f7f9ff}
+.step .num{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e9efff;color:#2448bd;font-weight:800;font-size:12px;margin-right:8px}
+.step strong{font-size:14px}
+.step p{margin:7px 0 0 33px;color:#475569;font-size:14px;line-height:1.5}
+.construction{margin-top:15px;padding:14px;background:#f8fafc;border-radius:11px;border:1px solid var(--line)}
+.construction h3{margin:0 0 8px;font-size:15px}
+.construction ol{margin:0;padding-left:22px;line-height:1.62;color:#334155}
+.diagram-card{position:sticky;top:20px}
+.diagram-head{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.diagram-title{font-size:16px;font-weight:800}
+.step-counter{font-size:13px;color:var(--muted)}
+svg{width:100%;height:auto;aspect-ratio:4/3;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid var(--line);border-radius:14px}
+.diagram-controls{display:flex;gap:8px;margin-top:10px}
+.diagram-controls button{flex:1;border:1px solid var(--line);background:white;border-radius:10px;padding:9px;cursor:pointer}
+.diagram-controls button.primary{background:var(--accent);border-color:var(--accent);color:white}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:18px;border-top:3px solid;margin-right:5px;vertical-align:middle}
+.l-given{border-color:#172033!important}.l-help{border-color:#e99800!important}.l-final{border-color:#137a43!important}
+.teacher-note{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;color:#475569;line-height:1.55;font-size:14px}
+sub{font-size:.72em;line-height:0;vertical-align:sub}
+.sketchbox{margin-top:14px}
+.sketchbox h3{margin:0 0 8px;font-size:15px}
+.sketchbox p{margin:8px 0 0;color:#475569;line-height:1.5;font-size:14px}
+.sketch-preview svg{aspect-ratio:16/10;max-height:290px}
+
+.home{max-width:980px;margin:auto}
+.home h1{font-size:38px}
+.catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat b{display:block;font-size:26px}
+.stat span{color:var(--muted);font-size:13px}
+@media(max-width:1000px){
+ .app{grid-template-columns:1fr}
+ aside{position:relative;height:auto}
+ .grid{grid-template-columns:1fr}
+ .diagram-card{position:relative;top:auto}
+}
+@media(max-width:600px){
+ main{padding:16px}
+ .catalog{grid-template-columns:1fr}
+ h1{font-size:25px}
+ .kv{grid-template-columns:1fr}
+}
+
+/* ===== Mobilní režim: seznam -> detail úlohy ===== */
+.mobile-floating-nav{display:none}
+
+@media(max-width:700px){
+  body{background:#f3f6fb}
+  body.mobile-detail{padding-bottom:84px}
+
+  .app{display:block;min-height:100vh}
+
+  aside{
+    position:relative;
+    width:100%;
+    height:auto;
+    min-height:100vh;
+    padding:18px 14px 28px;
+    background:#0f172a;
+  }
+  .brand{
+    font-size:21px;
+    padding:4px 4px 2px;
+  }
+  .brand small{font-size:12.5px;max-width:34em}
+  .search{
+    position:sticky;
+    top:8px;
+    z-index:4;
+    margin:14px 0 10px;
+    box-shadow:0 8px 24px rgba(15,23,42,.25);
+  }
+  .filters{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    padding:1px 1px 8px;
+    margin-right:-14px;
+    scrollbar-width:none;
+  }
+  .filters::-webkit-scrollbar{display:none}
+  .filters button{
+    flex:0 0 auto;
+    min-height:34px;
+  }
+  .problem-list{gap:8px}
+  .problem-item{
+    background:#172033;
+    border:1px solid #29364b;
+    border-radius:13px;
+    padding:12px 13px;
+    min-height:62px;
+  }
+  .problem-item:hover{background:#1e293b}
+  .problem-item.active{background:#172033;border-color:#3b4c66}
+  .problem-item b{font-size:15px;line-height:1.28}
+  .problem-item span{display:block;margin-top:5px;font-size:12px}
+
+  main{display:none;padding:0}
+
+  body.mobile-detail aside{display:none}
+  body.mobile-detail main{
+    display:block;
+    min-height:100vh;
+    padding:12px 12px 24px;
+  }
+  body.mobile-detail .topbar{display:none}
+
+  .mobile-detail-wrap{
+    max-width:680px;
+    margin:0 auto;
+  }
+  .mobile-detail-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:17px;
+    padding:16px 14px;
+    box-shadow:0 4px 18px rgba(15,23,42,.05);
+  }
+  .mobile-detail-card h1{
+    margin:5px 0 8px;
+    font-size:25px;
+    line-height:1.17;
+  }
+  .mobile-detail-card .lead{
+    margin-bottom:12px;
+    font-size:14px;
+  }
+  .mobile-detail-card .badges{
+    margin:10px 0 13px;
+  }
+  .mobile-assignment{
+    display:grid;
+    gap:10px;
+    padding:13px;
+    border:1px solid var(--line);
+    border-radius:13px;
+    background:#f8fafc;
+  }
+  .mobile-assignment-row{
+    display:grid;
+    grid-template-columns:72px 1fr;
+    gap:9px;
+    align-items:start;
+    font-size:14px;
+    line-height:1.45;
+  }
+  .mobile-assignment-row > span{
+    color:var(--muted);
+    font-weight:800;
+  }
+  .mobile-detail-card .notice{
+    margin:12px 0 14px;
+    font-size:14px;
+  }
+
+  .mobile-accordions{
+    display:grid;
+    gap:9px;
+    margin-top:12px;
+  }
+  .mobile-accordion{
+    border:1px solid var(--line);
+    border-radius:13px;
+    overflow:hidden;
+    background:#fff;
+  }
+  .mobile-accordion-toggle{
+    width:100%;
+    border:0;
+    background:#fff;
+    color:var(--ink);
+    padding:14px 13px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    text-align:left;
+    font-weight:850;
+    cursor:pointer;
+  }
+  .mobile-accordion-toggle:active{background:#f8fafc}
+  .mobile-accordion-toggle .left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .mobile-accordion-toggle .icon{
+    width:31px;height:31px;
+    display:grid;place-items:center;
+    border-radius:9px;
+    background:var(--soft);
+    color:#2448bd;
+    font-size:16px;
+  }
+  .mobile-accordion-toggle .chev{
+    font-size:20px;
+    color:#64748b;
+    transform:rotate(0deg);
+    transition:transform .18s ease;
+  }
+  .mobile-accordion.open .mobile-accordion-toggle .chev{
+    transform:rotate(180deg);
+  }
+  .mobile-accordion-panel{
+    display:none;
+    border-top:1px solid var(--line);
+    padding:12px;
+    background:#fbfcfe;
+  }
+  .mobile-accordion.open .mobile-accordion-panel{display:block}
+
+  .mobile-sketch-note{
+    margin:9px 2px 2px;
+    color:#475569;
+    line-height:1.5;
+    font-size:13px;
+  }
+  .mobile-sketch svg{
+    aspect-ratio:4/3;
+    max-height:none;
+  }
+
+  .mobile-procedure-diagram{
+    background:white;
+    border:1px solid var(--line);
+    border-radius:13px;
+    padding:9px;
+    margin-bottom:10px;
+  }
+  .mobile-procedure-diagram .diagram-head{
+    margin:0 2px 8px;
+  }
+  .mobile-procedure-diagram svg{border-radius:10px}
+  .mobile-procedure-diagram .diagram-controls{
+    margin-top:8px;
+  }
+  .mobile-procedure-diagram .diagram-controls button{
+    min-height:42px;
+    padding:8px 6px;
+    font-size:13px;
+  }
+  .mobile-procedure-diagram .legend{
+    gap:8px;
+    margin:8px 2px 0;
+    font-size:11px;
+  }
+
+  .mobile-steps{
+    display:grid;
+    gap:7px;
+  }
+  .mobile-steps .step{
+    background:#fff;
+    padding:10px;
+  }
+  .mobile-steps .step p{
+    margin-left:33px;
+    font-size:13px;
+  }
+
+  .mobile-construction{
+    margin:0;
+    border:0;
+    background:transparent;
+    padding:2px 4px;
+  }
+  .mobile-construction ol{
+    margin:0;
+    padding-left:23px;
+    line-height:1.75;
+    font-size:14px;
+  }
+
+  .mobile-floating-nav{
+    display:none;
+    position:fixed;
+    z-index:50;
+    left:8px;
+    right:8px;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    grid-template-columns:.92fr 1fr 1fr;
+    gap:7px;
+    padding:7px;
+    border:1px solid rgba(203,213,225,.88);
+    border-radius:16px;
+    background:rgba(255,255,255,.94);
+    box-shadow:0 12px 35px rgba(15,23,42,.22);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+  }
+  body.mobile-detail .mobile-floating-nav{display:grid}
+  .mobile-floating-nav button{
+    min-width:0;
+    min-height:48px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:#fff;
+    color:var(--ink);
+    padding:7px 5px;
+    font-weight:800;
+    font-size:12px;
+    line-height:1.15;
+    cursor:pointer;
+  }
+  .mobile-floating-nav button.mobile-next{
+    border-color:var(--accent);
+    background:var(--accent);
+    color:#fff;
+  }
+  .mobile-floating-nav .nav-symbol{
+    display:block;
+    font-size:17px;
+    line-height:1;
+    margin-bottom:3px;
+  }
+}
+
+@media(min-width:701px){
+  body.mobile-detail .mobile-floating-nav{display:none!important}
+}
+
+@media print{
+ aside,.topbar,.diagram-controls,.solution-toggle{display:none!important}
+ .app{display:block}.grid{grid-template-columns:1fr}.card{box-shadow:none;break-inside:avoid}.solution{display:block}
+ .diagram-card{position:relative;top:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">△ Atlas konstrukcí
+    <small>Trojúhelníky krok po kroku: zápis konstrukce + grafické řešení.</small>
+  </div>
+  <input id="search" class="search" placeholder="Hledat: těžnice, výška, R, r…">
+  <div id="filters" class="filters"></div>
+  <div class="star-note">* = v konstrukci je potřeba sestrojit oblouk, ze kterého je úsečka vidět pod daným úhlem.</div>
+  <div id="problemList" class="problem-list"></div>
+</aside>
+
+<main>
+  <div class="topbar">
+    <button class="navbtn" id="prevProblem">← Předchozí</button>
+    <div class="progress" id="progress"></div>
+    <button class="navbtn" id="nextProblem">Další →</button>
+  </div>
+  <div id="content"></div>
+</main>
+
+<div id="mobileFloatingNav" class="mobile-floating-nav" aria-label="Navigace mezi příklady">
+  <button id="mobileBackToList"><span class="nav-symbol">↩</span>Zpět</button>
+  <button id="mobilePrevProblem"><span class="nav-symbol">←</span>Předchozí</button>
+  <button id="mobileNextProblem" class="mobile-next"><span class="nav-symbol">→</span>Další příklad</button>
+</div>
+</div>
+
+<script>
+const P = [
+{
+ id:"sss", cat:"Základní věty", title:"SSS – tři strany", tags:["SSS","strany"],
+ given:"a = 6 cm, b = 5 cm, c = 4,5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Musí platit trojúhelníková nerovnost: součet libovolných dvou stran je větší než třetí.",
+ variants:"Stejný postup funguje pro libovolné tři strany a, b, c.",
+ diagram:"sss",
+ steps:[
+  ["Narýsuj základnu","Narýsuj úsečku BC délky a = 6 cm."],
+  ["Kružnice z bodu B","Vrchol A musí být od B vzdálen c = 4,5 cm. Narýsuj kružnici se středem B a poloměrem c."],
+  ["Kružnice z bodu C","Vrchol A musí být od C vzdálen b = 5 cm. Narýsuj kružnici se středem C a poloměrem b."],
+  ["Najdi vrchol A","Průsečík obou kružnic označ A. Druhý průsečík dává zrcadlově shodný trojúhelník."],
+  ["Dokonči trojúhelník","Spoj A s B a A s C."]
+ ],
+ construction:["BC; |BC| = a","k₁(B; c)","k₂(C; b)","A ∈ k₁ ∩ k₂","△ABC"]
+},
+{
+ id:"sus", cat:"Základní věty", title:"SUS – dvě strany a úhel mezi nimi", tags:["SUS","úhel","strany"],
+ given:"b = 5 cm, c = 4 cm, α = 70°", find:"Sestroj trojúhelník ABC.",
+ existence:"Pro 0° < α < 180° a kladné délky b, c vznikne právě jeden trojúhelník až na zrcadlení.",
+ variants:"Např. a, b, γ nebo a, c, β – vždy dvě strany a úhel mezi nimi.",
+ diagram:"sus",
+ steps:[
+  ["První strana","Narýsuj AB = c = 4 cm."],
+  ["Úhel u A","V bodě A sestroj polopřímku, která s AB svírá α = 70°."],
+  ["Druhá strana","Na této polopřímce odměř AC = b = 5 cm."],
+  ["Dokonči","Spoj C s B."]
+ ],
+ construction:["AB; |AB| = c","∠BAC = α","C ∈ →AX; |AC| = b","△ABC"]
+},
+{
+ id:"usu", cat:"Základní věty", title:"USU – strana a dva přilehlé úhly", tags:["USU","úhly"],
+ given:"a = 6 cm, β = 55°, γ = 65°", find:"Sestroj trojúhelník ABC.",
+ existence:"Musí platit β + γ < 180°. Potom je α = 180° − β − γ.",
+ variants:"Stejně lze zadat c, α, β nebo b, α, γ.",
+ diagram:"usu",
+ steps:[
+  ["Základna","Narýsuj BC = a = 6 cm."],
+  ["Úhel u B","V bodě B sestroj polopřímku BA tak, aby ∠ABC = β = 55°."],
+  ["Úhel u C","V bodě C sestroj polopřímku CA tak, aby ∠BCA = γ = 65°."],
+  ["Vrchol A","Průsečík obou polopřímek je A."],
+  ["Dokonči","Zvýrazni strany trojúhelníku."]
+ ],
+ construction:["BC; |BC| = a","∠ABC = β","∠BCA = γ","A = →BA ∩ →CA","△ABC"]
+},
+{
+ id:"ssu", cat:"Základní věty", title:"SSU – dvě strany a úhel proti jedné z nich", tags:["SSU","0 / 1 / 2 řešení","úhel"],
+ given:"a = 5 cm, b = 7 cm, α = 35°", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"SSU není obecně jednoznačná věta. Kružnice může příslušnou polopřímku minout, dotknout se jí, nebo ji protnout ve dvou bodech – vznikne tedy 0, 1 nebo 2 řešení.",
+ variants:"Např. a, c, α nebo b, c, β. Tady není potřeba úhlový oblouk: známý úhel lze rovnou vynést u vrcholu A.",
+ diagram:"ssu",
+ steps:[
+  ["Narýsuj známou stranu b","Narýsuj úsečku AC délky b = 7 cm."],
+  ["Vynes úhel α","V bodě A sestroj polopřímku, která s AC svírá α = 35°. Na této polopřímce musí ležet bod B."],
+  ["Použij druhou známou stranu","Narýsuj kružnici k se středem C a poloměrem a = 5 cm."],
+  ["Najdi možné body B","Průsečíky kružnice k s polopřímkou jsou možné vrcholy B₁ a B₂."],
+  ["Dokonči řešení","Spoj každý možný bod B s A a C."]
+ ],
+ construction:["AC; |AC| = b","→AX; ∠CAX = α","k(C; a)","B₁, B₂ ∈ →AX ∩ k","△AB₁C, △AB₂C"]
+},
+{
+ id:"abva", cat:"Výšky", title:"Dvě strany + výška: a, b, vₐ", tags:["výška","2 strany"],
+ given:"a = 6 cm, b = 5 cm, vₐ = 4 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Musí být b ≥ vₐ. Při b > vₐ mohou na jedné straně od BC vzniknout dva vrcholy A.",
+ variants:"Symetricky a, c, vₐ; nebo po přejmenování vrcholů obdobné úlohy s v_b a v_c.",
+ diagram:"baseCircleHeight",
+ steps:[
+  ["Základna","Narýsuj BC = a."],
+  ["Výška určí přímku","Vrchol A musí mít od přímky BC vzdálenost vₐ. Sestroj rovnoběžku s BC ve vzdálenosti vₐ."],
+  ["Strana b určí kružnici","Protože AC = b, narýsuj kružnici se středem C a poloměrem b."],
+  ["Průsečíky","Průsečíky kružnice s rovnoběžkou jsou možné vrcholy A."],
+  ["Dokonči","Spoj každý možný bod A s B a C."]
+ ],
+ construction:["BC; |BC| = a","p ∥ BC; d(p,BC)=vₐ","k(C; b)","A ∈ p ∩ k","△ABC"]
+},
+{
+ id:"acva", cat:"Výšky", title:"Dvě strany + výška: a, c, vₐ", tags:["výška","2 strany"],
+ given:"a = 6 cm, c = 5 cm, vₐ = 4 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Musí být c ≥ vₐ. Počet řešení závisí na počtu průsečíků kružnice s rovnoběžkou.",
+ variants:"Je to zrcadlová varianta předchozího typu: kružnice má střed B.",
+ diagram:"baseCircleHeightB",
+ steps:[
+  ["Základna","Narýsuj BC = a."],
+  ["Výška","Sestroj rovnoběžku p s BC ve vzdálenosti vₐ."],
+  ["Strana c","Narýsuj kružnici k se středem B a poloměrem c."],
+  ["Vrchol A","Průsečík(y) p a k označ A."],
+  ["Dokonči","Spoj A s B a C."]
+ ],
+ construction:["BC; |BC| = a","p ∥ BC; d(p,BC)=vₐ","k(B; c)","A ∈ p ∩ k","△ABC"]
+},
+{
+ id:"ab-ta", cat:"Těžnice", title:"Dvě strany + těžnice: a, b, tₐ", tags:["těžnice","2 strany"],
+ given:"a = 6 cm, b = 5 cm, tₐ = 4,5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Vrchol A musí současně ležet ve vzdálenosti b od C a tₐ od středu M strany BC.",
+ variants:"a, c, tₐ je stejný typ se středem kružnice v B místo C.",
+ diagram:"baseSideMedian",
+ steps:[
+  ["Základna","Narýsuj BC = a."],
+  ["Střed strany","Sestroj střed M úsečky BC."],
+  ["Těžnice","A musí být od M vzdálen tₐ. Narýsuj kružnici k₁(M; tₐ)."],
+  ["Známá strana","A musí být od C vzdálen b. Narýsuj k₂(C; b)."],
+  ["Vrchol A","Průsečík kružnic je A. Spoj A s B a C."]
+ ],
+ construction:["BC; |BC| = a","M = střed BC","k₁(M; tₐ)","k₂(C; b)","A ∈ k₁ ∩ k₂","△ABC"]
+},
+{
+ id:"a-beta-va", cat:"Výšky", title:"Strana + úhel + výška: a, β, vₐ", tags:["výška","úhel","strana"],
+ given:"a = 6 cm, β = 50°, vₐ = 4 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Při 0° < β < 180° a vhodné výšce vznikne průsečík polopřímky s rovnoběžkou.",
+ variants:"Stejně a, γ, vₐ; nebo po přejmenování vrcholů další kombinace.",
+ diagram:"baseRayHeight",
+ steps:[
+  ["Základna","Narýsuj BC = a."],
+  ["Úhel u B","V bodě B sestroj polopřímku BA tak, aby ∠ABC = β."],
+  ["Výška","Sestroj přímku p rovnoběžnou s BC ve vzdálenosti vₐ."],
+  ["Vrchol A","A je průsečík polopřímky BA a přímky p."],
+  ["Dokonči","Spoj A s C."]
+ ],
+ construction:["BC; |BC| = a","→BA; ∠ABC = β","p ∥ BC; d(p,BC)=vₐ","A = →BA ∩ p","△ABC"]
+},
+{
+ id:"a-alpha-va", cat:"Výšky", title:"Strana + protilehlý úhel + výška: a, α, vₐ *", tags:["výška","úhel","množina bodů"],
+ given:"a = 6 cm, α = 74°, vₐ = 4 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"A musí ležet současně na úhlovém oblouku nad BC a na rovnoběžce ve vzdálenosti vₐ. Podle zadání může být 0, 1 nebo 2 průsečíky.",
+ variants:"Tato varianta je jiná než a, β, vₐ, protože známý úhel je proti známé straně.",
+ diagram:"baseAngleHeight",
+ steps:[
+  ["Základna","Narýsuj BC = a."],
+  ["Úhlový oblouk","Sestroj oblouk všech bodů X, pro které ∠BXC = α."],
+  ["Výška","Sestroj rovnoběžku p s BC ve vzdálenosti vₐ."],
+  ["Možné vrcholy","Průsečíky oblouku a přímky p jsou možné body A."],
+  ["Dokonči","Spoj každý možný A s B a C."]
+ ],
+ construction:["BC; |BC| = a","oblouk l: ∠BXC = α","p ∥ BC; d(p,BC)=vₐ","A ∈ l ∩ p","△ABC"]
+},
+{
+ id:"b-alpha-va", cat:"Výšky", title:"Strana + úhel + výška: b, α, vₐ", tags:["výška","úhel","strana","tečna"],
+ given:"b = 5 cm, α = 69°, vₐ = 3,3 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Musí být b > vₐ, aby šlo z bodu C vést tečnu ke kružnici se středem A a poloměrem vₐ.",
+ variants:"Tady známá strana není a. Přímka BC se získá jako tečna ke kružnici, jejíž poloměr je výška vₐ.",
+ diagram:"sideAngleHeightAlpha",
+ steps:[
+  ["Narýsuj stranu b","Narýsuj AC = b."],
+  ["Připrav výšku","Narýsuj kružnici k(A; vₐ). Přímka BC se jí musí dotýkat, protože vzdálenost A od BC je vₐ."],
+  ["Sestroj tečnu z C","Sestroj střed S úsečky AC a Thaletovu kružnici nad AC. Její průsečík H s k určí tečnu CH, tedy přímku BC."],
+  ["Vynes úhel α","V bodě A sestroj polopřímku AB tak, aby ∠BAC = α."],
+  ["Najdi B","B je průsečík polopřímky AB s přímkou CH. Spoj vrcholy."]
+ ],
+ construction:["AC; |AC|=b","k(A;vₐ)","S=střed AC; Thaletova kružnice nad AC; H∈k∩Th","p=CH","→AB; ∠BAC=α","B=→AB∩p","△ABC"]
+},
+{
+ id:"b-beta-va", cat:"Výšky", title:"Strana + úhel + výška: b, β, vₐ", tags:["výška","úhel","strana","tečna"],
+ given:"b = 5 cm, β = 69°, vₐ = 3,3 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Musí být b > vₐ. Nejdřív se určí přímka BC jako tečna a potom se přes úhel β najde bod B.",
+ variants:"Případ b, γ, vₐ by tyto tři údaje obecně neurčil jednoznačný trojúhelník, proto jej do atlasu nezařazujeme.",
+ diagram:"sideAngleHeightBeta",
+ steps:[
+  ["Narýsuj stranu b","Narýsuj AC = b."],
+  ["Připrav výšku","Narýsuj kružnici k(A; vₐ)."],
+  ["Sestroj přímku BC","Z bodu C sestroj tečnu p ke kružnici k pomocí Thaletovy kružnice nad AC."],
+  ["Použij úhel β","Bodem A veď přímku q tak, aby s p svírala úhel β."],
+  ["Najdi B","B = p ∩ q. Spoj A, B, C."]
+ ],
+ construction:["AC; |AC|=b","k(A;vₐ)","p je tečna z C ke k","q prochází A; ∠(q,p)=β","B=p∩q","△ABC"]
+},
+{
+ id:"a-beta-ta", cat:"Těžnice", title:"Strana + úhel + těžnice: a, β, tₐ", tags:["těžnice","úhel","strana"],
+ given:"a = 6 cm, β = 50°, tₐ = 4,5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"A je průsečík polopřímky z B a kružnice se středem ve středu M strany BC.",
+ variants:"Analogicky a, γ, tₐ.",
+ diagram:"baseRayMedian",
+ steps:[
+  ["Základna","Narýsuj BC = a a najdi její střed M."],
+  ["Úhel","V bodě B sestroj polopřímku BA s úhlem β."],
+  ["Těžnice","Narýsuj kružnici k(M; tₐ)."],
+  ["Vrchol A","Průsečík polopřímky BA a kružnice k je A."],
+  ["Dokonči","Spoj A s C."]
+ ],
+ construction:["BC; |BC| = a","M = střed BC","→BA; ∠ABC = β","k(M; tₐ)","A = →BA ∩ k","△ABC"]
+},
+{
+ id:"a-alpha-ta", cat:"Těžnice", title:"Strana + protilehlý úhel + těžnice: a, α, tₐ *", tags:["těžnice","úhel","množina bodů"],
+ given:"a = 6 cm, α = 74°, tₐ = 4,1 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Vrchol A musí být na úhlovém oblouku nad BC a zároveň na kružnici se středem M a poloměrem tₐ.",
+ variants:"Počet řešení určuje počet průsečíků obou pomocných křivek.",
+ diagram:"baseAngleMedian",
+ steps:[
+  ["Základna","Narýsuj BC = a a sestroj střed M."],
+  ["Úhlový oblouk","Sestroj oblouk bodů X, z nichž je BC vidět pod úhlem α."],
+  ["Těžnice","Narýsuj kružnici k(M; tₐ)."],
+  ["Průsečíky","Průsečíky oblouku a kružnice jsou možné vrcholy A."],
+  ["Dokonči","Spoj A s B a C."]
+ ],
+ construction:["BC; |BC| = a","M = střed BC","oblouk l: ∠BXC = α","k(M; tₐ)","A ∈ l ∩ k","△ABC"]
+},
+{
+ id:"b-alpha-ta", cat:"Těžnice", title:"Strana + úhel + těžnice: b, α, tₐ", tags:["těžnice","úhel","strana"],
+ given:"b = 5 cm, α = 69°, tₐ = 3,6 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Střed M strany BC leží na kružnici se středem A a poloměrem tₐ. Zároveň je M obrazem bodu B při zmenšení se středem C v poměru 1 : 2.",
+ variants:"Místo hledání bodu B přímo hledáme nejdřív střed M strany BC.",
+ diagram:"sideAngleMedianAlpha",
+ steps:[
+  ["Narýsuj AC","Narýsuj stranu AC = b a v A vynes polopřímku AB s úhlem α."],
+  ["Najdi pomocný bod N","Sestroj střed N úsečky AC."],
+  ["Lokus středu M","Bodem N veď polopřímku rovnoběžnou s AB. Když B běží po AB, střed M úsečky BC běží právě po této polopřímce."],
+  ["Použij těžnici","Narýsuj kružnici k(A; tₐ). Její průsečík s pomocnou polopřímkou je M."],
+  ["Dopočítej B","B je obraz bodu C ve středové souměrnosti se středem M. Spoj A, B, C."]
+ ],
+ construction:["AC; |AC|=b; →AB; ∠BAC=α","N=střed AC","p prochází N; p∥AB","k(A;tₐ); M∈p∩k","B je obraz C ve středové souměrnosti se středem M","△ABC"]
+},
+{
+ id:"b-beta-ta", cat:"Těžnice", title:"Strana + úhel + těžnice: b, β, tₐ *", tags:["těžnice","úhel","strana","množina bodů"],
+ given:"b = 5 cm, β = 69°, tₐ = 3,6 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"B musí současně ležet na oblouku bodů, ze kterých je úsečka AC vidět pod úhlem β, a na kružnici vyplývající z délky těžnice tₐ.",
+ variants:"Tahle varianta opravdu vyžaduje úhlový oblouk, proto je označená hvězdičkou.",
+ diagram:"sideAngleMedianBetaArc",
+ steps:[
+  ["Narýsuj AC","Narýsuj stranu AC = b."],
+  ["Sestroj úhlový oblouk","Sestroj oblouk l všech bodů X, pro které ∠AXC = β."],
+  ["Převeď podmínku těžnice","Sestroj bod C′ jako obraz C ve středové souměrnosti se středem A. Platí, že možný bod B leží na kružnici k(C′; 2tₐ)."],
+  ["Najdi B","Průsečík(y) oblouku l a kružnice k jsou možné body B."],
+  ["Dokonči","Spoj A, B, C a ověř těžnici AM."]
+ ],
+ construction:["AC; |AC|=b","oblouk l: ∠AXC=β","C′ je obraz C podle A","k(C′;2tₐ)","B∈l∩k","△ABC"]
+},
+{
+ id:"b-gamma-ta", cat:"Těžnice", title:"Strana + úhel + těžnice: b, γ, tₐ", tags:["těžnice","úhel","strana"],
+ given:"b = 5 cm, γ = 40°, tₐ = 3,6 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Střed M strany BC leží na polopřímce z C ve směru CB a zároveň na kružnici k(A; tₐ).",
+ variants:"Tato poloha úhlu je jednodušší než případ s β: úhlový oblouk není potřeba.",
+ diagram:"sideAngleMedianGamma",
+ steps:[
+  ["Narýsuj AC","Narýsuj AC = b."],
+  ["Vynes úhel γ","V bodě C sestroj polopřímku CB tak, aby ∠ACB = γ."],
+  ["Použij těžnici","Narýsuj kružnici k(A; tₐ). Její průsečík s polopřímkou CB označ M."],
+  ["Najdi B","Protože M je střed BC, sestroj B jako obraz C ve středové souměrnosti se středem M."],
+  ["Dokonči","Spoj A s B."]
+ ],
+ construction:["AC; |AC|=b","→CB; ∠ACB=γ","k(A;tₐ); M∈→CB∩k","B je obraz C podle M","△ABC"]
+},
+{
+ id:"a-va-ta", cat:"Výšky + těžnice", title:"Strana + výška + těžnice: a, vₐ, tₐ", tags:["výška","těžnice","strana"],
+ given:"a = 6 cm, vₐ = 4 cm, tₐ = 5 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Musí být tₐ ≥ vₐ. Při tₐ > vₐ jsou na zvolené straně od BC zpravidla dva možné vrcholy A.",
+ variants:"Velmi čistý typ: výška dává rovnoběžku, těžnice dává kružnici.",
+ diagram:"baseHeightMedian",
+ steps:[
+  ["Základna","Narýsuj BC = a a najdi její střed M."],
+  ["Výška","Sestroj rovnoběžku p s BC ve vzdálenosti vₐ."],
+  ["Těžnice","Narýsuj kružnici k(M; tₐ)."],
+  ["Vrchol(y) A","Průsečíky k a p jsou možné vrcholy A₁, A₂."],
+  ["Dokonči","Spoj možné vrcholy s B a C."]
+ ],
+ construction:["BC; |BC| = a","M = střed BC","p ∥ BC; d(p,BC)=vₐ","k(M; tₐ)","A₁,A₂ ∈ p ∩ k","△ABC"]
+},
+{
+ id:"a-va-tb", cat:"Výšky + těžnice", title:"Strana + výška + jiná těžnice: a, vₐ, t<sub>b</sub>", tags:["výška","těžnice","strana"],
+ given:"a = 6 cm, vₐ = 4 cm, t<sub>b</sub> = 5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Je-li N střed AC, leží N v poloviční vzdálenosti vₐ/2 od BC a zároveň BN = t<sub>b</sub>.",
+ variants:"Varianta a, vₐ, t<sub>c</sub> je zrcadlově stejný typ.",
+ diagram:"baseHeightMedianB",
+ steps:[
+  ["Narýsuj základnu","Narýsuj BC = a."],
+  ["Najdi místo středu N","Sestroj rovnoběžku p s BC ve vzdálenosti vₐ/2. Na ní musí ležet střed N strany AC."],
+  ["Použij těžnici t<sub>b</sub>","Narýsuj kružnici k(B; t<sub>b</sub>). Její průsečík s p je N."],
+  ["Dopočítej A","Protože N je střed AC, sestroj A jako obraz C ve středové souměrnosti se středem N."],
+  ["Dokonči","Spoj A s B a C."]
+ ],
+ construction:["BC; |BC|=a","p∥BC; d(p,BC)=vₐ/2","k(B;t<sub>b</sub>); N∈p∩k","A je obraz C podle N","△ABC"]
+},
+{
+ id:"b-va-ta", cat:"Výšky + těžnice", title:"Strana + výška + těžnice: b, vₐ, tₐ", tags:["výška","těžnice","strana","tečna"],
+ given:"b = 5 cm, vₐ = 3,3 cm, tₐ = 3,6 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Přímka BC je tečna z C ke kružnici k(A;vₐ). Střed M strany BC musí zároveň splňovat AM=tₐ.",
+ variants:"Tady mají výška a těžnice stejný index, ale známá strana je jiná.",
+ diagram:"sideHeightMedianA",
+ steps:[
+  ["Narýsuj AC","Narýsuj AC = b."],
+  ["Sestroj přímku BC","Narýsuj k(A;vₐ) a z C k ní sestroj tečnu p pomocí Thaletovy kružnice nad AC."],
+  ["Použij těžnici","Narýsuj kružnici k₂(A;tₐ). Její vhodný průsečík s p je M."],
+  ["Najdi B","B je obraz C ve středové souměrnosti se středem M."],
+  ["Dokonči","Spoj A, B, C."]
+ ],
+ construction:["AC; |AC|=b","p je tečna z C ke k(A;vₐ)","k₂(A;tₐ); M∈p∩k₂","B je obraz C podle M","△ABC"]
+},
+{
+ id:"b-va-tb", cat:"Výšky + těžnice", title:"Strana + výška + těžnice: b, vₐ, t<sub>b</sub>", tags:["výška","těžnice","strana","tečna"],
+ given:"b = 5 cm, vₐ = 3,3 cm, t<sub>b</sub> = 5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Střed N strany AC je známý. Bod B musí ležet na kružnici k(N;t<sub>b</sub>) a zároveň na přímce BC určené výškou vₐ.",
+ variants:"Zde má známá strana b stejný index jako těžnice t<sub>b</sub>.",
+ diagram:"sideHeightMedianB",
+ steps:[
+  ["Narýsuj AC a střed N","Narýsuj AC = b a sestroj jeho střed N."],
+  ["Sestroj přímku BC","Pomocí kružnice k(A;vₐ) a Thaletovy kružnice nad AC sestroj tečnu p z C."],
+  ["Použij těžnici t<sub>b</sub>","Narýsuj kružnici k₂(N;t<sub>b</sub>)."],
+  ["Najdi B","B je vhodný průsečík p a k₂."],
+  ["Dokonči","Spoj A s B."]
+ ],
+ construction:["AC; |AC|=b","N=střed AC","p je tečna z C ke k(A;vₐ)","k₂(N;t<sub>b</sub>); B∈p∩k₂","△ABC"]
+},
+{
+ id:"b-va-tc", cat:"Výšky + těžnice", title:"Strana + výška + těžnice: b, vₐ, t<sub>c</sub>", tags:["výška","těžnice","strana","tečna","stejnolehlost"],
+ given:"b = 5 cm, vₐ = 3,3 cm, t<sub>c</sub> = 5,2 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Po sestrojení přímky BC přeneseme tuto přímku stejnolehlostí se středem A a koeficientem 1/2. Na obrazu leží střed P strany AB.",
+ variants:"Tohle je strukturálně odlišný případ: indexy známé strany, výšky a těžnice jsou všechny různé.",
+ diagram:"sideHeightMedianC",
+ steps:[
+  ["Narýsuj AC","Narýsuj AC = b a jeho střed N."],
+  ["Sestroj přímku BC","Pomocí k(A;vₐ) sestroj z C tečnu p. Ta je nositelkou BC."],
+  ["Najdi místo středu P","Bodem N veď přímku p′ rovnoběžnou s p. Je to obraz přímky p ve stejnolehlosti se středem A a koeficientem 1/2."],
+  ["Použij těžnici t<sub>c</sub>","Narýsuj kružnici k(C;t<sub>c</sub>). Její průsečík s p′ je střed P strany AB."],
+  ["Najdi B","B je obraz A ve středové souměrnosti se středem P. Spoj trojúhelník."]
+ ],
+ construction:["AC; |AC|=b; N=střed AC","p je tečna z C ke k(A;vₐ)","p′∥p; N∈p′","k(C;t<sub>c</sub>); P∈p′∩k","B je obraz A podle P","△ABC"]
+},
+{
+ id:"a-tb-tc", cat:"Těžnice", title:"Strana + dvě těžnice: a, t<sub>b</sub>, t<sub>c</sub>", tags:["2 těžnice","strana","těžiště"],
+ given:"a = 6 cm, t<sub>b</sub> = 5,0 cm, t<sub>c</sub> = 4,8 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Těžiště G dělí každou těžnici v poměru 2 : 1 od vrcholu. Proto BG = 2/3·t<sub>b</sub> a CG = 2/3·t<sub>c</sub>.",
+ variants:"Tady jsou známé obě těžnice vedené z krajních bodů známé strany a.",
+ diagram:"baseTwoMediansBC",
+ steps:[
+  ["Narýsuj stranu a","Narýsuj BC = a."],
+  ["Převeď těžnice na vzdálenosti k těžišti","Sestroj kružnici k₁(B; 2/3·t<sub>b</sub>) a k₂(C; 2/3·t<sub>c</sub>)."],
+  ["Najdi těžiště G","Průsečík kružnic označ G."],
+  ["Najdi střed M","Sestroj střed M úsečky BC."],
+  ["Dopočítej vrchol A","Body A, G, M leží na jedné přímce a AG = 2·GM. Protáhni MG za G a odměř GA = 2·GM."],
+  ["Dokonči","Spoj A s B a C."]
+ ],
+ construction:["BC; |BC|=a","k₁(B;2/3·t<sub>b</sub>)","k₂(C;2/3·t<sub>c</sub>)","G∈k₁∩k₂","M=střed BC","A∈MG; G mezi M,A; |GA|=2|GM|","△ABC"]
+},
+{
+ id:"a-ta-tb", cat:"Těžnice", title:"Strana + dvě těžnice: a, tₐ, t<sub>b</sub>", tags:["2 těžnice","strana","středy stran"],
+ given:"a = 6 cm, tₐ = 4,2 cm, t<sub>b</sub> = 4,8 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Je-li N střed AC, pak při pohybu A po kružnici k(M;tₐ) leží N na kružnici se středem P, kde P je střed MC, a s poloměrem tₐ/2.",
+ variants:"Varianta a, tₐ, t<sub>c</sub> je zrcadlově stejný typ. Je to druhá strukturálně odlišná možnost 'strana + dvě těžnice'.",
+ diagram:"baseMedianAandB",
+ steps:[
+  ["Narýsuj BC","Narýsuj BC = a a najdi jeho střed M."],
+  ["Najdi pomocný střed P","Sestroj střed P úsečky MC."],
+  ["Lokus středu N","Narýsuj kružnici k₁(P; tₐ/2). Na ní musí ležet střed N strany AC."],
+  ["Použij druhou těžnici","Narýsuj kružnici k₂(B; t<sub>b</sub>). Průsečík k₁ a k₂ je N."],
+  ["Dopočítej A","A je obraz C ve středové souměrnosti se středem N."],
+  ["Dokonči","Spoj A s B a C a zkontroluj AM=tₐ."]
+ ],
+ construction:["BC; |BC|=a; M=střed BC","P=střed MC","k₁(P;tₐ/2)","k₂(B;t<sub>b</sub>); N∈k₁∩k₂","A je obraz C podle N","△ABC"]
+},
+{
+ id:"3tez", cat:"Těžnice", title:"Tři těžnice: t<sub>a</sub>, t<sub>b</sub>, t<sub>c</sub>", tags:["3 těžnice","těžiště","pokročilé"],
+ given:"t<sub>a</sub> = 4,1 cm, t<sub>b</sub> = 4,7 cm, t<sub>c</sub> = 5,0 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Použijeme známý postup přes těžnici t<sub>c</sub> = CS, bod S jako střed strany AB, bod T ve třetině těžnice od S a bod T′ na opačné straně od S. Potom platí BT = 2/3 · t<sub>b</sub> a BT′ = 2/3 · t<sub>a</sub>.",
+ variants:"Postup je upraven podle odkazu z Mathematicatoru. Druhý průsečík pomocných kružnic dává zrcadlově shodné řešení.",
+ diagram:"threeMedians",
+ steps:[
+  ["Narýsuj těžnici","Narýsuj úsečku CS délky t<sub>c</sub>. Bod S bude střed strany AB."],
+  ["Najdi body T a T′","Na úsečce CS vyznač bod T tak, aby ST = 1/3 · t<sub>c</sub>. Potom úsečku protáhni přes S na druhou stranu a sestroj bod T′ tak, aby ST′ = ST."],
+  ["První pomocná kružnice","Narýsuj kružnici k₁ se středem T a poloměrem 2/3 · t<sub>b</sub>."],
+  ["Druhá pomocná kružnice","Narýsuj kružnici k₂ se středem T′ a poloměrem 2/3 · t<sub>a</sub>."],
+  ["Najdi body B a A","Průsečík kružnic označ B. Bod A je obraz bodu B ve středové souměrnosti se středem S, protože S je střed strany AB."],
+  ["Dokonči trojúhelník","Spoj A s B, A s C a B s C."]
+ ],
+ construction:["CS; |CS| = t<sub>c</sub>","T ∈ CS; |ST| = 1/3 · t<sub>c</sub>","T′ leží na přímce CS za bodem S; |ST′| = |ST|","k₁(T; 2/3 · t<sub>b</sub>)","k₂(T′; 2/3 · t<sub>a</sub>)","B ∈ k₁ ∩ k₂","A = obraz B ve středové souměrnosti se středem S","△ABC"]
+},
+{
+ id:"R-ab", cat:"Kružnice opsaná", title:"Poloměr opsané kružnice + dvě strany: R, a, b", tags:["R","opsaná kružnice","2 strany"],
+ given:"R = 4 cm, a = 6 cm, b = 5 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Každá zadaná strana musí být nejvýše 2R, protože je tětivou kružnice opsané.",
+ variants:"Stejně R, a, c nebo R, b, c.",
+ diagram:"circumTwoSides",
+ steps:[
+  ["Opsaná kružnice","Narýsuj kružnici k(O; R)."],
+  ["Strana a jako tětiva","Na kružnici sestroj tětivu BC délky a."],
+  ["Strana b","Narýsuj kružnici se středem C a poloměrem b."],
+  ["Vrchol A","Průsečík této kružnice s kružnicí opsanou je A (neber bod B)."],
+  ["Dokonči","Spoj A, B, C."]
+ ],
+ construction:["k(O; R)","B,C ∈ k; |BC|=a","k₂(C; b)","A ∈ k ∩ k₂, A≠B","△ABC"]
+},
+{
+ id:"R-angles", cat:"Kružnice opsaná", title:"Poloměr opsané kružnice + dva úhly: R, β, γ", tags:["R","úhly","opsaná kružnice"],
+ given:"R = 4 cm, β = 55°, γ = 65°", find:"Sestroj trojúhelník ABC.",
+ existence:"α = 180° − β − γ musí být kladný. Poloměr R potom určuje velikost trojúhelníku.",
+ variants:"Libovolné dva vnitřní úhly + R.",
+ diagram:"circumAngles",
+ steps:[
+  ["Opsaná kružnice","Narýsuj k(O; R)."],
+  ["Dopočítej α","α = 180° − β − γ."],
+  ["Převeď úhly na středové","Nad stranou a platí ∠BOC = 2α, nad b je 2β a nad c je 2γ."],
+  ["Umísti vrcholy","Od jednoho poloměru postupně vynes příslušné středové úhly a označ A, B, C na kružnici."],
+  ["Spoj vrcholy","Spoj A, B, C."]
+ ],
+ construction:["k(O; R)","α = 180°−β−γ","∠BOC=2α, ∠COA=2β, ∠AOB=2γ","A,B,C ∈ k","△ABC"]
+},
+{
+ id:"r-angles", cat:"Kružnice vepsaná", title:"Poloměr vepsané kružnice + dva úhly: r, β, γ", tags:["r","vepsaná kružnice","úhly"],
+ given:"r = 1,5 cm, β = 55°, γ = 65°", find:"Sestroj trojúhelník ABC.",
+ existence:"α = 180° − β − γ > 0. Poloměr r určí měřítko trojúhelníku.",
+ variants:"Libovolné dva úhly + r.",
+ diagram:"inAngles",
+ steps:[
+  ["Vepsaná kružnice","Narýsuj kružnici k(I; r)."],
+  ["Dopočítej α","α = 180° − β − γ."],
+  ["Rozmísti poloměry k bodům dotyku","Úhel mezi dvěma poloměry vedenými do bodů dotyku u vrcholu A je 180° − α. Stejně pro B a C."],
+  ["Sestroj tečny","V každém bodě dotyku narýsuj tečnu ke kružnici – je kolmá na příslušný poloměr."],
+  ["Vrcholové průsečíky","Průsečíky sousedních tečen jsou A, B, C."]
+ ],
+ construction:["k(I; r)","α=180°−β−γ","středové úhly mezi body dotyku: 180°−α, 180°−β, 180°−γ","tečny v bodech dotyku","△ABC"]
+},
+{
+ id:"r-a-beta", cat:"Kružnice vepsaná", title:"Poloměr vepsané kružnice + strana + úhel: r, a, β", tags:["r","strana","úhel","tečna"],
+ given:"r = 1,4 cm, a = 6 cm, β = 50°", find:"Sestroj trojúhelník ABC.",
+ existence:"Střed vepsané kružnice musí ležet na ose úhlu B a současně ve vzdálenosti r od strany BC.",
+ variants:"Analogicky r, a, γ. Po přejmenování vrcholů i další strany.",
+ diagram:"inSideAngle",
+ steps:[
+  ["Základna a úhel","Narýsuj BC = a a v B sestroj polopřímku BA s úhlem β."],
+  ["Osa úhlu","Sestroj osu úhlu ABC."],
+  ["Vzdálenost r od strany","Sestroj rovnoběžku s BC ve vzdálenosti r. Její průsečík s osou úhlu je střed I vepsané kružnice."],
+  ["Vepsaná kružnice","Narýsuj k(I; r). Strana BC už je jednou její tečnou."],
+  ["Tečna z C","Z bodu C sestroj druhou tečnu ke kružnici k. Její průsečík s BA je A."],
+  ["Dokonči","Zvýrazni trojúhelník ABC."]
+ ],
+ construction:["BC; |BC|=a, ∠ABC=β","osa úhlu ABC","p ∥ BC; d(p,BC)=r; I=p∩osa","k(I;r)","tečna z C ke k; A=tečna∩→BA","△ABC"]
+},
+{
+ id:"R-a-va", cat:"Kružnice opsaná", title:"R + strana + výška: R, a, vₐ", tags:["R","výška","strana"],
+ given:"R = 4 cm, a = 6 cm, vₐ = 3,5 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Nejdřív musí jít na kružnici poloměru R sestrojit tětivu a, tedy a ≤ 2R. Pak rozhodne průsečík opsané kružnice s rovnoběžkou ve vzdálenosti vₐ.",
+ variants:"Dobrá ukázka kontroly existence: pomocná přímka může kružnici minout, dotknout se jí, nebo ji protnout dvakrát.",
+ diagram:"circumSideHeight",
+ steps:[
+  ["Opsaná kružnice","Narýsuj k(O; R)."],
+  ["Tětiva a","Na kružnici sestroj BC = a."],
+  ["Výška","Sestroj přímku p rovnoběžnou s BC ve vzdálenosti vₐ."],
+  ["Vrchol(y) A","Průsečík(y) p s kružnicí k jsou možné vrcholy A."],
+  ["Dokonči","Spoj každý možný A s B a C."]
+ ],
+ construction:["k(O;R)","B,C∈k; |BC|=a","p ∥ BC; d(p,BC)=vₐ","A ∈ p∩k","△ABC"]
+},
+{
+ id:"bc-va", cat:"Výšky", title:"Dvě strany u vrcholu A + výška: b, c, vₐ", tags:["výška","2 strany","více řešení"],
+ given:"b = 5 cm, c = 4,5 cm, vₐ = 3,5 cm", find:"Sestroj všechny trojúhelníky ABC.",
+ existence:"Musí být b ≥ vₐ a c ≥ vₐ. Každá z kružnic může protnout nositelku strany BC ve dvou bodech, proto je nutné projít možné kombinace a vyřadit shodná či degenerovaná řešení.",
+ variants:"Tady není známa základna a. Nejjednodušší je proto začít vrcholem A a přímkou, na které bude ležet BC.",
+ diagram:"twoSidesHeightOpp",
+ steps:[
+  ["Zvol vrchol A","Označ bod A a sestroj přímku p tak, aby její vzdálenost od A byla vₐ. Přímka p bude nositelkou strany BC."],
+  ["Strana c určí body B","Narýsuj kružnici k₁(A; c). Její průsečíky s p jsou možné body B."],
+  ["Strana b určí body C","Narýsuj kružnici k₂(A; b). Její průsečíky s p jsou možné body C."],
+  ["Vyber dvojice B, C","Spojuj možné body B a C ležící na p. Každá přípustná dvojice dává kandidáta trojúhelníku."],
+  ["Zkontroluj","Ověř AB = c, AC = b a vzdálenost A od BC = vₐ."]
+ ],
+ construction:["A; p tak, že d(A,p)=vₐ","k₁(A;c); B ∈ k₁∩p","k₂(A;b); C ∈ k₂∩p","zvol přípustné B,C","△ABC"]
+},
+{
+ id:"bc-ta", cat:"Těžnice", title:"Dvě strany u vrcholu A + těžnice: b, c, tₐ", tags:["těžnice","2 strany","pomocný rovnoběžník"],
+ given:"b = 5 cm, c = 4,5 cm, tₐ = 4 cm", find:"Sestroj trojúhelník ABC.",
+ existence:"Po zdvojení těžnice musí jít s délkami b a c sestrojit pomocný trojúhelník: b + c > 2tₐ, b + 2tₐ > c a c + 2tₐ > b.",
+ variants:"Klíčový trik: bod D je obraz A ve středu M strany BC. Pak AD = 2tₐ a čtyřúhelník A–B–D–C je rovnoběžník.",
+ diagram:"twoSidesMedianOpp",
+ steps:[
+  ["Zdvojnásob těžnici","Sestroj úsečku AD délky 2tₐ."],
+  ["Pomocný trojúhelník ABD","Kolem A narýsuj kružnici s poloměrem c a kolem D kružnici s poloměrem b. Jejich průsečík je B."],
+  ["Najdi střed M","Sestroj střed M úsečky AD. Platí AM = tₐ."],
+  ["Doplň bod C","Bod C je obraz bodu B ve středové souměrnosti se středem M."],
+  ["Dokonči a zkontroluj","Spoj A, B, C. Protože diagonály AD a BC mají společný střed M, AB = CD = c a AC = BD = b."]
+ ],
+ construction:["AD; |AD|=2tₐ","k₁(A;c), k₂(D;b); B∈k₁∩k₂","M = střed AD","C = obraz B ve středové souměrnosti se středem M","△ABC"]
+},
+];
+
+const cats = ["Vše", ...new Set(P.map(x=>x.cat))];
+let current = 0, filter = "Vše", query = "", stepIndex = 0, openSolution = false;
+let mobileDetail = false;
+let mobilePanels = {sketch:false, steps:false, construction:false};
+
+function isMobileLayout(){
+ return window.matchMedia("(max-width:700px)").matches;
+}
+function resetMobilePanels(){
+ mobilePanels = {sketch:false, steps:false, construction:false};
+}
+function syncMobileBody(){
+ document.body.classList.toggle("mobile-detail", isMobileLayout() && mobileDetail);
+}
+
+const $ = s => document.querySelector(s);
+const el = (name, attrs={}) => {
+  const n=document.createElement(name);
+  Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));
+  return n;
+};
+
+function filtered(){
+ return P.map((p,i)=>({...p,_i:i})).filter(p=>{
+   const okCat = filter==="Vše" || p.cat===filter;
+   const hay=(p.title+" "+p.given+" "+p.tags.join(" ")+" "+p.cat).toLowerCase();
+   return okCat && hay.includes(query.toLowerCase());
+ });
+}
+function renderFilters(){
+ $("#filters").innerHTML="";
+ cats.forEach(c=>{
+   const b=el("button"); b.textContent=c; if(c===filter)b.classList.add("active");
+   b.onclick=()=>{filter=c;renderFilters();renderList();};
+   $("#filters").appendChild(b);
+ });
+}
+function renderList(){
+ const list=$("#problemList"); list.innerHTML="";
+ const arr=filtered();
+ arr.forEach(p=>{
+   const b=el("button",{class:"problem-item"+(p._i===current && !isMobileLayout()?" active":"")});
+   b.innerHTML=`<b>${p.title}</b><span>${p.cat}</span>`;
+   b.onclick=()=>{
+     current=p._i;
+     stepIndex=0;
+     openSolution=false;
+     if(isMobileLayout()){
+       mobileDetail=true;
+       resetMobilePanels();
+     }
+     syncMobileBody();
+     renderAll();
+     scrollTo({top:0,behavior:"smooth"});
+   };
+   list.appendChild(b);
+ });
+ if(!arr.length) list.innerHTML='<div style="color:#94a3b8;padding:10px">Nic nenalezeno.</div>';
+}
+
+function desktopDetailTemplate(p){
+ return `
+ <div class="grid">
+  <section class="card">
+   <div class="eyebrow">${p.cat}</div>
+   <h1>${p.title}</h1>
+   <p class="lead">${p.find}</p>
+   <div class="badges">${p.tags.map(t=>`<span class="badge">${t}</span>`).join("")}</div>
+   <dl class="kv">
+    <dt>Zadáno</dt><dd><b>${p.given}</b></dd>
+    <dt>Úkol</dt><dd>${p.find}</dd>
+    <dt>Varianty</dt><dd>${p.variants}</dd>
+   </dl>
+   <div class="notice"><b>Podmínka / počet řešení:</b><br>${p.existence}</div>
+   <div class="construction sketchbox">
+     <h3>Náčrtek situace</h3>
+     <div class="sketch-preview">${drawSketch(p)}</div>
+     <p>Tohle je rychlý orientační náčrtek celé úlohy. <b>Zeleně</b> jsou vyznačené zadané (známé) údaje, <b>černě</b> nezadané části trojúhelníku a <b>oranžově</b> pomocné konstrukce. Přesný postup po jednotlivých krocích je vpravo v části <b>Grafické řešení krok po kroku</b>.</p>
+   </div>
+   <button id="solutionToggle" class="solution-toggle">${openSolution?"Skrýt řešení":"Rozbalit kompletní řešení"}</button>
+   <div id="solution" class="solution ${openSolution?"open":""}">
+     <div class="steps">${p.steps.map((s,i)=>`
+       <div class="step ${i===stepIndex?"active":""}" data-step="${i}">
+        <span class="num">${i+1}</span><strong>${s[0]}</strong>
+        <p>${s[1]}</p>
+       </div>`).join("")}
+     </div>
+     <div class="construction">
+       <h3>Zápis konstrukce</h3>
+       <ol>${p.construction.map(x=>`<li>${x}</li>`).join("")}</ol>
+     </div>
+     <div class="teacher-note"><b>Jak to číst:</b> oranžové čáry jsou pomocné konstrukce, tmavé části jsou zadané a zeleně se zvýrazní výsledný trojúhelník. Kliknutím na kterýkoli krok se obrázek přepne přesně do dané fáze.</div>
+   </div>
+  </section>
+  <section class="card diagram-card">
+    <div class="diagram-head"><span class="diagram-title">Grafické řešení krok po kroku</span><span class="step-counter">Krok ${stepIndex+1} z ${p.steps.length}</span></div>
+    <div id="svgWrap"></div>
+    <div class="diagram-controls">
+      <button id="prevStep">← Krok zpět</button>
+      <button class="primary" id="nextStep">Další krok →</button>
+    </div>
+    <div class="legend">
+      <span><i class="l-given"></i>zadané</span>
+      <span><i class="l-help"></i>pomocné</span>
+      <span><i class="l-final"></i>výsledek</span>
+    </div>
+  </section>
+ </div>`;
+}
+
+function mobileAccordion(key, icon, title, body){
+ const open=mobilePanels[key];
+ return `
+ <section class="mobile-accordion ${open?"open":""}" data-mobile-accordion="${key}">
+   <button class="mobile-accordion-toggle" data-mobile-toggle="${key}" aria-expanded="${open}">
+     <span class="left"><span class="icon">${icon}</span><span>${title}</span></span>
+     <span class="chev">⌄</span>
+   </button>
+   <div class="mobile-accordion-panel">${body}</div>
+ </section>`;
+}
+
+function mobileDetailTemplate(p){
+ const sketchBody=`
+   <div class="mobile-sketch">${drawSketch(p)}</div>
+   <p class="mobile-sketch-note"><b>Zeleně</b> známé údaje, <b>černě</b> neznámé části a <b>oranžově</b> pomocné prvky.</p>`;
+
+ const stepsBody=`
+   <div class="mobile-procedure-diagram">
+     <div class="diagram-head">
+       <span class="diagram-title">Grafický krok</span>
+       <span class="step-counter">Krok ${stepIndex+1} z ${p.steps.length}</span>
+     </div>
+     <div id="mobileSvgWrap">${draw(p,stepIndex)}</div>
+     <div class="diagram-controls">
+       <button id="mobilePrevStep">← Krok zpět</button>
+       <button class="primary" id="mobileNextStep">Další krok →</button>
+     </div>
+     <div class="legend">
+       <span><i class="l-given"></i>zadané</span>
+       <span><i class="l-help"></i>pomocné</span>
+       <span><i class="l-final"></i>výsledek</span>
+     </div>
+   </div>
+   <div class="mobile-steps">
+     ${p.steps.map((s,i)=>`
+       <div class="step ${i===stepIndex?"active":""}" data-mobile-step="${i}">
+        <span class="num">${i+1}</span><strong>${s[0]}</strong>
+        <p>${s[1]}</p>
+       </div>`).join("")}
+   </div>`;
+
+ const constructionBody=`
+   <div class="mobile-construction">
+     <ol>${p.construction.map(x=>`<li>${x}</li>`).join("")}</ol>
+   </div>`;
+
+ return `
+ <div class="mobile-detail-wrap">
+   <article class="mobile-detail-card">
+     <div class="eyebrow">${p.cat}</div>
+     <h1>${p.title}</h1>
+     <p class="lead">${p.find}</p>
+     <div class="badges">${p.tags.map(t=>`<span class="badge">${t}</span>`).join("")}</div>
+
+     <div class="mobile-assignment">
+       <div class="mobile-assignment-row"><span>Zadáno</span><b>${p.given}</b></div>
+       <div class="mobile-assignment-row"><span>Úkol</span><div>${p.find}</div></div>
+       <div class="mobile-assignment-row"><span>Varianty</span><div>${p.variants}</div></div>
+     </div>
+
+     <div class="notice"><b>Podmínka / počet řešení:</b><br>${p.existence}</div>
+
+     <div class="mobile-accordions">
+       ${mobileAccordion("sketch","△","Náčrtek",sketchBody)}
+       ${mobileAccordion("steps","1→","Postup krok po kroku",stepsBody)}
+       ${mobileAccordion("construction","✎","Zápis konstrukce",constructionBody)}
+     </div>
+   </article>
+ </div>`;
+}
+
+function bindDesktopDetail(p){
+ const toggle=$("#solutionToggle");
+ if(toggle) toggle.onclick=()=>{openSolution=!openSolution;renderAll();};
+
+ document.querySelectorAll(".step").forEach(n=>n.onclick=()=>{
+   stepIndex=+n.dataset.step;
+   openSolution=true;
+   renderAll();
+ });
+
+ const prev=$("#prevStep"), next=$("#nextStep");
+ if(prev) prev.onclick=()=>{stepIndex=Math.max(0,stepIndex-1);openSolution=true;renderAll();};
+ if(next) next.onclick=()=>{stepIndex=Math.min(p.steps.length-1,stepIndex+1);openSolution=true;renderAll();};
+
+ const wrap=$("#svgWrap");
+ if(wrap) wrap.innerHTML=draw(p,stepIndex);
+}
+
+function bindMobileDetail(p){
+ document.querySelectorAll("[data-mobile-toggle]").forEach(btn=>{
+   btn.onclick=()=>{
+     const key=btn.dataset.mobileToggle;
+     mobilePanels[key]=!mobilePanels[key];
+     renderAll();
+   };
+ });
+
+ document.querySelectorAll("[data-mobile-step]").forEach(n=>{
+   n.onclick=()=>{
+     stepIndex=+n.dataset.mobileStep;
+     mobilePanels.steps=true;
+     renderAll();
+     const acc=document.querySelector('[data-mobile-accordion="steps"]');
+     if(acc) acc.scrollIntoView({behavior:"smooth",block:"start"});
+   };
+ });
+
+ const prev=$("#mobilePrevStep"), next=$("#mobileNextStep");
+ if(prev) prev.onclick=()=>{
+   stepIndex=Math.max(0,stepIndex-1);
+   mobilePanels.steps=true;
+   renderAll();
+ };
+ if(next) next.onclick=()=>{
+   stepIndex=Math.min(p.steps.length-1,stepIndex+1);
+   mobilePanels.steps=true;
+   renderAll();
+ };
+}
+
+function renderAll(){
+ syncMobileBody();
+ renderList();
+
+ const p=P[current];
+ const progress=$("#progress");
+ if(progress) progress.textContent=`${current+1} / ${P.length}`;
+
+ if(isMobileLayout()){
+   if(!mobileDetail){
+     $("#content").innerHTML="";
+     return;
+   }
+   $("#content").innerHTML=mobileDetailTemplate(p);
+   bindMobileDetail(p);
+   return;
+ }
+
+ $("#content").innerHTML=desktopDetailTemplate(p);
+ bindDesktopDetail(p);
+}
+
+function moveProblem(delta){
+ current=(current+delta+P.length)%P.length;
+ stepIndex=0;
+ openSolution=false;
+ resetMobilePanels();
+ renderAll();
+ scrollTo({top:0,behavior:"smooth"});
+}
+
+$("#prevProblem").onclick=()=>moveProblem(-1);
+$("#nextProblem").onclick=()=>moveProblem(1);
+
+$("#mobileBackToList").onclick=()=>{
+ mobileDetail=false;
+ resetMobilePanels();
+ syncMobileBody();
+ renderAll();
+ scrollTo({top:0,behavior:"smooth"});
+};
+$("#mobilePrevProblem").onclick=()=>moveProblem(-1);
+$("#mobileNextProblem").onclick=()=>moveProblem(1);
+
+$("#search").addEventListener("input",e=>{query=e.target.value;renderList();});
+
+window.addEventListener("resize",()=>{
+ syncMobileBody();
+ if(!isMobileLayout()){
+   renderAll();
+ }else if(!mobileDetail){
+   renderList();
+ }
+});
+
+const W=800,H=600;
+const fmt=n=>Number(n).toFixed(1);
+function svg(parts){return `<svg viewBox="0 0 ${W} ${H}" role="img">${parts.join("")}</svg>`}
+function line(a,b,cls="help",dash=false){return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${cls==="final"?"#137a43":cls==="given"?"#172033":"#e99800"}" stroke-width="${cls==="final"?5:3}" ${dash?'stroke-dasharray="9 8"':""} stroke-linecap="round"/>`}
+function circle(c,r,cls="help",dash=false){return `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="${cls==="final"?"#137a43":cls==="given"?"#172033":"#e99800"}" stroke-width="3" ${dash?'stroke-dasharray="9 8"':""}/>`}
+function pt(p,name,cls="given"){return `<circle cx="${p.x}" cy="${p.y}" r="6" fill="${cls==="final"?"#137a43":"#172033"}"/><text x="${p.x+10}" y="${p.y-10}" font-size="22" font-weight="800" fill="#172033">${name}</text>`}
+function txt(x,y,t,anchor="start"){return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="18" fill="#64748b">${t}</text>`}
+function arcPath(cx,cy,r,a1,a2,cls="help"){
+ const p1={x:cx+r*Math.cos(a1),y:cy+r*Math.sin(a1)}, p2={x:cx+r*Math.cos(a2),y:cy+r*Math.sin(a2)};
+ const large=Math.abs(a2-a1)>Math.PI?1:0;
+ return `<path d="M ${p1.x} ${p1.y} A ${r} ${r} 0 ${large} 1 ${p2.x} ${p2.y}" fill="none" stroke="${cls==="final"?"#137a43":cls==="given"?"#172033":"#e99800"}" stroke-width="3"/>`
+}
+function mapPoint(x,y){return {x:120+x*85,y:500-y*85}}
+function baseSetup(a=6){return {B:mapPoint(0,0),C:mapPoint(a,0),M:mapPoint(a/2,0)}}
+function intersectCircleHorizontal(cx,cy,r,y){
+ const dy=y-cy, dx=Math.sqrt(Math.max(0,r*r-dy*dy)); return [cx-dx,cx+dx];
+}
+function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function circumcircle3(A,B,C){
+ const d=2*(A.x*(B.y-C.y)+B.x*(C.y-A.y)+C.x*(A.y-B.y));
+ const ux=((A.x*A.x+A.y*A.y)*(B.y-C.y)+(B.x*B.x+B.y*B.y)*(C.y-A.y)+(C.x*C.x+C.y*C.y)*(A.y-B.y))/d;
+ const uy=((A.x*A.x+A.y*A.y)*(C.x-B.x)+(B.x*B.x+B.y*B.y)*(A.x-C.x)+(C.x*C.x+C.y*C.y)*(B.x-A.x))/d;
+ const O={x:ux,y:uy}; return {O,R:dist(O,A)};
+}
+function draw(p,s){
+ const f = renderers[p.diagram] || renderers.sss;
+ return f(s,p.steps.length);
+}
+function drawSketch(p){
+ const f = sketchRenderers[p.id] || sketchRenderers[p.diagram];
+ if(f) return f();
+ const finalStep = Math.max(0, p.steps.length - 1);
+ return draw(p, finalStep);
+}
+const renderers={};
+const sketchRenderers={};
+
+function rightMark(p, size=18, cls="help", orient="ur"){
+ const dirs={
+  ur:[[0,0],[size,0],[size,-size],[0,-size]],
+  ul:[[0,0],[-size,0],[-size,-size],[0,-size]],
+  dr:[[0,0],[size,0],[size,size],[0,size]],
+  dl:[[0,0],[-size,0],[-size,size],[0,size]]
+ };
+ const d=dirs[orient]||dirs.ur;
+ const pts=d.map(([dx,dy])=>`${p.x+dx},${p.y+dy}`).join(" ");
+ const col = cls==="final" ? "#137a43" : cls==="given" ? "#172033" : "#e99800";
+ return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="3"/>`;
+}
+
+// ===== Náčrtky: zeleně známé, černě neznámé, oranžově pomocné =====
+sketchRenderers.sss=()=>{
+ const B={x:140,y:430},C={x:650,y:430};
+ const D=Math.hypot(C.x-B.x,C.y-B.y), rB=382.5, rC=425;
+ const aa=(rB*rB-rC*rC+D*D)/(2*D), h=Math.sqrt(Math.max(0,rB*rB-aa*aa));
+ const xm=B.x+aa*(C.x-B.x)/D, ym=B.y+aa*(C.y-B.y)/D, A={x:xm,y:ym-h};
+ let q=[line(A,B,"final"),line(A,C,"final"),line(B,C,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C")];
+ q.push(txt(390,458,"a","middle"),txt((A.x+C.x)/2+10,(A.y+C.y)/2,"b"),txt((A.x+B.x)/2-20,(A.y+B.y)/2,"c"));
+ return svg(q);
+};
+
+sketchRenderers.sus=()=>{
+ const A={x:165,y:450},B={x:505,y:450},ang=-70*Math.PI/180,C={x:A.x+425*Math.cos(ang),y:A.y+425*Math.sin(ang)};
+ let q=[line(A,B,"final"),line(A,C,"final"),line(B,C,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C")];
+ q.push(arcPath(A.x,A.y,70,ang,0,"final"),txt(228,405,"α"));
+ q.push(txt(335,478,"c"),txt((A.x+C.x)/2-10,(A.y+C.y)/2,"b"));
+ return svg(q);
+};
+
+sketchRenderers.usu=()=>{
+ const B={x:145,y:450},C={x:655,y:450};
+ const beta=55*Math.PI/180,gamma=65*Math.PI/180;
+ const d1={x:Math.cos(-beta),y:Math.sin(-beta)}, d2={x:Math.cos(Math.PI+gamma),y:Math.sin(Math.PI+gamma)};
+ const den=d1.x*d2.y-d1.y*d2.x, dx=C.x-B.x,dy=C.y-B.y;
+ const t=(dx*d2.y-dy*d2.x)/den, A={x:B.x+t*d1.x,y:B.y+t*d1.y};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C")];
+ q.push(arcPath(B.x,B.y,60,-beta,0,"final"),txt(202,412,"β"));
+ q.push(arcPath(C.x,C.y,60,Math.PI,Math.PI+gamma,"final"),txt(595,410,"γ"));
+ q.push(txt(400,478,"a","middle"));
+ return svg(q);
+};
+
+sketchRenderers.ssu=()=>{
+ const A={x:150,y:430},C={x:600,y:430},alpha=35*Math.PI/180;
+ const d={x:Math.cos(-alpha),y:Math.sin(-alpha)}, r=321;
+ const vx=A.x-C.x,vy=A.y-C.y;
+ const Bcoef=2*(vx*d.x+vy*d.y), Ccoef=vx*vx+vy*vy-r*r;
+ const disc=Bcoef*Bcoef-4*Ccoef;
+ const t=(-Bcoef+Math.sqrt(Math.max(0,disc)))/2;
+ const B={x:A.x+t*d.x,y:A.y+t*d.y};
+ let q=[line(A,C,"final"),line(B,C,"final"),line(A,B,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C")];
+ q.push(arcPath(A.x,A.y,55,-alpha,0,"final"),txt(A.x+62,A.y-18,"α"));
+ q.push(txt(375,458,"b","middle"),txt((B.x+C.x)/2+10,(B.y+C.y)/2,"a"));
+ return svg(q);
+};
+
+sketchRenderers.abva=()=>{
+ const {B,C}=baseSetup(6), y=160, r=425, xs=intersectCircleHorizontal(C.x,C.y,r,y), A={x:xs[0],y}, D={x:A.x,y:B.y};
+ let q=[line(B,C,"final"),line(A,C,"final"),line(A,B,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(D,"D")];
+ q.push(rightMark(D,16,"final","ur"));
+ q.push(txt(402,530,"a","middle"),txt((A.x+C.x)/2+10,(A.y+C.y)/2,"b"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ return svg(q);
+};
+
+sketchRenderers.acva=()=>{
+ const {B,C}=baseSetup(6), y=160, r=425, xs=intersectCircleHorizontal(B.x,B.y,r,y), A={x:xs[1],y}, D={x:A.x,y:B.y};
+ let q=[line(B,C,"final"),line(A,B,"final"),line(A,C,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(D,"D")];
+ q.push(rightMark(D,16,"final","ul"));
+ q.push(txt(402,530,"a","middle"),txt((A.x+B.x)/2-18,(A.y+B.y)/2,"c"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ return svg(q);
+};
+
+sketchRenderers["ab-ta"]=()=>{
+ const {B,C,M}=baseSetup(6), rM=382.5,rC=425, D=C.x-M.x;
+ const aa=(rM*rM-rC*rC+D*D)/(2*D), h=Math.sqrt(Math.max(0,rM*rM-aa*aa));
+ const A={x:M.x+aa,y:M.y-h};
+ let q=[line(B,C,"final"),line(A,C,"final"),line(A,B,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(txt(402,530,"a","middle"),txt((A.x+C.x)/2+8,(A.y+C.y)/2,"b"),txt(M.x+12,(A.y+M.y)/2,"tₐ"));
+ return svg(q);
+};
+
+sketchRenderers["a-beta-va"]=()=>{
+ const {B,C}=baseSetup(6), beta=50*Math.PI/180, y=160, t=(B.y-y)/Math.sin(beta), A={x:B.x+t*Math.cos(beta),y}, D={x:A.x,y:B.y};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(D,"D")];
+ q.push(arcPath(B.x,B.y,60,-beta,0,"final"),rightMark(D,16,"final","ur"));
+ q.push(txt(205,452,"β"),txt(402,530,"a","middle"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ return svg(q);
+};
+
+sketchRenderers["a-alpha-va"]=()=>{
+ const {B,C,O,R}=angleCircleBase(74), y=160, dx=Math.sqrt(Math.max(0,R*R-(y-O.y)*(y-O.y))), A={x:O.x-dx,y}, D={x:A.x,y:B.y};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(D,"D")];
+ q.push(arcPath(A.x,A.y,48,Math.atan2(B.y-A.y,B.x-A.x),Math.atan2(C.y-A.y,C.x-A.x),"final"),rightMark(D,16,"final","ur"));
+ q.push(txt(A.x+12,A.y+32,"α"),txt(402,530,"a","middle"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ q.push(circle(O,R,"help",true));
+ return svg(q);
+};
+
+sketchRenderers["a-beta-ta"]=()=>{
+ const {B,C,M}=baseSetup(6), beta=50*Math.PI/180,r=382.5;
+ const d={x:Math.cos(beta),y:-Math.sin(beta)}, vx=B.x-M.x,vy=B.y-M.y;
+ const bb=2*(vx*d.x+vy*d.y),cc=vx*vx+vy*vy-r*r, disc=bb*bb-4*cc, t=(-bb+Math.sqrt(Math.max(0,disc)))/2;
+ const A={x:B.x+t*d.x,y:B.y+t*d.y};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(arcPath(B.x,B.y,60,-beta,0,"final"),txt(205,452,"β"),txt(402,530,"a","middle"),txt(M.x+12,(A.y+M.y)/2,"tₐ"));
+ return svg(q);
+};
+
+sketchRenderers["a-alpha-ta"]=()=>{
+ const {B,C,M,O,R}=angleCircleBase(74),r=348.5;
+ const D=Math.hypot(M.x-O.x,M.y-O.y), aa=(R*R-r*r+D*D)/(2*D), h=Math.sqrt(Math.max(0,R*R-aa*aa));
+ const xm=O.x+aa*(M.x-O.x)/D, ym=O.y+aa*(M.y-O.y)/D;
+ const A={x:xm+h*-(M.y-O.y)/D,y:ym+h*(M.x-O.x)/D};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(arcPath(A.x,A.y,48,Math.atan2(B.y-A.y,B.x-A.x),Math.atan2(C.y-A.y,C.x-A.x),"final"),txt(A.x+14,A.y+32,"α"));
+ q.push(txt(402,530,"a","middle"),txt(M.x+12,(A.y+M.y)/2,"tₐ"),circle(O,R,"help",true));
+ return svg(q);
+};
+
+sketchRenderers["a-va-ta"]=()=>{
+ const {B,C,M}=baseSetup(6), y=160,r=425, dx=Math.sqrt(r*r-(y-M.y)*(y-M.y)), A={x:M.x-dx,y}, D={x:A.x,y:B.y};
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,D,"final"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M"),pt(D,"D")];
+ q.push(rightMark(D,16,"final","ur"),txt(402,530,"a","middle"),txt(A.x+12,(A.y+B.y)/2,"vₐ"),txt(M.x+12,(A.y+M.y)/2+10,"tₐ"));
+ return svg(q);
+};
+
+sketchRenderers["b-alpha-va"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450};
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,H,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H")];
+ q.push(rightMark(H,16,"final","ur"),arcPath(A.x,A.y,55,Math.atan2(C.y-A.y,C.x-A.x),Math.atan2(B.y-A.y,B.x-A.x),"final"));
+ q.push(txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(A.x+12,(A.y+H.y)/2,"vₐ"),txt(A.x-10,A.y+75,"α")); return svg(q);
+};
+sketchRenderers["b-beta-va"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450};
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,H,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H")];
+ q.push(rightMark(H,16,"final","ur"),arcPath(B.x,B.y,50,Math.atan2(A.y-B.y,A.x-B.x),0,"final"));
+ q.push(txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(A.x+12,(A.y+H.y)/2,"vₐ"),txt(B.x+55,B.y-12,"β")); return svg(q);
+};
+sketchRenderers["b-alpha-ta"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},M=mid(B,C);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(arcPath(A.x,A.y,55,Math.atan2(C.y-A.y,C.x-A.x),Math.atan2(B.y-A.y,B.x-A.x),"final"));
+ q.push(txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(M.x+12,(A.y+M.y)/2,"tₐ"),txt(A.x-10,A.y+75,"α")); return svg(q);
+};
+sketchRenderers["b-beta-ta"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},M=mid(B,C),cc=circumcircle3(A,B,C);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(arcPath(B.x,B.y,50,Math.atan2(A.y-B.y,A.x-B.x),0,"final"),circle(cc.O,cc.R,"help",true));
+ q.push(txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(M.x+12,(A.y+M.y)/2,"tₐ"),txt(B.x+55,B.y-12,"β")); return svg(q);
+};
+sketchRenderers["b-gamma-ta"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},M=mid(B,C);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(arcPath(C.x,C.y,50,Math.PI,Math.atan2(A.y-C.y,A.x-C.x),"final"));
+ q.push(txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(M.x+12,(A.y+M.y)/2,"tₐ"),txt(C.x-70,C.y-18,"γ")); return svg(q);
+};
+sketchRenderers["a-va-tb"]=()=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:350,y:160},H={x:350,y:500},N=mid(A,C);
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,H,"final"),line(B,N,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H"),pt(N,"N")];
+ q.push(rightMark(H,16,"final","ur"),txt(375,528,"a","middle"),txt(H.x+12,(A.y+H.y)/2,"vₐ"),txt((B.x+N.x)/2,(B.y+N.y)/2,"t_b")); return svg(q);
+};
+sketchRenderers["b-va-ta"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450},M=mid(B,C);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,H,"final"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H"),pt(M,"M")];
+ q.push(rightMark(H,16,"final","ur"),txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(H.x+12,(A.y+H.y)/2,"vₐ"),txt(M.x+12,(A.y+M.y)/2,"tₐ")); return svg(q);
+};
+sketchRenderers["b-va-tb"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450},N=mid(A,C);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,H,"final"),line(B,N,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H"),pt(N,"N")];
+ q.push(rightMark(H,16,"final","ur"),txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(H.x+12,(A.y+H.y)/2,"vₐ"),txt((B.x+N.x)/2,(B.y+N.y)/2,"t_b")); return svg(q);
+};
+sketchRenderers["b-va-tc"]=()=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450},P=mid(A,B);
+ let q=[line(A,C,"final"),line(A,B,"given"),line(B,C,"given"),line(A,H,"final"),line(C,P,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(H,"H"),pt(P,"P")];
+ q.push(rightMark(H,16,"final","ur"),txt((A.x+C.x)/2+5,(A.y+C.y)/2,"b"),txt(H.x+12,(A.y+H.y)/2,"vₐ"),txt((C.x+P.x)/2,(C.y+P.y)/2,"t_c")); return svg(q);
+};
+sketchRenderers["a-tb-tc"]=()=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:394,y:170},N=mid(A,C),P=mid(A,B);
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(B,N,"final"),line(C,P,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(N,"N"),pt(P,"P")];
+ q.push(txt(375,528,"a","middle"),txt((B.x+N.x)/2,(B.y+N.y)/2,"t_b"),txt((C.x+P.x)/2,(C.y+P.y)/2,"t_c")); return svg(q);
+};
+sketchRenderers["a-ta-tb"]=()=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:345,y:145},M=mid(B,C),N=mid(A,C);
+ let q=[line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,M,"final"),line(B,N,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M"),pt(N,"N")];
+ q.push(txt(375,528,"a","middle"),txt(M.x+12,(A.y+M.y)/2,"tₐ"),txt((B.x+N.x)/2,(B.y+N.y)/2,"t_b")); return svg(q);
+};
+
+sketchRenderers["3tez"]=()=>{
+ const C={x:380,y:90}, S={x:380,y:330}, T={x:380,y:250}, Tp={x:380,y:410};
+ const r1=270, r2=230, D=Math.hypot(Tp.x-T.x,Tp.y-T.y);
+ const aa=(r1*r1-r2*r2+D*D)/(2*D), h=Math.sqrt(Math.max(0,r1*r1-aa*aa));
+ const xm=T.x+aa*(Tp.x-T.x)/D, ym=T.y+aa*(Tp.y-T.y)/D;
+ const B={x:xm+h,y:ym}, A={x:2*S.x-B.x, y:2*S.y-B.y};
+ const M={x:(B.x+C.x)/2,y:(B.y+C.y)/2}, N={x:(A.x+C.x)/2,y:(A.y+C.y)/2};
+ let q=[line(A,B,"given"),line(B,C,"given"),line(C,A,"given"),line(C,S,"final"),line(A,M,"final"),line(B,N,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(S,"S"),pt(M,"M"),pt(N,"N")];
+ q.push(txt(405,215,"t₍c₎"),txt((A.x+M.x)/2-10,(A.y+M.y)/2,"t₍b₎"),txt((B.x+N.x)/2+8,(B.y+N.y)/2,"t₍a₎"));
+ q.push(circle(T,r1,"help",true),circle(Tp,r2,"help",true),pt(T,"T"),pt(Tp,"T′"));
+ return svg(q);
+};
+
+sketchRenderers["R-ab"]=()=>{
+ const O={x:400,y:305},R=230,B={x:190,y:400},C={x:610,y:400},r2=350;
+ const D=Math.hypot(C.x-O.x,C.y-O.y), aa=(R*R-r2*r2+D*D)/(2*D), h=Math.sqrt(Math.max(0,R*R-aa*aa));
+ const xm=O.x+aa*(C.x-O.x)/D,ym=O.y+aa*(C.y-O.y)/D, A={x:xm-h*(C.y-O.y)/D,y:ym+h*(C.x-O.x)/D};
+ let q=[circle(O,R,"final"),line(O,{x:O.x+R,y:O.y},"final"),line(B,C,"final"),line(A,C,"final"),line(A,B,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(O,"O")];
+ q.push(txt(515,288,"R"),txt(400,425,"a","middle"),txt((A.x+C.x)/2+10,(A.y+C.y)/2,"b"));
+ return svg(q);
+};
+
+sketchRenderers["R-angles"]=()=>{
+ const O={x:400,y:300},R=230,deg=[-90,30,150].map(d=>d*Math.PI/180);
+ const A={x:O.x+R*Math.cos(deg[0]),y:O.y+R*Math.sin(deg[0])},B={x:O.x+R*Math.cos(deg[1]),y:O.y+R*Math.sin(deg[1])},C={x:O.x+R*Math.cos(deg[2]),y:O.y+R*Math.sin(deg[2])};
+ let q=[circle(O,R,"final"),line(O,{x:O.x+R,y:O.y},"final"),line(A,B,"given"),line(B,C,"given"),line(C,A,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(O,"O")];
+ q.push(arcPath(B.x,B.y,40,Math.atan2(A.y-B.y,A.x-B.x),Math.atan2(C.y-B.y,C.x-B.x),"final"),txt(B.x-38,B.y-8,"β"));
+ q.push(arcPath(C.x,C.y,40,Math.atan2(B.y-C.y,B.x-C.x),Math.atan2(A.y-C.y,A.x-C.x),"final"),txt(C.x+12,C.y+8,"γ"));
+ q.push(txt(515,288,"R"));
+ return svg(q);
+};
+
+sketchRenderers["r-angles"]=()=>{
+ const I={x:400,y:305},r=120;
+ const ds=[-90,40,155].map(d=>d*Math.PI/180);
+ const T=ds.map(a=>({x:I.x+r*Math.cos(a),y:I.y+r*Math.sin(a)}));
+ const tangent=(p,a,L=400)=>{const d={x:-Math.sin(a),y:Math.cos(a)};return [{x:p.x-d.x*L,y:p.y-d.y*L},{x:p.x+d.x*L,y:p.y+d.y*L}]}
+ const Ls=T.map((p,i)=>tangent(p,ds[i]));
+ function inter(l1,l2){const [p,p2]=l1,[q,q2]=l2;const r1={x:p2.x-p.x,y:p2.y-p.y},s1={x:q2.x-q.x,y:q2.y-q.y};const den=r1.x*s1.y-r1.y*s1.x;const t=((q.x-p.x)*s1.y-(q.y-p.y)*s1.x)/den;return{x:p.x+t*r1.x,y:p.y+t*r1.y}}
+ const A=inter(Ls[0],Ls[1]),B=inter(Ls[1],Ls[2]),C=inter(Ls[2],Ls[0]);
+ let q=[circle(I,r,"final"),line(I,{x:I.x+r,y:I.y},"final"),line(A,B,"given"),line(B,C,"given"),line(C,A,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(I,"I")];
+ q.push(arcPath(B.x,B.y,40,Math.atan2(A.y-B.y,A.x-B.x),Math.atan2(C.y-B.y,C.x-B.x),"final"),txt(B.x-36,B.y-8,"β"));
+ q.push(arcPath(C.x,C.y,40,Math.atan2(B.y-C.y,B.x-C.x),Math.atan2(A.y-C.y,A.x-C.x),"final"),txt(C.x+12,C.y+8,"γ"));
+ q.push(txt(I.x+40,I.y-15,"r"));
+ return svg(q);
+};
+
+sketchRenderers["r-a-beta"]=()=>{
+ const B={x:140,y:470},C={x:650,y:470},beta=50*Math.PI/180,r=118,dir={x:Math.cos(beta),y:-Math.sin(beta)};
+ const I={x:B.x+r/Math.tan(beta/2),y:B.y-r};
+ const D={x:(I.x+C.x)/2,y:(I.y+C.y)/2},Rci=Math.hypot(C.x-I.x,C.y-I.y)/2;
+ const dx=D.x-I.x,dy=D.y-I.y,dist=Math.hypot(dx,dy),aa=(r*r-Rci*Rci+dist*dist)/(2*dist),h=Math.sqrt(Math.max(0,r*r-aa*aa));
+ const xm=I.x+aa*dx/dist,ym=I.y+aa*dy/dist;
+ const T1={x:xm+h*-dy/dist,y:ym+h*dx/dist},T2={x:xm-h*-dy/dist,y:ym-h*dx/dist};
+ const T=T1.y<I.y?T1:T2;
+ const den=dir.x*(T.y-C.y)-dir.y*(T.x-C.x), tt=((C.x-B.x)*(T.y-C.y)-(C.y-B.y)*(T.x-C.x))/den;
+ const A={x:B.x+tt*dir.x,y:B.y+tt*dir.y};
+ let q=[circle(I,r,"final"),line(I,{x:I.x+r,y:I.y},"final"),line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(I,"I")];
+ q.push(arcPath(B.x,B.y,60,-beta,0,"final"),txt(195,435,"β"),txt(400,497,"a","middle"),txt(I.x+35,I.y-8,"r"));
+ q.push(line(C,T,"help",true),pt(T,"T"),circle(D,Rci,"help",true));
+ return svg(q);
+};
+
+sketchRenderers["R-a-va"]=()=>{
+ const O={x:400,y:300},R=230,yBC=390,half=Math.sqrt(R*R-(yBC-O.y)*(yBC-O.y)),B={x:400-half,y:yBC},C={x:400+half,y:yBC};
+ const y=175,dx=Math.sqrt(Math.max(0,R*R-(y-O.y)*(y-O.y))),A={x:O.x-dx,y},D={x:A.x,y:B.y};
+ let q=[circle(O,R,"final"),line(O,{x:O.x+R,y:O.y},"final"),line(B,C,"final"),line(A,B,"given"),line(A,C,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(O,"O"),pt(D,"D")];
+ q.push(rightMark(D,16,"final","ur"),txt(515,285,"R"),txt(400,415,"a","middle"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ return svg(q);
+};
+
+sketchRenderers["bc-va"]=()=>{
+ const A={x:395,y:130},B={x:170,y:430},C={x:610,y:430},D={x:A.x,y:B.y};
+ let q=[line(A,B,"final"),line(A,C,"final"),line(B,C,"given"),line(A,D,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(D,"D")];
+ q.push(rightMark(D,16,"final","ur"),txt((A.x+B.x)/2-20,(A.y+B.y)/2,"c"),txt((A.x+C.x)/2+10,(A.y+C.y)/2,"b"),txt(A.x+12,(A.y+B.y)/2,"vₐ"));
+ return svg(q);
+};
+
+sketchRenderers["bc-ta"]=()=>{
+ const A={x:395,y:130},B={x:170,y:430},C={x:610,y:430},M={x:(B.x+C.x)/2,y:(B.y+C.y)/2};
+ let q=[line(A,B,"final"),line(A,C,"final"),line(B,C,"given"),line(A,M,"final"),pt(A,"A"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ q.push(txt((A.x+B.x)/2-20,(A.y+B.y)/2,"c"),txt((A.x+C.x)/2+10,(A.y+C.y)/2,"b"),txt(M.x+12,(A.y+M.y)/2+8,"tₐ"));
+ return svg(q);
+};
+
+renderers.sss=(s)=>{
+ const B={x:140,y:430},C={x:650,y:430}, rB=382.5,rC=425;
+ const D=Math.hypot(C.x-B.x,C.y-B.y);
+ const aa=(rB*rB-rC*rC+D*D)/(2*D);
+ const h=Math.sqrt(Math.max(0,rB*rB-aa*aa));
+ const xm=B.x+aa*(C.x-B.x)/D, ym=B.y+aa*(C.y-B.y)/D;
+ const A={x:xm,y:ym-h};
+ let q=[];
+ q.push(line(B,C,"given"),pt(B,"B"),pt(C,"C"),txt(395,458,"a = 6 cm","middle"));
+ if(s>=1)q.push(circle(B,rB,"help"),txt(170,170,"k₁(B; c)"));
+ if(s>=2)q.push(circle(C,rC,"help"),txt(525,145,"k₂(C; b)"));
+ if(s>=3)q.push(pt(A,"A","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"));
+ return svg(q);
+};
+renderers.sus=(s)=>{
+ const A={x:165,y:450},B={x:505,y:450},ang=-70*Math.PI/180,C={x:A.x+425*Math.cos(ang),y:A.y+425*Math.sin(ang)};
+ let q=[];
+ q.push(pt(A,"A"),pt(B,"B"));
+ if(s>=0)q.push(line(A,B,"given"),txt(335,478,"c"));
+ if(s>=1){q.push(line(A,{x:A.x+520*Math.cos(ang),y:A.y+520*Math.sin(ang)},"help",true));q.push(arcPath(A.x,A.y,80,ang,0),txt(235,405,"α"))}
+ if(s>=2)q.push(pt(C,"C","final"),line(A,C,"given"),txt((A.x+C.x)/2-10,(A.y+C.y)/2,"b"));
+ if(s>=3)q.push(line(B,C,"final"),line(A,B,"final"),line(A,C,"final"));
+ return svg(q);
+};
+renderers.usu=(s)=>{
+ const B={x:145,y:450},C={x:655,y:450};
+ const beta=55*Math.PI/180,gamma=65*Math.PI/180;
+ const d1={x:Math.cos(-beta),y:Math.sin(-beta)}, d2={x:Math.cos(Math.PI+gamma),y:Math.sin(Math.PI+gamma)};
+ const den=d1.x*d2.y-d1.y*d2.x, dx=C.x-B.x,dy=C.y-B.y;
+ const t=(dx*d2.y-dy*d2.x)/den, A={x:B.x+t*d1.x,y:B.y+t*d1.y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C"),txt(400,478,"a","middle")];
+ if(s>=1)q.push(line(B,{x:B.x+550*d1.x,y:B.y+550*d1.y},"help",true),arcPath(B.x,B.y,70,-beta,0),txt(205,410,"β"));
+ if(s>=2)q.push(line(C,{x:C.x+550*d2.x,y:C.y+550*d2.y},"help",true),arcPath(C.x,C.y,70,Math.PI,Math.PI+gamma),txt(585,405,"γ"));
+ if(s>=3)q.push(pt(A,"A","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final"));
+ return svg(q);
+};
+renderers.ssu=(s)=>{
+ const A={x:150,y:430},C={x:600,y:430},alpha=35*Math.PI/180;
+ const d={x:Math.cos(-alpha),y:Math.sin(-alpha)}, r=321;
+ const vx=A.x-C.x,vy=A.y-C.y;
+ const Bcoef=2*(vx*d.x+vy*d.y), Ccoef=vx*vx+vy*vy-r*r;
+ const disc=Bcoef*Bcoef-4*Ccoef;
+ const t1=(-Bcoef-Math.sqrt(Math.max(0,disc)))/2, t2=(-Bcoef+Math.sqrt(Math.max(0,disc)))/2;
+ const B1={x:A.x+t1*d.x,y:A.y+t1*d.y},B2={x:A.x+t2*d.x,y:A.y+t2*d.y};
+ let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C"),txt(375,458,"b","middle")];
+ if(s>=1)q.push(line(A,{x:A.x+650*d.x,y:A.y+650*d.y},"help",true),arcPath(A.x,A.y,60,-alpha,0),txt(A.x+65,A.y-18,"α"));
+ if(s>=2)q.push(circle(C,r,"help",true),txt(540,105,"k(C; a)"));
+ if(s>=3)q.push(pt(B1,"B₁","final"),pt(B2,"B₂","final"));
+ if(s>=4)q.push(line(A,B1,"final"),line(B1,C,"final"),line(A,B2,"final"),line(B2,C,"final")); return svg(q);
+};
+function baseCircleHeight(centerSide="C"){
+ return (s)=>{
+  const {B,C}=baseSetup(6), y=160, r=425;
+  const cent=centerSide==="C"?C:B;
+  const xs=intersectCircleHorizontal(cent.x,cent.y,r,y);
+  const A1={x:xs[0],y},A2={x:xs[1],y}; let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+  if(s>=1)q.push(line({x:60,y},{x:760,y},"help",true),txt(70,y-14,"p ∥ BC, vzdálenost vₐ"));
+  if(s>=2)q.push(circle(cent,r,"help",true));
+  if(s>=3){q.push(pt(A1,"A₁","final")); if(A2.x<760)q.push(pt(A2,"A₂","final"))}
+  if(s>=4){q.push(line(A1,B,"final"),line(A1,C,"final")); if(A2.x<760){q.push(line(A2,B,"final"),line(A2,C,"final"))}}
+  return svg(q);
+ }
+}
+renderers.baseCircleHeight=baseCircleHeight("C");
+renderers.baseCircleHeightB=baseCircleHeight("B");
+
+renderers.baseSideMedian=(s)=>{
+ const {B,C,M}=baseSetup(6), rM=382.5,rC=425;
+ // intersect two circles
+ const D=C.x-M.x, aa=(rM*rM-rC*rC+D*D)/(2*D), h=Math.sqrt(Math.max(0,rM*rM-aa*aa));
+ const A={x:M.x+aa,y:M.y-h};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(pt(M,"M"),txt(M.x,530,"střed BC","middle"));
+ if(s>=2)q.push(circle(M,rM,"help",true),txt(255,125,"k₁(M; tₐ)"));
+ if(s>=3)q.push(circle(C,rC,"help",true),txt(580,125,"k₂(C; b)"));
+ if(s>=4)q.push(pt(A,"A","final"),line(A,B,"final"),line(A,C,"final"),line(A,M,"help",true));
+ return svg(q);
+};
+renderers.baseRayHeight=(s)=>{
+ const {B,C}=baseSetup(6), beta=50*Math.PI/180, y=160;
+ const t=(B.y-y)/Math.sin(beta),A={x:B.x+t*Math.cos(beta),y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(line(B,{x:B.x+520*Math.cos(beta),y:B.y-520*Math.sin(beta)},"help",true),arcPath(B.x,B.y,70,-beta,0),txt(190,455,"β"));
+ if(s>=2)q.push(line({x:60,y},{x:760,y},"help",true),txt(70,y-14,"p ∥ BC"));
+ if(s>=3)q.push(pt(A,"A","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"));
+ return svg(q);
+};
+function angleCircleBase(alphaDeg=74){
+ const {B,C,M}=baseSetup(6), alpha=alphaDeg*Math.PI/180;
+ const chord=C.x-B.x,R=chord/(2*Math.sin(alpha)),d=chord/(2*Math.tan(alpha));
+ const O={x:M.x,y:B.y+d};
+ return {B,C,M,O,R};
+}
+renderers.baseAngleHeight=(s)=>{
+ const {B,C,O,R}=angleCircleBase(74), y=160;
+ const dx=Math.sqrt(Math.max(0,R*R-(y-O.y)*(y-O.y))),A1={x:O.x-dx,y},A2={x:O.x+dx,y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(circle(O,R,"help",true),txt(70,100,"oblouk pro ∠A = α"));
+ if(s>=2)q.push(line({x:60,y},{x:760,y},"help",true),txt(70,y-14,"p ∥ BC, vzdálenost vₐ"));
+ if(s>=3){q.push(pt(A1,"A₁","final")); if(Math.abs(A2.x-A1.x)>12)q.push(pt(A2,"A₂","final"))}
+ if(s>=4){q.push(line(A1,B,"final"),line(A1,C,"final")); if(Math.abs(A2.x-A1.x)>12)q.push(line(A2,B,"final"),line(A2,C,"final"))}
+ return svg(q);
+};
+renderers.baseRayMedian=(s)=>{
+ const {B,C,M}=baseSetup(6), beta=50*Math.PI/180,r=382.5;
+ const d={x:Math.cos(beta),y:-Math.sin(beta)}, vx=B.x-M.x,vy=B.y-M.y;
+ const bb=2*(vx*d.x+vy*d.y),cc=vx*vx+vy*vy-r*r;
+ const disc=bb*bb-4*cc, t=(-bb+Math.sqrt(Math.max(0,disc)))/2;
+ const A={x:B.x+t*d.x,y:B.y+t*d.y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=0)q.push(pt(M,"M"));
+ if(s>=1)q.push(line(B,{x:B.x+520*d.x,y:B.y+520*d.y},"help",true),arcPath(B.x,B.y,70,-beta,0),txt(190,455,"β"));
+ if(s>=2)q.push(circle(M,r,"help",true),txt(300,110,"k(M; tₐ)"));
+ if(s>=3)q.push(pt(A,"A","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"),line(A,M,"help",true));
+ return svg(q);
+};
+renderers.baseAngleMedian=(s)=>{
+ const {B,C,M,O,R}=angleCircleBase(74),r=348.5;
+ // circle-circle intersections
+ const D=Math.hypot(M.x-O.x,M.y-O.y), aa=(R*R-r*r+D*D)/(2*D), h=Math.sqrt(Math.max(0,R*R-aa*aa));
+ const xm=O.x+aa*(M.x-O.x)/D, ym=O.y+aa*(M.y-O.y)/D;
+ const A1={x:xm+h*-(M.y-O.y)/D,y:ym+h*(M.x-O.x)/D};
+ const A2={x:xm-h*-(M.y-O.y)/D,y:ym-h*(M.x-O.x)/D};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=0)q.push(pt(M,"M"));
+ if(s>=1)q.push(circle(O,R,"help",true),txt(70,100,"oblouk pro ∠A = α"));
+ if(s>=2)q.push(circle(M,r,"help",true),txt(310,130,"k(M; tₐ)"));
+ if(s>=3){ if(A1.y<500)q.push(pt(A1,"A₁","final")); if(A2.y<500)q.push(pt(A2,"A₂","final"))}
+ if(s>=4){ [A1,A2].filter(A=>A.y<500).forEach(A=>q.push(line(A,B,"final"),line(A,C,"final"))); }
+ return svg(q);
+};
+function tangentDemoGeometry(){
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},H={x:280,y:450}; const S=mid(A,C), thR=dist(A,C)/2; return {A,B,C,H,S,thR};
+}
+renderers.sideAngleHeightAlpha=(s)=>{
+ const {A,B,C,H,S,thR}=tangentDemoGeometry(); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=1)q.push(circle(A,dist(A,H),"help",true),txt(A.x+20,A.y+145,"k(A; vₐ)"));
+ if(s>=2)q.push(pt(S,"S"),circle(S,thR,"help",true),pt(H,"H","final"),line(C,H,"help"),rightMark(H,16,"help","ur"));
+ if(s>=3)q.push(line(A,B,"help",true),arcPath(A.x,A.y,55,Math.atan2(C.y-A.y,C.x-A.x),Math.atan2(B.y-A.y,B.x-A.x),"help"));
+ if(s>=4)q.push(pt(B,"B","final"),line(A,B,"final"),line(B,C,"final"),line(A,C,"final")); return svg(q);
+};
+renderers.sideAngleHeightBeta=(s)=>{
+ const {A,B,C,H,S,thR}=tangentDemoGeometry(); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=1)q.push(circle(A,dist(A,H),"help",true));
+ if(s>=2)q.push(pt(S,"S"),circle(S,thR,"help",true),pt(H,"H","final"),line(C,H,"help"),rightMark(H,16,"help","ur"));
+ if(s>=3)q.push(line(A,B,"help",true),arcPath(B.x,B.y,50,Math.atan2(A.y-B.y,A.x-B.x),0,"help"));
+ if(s>=4)q.push(pt(B,"B","final"),line(A,B,"final"),line(B,C,"final"),line(A,C,"final")); return svg(q);
+};
+renderers.sideAngleMedianAlpha=(s)=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},N=mid(A,C),M=mid(B,C); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=0)q.push(line(A,B,"help",true),arcPath(A.x,A.y,55,Math.atan2(C.y-A.y,C.x-A.x),Math.atan2(B.y-A.y,B.x-A.x),"help"));
+ if(s>=1)q.push(pt(N,"N"));
+ if(s>=2)q.push(line(N,M,"help",true),txt(N.x+20,N.y+35,"p ∥ AB"));
+ if(s>=3)q.push(circle(A,dist(A,M),"help",true),pt(M,"M","final"));
+ if(s>=4)q.push(pt(B,"B","final"),line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),line(A,M,"help",true)); return svg(q);
+};
+renderers.sideAngleMedianBetaArc=(s)=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},M=mid(B,C),Cp={x:2*A.x-C.x,y:2*A.y-C.y},cc=circumcircle3(A,B,C); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=1)q.push(circle(cc.O,cc.R,"help",true),txt(85,85,"oblouk pro ∠ABC = β"));
+ if(s>=2)q.push(pt(Cp,"C′"),circle(Cp,2*dist(A,M),"help",true));
+ if(s>=3)q.push(pt(B,"B","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),pt(M,"M"),line(A,M,"help",true)); return svg(q);
+};
+renderers.sideAngleMedianGamma=(s)=>{
+ const A={x:280,y:130},B={x:160,y:450},C={x:640,y:450},M=mid(B,C); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=1)q.push(line(C,B,"help",true),arcPath(C.x,C.y,50,Math.PI,Math.atan2(A.y-C.y,A.x-C.x),"help"));
+ if(s>=2)q.push(circle(A,dist(A,M),"help",true),pt(M,"M","final"));
+ if(s>=3)q.push(pt(B,"B","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),line(A,M,"help",true)); return svg(q);
+};
+renderers.baseHeightMedianB=(s)=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:350,y:160},N=mid(A,C); let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(line({x:60,y:N.y},{x:760,y:N.y},"help",true),txt(70,N.y-12,"p ∥ BC, vzdálenost vₐ/2"));
+ if(s>=2)q.push(circle(B,dist(B,N),"help",true),pt(N,"N","final"));
+ if(s>=3)q.push(pt(A,"A","final"),line(C,A,"help"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final"),line(B,N,"help",true)); return svg(q);
+};
+renderers.sideHeightMedianA=(s)=>{
+ const {A,B,C,H,S,thR}=tangentDemoGeometry(),M=mid(B,C); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C")];
+ if(s>=1)q.push(circle(A,dist(A,H),"help",true),circle(S,thR,"help",true),pt(H,"H"),line(C,H,"help"),rightMark(H,16,"help","ur"));
+ if(s>=2)q.push(circle(A,dist(A,M),"help",true),pt(M,"M","final"));
+ if(s>=3)q.push(pt(B,"B","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),line(A,M,"help",true)); return svg(q);
+};
+renderers.sideHeightMedianB=(s)=>{
+ const {A,B,C,H,S,thR}=tangentDemoGeometry(),N=mid(A,C); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C"),pt(N,"N")];
+ if(s>=1)q.push(circle(A,dist(A,H),"help",true),circle(S,thR,"help",true),pt(H,"H"),line(C,H,"help"),rightMark(H,16,"help","ur"));
+ if(s>=2)q.push(circle(N,dist(N,B),"help",true));
+ if(s>=3)q.push(pt(B,"B","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),line(B,N,"help",true)); return svg(q);
+};
+renderers.sideHeightMedianC=(s)=>{
+ const {A,B,C,H,S,thR}=tangentDemoGeometry(),N=mid(A,C),P=mid(A,B); let q=[line(A,C,"given"),pt(A,"A"),pt(C,"C"),pt(N,"N")];
+ if(s>=1)q.push(circle(A,dist(A,H),"help",true),circle(S,thR,"help",true),pt(H,"H"),line(C,H,"help"),rightMark(H,16,"help","ur"));
+ if(s>=2)q.push(line({x:70,y:N.y},{x:730,y:N.y},"help",true),txt(70,N.y-12,"p′ ∥ BC"));
+ if(s>=3)q.push(circle(C,dist(C,P),"help",true),pt(P,"P","final"));
+ if(s>=4)q.push(pt(B,"B","final"),line(A,B,"help"));
+ if(s>=5)q.push(line(A,B,"final"),line(B,C,"final"),line(A,C,"final"),line(C,P,"help",true)); return svg(q);
+};
+renderers.baseTwoMediansBC=(s)=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:394,y:170},M=mid(B,C),G={x:(A.x+B.x+C.x)/3,y:(A.y+B.y+C.y)/3}; let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(circle(B,dist(B,G),"help",true),circle(C,dist(C,G),"help",true),txt(120,120,"poloměry 2/3·t_b a 2/3·t_c"));
+ if(s>=2)q.push(pt(G,"G","final"));
+ if(s>=3)q.push(pt(M,"M"));
+ if(s>=4)q.push(line(M,A,"help",true),pt(A,"A","final"),txt(G.x+12,G.y-15,"AG = 2·GM"));
+ if(s>=5)q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final")); return svg(q);
+};
+renderers.baseMedianAandB=(s)=>{
+ const B={x:120,y:500},C={x:630,y:500},A={x:345,y:145},M=mid(B,C),P=mid(M,C),N=mid(A,C); let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C"),pt(M,"M")];
+ if(s>=1)q.push(pt(P,"P"),line(M,C,"help",true));
+ if(s>=2)q.push(circle(P,dist(P,N),"help",true),txt(P.x-80,P.y-65,"k₁(P; tₐ/2)"));
+ if(s>=3)q.push(circle(B,dist(B,N),"help",true),pt(N,"N","final"));
+ if(s>=4)q.push(pt(A,"A","final"),line(C,A,"help"));
+ if(s>=5)q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final"),line(A,M,"help",true),line(B,N,"help",true)); return svg(q);
+};
+
+renderers.baseHeightMedian=(s)=>{
+ const {B,C,M}=baseSetup(6), y=160,r=425;
+ const dx=Math.sqrt(r*r-(y-M.y)*(y-M.y)),A1={x:M.x-dx,y},A2={x:M.x+dx,y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=0)q.push(pt(M,"M"));
+ if(s>=1)q.push(line({x:60,y},{x:760,y},"help",true),txt(70,y-14,"p ∥ BC"));
+ if(s>=2)q.push(circle(M,r,"help",true),txt(300,105,"k(M; tₐ)"));
+ if(s>=3)q.push(pt(A1,"A₁","final"),pt(A2,"A₂","final"));
+ if(s>=4){q.push(line(A1,B,"final"),line(A1,C,"final"),line(A2,B,"final"),line(A2,C,"final"))}
+ return svg(q);
+};
+renderers.threeMedians=(s)=>{
+ const C={x:380,y:90}, S={x:380,y:330}, T={x:380,y:250}, Tp={x:380,y:410};
+ const r1=270, r2=230;
+ const D=Math.hypot(Tp.x-T.x,Tp.y-T.y);
+ const aa=(r1*r1-r2*r2+D*D)/(2*D);
+ const h=Math.sqrt(Math.max(0,r1*r1-aa*aa));
+ const xm=T.x+aa*(Tp.x-T.x)/D, ym=T.y+aa*(Tp.y-T.y)/D;
+ const B={x:xm+h,y:ym};
+ const A={x:2*S.x-B.x, y:2*S.y-B.y};
+ let q=[];
+ if(s>=0){
+   q.push(line(C,S,"given"),pt(C,"C"),pt(S,"S"),txt(405,215,"t_c = CS"));
+ }
+ if(s>=1){
+   q.push(pt(T,"T"),pt(Tp,"T′"),line(C,{x:380,y:545},"help",true),txt(405,285,"ST = 1/3 · t_c"),txt(405,390,"ST′ = ST"));
+ }
+ if(s>=2){
+   q.push(circle(T,r1,"help",true),txt(90,155,"k₁(T; 2/3 · t_b)"));
+ }
+ if(s>=3){
+   q.push(circle(Tp,r2,"help",true),txt(485,525,"k₂(T′; 2/3 · t_a)"));
+ }
+ if(s>=4){
+   q.push(pt(B,"B","final"),pt(A,"A","final"),line(A,B,"help",true),txt(350,305,"S je střed AB","middle"));
+ }
+ if(s>=5){
+   q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final"));
+ }
+ return svg(q);
+};
+renderers.circumTwoSides=(s)=>{
+ const O={x:400,y:305},R=230;
+ const B={x:190,y:400},C={x:610,y:400};
+ const r2=350;
+ // intersection main circle with circle centered C
+ const D=Math.hypot(C.x-O.x,C.y-O.y), aa=(R*R-r2*r2+D*D)/(2*D), h=Math.sqrt(Math.max(0,R*R-aa*aa));
+ const xm=O.x+aa*(C.x-O.x)/D,ym=O.y+aa*(C.y-O.y)/D;
+ const A={x:xm-h*(C.y-O.y)/D,y:ym+h*(C.x-O.x)/D};
+ let q=[];
+ if(s>=0)q.push(circle(O,R,"given"),pt(O,"O"),txt(430,315,"R"));
+ if(s>=1)q.push(line(B,C,"given"),pt(B,"B"),pt(C,"C"),txt(400,425,"a","middle"));
+ if(s>=2)q.push(circle(C,r2,"help",true),txt(610,145,"k₂(C; b)"));
+ if(s>=3)q.push(pt(A,"A","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(A,C,"final"),line(B,C,"final"));
+ return svg(q);
+};
+renderers.circumAngles=(s)=>{
+ const O={x:400,y:300},R=230;
+ const deg=[-90,30,150].map(d=>d*Math.PI/180);
+ const A={x:O.x+R*Math.cos(deg[0]),y:O.y+R*Math.sin(deg[0])};
+ const B={x:O.x+R*Math.cos(deg[1]),y:O.y+R*Math.sin(deg[1])};
+ const C={x:O.x+R*Math.cos(deg[2]),y:O.y+R*Math.sin(deg[2])}; let q=[];
+ q.push(circle(O,R,"given"),pt(O,"O"));
+ if(s>=1)q.push(txt(85,75,"α = 180° − β − γ"));
+ if(s>=2)q.push(line(O,A,"help"),line(O,B,"help"),line(O,C,"help"),arcPath(O.x,O.y,80,deg[0],deg[1]),txt(485,270,"2γ"));
+ if(s>=3)q.push(pt(A,"A","final"),pt(B,"B","final"),pt(C,"C","final"));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(C,A,"final"));
+ return svg(q);
+};
+renderers.inAngles=(s)=>{
+ const I={x:400,y:305},r=120;
+ const ds=[-90,40,155].map(d=>d*Math.PI/180);
+ const T=ds.map(a=>({x:I.x+r*Math.cos(a),y:I.y+r*Math.sin(a)}));
+ const tangent=(p,a,L=400)=>{const d={x:-Math.sin(a),y:Math.cos(a)};return [{x:p.x-d.x*L,y:p.y-d.y*L},{x:p.x+d.x*L,y:p.y+d.y*L}]}
+ const Ls=T.map((p,i)=>tangent(p,ds[i]));
+ function inter(l1,l2){const [p,p2]=l1,[q,q2]=l2;const r1={x:p2.x-p.x,y:p2.y-p.y},s1={x:q2.x-q.x,y:q2.y-q.y};const den=r1.x*s1.y-r1.y*s1.x;const t=((q.x-p.x)*s1.y-(q.y-p.y)*s1.x)/den;return{x:p.x+t*r1.x,y:p.y+t*r1.y}}
+ const A=inter(Ls[0],Ls[1]),B=inter(Ls[1],Ls[2]),C=inter(Ls[2],Ls[0]); let q=[circle(I,r,"given"),pt(I,"I")];
+ if(s>=1)q.push(txt(70,70,"α = 180° − β − γ"));
+ if(s>=2)T.forEach((t,i)=>{q.push(line(I,t,"help"));q.push(pt(t,`T${i+1}`))});
+ if(s>=3)Ls.forEach(l=>q.push(line(l[0],l[1],"help")));
+ if(s>=4){q.push(pt(A,"A","final"),pt(B,"B","final"),pt(C,"C","final"),line(A,B,"final"),line(B,C,"final"),line(C,A,"final"))}
+ return svg(q);
+};
+renderers.inSideAngle=(s)=>{
+ const B={x:140,y:470},C={x:650,y:470},beta=50*Math.PI/180,r=118;
+ const dir={x:Math.cos(beta),y:-Math.sin(beta)};
+ const I={x:B.x+r/Math.tan(beta/2),y:B.y-r};
+ const D={x:(I.x+C.x)/2,y:(I.y+C.y)/2},Rci=Math.hypot(C.x-I.x,C.y-I.y)/2;
+ // intersection circles center I r and D Rci => tangent points
+ const dx=D.x-I.x,dy=D.y-I.y,dist=Math.hypot(dx,dy),aa=(r*r-Rci*Rci+dist*dist)/(2*dist),h=Math.sqrt(Math.max(0,r*r-aa*aa));
+ const xm=I.x+aa*dx/dist,ym=I.y+aa*dy/dist;
+ const T1={x:xm+h*-dy/dist,y:ym+h*dx/dist},T2={x:xm-h*-dy/dist,y:ym-h*dx/dist};
+ const T=T1.y<I.y?T1:T2;
+ // line CT with ray B
+ const den=dir.x*(T.y-C.y)-dir.y*(T.x-C.x);
+ const tt=((C.x-B.x)*(T.y-C.y)-(C.y-B.y)*(T.x-C.x))/den;
+ const A={x:B.x+tt*dir.x,y:B.y+tt*dir.y};
+ let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=0)q.push(line(B,{x:B.x+550*dir.x,y:B.y+550*dir.y},"help",true),arcPath(B.x,B.y,65,-beta,0),txt(195,435,"β"));
+ if(s>=1)q.push(line(B,{x:B.x+420*Math.cos(beta/2),y:B.y-420*Math.sin(beta/2)},"help",true),txt(250,400,"osa úhlu"));
+ if(s>=2)q.push(line({x:60,y:I.y},{x:760,y:I.y},"help",true),pt(I,"I"));
+ if(s>=3)q.push(circle(I,r,"given"));
+ if(s>=4)q.push(circle(D,Rci,"help",true),pt(T,"T"),line(C,T,"help"));
+ if(s>=5)q.push(pt(A,"A","final"),line(A,B,"final"),line(A,C,"final"),line(B,C,"final"));
+ return svg(q);
+};
+renderers.circumSideHeight=(s)=>{
+ const O={x:400,y:300},R=230;
+ const yBC=390,half=Math.sqrt(R*R-(yBC-O.y)*(yBC-O.y)),B={x:400-half,y:yBC},C={x:400+half,y:yBC};
+ const y=175,dx=Math.sqrt(Math.max(0,R*R-(y-O.y)*(y-O.y))),A1={x:O.x-dx,y},A2={x:O.x+dx,y}; let q=[];
+ q.push(circle(O,R,"given"),pt(O,"O"));
+ if(s>=1)q.push(line(B,C,"given"),pt(B,"B"),pt(C,"C"));
+ if(s>=2)q.push(line({x:60,y},{x:760,y},"help",true),txt(70,y-14,"p ∥ BC"));
+ if(s>=3)q.push(pt(A1,"A₁","final"),pt(A2,"A₂","final"));
+ if(s>=4)q.push(line(A1,B,"final"),line(A1,C,"final"),line(A2,B,"final"),line(A2,C,"final"));
+ return svg(q);
+};
+
+renderers.twoSidesHeightOpp=(s)=>{
+ const A={x:400,y:155}, y=455, rC=382.5, rB=340;
+ const xB=Math.sqrt(Math.max(0,rB*rB-(y-A.y)*(y-A.y)));
+ const xC=Math.sqrt(Math.max(0,rC*rC-(y-A.y)*(y-A.y)));
+ const B1={x:A.x-xB,y},B2={x:A.x+xB,y},C1={x:A.x-xC,y},C2={x:A.x+xC,y}; let q=[pt(A,"A")];
+ if(s>=0){q.push(line({x:65,y},{x:735,y},"help",true),line(A,{x:A.x,y},"help",true),txt(A.x+12,315,"vₐ"));}
+ if(s>=1)q.push(circle(A,rB,"help",true),pt(B1,"B₁"),pt(B2,"B₂"),txt(95,120,"k₁(A;c)"));
+ if(s>=2)q.push(circle(A,rC,"help",true),pt(C1,"C₁"),pt(C2,"C₂"),txt(585,120,"k₂(A;b)"));
+ if(s>=3)q.push(line(B1,C2,"final"),line(A,B1,"final"),line(A,C2,"final"));
+ if(s>=4)q.push(txt(400,540,"Další přípustné dvojice vzniknou volbou ostatních průsečíků.","middle"));
+ return svg(q);
+};
+renderers.twoSidesMedianOpp=(s)=>{
+ const A={x:265,y:155},D={x:535,y:445},M={x:400,y:300},rA=315,rD=350;
+ const dx=D.x-A.x,dy=D.y-A.y,dist=Math.hypot(dx,dy),aa=(rA*rA-rD*rD+dist*dist)/(2*dist),h=Math.sqrt(Math.max(0,rA*rA-aa*aa));
+ const xm=A.x+aa*dx/dist,ym=A.y+aa*dy/dist;
+ const B={x:xm+h*-dy/dist,y:ym+h*dx/dist}; const C={x:2*M.x-B.x,y:2*M.y-B.y}; let q=[];
+ if(s>=0)q.push(line(A,D,"given"),pt(A,"A"),pt(D,"D"),txt(400,285,"AD = 2tₐ","middle"));
+ if(s>=1)q.push(circle(A,rA,"help",true),circle(D,rD,"help",true),pt(B,"B","final"));
+ if(s>=2)q.push(pt(M,"M"),line(A,M,"help"),txt(415,245,"AM=tₐ"));
+ if(s>=3)q.push(pt(C,"C","final"),line(B,C,"help",true));
+ if(s>=4)q.push(line(A,B,"final"),line(B,C,"final"),line(C,A,"final"));
+ return svg(q);
+};
+renderers.uuu=(s)=>{
+ const B1={x:115,y:455},C1={x:365,y:455},A1={x:235,y:245};
+ const B2={x:420,y:455},C2={x:745,y:455},A2={x:576,y:182}; let q=[];
+ if(s>=0)q.push(txt(400,80,"α + β + γ = 180°","middle"));
+ if(s>=1)q.push(line(A1,B1,"final"),line(B1,C1,"final"),line(C1,A1,"final"),pt(A1,"A"),pt(B1,"B"),pt(C1,"C"));
+ if(s>=2)q.push(line(A2,B2,"help"),line(B2,C2,"help"),line(C2,A2,"help"),txt(582,520,"stejné úhly, jiná velikost","middle"));
+ if(s>=3)q.push(txt(400,565,"→ nekonečně mnoho podobných trojúhelníků","middle"));
+ return svg(q);
+};
+renderers.dependentCircum=(s)=>{
+ const O={x:400,y:305},R=230,B={x:205,y:427},C={x:595,y:427};
+ const As=[{x:400,y:75},{x:272,y:114},{x:528,y:114}]; let q=[];
+ if(s>=0)q.push(circle(O,R,"given"),pt(O,"O"));
+ if(s>=1)q.push(line(B,C,"given"),pt(B,"B"),pt(C,"C"));
+ if(s>=2)q.push(arcPath(O.x,O.y,R,-2.60,-0.54,"help"),txt(400,95,"A se může pohybovat po oblouku","middle"));
+ if(s>=3)As.forEach((A,i)=>{q.push(pt(A,`A${i+1}`,"final"),line(A,B,"final"),line(A,C,"final"));});
+ if(s>=4)q.push(txt(400,560,"podmínka: a = 2R · sin α","middle"));
+ return svg(q);
+};
+renderers.heightsToAngles=(s)=>{
+ const {B,C}=baseSetup(6), beta=44*Math.PI/180,gamma=39*Math.PI/180;
+ const d1={x:Math.cos(beta),y:-Math.sin(beta)},d2={x:-Math.cos(gamma),y:-Math.sin(gamma)};
+ const den=d1.x*d2.y-d1.y*d2.x, dx=C.x-B.x;
+ const t=dx*d2.y/den,A={x:B.x+t*d1.x,y:B.y+t*d1.y}; let q=[line(B,C,"given"),pt(B,"B"),pt(C,"C")];
+ if(s>=1)q.push(`<rect x="80" y="80" width="180" height="120" fill="none" stroke="#e99800" stroke-width="3"/><path d="M80 200 L260 200 L260 80" fill="none" stroke="#e99800" stroke-width="3"/>`,txt(170,225,"sin β = v_c / a","middle"));
+ if(s>=2)q.push(`<rect x="540" y="80" width="180" height="120" fill="none" stroke="#e99800" stroke-width="3"/><path d="M540 200 L720 200 L720 80" fill="none" stroke="#e99800" stroke-width="3"/>`,txt(630,225,"sin γ = v_b / a","middle"));
+ if(s>=3)q.push(line(B,{x:B.x+500*d1.x,y:B.y+500*d1.y},"help",true),line(C,{x:C.x+500*d2.x,y:C.y+500*d2.y},"help",true));
+ if(s>=4)q.push(pt(A,"A","final"),line(A,B,"final"),line(A,C,"final"));
+ return svg(q);
+};
+
+renderFilters(); renderAll();
+</script>
+</body>
+</html>

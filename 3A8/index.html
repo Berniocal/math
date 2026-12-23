@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3A8 – matematika</title>
+<style>
+:root{
+  --bg:#f5f7fb;
+  --card:#ffffff;
+  --ink:#172033;
+  --muted:#64748b;
+  --line:#dbe2ea;
+  --accent:#315efb;
+  --soft:#eef3ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+.wrap{
+  width:min(980px,calc(100% - 32px));
+  margin:0 auto;
+  padding:54px 0 70px;
+}
+header{margin-bottom:28px}
+.eyebrow{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:999px;
+  background:var(--soft);
+  color:#2448bd;
+  font-size:12px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+h1{
+  margin:12px 0 8px;
+  font-size:clamp(32px,6vw,52px);
+  line-height:1.05;
+}
+.intro{
+  margin:0;
+  max-width:650px;
+  color:var(--muted);
+  font-size:17px;
+  line-height:1.6;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.card{
+  display:block;
+  min-height:170px;
+  padding:22px;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:var(--card);
+  color:inherit;
+  text-decoration:none;
+  box-shadow:0 4px 18px rgba(15,23,42,.04);
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.card:hover{
+  transform:translateY(-2px);
+  border-color:#9fb2ff;
+  box-shadow:0 10px 28px rgba(15,23,42,.08);
+}
+.icon{
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  margin-bottom:17px;
+  border-radius:12px;
+  background:var(--soft);
+  color:#2448bd;
+  font-size:22px;
+  font-weight:900;
+}
+.card h2{
+  margin:0 0 7px;
+  font-size:20px;
+}
+.card p{
+  margin:0;
+  color:var(--muted);
+  line-height:1.5;
+  font-size:14px;
+}
+.open{
+  display:inline-block;
+  margin-top:16px;
+  color:var(--accent);
+  font-weight:800;
+  font-size:14px;
+}
+footer{
+  margin-top:28px;
+  color:var(--muted);
+  font-size:13px;
+  text-align:center;
+}
+@media(max-width:650px){
+  .wrap{width:min(100% - 22px,980px);padding:30px 0 90px}
+  header{margin-bottom:20px}
+  .grid{grid-template-columns:1fr;gap:11px}
+  .card{min-height:auto;padding:18px}
+  .icon{margin-bottom:13px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="eyebrow">3A8 · matematika</span>
+    <h1>Matematika 3A8</h1>
+    <p class="intro">Vyber si téma. Najdeš zde přehledné výklady, vzorově řešené příklady a interaktivní procvičování.</p>
+  </header>
+
+  <section class="grid" aria-label="Materiály">
+    <a class="card" href="trojuhelniky.html">
+      <div class="icon">△</div>
+      <h2>1. Konstrukce trojúhelníků</h2>
+      <p>Atlas konstrukcí trojúhelníků s náčrtky, postupem a zápisem konstrukce.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+
+    <a class="card" href="ctyruhelniky.html">
+      <div class="icon">▱</div>
+      <h2>2. Konstrukce čtyřúhelníků</h2>
+      <p>Atlas konstrukcí čtyřúhelníků krok po kroku.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+
+    <a class="card" href="mnoziny.html">
+      <div class="icon">⌖</div>
+      <h2>3. Množiny bodů daných vlastností</h2>
+      <p>Přehled základních množin bodů a jejich využití v konstrukčních úlohách.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+
+    <a class="card" href="zaklady.html">
+      <div class="icon">∠</div>
+      <h2>4. Základní konstrukce</h2>
+      <p>Konstrukce úhlů, dělení a změna délky úsečky pomocí pravítka a kružítka.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+
+    <a class="card" href="mnoziny-ulohy.html">
+      <div class="icon">◎</div>
+      <h2>5. Procvičování množin bodů</h2>
+      <p>18 úloh s grafickým řešením, vysvětlením a konstrukcí krokovanou přímo v obrázku.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+
+    <a class="card" href="mnoziny-cviceni-3.html">
+      <div class="icon">③</div>
+      <h2>6. Množiny bodů – cvičení 3</h2>
+      <p>17 konstrukčních úloh s úplným postupem a krokovanou grafickou konstrukcí.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+    <a class="card" href="zavislost-velicin.html">
+      <div class="icon">↗</div>
+      <h2>7. Závislost veličin</h2>
+      <p>Zápis, tabulky, interaktivní grafy, čtyři vzorové příklady a samostatné procvičování.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+    <a class="card" href="prima-umernost.html">
+      <div class="icon">∝</div>
+      <h2>8. Přímá úměrnost</h2>
+      <p>Definice, koeficient k, tabulky, interaktivní graf, vzorové řešení a procvičování.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+    <a class="card" href="umernosti-procvicovani.html">
+      <div class="icon">⇄</div>
+      <h2>9. Procvičování přímé a nepřímé úměrnosti</h2>
+      <p>Interaktivní kvízy, doplňování tabulek a slovní úlohy. Odpovědi kliknutím nebo zadáním jednoho čísla.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+    <a class="card" href="deleni-mnohoclenu.html">
+      <div class="icon">÷</div>
+      <h2>10. Dělení mnohočlenů</h2>
+      <p>Generátor příkladů s nastavením obtížnosti, automatickým přechodem mezi políčky, kontrolou a písemným postupem řešení.</p>
+      <span class="open">Otevřít →</span>
+    </a>
+  </section>
+
+  <footer>3A8 · matematika</footer>
+</main>
+</body>
+</html>
