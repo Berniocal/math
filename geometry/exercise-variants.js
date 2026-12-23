@@ -4,13 +4,13 @@
  const letters='ABCDEFGIJKLMNPQRUWXYZ'; // H, O, S, T, V retain their geometric roles.
  const factors=[1.2,.8,1.1,.9,1.3,.7,1.5];
  const legacyAngles=[49,73,56,81,67,44,58],angles=[49,73,112,81,137,44,105,58,124,151,67,96];
- const VERSION=1000000, POLYGONS=2*VERSION; // Each released seed band stays immutable.
- const seedOf=s=>/^\d{1,7}$/.test(String(s??''))&&Number(s)>0&&Number(s)<3*VERSION&&Number(s)%VERSION!==0?Number(s):0;
+ const VERSION=1000000, POLYGONS=2*VERSION, SPECIFIED=3*VERSION; // Each released seed band stays immutable.
+ const seedOf=s=>/^\d{1,7}$/.test(String(s??''))&&Number(s)>0&&Number(s)<4*VERSION&&Number(s)%VERSION!==0?Number(s):0;
  const nextSeed=(current,last=0,random=Math.random)=>{
   const prior=new Set([seedOf(current),seedOf(last)].filter(Boolean).map(n=>(n-1)%140));
   const shapes=[seedOf(current),seedOf(last)].filter(Boolean).map(n=>(n%VERSION-1)%7);
-  let n=POLYGONS+1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
-  while(prior.has((n-1)%140)||shapes.includes((n%VERSION-1)%7))n=POLYGONS+(n-POLYGONS)%999999+1;
+  let n=SPECIFIED+1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
+  while(prior.has((n-1)%140)||shapes.includes((n%VERSION-1)%7))n=SPECIFIED+(n-SPECIFIED)%999999+1;
   return n;
  };
  const fmt=n=>Number(n.toFixed(3)).toString().replace('.',',');
@@ -27,7 +27,7 @@
   const flip=i%4,mirrorX=flip===1||flip===3?-1:1,mirrorY=flip>=2?-1:1;
   const sx=legacy||fixedDirection?1:mirrorX,sy=legacy||fixedDirection?1:handed?mirrorX:mirrorY;
   const rotation=freeOrientation&&!fixedDirection?(legacy?[12,-20,7,-12,20,-7,15]:[12,-30,65,-12,90,-40,15])[i%7]*Math.PI/180:0;
-  return {seed,...(seed>POLYGONS?{polygonGeneration:true}:{}),scale:factors[i%factors.length],rotation,names,triangle,sx,sy,hand:sx*sy,legacy};
+  return {seed,...(seed>POLYGONS?{polygonGeneration:true}:{}),...(seed>SPECIFIED?{specifiedGeometry:true}:{}),scale:factors[i%factors.length],rotation,names,triangle,sx,sy,hand:sx*sy,legacy};
  };
  const replaceLetters=(s,v)=>String(s).replace(/[A-Z]/g,c=>v.names[c]||c);
  const endpoints=s=>s.match(/[A-Z](?:_[0-9]+|[₀₁₂₃₄₅₆₇₈₉]+)?[′']?/g)||[];
@@ -129,8 +129,86 @@
   }
   return p;
  }
+ // The pupil must be able to reproduce the input, not guess the position
+ // of a third/fourth vertex. Build the coordinates FROM the stated sizes.
+ function specifiedPolygon(p,i=0){
+  const match=/^(axis|cen|pos|rot|hom)-(triangle|quadrilateral|triangle-target)$/.exec(p.id);
+  const basic=/^bas-(altitude|median|midline|incircle|circumcircle(?:-right|-obtuse)?)$/.test(p.id);
+  const inscribed=p.id==='hom-inscribed-square';
+  if(!match&&!basic&&!inscribed)return p;
+  const n=i%7,k=Math.floor(i/7)%3,cm=x=>fmt(x)+' cm',angle=[60,70,50][k];
+  const triangle=(c,a,b)=>{
+   const x=(b*b+c*c-a*a)/(2*c),y=Math.sqrt(Math.max(0,b*b-x*x));return [[0,0],[c,0],[x,y]];
+  };
+  const at=(d,deg)=>[d*Math.cos(deg*Math.PI/180),d*Math.sin(deg*Math.PI/180)];
+  const sum=(a,b)=>a.map((x,j)=>x+b[j]);
+  const replace=(name,dimensions)=>{
+   const namePattern=match?.[2]==='quadrilateral'?/(?:čtyřúhelník) ABCD(?: se stranou AB dlouhou [\d,]+ cm)?/:/(?:různostranný |ostroúhlý |tupoúhlý |pravoúhlý )?trojúhelník ABC(?: se stranou (?:AB|BC|AC) dlouhou [\d,]+ cm(?: a pravým úhlem při vrcholu A)?)?/;
+   const body=p.prompt.replace(namePattern,name),stop=body.indexOf('. ');
+   if(stop<0)return {...p,prompt:body+' '+dimensions};
+   return {...p,prompt:body.slice(0,stop+1)+' '+dimensions+' '+body.slice(stop+2)};
+  };
+  if(basic){
+   const key=p.key,kind=key==='circumcircle-right'?2:key==='circumcircle-obtuse'?1:key==='circumcircle'?[0,3,4][n%3]:n;
+   const a=6,b=kind===2?6:kind===4?6:kind===1?3.5:kind===5?4:kind===6?Math.sqrt(18):[5,4.8,5.4][k];
+   let c=kind===2?4.5:kind===4?6:kind===1?3.5:kind===5?4:kind===6?Math.sqrt(18):kind===3?b:[4.5,5,4.8][k];
+   let coords,type,dimensions;
+   if(kind===2){type='pravoúhlý';if(key==='circumcircle-right'){coords={A:{x:-3,y:-2},B:{x:-3,y:2.5},C:{x:3,y:-2}};dimensions='Strana <i>b</i> měří 6 cm, strana <i>c</i> měří 4,5 cm a při vrcholu A je pravý úhel.';}else{coords={A:{x:-3,y:-2.7},B:{x:-3,y:1.8},C:{x:3,y:1.8}};dimensions='Strana <i>a</i> měří 6 cm, strana <i>c</i> měří 4,5 cm a při vrcholu B je pravý úhel.';}}
+   else if(kind===6){coords={A:{x:-3,y:-4.2},B:{x:-3,y:1.8},C:{x:3,y:1.8}};type='pravoúhlý rovnoramenný';dimensions='Odvěsny AB a BC měří 6 cm, při vrcholu B je pravý úhel.';}
+   else{
+    const x=(c*c+a*a-b*b)/(2*a),y=Math.sqrt(c*c-x*x);
+    coords={A:{x:-3+x,y:1.8-y},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
+    type=['ostroúhlý','tupoúhlý','pravoúhlý','rovnoramenný','rovnostranný','tupoúhlý rovnoramenný'][kind];
+    dimensions=kind===4?'Každá jeho strana měří 6 cm.':'Strana <i>a</i> měří '+cm(a)+', strana <i>b</i> měří '+cm(b)+' a strana <i>c</i> měří '+cm(c)+'.';
+   }
+   return {...replace(type+' trojúhelník ABC',dimensions),triangleCoords:coords,shapeType:type};
+  }
+  if(inscribed){
+   const a=6,b=6,c=8,x=(b*b+c*c-a*a)/(2*c),y=Math.sqrt(b*b-x*x);
+   return {...replace('rovnoramenný trojúhelník ABC','Strana <i>c</i> měří 8 cm a obě zbývající strany měří 6 cm.'),triangleCoords:{A:{x:-4,y:2},B:{x:4,y:2},C:{x:-4+x,y:2-y}}};
+  }
+  const [,family,key]=match,quad=key==='quadrilateral',L=family==='hom'?2.5:family==='axis'&&quad?4:3;
+  let points,name,dimensions;
+  if(!quad){
+   let a,b;
+   switch(n){
+    case 0:a=L*.9;b=L*.8;name='ostroúhlý';break;
+    case 1:a=L*.65;b=L*.55;name='tupoúhlý';break;
+    case 2:a=L*1.25;b=L*.75;name='pravoúhlý';break;
+    case 3:a=b=L*[.8,.9,1.1][k];name='rovnoramenný';break;
+    case 4:a=b=L;name='rovnostranný';break;
+    case 5:a=b=L*[.6,.62,.65][k];name='tupoúhlý rovnoramenný';break;
+    case 6:a=L*Math.SQRT2;b=L;name='pravoúhlý rovnoramenný';break;
+   }
+   b=Number(b.toFixed(2));a=n===2||n===6?Math.hypot(L,b):Number(a.toFixed(2));
+   points=triangle(L,a,b);
+   dimensions=n===4?'Každá jeho strana měří '+cm(L)+'.':n===2||n===6?'Strana <i>b</i> měří '+cm(b)+', strana <i>c</i> měří '+cm(L)+' a při vrcholu A je pravý úhel.':'Strana <i>a</i> měří '+cm(a)+', strana <i>b</i> měří '+cm(b)+' a strana <i>c</i> měří '+cm(L)+'.';
+   name+=' trojúhelník ABC';
+  }else{
+   const A0=[0,0],B0=[L,0],b=Number((L*[.6,.8,.9][k]).toFixed(2));let C,D;
+   switch(n){
+    case 0:C=[L,L];D=[0,L];name='čtverec';dimensions='Jeho strana <i>a</i> měří '+cm(L)+'.';break;
+    case 1:C=[L,b];D=[0,b];name='obdélník';dimensions='Strana AB měří '+cm(L)+' a strana BC měří '+cm(b)+'.';break;
+    case 2:D=at(b,angle);C=sum(B0,D);name='kosodélník';dimensions='Strana AB měří '+cm(L)+', strana BC měří '+cm(b)+' a úhel DAB má velikost '+angle+'°.';break;
+    case 3:D=at(L,angle);C=sum(B0,D);name='kosočtverec';dimensions='Jeho strana <i>a</i> měří '+cm(L)+' a úhel DAB má velikost '+angle+'°.';break;
+    case 4:D=[(L-b)/2,L*.6];C=[(L+b)/2,L*.6];name='rovnoramenný lichoběžník';dimensions='Základna AB měří '+cm(L)+', základna CD měří '+cm(b)+' a výška mezi základnami měří '+cm(L*.6)+'.';break;
+    case 5:{
+     D=at(L,90);const mid=at(1,45),d=L*Math.SQRT1_2+Math.sqrt((L*.9)**2-L*L/2);C=mid.map(x=>x*d);name='deltoid';
+     dimensions='Strany AB a AD měří '+cm(L)+', strany BC a CD měří '+cm(L*.9)+' a úhel DAB je pravý.';break;}
+    case 6:D=[0,L*.6];C=[b,L*.6];name='pravoúhlý lichoběžník';dimensions='Základna AB měří '+cm(L)+', základna CD měří '+cm(b)+' a strana AD je kolmá na základny a měří '+cm(L*.6)+'.';break;
+   }
+   points=[A0,B0,C,D];name+=' ABCD';
+  }
+  let x=-4.3,y=-4.2,phi=0;
+  if(family==='pos'){x=-5;y=-1;}
+  if(family==='hom'){x=-3.7;y=-3.75;}
+  if(family==='axis'){x=quad?-L*Math.cos(40*Math.PI/180):-5.3;y=quad?-3-L*Math.sin(40*Math.PI/180):-3;phi=quad?40*Math.PI/180:0;}
+  const cos=Math.cos(phi),sin=Math.sin(phi);let polygonPoints=points.map(([u,v])=>[x+u*cos-v*sin,y+u*sin+v*cos]);
+  if(family==='hom'&&!quad){const [cx,cy]=polygonPoints[2];polygonPoints=polygonPoints.map(([x,y])=>[x-cx,y-cy]);}
+  return {...replace(name,dimensions),shapeType:name.split(' ABC')[0],polygonPoints};
+ }
  function sourceProblem(p,seed,B){
-  const v=spec(p,seed);if(!v)return p;
+  const v=spec(p,seed);if(!v)return specifiedPolygon(p,p.id.endsWith('-quadrilateral')?1:0);
   let source=p;
   if(/^bas-(angle-bisector|midpoint|ratio|extend|shorten)(?:-|$)/.test(p.id)){
    const key=p.key,canonical={midpoint:6,'angle-bisector':68,ratio:'2-3',extend:'3-2',shorten:'2-3'},previous=p.id==='bas-'+key?'bas-'+key+'-'+canonical[key]:p.id;
@@ -151,11 +229,11 @@
    const n=degree;
    source={...source,rotationDegrees:n,prompt:source.prompt.replace(/35°/,n+'°')};
   }
-  if(v.polygonGeneration)source=polygonSource(source,i);
+  if(v.specifiedGeometry)source=specifiedPolygon(source,i);else if(v.polygonGeneration)source=polygonSource(source,i);
   return {...source,variantSpec:v,variantSeed:v.seed};
  }
  function prepare(p,seed,B){
-  let source=sourceProblem(p,seed,B);if(!source.variantSpec)return source;
+  let source=sourceProblem(p,seed,B);if(!source.variantSpec){if(source.polygonPoints||source.triangleCoords){if(/^(axis|cen|pos|rot|hom|circ)-/.test(p.id))return {...source,sketch:B.nativeData(source).exercise.sketch};return {...source,sketch:B.variantSketch(source)};}return source;}
   if(/^(axis|cen|pos|rot|hom|circ)-/.test(p.id))source={...source,sketch:B.nativeData(source).exercise.sketch};
   else if(source.triangleCoords)source={...source,sketch:B.variantSketch(source)};
   return {...source,prompt:text(source.prompt,source.variantSpec)};

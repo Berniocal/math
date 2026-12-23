@@ -183,7 +183,7 @@
    return addP(q,lab+'; '+lab+' – střed úsečky '+edge.name);
   }
   function givenTriangle(){
-   const A=P(-4,2,'A'),B=P(4,2,'B'),C=P(0,-4,'C'),ab=segment(A,B);
+   const t=h.triangleCoords,A=t?P(t.A.x,t.A.y,'A'):P(-4,2,'A'),B=t?P(t.B.x,t.B.y,'B'):P(4,2,'B'),C=t?P(t.C.x,t.C.y,'C'):P(0,-4,'C'),ab=segment(A,B);
    addP(C);const bc=segment(B,C),ac=segment(A,C);return {A,B,C,ab,bc,ac};
   }
   if(['point-enlarge','point-reduce','point-negative'].includes(key)){

@@ -163,7 +163,7 @@ function snap(raw,{grid=true,circle=null,objects=true}={}){
  return {x:raw.x,y:raw.y,kind:'free',hint:''};
 }
 function labelKey(name){return String(name||'').trim().normalize('NFC');}
-function labelGroup(entries,sketch=false){return entries.filter(e=>isSketch(e)===sketch);}
+function labelGroup(entries,sketch=false){return entries.filter(e=>isSketch(e)===sketch&&!(e.exerciseGiven&&e.hidden));}
 function availableLabel(name,used){
  if(!name||!used.has(labelKey(name)))return name;
  for(let n=1;;n++){const suffix='_'+n,candidate=name.slice(0,80-suffix.length)+suffix;if(!used.has(labelKey(candidate)))return candidate;}
@@ -726,6 +726,7 @@ function render(){
   }
   try{renderWithReplayLabels(true);}finally{view=beforeView;}
  }else renderWithReplayLabels(false);
+ positionGivenToggle();
 }
 // Solve positions against the complete construction, not the currently revealed
 // strokes. Keep screen-pixel offsets from each label's geometric anchor; a
@@ -2026,6 +2027,66 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
  }
  for(const [i,z] of R.placeLabels(labels,segments,bounds).entries())labels[i].apply({x:z.x,y:z.y});
 }
+const Given=window.GeometryExerciseGivens;
+let givenGuide=null;
+function positionGivenToggle(){
+ const x=(replaySource||state).exerciseAssignment,node=$('exerciseGivenToggle'),note=noteBy('n1');
+ const enabled=!!(x?.givensAvailable&&note&&(x.mode==='practice'||givenGuide&&replaySource)&&!location.hash.startsWith('#g2='));
+ node.hidden=!enabled||onMobile()&&mobilePage!=='canvas';
+ $('mobileGivenToggle').hidden=!enabled;
+ for(const id of ['exerciseGiven','mobileGiven'])$(id).checked=!!x?.showGivens;
+ if(node.hidden)return;
+ const box=noteFrame(note),w=245;
+ node.style.left=Math.max(8,Math.min(size.w-w-8,onMobile()?12:box.x))+'px';
+ node.style.top=Math.max(8,Math.min(size.h-42,onMobile()&&x.mode==='guide'?8:box.y+box.h+3))+'px';
+}
+function changeGivenUrl(checked){
+ const u=new URL(location.href);if(u.searchParams.has('reseni')||u.searchParams.has('cviceni')){
+  u.searchParams.set('zadane',checked?'1':'0');history.replaceState(null,'',u.href);
+ }
+}
+function toggleExerciseGivens(checked){
+ const assignment=(replaySource||state).exerciseAssignment;
+ if(!assignment?.givensAvailable)return;
+ stopReplayDemo();
+ if(replaySource&&givenGuide){
+  const next=checked?givenGuide.short:givenGuide.full;
+  Object.assign(replaySource,A.scene(next.scene),{construction:clone(next.construction),nextId:next.nextId});
+  replaySource.exerciseAssignment.showGivens=checked;
+  // A fresh start either contains the supplied geometry or animates its creation.
+  replayCursor=0;showReplay(0,{skipDemo:true});changeGivenUrl(checked);
+ }else if(!replaySource&&assignment.mode==='practice'){
+  const source=assignment.givenScene;if(!source||!validData({version:1,nextId:1,...source}))return;
+  finishEdit();abortDrag();cancel(false);
+  const old=historySnapshot();recordConstruction();
+  const ids=new Set([...source.points,...source.objects].map(q=>q.id));
+  const references=q=>[...objectPointIds(q),q.base,q.dep?.a,q.dep?.b,q.dep?.edge,q.dep?.from,q.dep?.vertex,q.dep?.arm].filter(Boolean).map(id=>id.split(':')[0]);
+  const needed=[...state.points,...state.objects].some(q=>!ids.has(q.id)&&references(q).some(id=>ids.has(id)));
+
+  // The added givens are base geometry, not numbered student steps.
+  // Leave the student's own objects and dependencies untouched on both toggles.
+  for(const [key,field] of [['points','p'],['objects','o']]){
+   const items=source[key].map(q=>({...clone(q),...(!checked||q.hidden?{hidden:true}:{hidden:false}),exerciseGiven:true}));
+   state[key]=state[key].filter(q=>!ids.has(q.id));
+   state.construction.base[key]=state.construction.base[key].filter(q=>!ids.has(q.id));
+   if(checked||needed){
+    state[key].push(...items);state.construction.base[key].push(...clone(items));
+   }
+   for(const step of state.construction.steps){step.patch[field]=step.patch[field].filter(q=>!ids.has(q.id));step.patch.r=step.patch.r.filter(id=>!ids.has(id));}
+  }
+  state.construction.steps=state.construction.steps.filter(s=>s.patch.p.length||s.patch.o.length||s.patch.r.length);
+  assignment.showGivens=checked;state.constructionPolicyVersion=12;recordedScene=A.scene(state);
+  addHistory(old);invalidate();saveLocal();refreshUI();render();changeGivenUrl(checked);exerciseEvent();
+ }
+ positionGivenToggle();
+}
+function fullGivenGuide(p,baked){
+ if(!Given.baseIds.has(p.id))return baked;
+ const base=A.scene(baked.construction.base),given={p:base.points.filter(q=>!isSketch(q)),o:base.objects.filter(q=>!isSketch(q)),r:[]};
+ if(!given.p.length&&!given.o.length)return baked;
+ base.points=base.points.filter(isSketch);base.objects=base.objects.filter(isSketch);
+ return {...baked,construction:{base,steps:[{text:p.id==='circ-find-center'?'k':'A, B, C',patch:given},...baked.construction.steps]}};
+}
 const exerciseEvent=()=>{if(typeof window.CustomEvent==='function')window.dispatchEvent(new window.CustomEvent('geometry:exercise',{detail:window.GeometryExerciseBoard.current()}));};
 function guideView(frames,box){
  if(!frames)return {x:(size.w/2-(box.x+box.right)/2)/phoneScale(),y:(size.h/2-(box.y+box.bottom)/2)/phoneScale(),scale:phoneScale()};
@@ -2055,7 +2116,8 @@ function exerciseWorksheet(p,frames,starterFrames=null,rawFrames=frames){
  // model and measured line layout as manually inserted text.
  const width=Math.min(760,right-x), noteAt={x:0,y:0};
  const height=worksheetNote((Number.isInteger(p.number)?p.number+'. ':'')+p.prompt,noteAt.x,noteAt.y,width);
- const yCaption=y+height+3,top=yCaption+26;
+ const givenSpace=Given.available(p)?32:0;
+ const yCaption=y+height+3+givenSpace,top=yCaption+26;
  const sketchW=mobile?right-x:Math.min(330,Math.max(140,(right-x)*.43));
  const sketchH=Math.min(272,Math.max(98,size.h-top-14));
  const drawing={x:x+sketchW+12,y:Math.max(y+height+12,top-5),right,bottom:size.h-12};
@@ -2063,7 +2125,7 @@ function exerciseWorksheet(p,frames,starterFrames=null,rawFrames=frames){
   drawing.x=x;drawing.y=top+Math.min(sketchH,Math.max(125,(size.h-top)*.47))+8;
  }
  const sketchEnd=drawing.x===x?Math.min(top+sketchH,drawing.y-8):top+sketchH;
- const practiceArea={x:22,y:y+height+23,right,bottom:size.h-25};
+ const practiceArea={x:22,y:y+height+23+givenSpace,right,bottom:size.h-25};
  view=guideView(V.framing(starterFrames||frames,p.variantSpec),starterFrames?practiceArea:mobile?{x:16,y:20,right:size.w-16,bottom:size.h-30}:drawing);
  Object.assign(state.notes[0],fromScreen({x,y}));
  if(!frames)return;
@@ -2290,21 +2352,21 @@ function exerciseOpeningPreferences(isolated,previous){
   return exercisePreferences(JSON.parse(localStorage.getItem(STORAGE))?.state);
  }catch{return exercisePreferences(null);}
 }
-function beginExercise(p,frames,onStart,{isolated=false}={}){
- const guide=Array.isArray(frames),beforeState=replaySource||state,preferences=exerciseOpeningPreferences(isolated,beforeState);
+function beginExercise(p,frames,onStart,{isolated=false,practiceFrames=null}={}){
+ const guide=Array.isArray(frames),hasGivens=Given.available(p),setting=new URLSearchParams(location.search).get('zadane'),showGivens=hasGivens&&(setting===null?Given.baseIds.has(p.id):setting==='1'),beforeState=replaySource||state,preferences=exerciseOpeningPreferences(isolated,beforeState);
  let previewSteps=[];
  if(guide){
   const test=buildExercise(p,frames,{points:[],objects:[]},1);
   if(!validConstruction(test.construction,{...initial(),...test.scene}))throw Error('Konstrukční postup se nepodařilo načíst.');
-  previewSteps=test.construction.steps;
+  previewSteps=(showGivens?Given.split(p,test):fullGivenGuide(p,test)).construction.steps;
  }
  const start=()=>{
   stopReplayDemo();finishEdit();abortDrag();cancel(false);
   if(location.hash&&!new URLSearchParams(location.hash.slice(1)).has('nastaveni'))history.replaceState(null,'',location.pathname+location.search);
-  sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
+  sharedMode=isolated&&guide?'view':null;replaySource=null;givenGuide=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
   const fresh=initial(),userShowGrid=preferences.settings.showGrid??(isolated?false:beforeState.settings.showGrid);
   state={...fresh,settings:{...fresh.settings,...preferences.settings,showGrid:userShowGrid},
-   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,number:p.number,variantSeed:p.variantSeed||0,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid}};
+   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,number:p.number,variantSeed:p.variantSeed||0,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid,givensAvailable:hasGivens,showGivens}};
   undoStack=[];redoStack=[];setTool('select');
   $('app').classList.toggle('exercise-guide',guide);
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',guide,guide?'construction':'');
@@ -2314,11 +2376,19 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
    state.construction.steps=previewSteps.map(({text})=>({text,patch:{p:[],o:[],r:[]}}));
    refreshAdvancedUI();state.construction.steps=[];
   }
-  const starter=!guide&&window.GeometryBasicExercises.starter(p);
-  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?window.GeometryBasicExercises.framing(p):null,frames);
-  if(starter)Object.assign(state,V.scene(starter,p.variantSpec));
+  const starter=!guide&&hasGivens;
+  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?practiceFrames:null,frames);
+  if(starter){
+   const raw=buildExercise(p,practiceFrames,A.scene(state),state.nextId),given=Given.split(p,raw).starter;
+   state.exerciseAssignment.givenScene=given;state.nextId=raw.nextId;
+   if(showGivens)Object.assign(state,{points:given.points.map(q=>({...q,exerciseGiven:true})),objects:given.objects.map(q=>({...q,exerciseGiven:true}))});
+  }
   if(guide){
-   const baked=buildExercise(p,frames,A.scene(state),state.nextId);
+   const raw=buildExercise(p,frames,A.scene(state),state.nextId),full=fullGivenGuide(p,raw);
+   const short=hasGivens?Given.split(p,raw):full;
+   givenGuide=hasGivens?{full,short}:null;
+   const baked=showGivens?short:full;
+   if(!validConstruction(baked.construction,{...initial(),...baked.scene}))throw Error('Zadané útvary se nepodařilo načíst.');
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
    recordedScene=A.scene(state);invalidate();openConstructionPlayback();saveLocal();
   }else{
@@ -2386,10 +2456,25 @@ function navigateReplay(direction){
  }
  showReplay(direction<0?0:(replaySource||state).construction.steps.length,{skipDemo:true});
 }
+for(const id of ['exerciseGiven','mobileGiven'])$(id).addEventListener('change',e=>{toggleExerciseGivens(e.target.checked);if(id==='mobileGiven'&&onMobile())setMobilePage('canvas');});
 window.GeometryExerciseBoard={
  open:beginExercise,preferences:()=>exercisePreferences(replaySource||state),
  current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,catalogue:!!catalogueExercise(),index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
  setNavigation:setExerciseNavigation,
+ attachPracticeGivens(p,frames){
+  const x=state.exerciseAssignment;
+  if(!x||x.mode!=='practice'||x.id!==p.id||x.givensAvailable!==undefined)return;
+  x.givensAvailable=Given.available(p);x.showGivens=false;
+  if(x.givensAvailable){
+   if(Given.baseIds.has(p.id)&&state.construction.base.points.length){
+    x.givenScene=A.scene(state.construction.base);x.showGivens=true;
+   }else{
+    const b=buildExercise(p,frames,{points:[],objects:[]},state.nextId);
+    x.givenScene=Given.split(p,b).starter;state.nextId=b.nextId;
+   }
+  }
+  saveLocal();render();
+ },
  prepareNavigation(){
   // Practice attempts live in seed-specific keys in this tab's sessionStorage.
   // Flush any inline edit and the current view before changing the URL.
@@ -2413,7 +2498,7 @@ function startNewTask(){
  if(onMobile()&&mobilePage!=='canvas')setMobilePage('canvas');
  clearDrawing();
  if(state.exerciseAssignment?.userShowGrid!==undefined)state.settings.showGrid=state.exerciseAssignment.userShowGrid;
- delete state.exerciseAssignment;$('app').classList.toggle('exercise-guide',false);
+ delete state.exerciseAssignment;givenGuide=null;$('app').classList.toggle('exercise-guide',false);
  const url=new URL(location.href);if(url.searchParams.has('reseni')||new URLSearchParams(url.hash.slice(1)).has('g2')){url.searchParams.delete('reseni');url.hash='';history.replaceState(null,'',url);sharedMode=null;}
  view={x:0,y:0,scale:phoneScale()};saveLocal();render();exerciseEvent();
  status('Nová úloha je připravená.');
