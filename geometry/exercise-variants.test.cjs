@@ -55,7 +55,7 @@ function verify(p,raw){
 }
 test('every native and atlas recipe has deterministic valid analogous variants, preserving the real construction and serialization',()=>{
  let checked=0,dependent=0,rotated=0;
- for(const seed of [1,2,314159,...Array.from({length:24},(_,i)=>1000001+i)]){
+ for(const seed of [1,2,314159,...Array.from({length:24},(_,i)=>1000001+i),2000001,2000003,2000012,2999999]){
   for(const original of native){
    const p=V.prepare(original,seed,B),again=V.prepare(original,seed,B);assert.deepEqual(p,again,original.id);
    assert.equal(p.variantSeed,seed);assert.equal(p.id,original.id);assert.ok(p.prompt);
@@ -142,4 +142,60 @@ test('river variants exchange the banks, vary positions independently and preser
   shapes.add([G.dist(A0,X),G.dist(B0,Y)].map(n=>(n/p.variantSpec.scale).toFixed(4)).join(','));
  }
  assert.equal(sides.size,2);assert.equal(directions.size,2);assert.ok(shapes.size>=5);
+});
+
+test('new polygon variants rebuild exact native constructions for all seven shape families and different aspect ratios',()=>{
+ const chapters=native.filter(p=>/^(axis|cen|pos|rot|hom)-(triangle|quadrilateral|triangle-target)$|^bas-(altitude|median|midline|incircle|circumcircle(?:-right|-obtuse)?)$/.test(p.id));
+ assert.equal(chapters.length,18);
+ const near=(a,b,tol=1e-7)=>Math.abs(a-b)<tol;
+ const classify=(name,pts,id)=>{
+  const edges=pts.map((p,i)=>G.sub(pts[(i+1)%pts.length],p)),lengths=edges.map(G.len);
+  if(pts.length===3){
+   if(name.includes('pravoúhlý'))assert.equal(A.triangleType(pts),'right',id);
+   else if(name.includes('tupoúhlý'))assert.equal(A.triangleType(pts),'obtuse',id);
+   else assert.equal(A.triangleType(pts),'acute',id);
+   if(name.includes('rovnoramenný'))assert.ok(lengths.some((d,i)=>lengths.some((x,j)=>i!==j&&near(d,x))),id);
+   if(name==='rovnostranný')assert.ok(lengths.every(d=>near(d,lengths[0])),id);
+   if(!/rovnostranný|rovnoramenný/.test(name))assert.equal(new Set(lengths.map(x=>x.toFixed(7))).size,3,id);
+  }else{
+   assert.ok(edges.every((u,i)=>G.cross(u,edges[(i+1)%4])>1e-7),id+' convex');
+   const parallel=(i,j)=>near(G.cross(edges[i],edges[j]),0),right=edges.every((e,i)=>near(G.dot(e,edges[(i+1)%4]),0));
+   if(['čtverec','obdélník'].includes(name))assert.ok(right,id);
+   if(['čtverec','kosočtverec'].includes(name))assert.ok(lengths.every(d=>near(d,lengths[0])),id);
+   if(['kosodélník','kosočtverec','čtverec','obdélník'].includes(name))assert.ok(parallel(0,2)&&parallel(1,3),id);
+   if(name==='lichoběžník')assert.ok(parallel(0,2)&&!parallel(1,3),id);
+   if(name==='deltoid')assert.ok(near(lengths[0],lengths[3])&&near(lengths[1],lengths[2]),id);
+  }
+ };
+ for(const original of chapters){
+  const names=new Set(),ratios=new Set();
+  for(let i=1;i<=21;i++){
+   const p=V.prepare(original,2000000+i,B),raw=nativeBuild(p),b=F.addStep(p,raw),id=p.id+' '+i;
+   assert.deepEqual(p,V.prepare(original,2000000+i,B),id);assert.ok(p.shapeType,id);names.add(p.shapeType);
+   const find=label=>raw.scene.points.find(q=>q.label===label),quad=p.key==='quadrilateral',letters=quad?'ABCD':'ABC';
+   const pts=[...letters].map(find);assert.ok(pts.every(Boolean),id);classify(p.shapeType,pts,id);
+   const getSketch=name=>p.sketch.points.find(q=>q[3]===name||q[3].startsWith(name+' = '));
+   const sketch=[...letters].map(getSketch).map(q=>({x:q[1],y:q[2]}));
+   const factor=G.dist(sketch[0],sketch[1])/G.dist(pts[0],pts[1]);
+   for(let j=0;j<pts.length;j++)for(let k=j+1;k<pts.length;k++)assert.ok(near(G.dist(sketch[j],sketch[k]),G.dist(pts[j],pts[k])*factor),id+' sketch');
+   ratios.add((G.dist(pts[0],pts[2])/G.dist(pts[0],pts[1])).toFixed(6));
+   if(p.polygonPoints){
+    const image=[...letters].map(n=>find(n+'′')||(p.id==='axis-quadrilateral'&&n==='B'?find('B'):p.id==='hom-triangle'&&n==='C'?find('C'):p.id==='pos-triangle-target'&&n==='C'?find('D'):null));
+    assert.ok(image.every(Boolean),id+' image');
+    const scale=p.id==='hom-triangle'?.5:p.id==='hom-quadrilateral'?1.5:1;
+    for(let j=0;j<pts.length;j++)for(let k=j+1;k<pts.length;k++)assert.ok(near(G.dist(image[j],image[k]),G.dist(pts[j],pts[k])*scale),id+' image congruence');
+   }
+   if(p.key==='altitude'){
+    const h=find('H')||raw.scene.points.find(q=>q.aliases?.includes('H'));
+    const fa=find('A_0')||raw.scene.points.find(q=>q.aliases?.includes('A_0')),fb=find('B_0');
+    assert.ok(h&&fa&&fb,id);assert.ok(G.near(fa,G.project(find('A'),find('B'),find('C')),1e-7),id);assert.ok(G.near(fb,G.project(find('B'),find('A'),find('C')),1e-7),id);
+    assert.ok(near(G.dot(G.sub(h,find('A')),G.sub(find('C'),find('B'))),0),id);
+    assert.ok(near(G.dot(G.sub(h,find('B')),G.sub(find('C'),find('A'))),0),id);
+   }
+   verify(p,b);
+  }
+  assert.ok(names.size>1&&ratios.size>1,original.id);
+  for(const seed of [0,1,1000003]){const p=V.prepare(original,seed,B);assert.ok(!p.polygonPoints&&!p.triangleCoords,original.id+' old seed');}
+ }
+ const a=V.nextSeed(0,0,()=>0),b=V.nextSeed(a,0,()=>0),c=V.nextSeed(b,a,()=>0);assert.ok(a>2000000&&b>2000000&&c>2000000);assert.equal(new Set([a,b,c].map(n=>(n%1000000-1)%7)).size,3);
 });

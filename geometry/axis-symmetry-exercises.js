@@ -173,7 +173,7 @@
   if(key==='triangle'||key==='quadrilateral'||key==='complete'){
    const A=P(key==='complete'?0:-4,-3,'A',given),B=P(key==='quadrilateral'?0:key==='triangle'?-1:-2.1,key==='complete'?-.8:-3,'B',given),C=P(-4.4,2.1,'C',given);
    const D=key==='triangle'?null:P(key==='complete'?0:-5.5,2.5,'D',given);
-   const points=D?[A,B,C,D]:[A,B,C];
+   const points=h.polygonPoints&&key!=='complete'?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABCD'[i],given)):D?[A,B,C,D]:[A,B,C];
    if(key==='complete'){
     const both={...given,locusAnswer:true};seg(A,B,both);seg(B,C,both);seg(C,D,both);
     const a=reflect(A,o),b=reflect(B,o),c=reflect(C,o),d=reflect(D,o);

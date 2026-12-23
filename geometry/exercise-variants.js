@@ -4,12 +4,13 @@
  const letters='ABCDEFGIJKLMNPQRUWXYZ'; // H, O, S, T, V retain their geometric roles.
  const factors=[1.2,.8,1.1,.9,1.3,.7,1.5];
  const legacyAngles=[49,73,56,81,67,44,58],angles=[49,73,112,81,137,44,105,58,124,151,67,96];
- const VERSION=1000000; // Old links and existing practice drafts retain their exact worksheet.
- const seedOf=s=>/^\d{1,7}$/.test(String(s??''))&&Number(s)>0&&Number(s)<2*VERSION&&Number(s)!==VERSION?Number(s):0;
+ const VERSION=1000000, POLYGONS=2*VERSION; // Each released seed band stays immutable.
+ const seedOf=s=>/^\d{1,7}$/.test(String(s??''))&&Number(s)>0&&Number(s)<3*VERSION&&Number(s)%VERSION!==0?Number(s):0;
  const nextSeed=(current,last=0,random=Math.random)=>{
   const prior=new Set([seedOf(current),seedOf(last)].filter(Boolean).map(n=>(n-1)%140));
-  let n=VERSION+1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
-  while(prior.has((n-1)%140))n=VERSION+(n-VERSION)%999999+1;
+  const shapes=[seedOf(current),seedOf(last)].filter(Boolean).map(n=>(n%VERSION-1)%7);
+  let n=POLYGONS+1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
+  while(prior.has((n-1)%140)||shapes.includes((n%VERSION-1)%7))n=POLYGONS+(n-POLYGONS)%999999+1;
   return n;
  };
  const fmt=n=>Number(n.toFixed(3)).toString().replace('.',',');
@@ -26,7 +27,7 @@
   const flip=i%4,mirrorX=flip===1||flip===3?-1:1,mirrorY=flip>=2?-1:1;
   const sx=legacy||fixedDirection?1:mirrorX,sy=legacy||fixedDirection?1:handed?mirrorX:mirrorY;
   const rotation=freeOrientation&&!fixedDirection?(legacy?[12,-20,7,-12,20,-7,15]:[12,-30,65,-12,90,-40,15])[i%7]*Math.PI/180:0;
-  return {seed,scale:factors[i%factors.length],rotation,names,triangle,sx,sy,hand:sx*sy,legacy};
+  return {seed,...(seed>POLYGONS?{polygonGeneration:true}:{}),scale:factors[i%factors.length],rotation,names,triangle,sx,sy,hand:sx*sy,legacy};
  };
  const replaceLetters=(s,v)=>String(s).replace(/[A-Z]/g,c=>v.names[c]||c);
  const endpoints=s=>s.match(/[A-Z](?:_[0-9]+|[₀₁₂₃₄₅₆₇₈₉]+)?[′']?/g)||[];
@@ -68,6 +69,66 @@
   while(/\uE000(\d+)\uE001/.test(s))s=s.replace(/\uE000(\d+)\uE001/g,(_,i)=>stash[+i]);
   return s;
  };
+ // Native source shapes on a unit AB baseline. The entire construction is
+ // rebuilt from these vertices (not stretched after computing intersections).
+ const triangleForms=[
+  ['ostroúhlý',.4,.82],['tupoúhlý',.35,.35],['pravoúhlý',0,.75],
+  ['rovnoramenný',.5,.72],['rovnostranný',.5,Math.sqrt(3)/2],
+  ['tupoúhlý rovnoramenný',.5,.36],['pravoúhlý rovnoramenný',0,1],
+ ];
+ const rhombusY=Math.sqrt(1-.35*.35),kiteX=.7,kiteY=1.2,kiteT=2*kiteX/(kiteX*kiteX+kiteY*kiteY);
+ const quadrilateralForms=[
+  ['čtverec',[1,1],[0,1]],['obdélník',[1,.63],[0,.63]],['kosodélník',[1.28,.65],[.28,.65]],
+  ['kosočtverec',[1.35,rhombusY],[.35,rhombusY]],['lichoběžník',[.76,.65],[-.18,.65]],
+  ['deltoid',[kiteX,kiteY],[kiteT*kiteX-1,kiteT*kiteY]],['čtyřúhelník',[.9,.86],[-.19,.48]],
+ ];
+ // Several aspect ratios for each non-rigid family, independently of
+ // the global scaling. Square and equilateral keep their defining ratios.
+ function triangleForm(index,variation){
+  const [name,u,v]=triangleForms[index],k=variation%3;
+  const alternatives={0:[[.4,.82],[.27,.68],[.65,.91]],1:[[.35,.35],[.62,.38],[.25,.32]],2:[[0,.75],[0,.65],[0,.9]],3:[[.5,.72],[.5,.62],[.5,1.04]],5:[[.5,.36],[.5,.30],[.5,.44]]};
+  return [name,...(alternatives[index]?.[k]||[u,v])];
+ }
+ function quadrilateralForm(index,variation){
+  const k=variation%3,[name,C,D]=quadrilateralForms[index];
+  if(k===0)return [name,C,D];
+  if(index===1){const y=[.63,.48,.82][k];return [name,[1,y],[0,y]];}
+  if(index===2){const [x,y]=[[.28,.65],[.22,.58],[.40,.82]][k];return [name,[1+x,y],[x,y]];}
+  if(index===3){const x=[.35,.20,.50][k],y=Math.sqrt(1-x*x);return [name,[1+x,y],[x,y]];}
+  if(index===4)return [name,...[[[.76,.65],[-.18,.65]],[[.64,.85],[.12,.85]],[[.88,.5],[-.32,.5]]][k]];
+  if(index===5){const x=[.7,.58,.86][k],y=[1.2,.98,1.14][k],t=2*x/(x*x+y*y);return [name,[x,y],[t*x-1,t*y]];}
+  if(index===6)return [name,...[[[.9,.86],[-.19,.48]],[[1.17,.77],[-.18,.51]],[[.81,1.08],[.14,.63]]][k]];
+  return [name,C,D];
+ }
+ function polygonSource(p,i){
+  const match=/^(axis|cen|pos|rot|hom)-(triangle|quadrilateral|triangle-target)$/.exec(p.id);
+  if(match){
+   const [,family,key]=match,quad=key==='quadrilateral';
+   const form=(quad?quadrilateralForm:triangleForm)(i%7,Math.floor(i/7)),shapeType=form[0];
+   const points=quad?[[0,0],[1,0],form[1],form[2]]:[[0,0],[1,0],[form[1],form[2]]];
+   const length=family==='hom'?2.5:family==='axis'&&quad?4:3;
+   let x=-4.3,y=-4.2,angle=0;
+   if(family==='pos'){x=-5;y=-1;}
+   if(family==='hom'){x=-3.7;y=-3.75;}
+   if(family==='axis'){x=-5.3;y=-3;if(quad){angle=40*Math.PI/180;x=-length*Math.cos(angle);y=-3-length*Math.sin(angle);}}
+   const c=Math.cos(angle),s=Math.sin(angle);
+   let polygonPoints=points.map(([u,v])=>[x+length*(u*c-v*s),y+length*(u*s+v*c)]);
+   if(family==='hom'&&!quad){const [cx,cy]=polygonPoints[2];polygonPoints=polygonPoints.map(([x,y])=>[x-cx,y-cy]);}
+   const prompt=quad?p.prompt.replace('čtyřúhelník ABCD',shapeType+' ABCD'):
+    p.prompt.replace(/(?:různostranný )?trojúhelník ABC/,shapeType+' trojúhelník ABC');
+   return {...p,polygonPoints,shapeType,prompt};
+  }
+  if(/^bas-(altitude|median|midline|incircle|circumcircle(?:-right|-obtuse)?)$/.test(p.id)){
+   const key=p.key;
+   const allowed=key==='circumcircle'?[0,3,4]:key==='circumcircle-obtuse'?[1,5]:key==='circumcircle-right'?[2,6]:[0,1,2,3,4,5,6];
+   const [shapeType,u,v]=triangleForm(allowed[i%allowed.length],Math.floor(i/allowed.length));
+   let triangleCoords={A:{x:-3+6*u,y:1.8-6*v},B:{x:-3,y:1.8},C:{x:3,y:1.8}};
+   if(key==='circumcircle-right')triangleCoords={A:{x:-3,y:-2},B:{x:-3,y:-2+6*v},C:{x:3,y:-2}};
+   const prompt=/^circumcircle/.test(key)?p.prompt:p.prompt.replace('trojúhelník ABC',shapeType+' trojúhelník ABC');
+   return {...p,triangleCoords,shapeType,prompt};
+  }
+  return p;
+ }
  function sourceProblem(p,seed,B){
   const v=spec(p,seed);if(!v)return p;
   let source=p;
@@ -90,11 +151,13 @@
    const n=degree;
    source={...source,rotationDegrees:n,prompt:source.prompt.replace(/35°/,n+'°')};
   }
+  if(v.polygonGeneration)source=polygonSource(source,i);
   return {...source,variantSpec:v,variantSeed:v.seed};
  }
  function prepare(p,seed,B){
   let source=sourceProblem(p,seed,B);if(!source.variantSpec)return source;
   if(/^(axis|cen|pos|rot|hom|circ)-/.test(p.id))source={...source,sketch:B.nativeData(source).exercise.sketch};
+  else if(source.triangleCoords)source={...source,sketch:B.variantSketch(source)};
   return {...source,prompt:text(source.prompt,source.variantSpec)};
  }
  const transform=(x,y,v)=>{

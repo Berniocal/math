@@ -188,11 +188,11 @@
    ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);return;
   }
   if(key==='triangle'){
-   const A=P(-3,-2,'A'),B=P(-.5,-2,'B');segment(A,B,given,'|AB| = 2,5 cm');const C=knownP(0,0,'C');segment(B,C);segment(A,C);
+   const coords=h.polygonPoints||[[-3,-2],[-.5,-2],[0,0]];const A=P(...coords[0],'A'),B=P(...coords[1],'B');segment(A,B,given,'|AB| = 2,5 cm');const C=knownP(...coords[2],'C');segment(B,C);segment(A,C);
    const X=scale(A,C,-1,2),Y=scale(B,C,-1,2);step('C′; C′ = C');outline([X,Y,C],result);return;
   }
   if(key==='quadrilateral'){
-   const a=[P(-3.2,-2.3,'A'),P(-.7,-2.3,'B'),P(-.6,-.9,'C'),P(-3.4,-.8,'D')];
+   const a=h.polygonPoints?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABCD'[i])):[P(-3.2,-2.3,'A'),P(-.7,-2.3,'B'),P(-.6,-.9,'C'),P(-3.4,-.8,'D')];
    segment(a[0],a[1],given,'|AB| = 2,5 cm');for(let i=2;i<a.length;i++){addP(a[i]);segment(a[i-1],a[i]);}segment(a.at(-1),a[0]);
    const S=center();outline(a.map(X=>scale(X,S,3,2)),result);return;
   }

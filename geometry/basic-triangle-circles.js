@@ -33,17 +33,17 @@
   const U=(u.x*u.x+u.y*u.y)/2,V=(v.x*v.x+v.y*v.y)/2,d=u.x*v.y-u.y*v.x;
   return {x:A.x+(U*v.y-u.y*V)/d,y:A.y+(u.x*V-U*v.x)/d};
  };
- function framing(key){
-  const coords=coordsFor(key);
+ function framing(key,variant){
+  const coords=variant||coordsFor(key);
   if(!coords)return null;
   const {A,B,C}=coords,S=key==='incircle'?inc(A,B,C):circum(A,B,C);
   const r=key==='incircle'?dist(S,projection(S,B,C)):dist(S,A);
   return [[Math.min(A.x,B.x,C.x,S.x-r)-1.5,Math.min(A.y,B.y,C.y,S.y-r)-1.5],
    [Math.max(A.x,B.x,C.x,S.x+r)+1.5,Math.max(A.y,B.y,C.y,S.y+r)+1.5]];
  }
- function sketchFor(key){
+ function sketchFor(key,variant){
   const sketch={points:[],edges:[],circles:[],angles:[]};
-  const {A,B,C}=coordsFor(key),[[x,y],[X,Y]]=framing(key),scale=1.96/Math.max(X-x,Y-y);
+  const {A,B,C}=variant||coordsFor(key),[[x,y],[X,Y]]=framing(key,variant),scale=1.96/Math.max(X-x,Y-y);
   const add=(name,p,known=false)=>sketch.points.push([name,(p.x-(x+X)/2)*scale,(p.y-(y+Y)/2)*scale,name,known]);
   add('A',A,true);add('B',B,true);add('C',C,true);
   sketch.edges.push(['B','C',true,false,'a',key==='circumcircle-right'?null:6],['A','C',true,false,'b',key==='circumcircle-right'?6:null],['A','B',true,false,'c']);
@@ -58,7 +58,7 @@
  }
  function build(key,h){
   const {G,step,obj,line,point,arc,measure,meet,derived,oneSidedAxis,givenTriangle}=h;
-  const {A,B,C,ab,bc,ac}=givenTriangle(coordsFor(key),key==='circumcircle-right'?'AC':'BC');
+  const {A,B,C,ab,bc,ac}=givenTriangle(h.triangleCoords||coordsFor(key),key==='circumcircle-right'?'AC':'BC');
   const circle=(name,center,through)=>{
    const k=obj('circle',name,{center:center.id,through:through.id},2);
    step(name+'; ('+center.label+'; '+measure(center,through)+')',[],[k]);
