@@ -3995,7 +3995,7 @@ function verticalMoveInStructure(direction){
 }
 
 function handlePhysicalKeyboard(e){
-  if(isTypingInFormElement(e)) return;
+  if(document.getElementById("equationExercises")?.open || isTypingInFormElement(e)) return;
   if(e.ctrlKey || e.metaKey || e.altKey) return;
 
   const key=e.key;
@@ -4233,6 +4233,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="exercise-library.js?v=1"></script><script src="exercise-library-ui.js?v=1"></script>
+<script src="exercise-library.js?v=1"></script><script src="exercise-library-ui.js?v=2"></script>
 </body>
 </html>
