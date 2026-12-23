@@ -1923,7 +1923,7 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
  for(const [a,b,sweep] of sketch.arcs||[]){
   const A=logical.get(a),B=logical.get(b),r=G.dist(A,B),start=Math.atan2(B.y-A.y,B.x-A.x);
   for(const theta of [0,Math.PI/2,Math.PI,3*Math.PI/2,start+sweep]){
-   if(G.mod(theta-start,G.TAU)<=sweep+G.EPS)all.push(G.radial(A,r,theta));
+   if(G.onArc(G.radial(A,r,theta),{type:'arc',c:A,start,sweep}))all.push(G.radial(A,r,theta));
   }
  }
  const lo={x:Math.min(...all.map(p=>p.x)),y:Math.min(...all.map(p=>p.y))};

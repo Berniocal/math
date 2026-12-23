@@ -55,7 +55,7 @@ function verify(p,raw){
 }
 test('every native and atlas recipe has deterministic valid analogous variants, preserving the real construction and serialization',()=>{
  let checked=0,dependent=0,rotated=0;
- for(const seed of [1,2,314159]){
+ for(const seed of [1,2,314159,...Array.from({length:24},(_,i)=>1000001+i)]){
   for(const original of native){
    const p=V.prepare(original,seed,B),again=V.prepare(original,seed,B);assert.deepEqual(p,again,original.id);
    assert.equal(p.variantSeed,seed);assert.equal(p.id,original.id);assert.ok(p.prompt);
@@ -104,5 +104,42 @@ test('default example remains unchanged; random generator excludes current and l
  assert.equal(V.seedOf('0'),0);assert.equal(V.seedOf('1e3'),0);assert.equal(V.seedOf('314159'),314159);
  const a=V.nextSeed(0,0,()=>0),b=V.nextSeed(0,a,()=>0),c=V.nextSeed(b,a,()=>0);
  assert.equal(new Set([a,b,c].map(n=>(n-1)%140)).size,3);
- assert.notEqual(V.prepare(p,1,B).prompt,p.prompt);
+ assert.notEqual(V.prepare(p,1,B).prompt,p.prompt);assert.ok(a>1000000&&b>1000000&&c>1000000);
+});
+test('generated angles span acute and obtuse, with mirrored arm order and exact replay',()=>{
+ for(const family of families){
+  const original=B.symmetryCatalogue(family).find(p=>p.key==='angle'),values=new Set(),turns=new Set();
+  for(let seed=1;seed<=12;seed++){
+   const p=V.prepare(original,1000000+seed,B),b=V.baked(nativeBuild(p),p.variantSpec),given=b.construction.steps.find(s=>s.patch.o.some(o=>o.type==='angle'&&o.circleSketchRole==='given'));
+   const o=given.patch.o.find(o=>o.type==='angle'),value=p.givenAngle;values.add(value);turns.add(Math.sign(o.angle));
+   assert.ok(p.prompt.includes(value+'°'));assert.match(given.text,new RegExp('= '+value+'°$'));
+   const after=A.at(b.construction,b.construction.steps.indexOf(given)+1),point=id=>after.points.find(q=>q.id===id);
+   assert.ok(Math.abs(A.angle(point(o.arm),point(o.vertex),point(o.end))*180/Math.PI-value)<1e-6,family+' '+seed);
+   const v=G.sub(point(o.arm),point(o.vertex)),w=G.sub(point(o.end),point(o.vertex));
+   assert.ok(Math.abs(G.angleDelta(o.angle,Math.atan2(G.cross(v,w),G.dot(v,w))))<1e-7);
+   assert.ok(p.sketch.angles.some(a=>a[3]===value&&a[4]===true));
+   const before=A.at(b.construction,b.construction.steps.indexOf(given)),items=D.plan(before,after);
+   assert.deepEqual(items.map(x=>x.type),['ray','protractorMark','ray','angleMark']);
+   assert.ok(Math.abs(items[1].sweep-o.angle)<1e-7);
+  }
+  assert.ok([...values].some(n=>n<90)&&[...values].some(n=>n>90),family);
+  if(family!=='rot')assert.equal(turns.size,2,family);
+ }
+});
+test('river variants exchange the banks, vary positions independently and preserve shortest bridge',()=>{
+ const original=B.symmetryCatalogue('pos').find(p=>p.key==='shortest-bridge'),sides=new Set(),directions=new Set(),shapes=new Set();
+ for(let seed=1;seed<=24;seed++){
+  const p=V.prepare(original,1000000+seed,B),b=V.baked(nativeBuild(p),p.variantSpec),pt=resolve(b.scene),point=label=>b.scene.points.find(q=>q.label===V.label(label,p.variantSpec));
+  const A0=point('A'),B0=point('B'),X=point('X'),Y=point('Y'),P=point('P'),Q=point('Q');
+  assert.ok([A0,B0,X,Y,P,Q].every(Boolean));
+  const d=G.sub(Q,P),u={x:-d.y,y:d.x};
+  assert.ok(Math.abs(G.dot(G.sub(Y,X),u))<1e-7);
+  assert.ok(G.dist(G.sub(Y,X),d)<1e-7);
+  assert.ok(G.dot(G.sub(A0,P),d)<0&&G.dot(G.sub(B0,Q),d)>0);
+  assert.ok(Math.abs(G.cross(G.sub(X,A0),G.sub(G.sub(B0,d),A0)))<1e-7);
+  assert.ok(G.dist(X,pt(X.id))<1e-7&&G.dist(Y,pt(Y.id))<1e-7);
+  sides.add(Math.sign(d.y));directions.add(Math.sign(B0.x-A0.x));
+  shapes.add([G.dist(A0,X),G.dist(B0,Y)].map(n=>(n/p.variantSpec.scale).toFixed(4)).join(','));
+ }
+ assert.equal(sides.size,2);assert.equal(directions.size,2);assert.ok(shapes.size>=5);
 });
