@@ -516,6 +516,75 @@
   chunks.sort((a,b)=>b.degree-a.degree);
   return chunks.reduce((s,c)=>appendTerm(s,c.text),'0');
  }
+ // A genuinely different denominator must survive reducing the numerator;
+ // expanding (x+1)/7 into (2x+2)/14 is not a new school exercise.
+ function fractionProfile(row){
+  const ds=[];let reducible=false;
+  function walk(n){
+   if(n.kind==='unary'){walk(n.a);return;}
+   if(n.kind==='function'){n.args.forEach(walk);return;}
+   if(n.kind!=='binary')return;
+   if(n.op==='/'){
+    const d=nodeConstant(n.b);
+    if(d&&d.d===O&&d.n>O){
+     ds.push(String(d.n));
+     let p=null;try{p=polynomial(n.a);}catch{}
+     if(p&&[...p.values()].every(c=>c.d===O)){
+      let g=d.n;for(const c of p.values())g=gcd(g,c.n);
+      if(g>O||!p.size)reducible=true;
+     }
+    }
+   }
+   walk(n.a);walk(n.b);
+  }
+  walk(row.L.node);walk(row.R.node);
+  return {count:ds.length,distinct:new Set(ds).size,reducible,duplicate:ds.length>new Set(ds).size};
+ }
+ // Keep whole-number members outside the fraction; collect only the
+ // remaining rational coefficients under their least common denominator.
+ function partialGroupedFraction(p){
+  const integer=new Map(),rest=new Map();
+  for(const [k,c] of p)(c.d===O?integer:rest).set(k,c);
+  if(!rest.size)return render(integer);
+  const d=commonDen(rest),num=scale(rest,q(d)),lead=sorted(num)[0][1].n;
+  const frac=lead<Z?'-'+fraction(render(scale(num,q(-O))),String(d)):fraction(render(num),String(d));
+  return appendTerm(render(integer),frac);
+ }
+ function diversifyDenominators(row,limits,mode){
+  if(mode==='simpler'||!row.L.p||!row.R.p)return [];
+  const original=fractionProfile(row);
+  if(!original.duplicate)return [];
+  const out=[],seen=new Set(),max=Math.min(24,limits.max),min=Math.max(2,limits.min);
+  const den=lcm(commonDen(row.L.p),commonDen(row.R.p));
+  if(den>MAX)return out;
+  const L0=scale(row.L.p,q(den)),R0=scale(row.R.p,q(den));
+  function add(L,R,k,d){
+   if(!integerTerms(L)&&!integerTerms(R))return;
+   const shapes=[distributedFractions,partialGroupedFraction];
+   for(const a of shapes)for(const b of shapes)try{
+    const calc=a(L)+row.op+b(R);
+    if(calc===row.raw||seen.has(calc))continue;
+    const r=splitRow(calc),profile=fractionProfile(r);
+    if(profile.count<2||profile.duplicate||profile.reducible||!naturalLooking(r)||!withinRow(r,limits)||!equalResidual(row,r,k))continue;
+    if(samePoly(row.L.p,r.L.p)&&samePoly(row.R.p,r.R.p)&&sameQ(k,one))continue;
+    seen.add(calc);out.push({calc,label:'Odstraníme původní jmenovatele, obě strany vydělíme číslem '+d+' a upravíme a zkrátíme jednotlivé členy.',kind:'diversifyFractions',scale:Number(k.n)/Number(k.d),delta:score(r)-score(row),force:mode==='harder'?'harder':null});
+   }catch{}
+  }
+  for(let d=min;d<=max;d++)try{
+   const div=q(O,BigInt(d)),k=q(den,BigInt(d));
+   const L=scale(L0,div),R=scale(R0,div);
+   add(L,R,k,d);
+   // Moving an integer portion of a member to the other side can make the
+   // partial fractions more natural without adding any new variable.
+   for(const [m,c] of [...L,...R]){
+    if(c.d===O||m===constantKey)continue;
+    const n=c.n/c.d;if(!n)continue;
+    const shift=q(-n);
+    add(addTerm(L,m,shift),addTerm(R,m,shift),k,d);
+   }
+  }catch{}
+  return out;
+ }
  function fractionalTerms(p){return [...p.values()].filter(c=>c.d!==O).length;}
  function integerTerms(p){return [...p.values()].filter(c=>c.d===O).length;}
  function fractionShapes(row,rng,limits,mode){
@@ -687,27 +756,29 @@
    const parsed=rows.map(splitRow);const options=[];
    for(let i=0;i<parsed.length;i++){
     const row=parsed[i];if(parsed.some((r,j)=>j!==i&&(!withinRow(r,limits)||!naturalDenominatorRow(r))))continue;
-    const originalStats=rowStats(row),originalScore=score(row);
+    const originalStats=rowStats(row),originalScore=score(row),oldFractions=fractionProfile(row);
     const baseline=variants(row,rng);
     if(!naturalDenominatorRow(row)){
      const calc=writeNode(cleanDenominators(row.L.node))+row.op+writeNode(cleanDenominators(row.R.node));
      if(calc!==row.raw)baseline.push({calc,label:'Odstraníme dělení jedničkou a upravíme znaménko zlomku.',kind:'cleanDenominator',scale:1,force:'cleanDenominator'});
     }
     let all=baseline.concat(mixedShapes(row,limits,mode));
-    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode),fractionShapes(row,rng,limits,mode));
+    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode),fractionShapes(row,rng,limits,mode),diversifyDenominators(row,limits,mode));
     if(mode==='harder'&&(!row.L.p||!row.R.p))all=all.concat(hardNonPolynomial(row,rng,limits));
     const valid=[];
     for(const v of all){
      if(!v.calc||v.calc===row.raw)continue;
      const r=splitRow(v.calc);if(!withinRow(r,limits)||!naturalLooking(r))continue;
-     const m=rowStats(r),delta=score(r)-originalScore;
+     const m=rowStats(r),newFractions=m.fractions>=2?fractionProfile(r):null;
+     const diverse=oldFractions.duplicate&&!!newFractions&&newFractions.count>=2&&!newFractions.duplicate&&!newFractions.reducible;
+     const difficultyBonus=diverse?1.8:0,delta=score(r)-originalScore+(mode==='harder'?difficultyBonus:0);
      if(mode==='simpler'){
       // Only a genuinely simpler step, or a zero-product factorization.
       if(!((v.force==='simpler'&&delta<-.35)||(v.force==='factorZero')||(v.force==='cleanDenominator')))continue;
      }else if(mode==='harder'){
       // Do not increase complexity merely by multiplying both sides. A
       // genuinely harder example adds useful algebraic structure or terms.
-      if(v.force!=='harder'||delta<1.5||delta>(['rewriteProducts','rewriteFractions'].includes(v.kind)?30:14)||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
+      if(v.force!=='harder'||delta<1.5||delta>(['rewriteProducts','rewriteFractions','diversifyFractions'].includes(v.kind)?30:14)||score(r)>48||schoolWork(r)+difficultyBonus<schoolWork(row)+.9)continue;
       if(isZero(r.l)||isZero(r.r))continue;
       if(m.groups===0&&m.fractions===0&&v.kind==='rewrite'&&schoolWork(r)<schoolWork(row)+2)continue;
       const loneFrac=n=>isOp(n,'/')&&!isSum(n.a)&&!isOp(n.a,'^');
@@ -731,7 +802,9 @@
      if(mode==='same')priority-=1.5*Math.abs(m.groups-originalStats.groups)+2*Math.abs(m.fractions-originalStats.fractions);
      if(mode==='harder')priority+=m.groups>0?1:0;
      if(mode==='harder'&&v.kind==='factor')priority+=1;
-     valid.push({...v,delta,calc:updated,row:i,label,priority});
+     if(diverse)priority+=4+(v.kind==='diversifyFractions'&&mode==='same'?1.5:0);
+     const regressesVariety=oldFractions.distinct>=2&&!oldFractions.duplicate&&!!newFractions&&(newFractions.duplicate||newFractions.reducible);
+     valid.push({...v,delta,calc:updated,row:i,label,priority,diverse,regressesVariety});
     }
     // If a strict range rules out all familiar simple steps, try a bounded
     // primitive equation arrangement. Never claim a harder form is simpler.
@@ -756,8 +829,12 @@
    // Competing families take turns: a harder click sometimes produces a
    // product of binomials, sometimes ordinary rearrangement, not the same
    // recipe on every click. If one family is impossible, use the other.
+   const safe=mode==='simpler'?options:options.filter(v=>!v.regressesVariety);
+   if(safe.length)options.splice(0,options.length,...safe);
    let pool=options;
-   if(mode==='harder'){
+   const diversified=mode==='simpler'?[]:options.filter(v=>v.diverse);
+   if(diversified.length)pool=diversified;
+   else if(mode==='harder'){
     const families=[
      {weight:.38,items:options.filter(v=>v.kind==='rewriteFractions')},
      {weight:.30,items:options.filter(v=>v.kind==='rewriteProducts')},
@@ -767,7 +844,7 @@
     for(const f of families){pool=f.items;pick-=f.weight;if(pick<0)break;}
     if(pool.every(v=>v.kind==='rewriteFractions')){const direct=pool.filter(v=>v.direct),rearranged=pool.filter(v=>!v.direct);if(direct.length&&rearranged.length)pool=rng()<.45?direct:rearranged;}
    }
-   if(mode==='same'){const mixed=options.filter(v=>v.kind==='mixed');if(mixed.length&&rng()<.35)pool=mixed;}
+   if(mode==='same'&&!diversified.length){const mixed=options.filter(v=>v.kind==='mixed');if(mixed.length&&rng()<.35)pool=mixed;}
    pool.sort((a,b)=>b.priority-a.priority);
    const top=pool.filter(v=>v.priority>=pool[0].priority-1.6).slice(0,28);
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
