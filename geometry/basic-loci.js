@@ -124,8 +124,8 @@
   const sketch={points:[],edges:[],circles:[],angles:[]};
   const s=.15;
   const point=(id,x,y,label=id,given=false)=>sketch.points.push([id,x*s,y*s,label,given]);
-  const edge=(a,b,given=false,label='',len=null,dash='solid')=>sketch.edges.push([a,b,given,false,label,len,dash]);
-  const ln=(id,x,y,X,Y,given,dash='solid')=>{point(id+'l',x,y,'');point(id+'r',X,Y,'');edge(id+'l',id+'r',given,id,null,dash);};
+  const edge=(a,b,given=false,label='',len=null,dash='solid',kind='segment')=>sketch.edges.push([a,b,given,false,label,len,dash,false,kind]);
+  const ln=(id,x,y,X,Y,given,dash='solid')=>{point(id+'l',x,y,'');point(id+'r',X,Y,'');edge(id+'l',id+'r',given,id,null,dash,'line');};
   const circle=(c,t,x,y,name,given)=>{point(t,x,y,'');sketch.circles.push([c,t,given,name]);};
   if(circleSettings[key]){
    const [R,d]=circleSettings[key];

@@ -20,6 +20,17 @@
   }
   return !interval||[lo,hi].map(t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}));
  }
+ // Clip an infinite supporting line to the actual rectangular sketch area.
+ function sketchLineEnds(a,b,bounds){
+  const dx=b.x-a.x,dy=b.y-a.y;if(Math.hypot(dx,dy)<1e-8)return null;
+  let lo=-Infinity,hi=Infinity;
+  for(const [x,v,low,high] of [[a.x,dx,bounds.x,bounds.right],[a.y,dy,bounds.y,bounds.bottom]]){
+   if(Math.abs(v)<1e-8){if(x<low||x>high)return null;continue;}
+   const u=(low-x)/v,w=(high-x)/v;lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));
+   if(lo>hi)return null;
+  }
+  return [lo,hi].map(t=>({x:a.x+dx*t,y:a.y+dy*t}));
+ }
  function hitsBox(a,b,box){return !!clipSegment(a,b,box);}
  // Put a stroke label near either visible end, with clearance for the whole glyph.
  function lineLabelSeats(ends,bounds,w,h){
@@ -1067,5 +1078,5 @@
   return {scene:{...previous,points:previous.points.map(relabel)},construction:{base,steps:steps.map(s=>
    ({...s,patch:{...s.patch,p:s.patch.p.map(relabel)}}))},nextId};
  }
- return {build,midpointRecords,nameWorksheetPoints,bindWorksheetSketch,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
+ return {build,midpointRecords,nameWorksheetPoints,bindWorksheetSketch,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,sketchLineEnds,exactStages,compassStages};
 });

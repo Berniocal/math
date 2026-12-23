@@ -376,3 +376,16 @@ test('atlas circle centres are S from their first replay step; vertex O of MNOP 
  }
  assert.ok(checked>=8);
 });
+test('a sketch line finishes exactly at both edges of its own frame, never at the defining points',()=>{
+ const box={x:10,y:20,right:340,bottom:260};
+ for(const [a,b,ends] of [
+  [{x:100,y:140},{x:140,y:140},[{x:10,y:140},{x:340,y:140}]],
+  [{x:100,y:140},{x:100,y:120},[{x:100,y:260},{x:100,y:20}]],
+  [{x:100,y:140},{x:120,y:160},[{x:10,y:50},{x:220,y:260}]],
+ ])assert.deepEqual(R.sketchLineEnds(a,b,box),ends);
+ assert.equal(R.sketchLineEnds({x:0,y:0},{x:0,y:100},box),null);
+ const B=require('./basic-exercises'),recipes=[...B.catalogue,...B.circleCatalogue(false),...B.circleCatalogue(true),...['axis','cen','pos','rot','hom'].flatMap(B.symmetryCatalogue)];
+ const count=id=>recipes.find(p=>p.id===id).sketch.edges.filter(e=>e[8]==='line').length;
+ assert.equal(count('bas-midpoint'),1);assert.equal(count('bas-locus-line'),3);assert.equal(count('pos-shortest-bridge'),2);
+ assert.equal(count('pos-segment'),0);assert.equal(count('pos-angle'),0);
+});

@@ -184,7 +184,7 @@
   const minX=Math.min(...bounds.map(p=>p[0])),maxX=Math.max(...bounds.map(p=>p[0])),minY=Math.min(...bounds.map(p=>p[1])),maxY=Math.max(...bounds.map(p=>p[1]));
   const cx=(minX+maxX)/2,cy=(minY+maxY)/2,scale=1.44/Math.max(1,maxX-minX,maxY-minY);
   const put=(id,p,label=id,given=false)=>s.points.push([id,(p.x-cx)*scale,(p.y-cy)*scale,label,given]);
-  const ink=(id,a,b,given)=>{put(id+'a',a,'');put(id+'b',b,'');s.edges.push([id+'a',id+'b',given,false,id,null,'solid']);};
+  const ink=(id,a,b,given)=>{put(id+'a',a,'');put(id+'b',b,'');s.edges.push([id+'a',id+'b',given,false,id,null,'solid',false,'line']);};
   for(const o of specs){
    if(o.type==='point')put(o.name,o.c,o.name,true);
    if(o.type==='circle'){
