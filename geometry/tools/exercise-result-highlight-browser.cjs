@@ -19,7 +19,7 @@ const groups=[
    await show(p,a.id);
    assert.equal(await accent(p).count(),0,a.id);
    assert.equal(await p.locator('#constructionSteps button').last().textContent(),'Zvýraznění výsledku',a.id);
-   await p.locator('#replayEnd').click();
+   await p.keyboard.press('End');
    assert.ok(await accent(p).locator('[data-result-object],[data-result-point]').count(),a.id);
    if(a.id==='tri-bc-va')assert.ok(await accent(p).locator('[data-result-object]').count()>=5,'both inequivalent triangle solutions');
    if(a.id==='bas-angle-135'){

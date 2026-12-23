@@ -10,7 +10,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   await tab.goto(URL+'?reseni=tri-bc-va');
   await expectGeometry();
   const note=await tab.locator('#plot [data-note="n1"] text').evaluateAll(nodes=>nodes.slice(0,3).map(n=>({text:n.textContent,width:n.getComputedTextLength(),x:+n.getAttribute('x'),firstWord:n.getNumberOfChars()>1?n.getStartPositionOfChar(1).x:null})));
-  assert.equal(note[0].text,'Strana ');
+  assert.match(note[0].text,/^\d+\. Strana $/);
   assert.equal(note[1].text,'b');
   assert.match(note[2].text,/^ měří /);
   assert.ok(note[1].x-(note[0].x+note[0].width)<1.5);
@@ -58,7 +58,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   await tab.keyboard.press('ArrowRight');
   assert.deepEqual(await arcs(),preserved);
   assert.ok(await drawn()>startCount);
-  await tab.locator('#replayEnd').click();
+  await tab.keyboard.press('End');
   assert.deepEqual(await arcs(),preserved);
   await tab.locator('#exerciseList').click();
   await tab.locator('#exercisesDialog').getByRole('button',{name:'Trojúhelníky',exact:true}).click();
@@ -145,7 +145,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
      knownCurves.add('↦'+v+a);knownCurves.add('↦'+v+b);
     }else if(!/^[A-Z][₀-₉′]?$/.test(head)||head.length>=2)knownCurves.add(head);
    }
-   await tab.locator('#replayEnd').click();
+   await tab.keyboard.press('End');
    assert.ok(await drawn()>0,id);
   }
   console.log(ids.length,'solutions, separate steps, whitespace, SVG line mask, native angle notation');

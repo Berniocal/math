@@ -16,12 +16,13 @@
  #app[data-mobile-page=canvas] #mobileCanvasBar{display:flex;align-items:center;gap:4px;flex:0 0 44px}
  #mobileCanvasBar strong{flex:1;min-width:0;font-size:14px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-left:4px}
  #mobileCanvasBar button,#mobileReplay button{min-width:44px;min-height:44px;padding:4px 8px;font-size:21px}
- #app[data-mobile-page=canvas] #mobileReplay:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;order:2}
- #mobilePosition{min-width:75px;text-align:center;font-variant-numeric:tabular-nums;font-weight:650;color:#294168}
- #app[data-mobile-page=canvas] #exerciseShowSolution:not([hidden]){position:absolute;z-index:6;left:8px;bottom:51px;display:inline-flex;min-height:44px}
- #app[data-mobile-page=canvas]:has(#exerciseShowSolution:not([hidden])) .topbar{display:contents}
- #app[data-mobile-page=canvas]:has(#exerciseShowSolution:not([hidden])) .topbar .actions{display:contents}
- #app[data-mobile-page=canvas] .topbar .actions> :not(#exerciseShowSolution){display:none}
+ #app[data-mobile-page=canvas] #mobileReplay:not([hidden]){display:flex;align-items:center;justify-content:center;gap:3px;order:2}
+ #mobilePosition{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-weight:650;color:#294168}
+ #app[data-mobile-page=canvas] #exercisePracticeNav:not([hidden]){position:absolute;z-index:6;left:8px;bottom:51px;display:inline-flex;gap:4px}
+ #app[data-mobile-page=canvas] #exercisePracticeNav>.btn{min-height:44px;min-width:44px}
+ #app[data-mobile-page=canvas]:has(#exercisePracticeNav:not([hidden])) .topbar{display:contents}
+ #app[data-mobile-page=canvas]:has(#exercisePracticeNav:not([hidden])) .topbar .actions{display:contents}
+ #app[data-mobile-page=canvas] .topbar .actions> :not(#exercisePracticeNav){display:none}
  #app[data-mobile-page=sketch] #mobileSketchIntro{display:block;max-height:35%;overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dfe7f3;border-radius:12px;padding:10px 12px;color:#233652}
  #mobileSketchPrompt{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
  #mobileSketchPrompt:empty{display:none}
@@ -47,6 +48,7 @@
  #app[data-mobile-page=project] #mobileExtras{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 3px}
  #app[data-mobile-page=project] .topbar{display:flex;flex-direction:column;align-items:stretch;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:3px}
  #app[data-mobile-page=project] .topbar .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:6px;max-width:none;width:100%;padding:0}
+ #app[data-mobile-page=project] #exercisePracticeNav{grid-column:1/-1;justify-content:center}
  #app[data-mobile-page=project] .topbar-group{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:4px}
  #app[data-mobile-page=project] .topbar-group[data-action-group=history]{display:none}
  #app[data-mobile-page=project] :is(#undo,#redo,#zoomOut,#zoomIn){display:none}

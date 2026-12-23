@@ -256,3 +256,5 @@
 .topbar-group[data-action-group]:not([data-action-group=history])>.btn{background:var(--action-tint);border-color:var(--action-border);color:var(--action-ink)}
 .topbar-group[data-action-group]:not([data-action-group=history])>.btn:hover{background:var(--action-hover)}
 .topbar-group[data-action-group=insert]>.btn[aria-pressed=true]{background:var(--action-hover);border-color:#5a9383;box-shadow:inset 0 0 0 1px #5a9383}
+
+.exercise-practice-nav{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}.exercise-practice-nav>button{flex:none}

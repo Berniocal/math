@@ -29,7 +29,7 @@ const setups=[
      await p.locator('#mobileNav [data-mobile-page=steps]').click();
      await p.locator('#constructionSteps button').last().click();
      await p.locator('#mobileNav [data-mobile-page=canvas]').click();
-    }else await p.locator('#replayEnd').click();
+    }else await p.keyboard.press('End');
     names=await getPoints();
     assert.ok(names.includes(center),id+' centre in solution '+names.join(','));
     if(old)assert.ok(!names.includes(old),id+' obsolete solution name');

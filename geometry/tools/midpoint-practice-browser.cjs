@@ -21,7 +21,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   await phone.goto(URL+'?cviceni=tri-ab-ta');
   await phone.locator('#exerciseShowSolution').waitFor();
   await phone.getByRole('button',{name:'Zadání',exact:true}).tap();
-  assert.match(await phone.locator('#mobileSketchPrompt').textContent(),/^Je dána úsečka BC/);
+  assert.match(await phone.locator('#mobileSketchPrompt').textContent(),/^\d+\. Je dána úsečka BC/);
   assert.equal(await phone.locator('#plot [data-object],#plot [data-sketch]').count(),0);
   const pp=practice.waitForEvent('popup');await practice.locator('#exerciseShowSolution').click();const guide=await pp;
   await guide.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.mode==='guide');
@@ -33,7 +33,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    return [Boolean(mark?.dataset.sketch),n.querySelector('tspan[baseline-shift=sub]')?.textContent];
   }));
   assert.deepEqual(midpointTypes.sort((a,b)=>a[0]-b[0]),[[false,'BC'],[true,'BC']]);
-  await guide.locator('#replayEnd').click();
+  await guide.keyboard.press('End');
   const identity=await guide.evaluate(()=>{
    const root=document.querySelector('#plot'),labels=[...root.querySelectorAll('text[data-label]')];
    return {

@@ -35,7 +35,7 @@ const url=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
    const rows=await g.locator('#constructionSteps button').allTextContents();
    assert.ok(rows.every(Boolean));
    assert.equal(rows.filter(row=>row.startsWith('∡')).length,0);
-   await g.locator('#replayEnd').click();
+   await g.keyboard.press('End');
    const pos=await g.locator('#plot polygon[data-object]').evaluate(node=>Array.from(node.points,p=>[p.x,p.y]));
    assert.equal(pos.length,n);
    const center=pos.reduce(([x,y],[a,b])=>[x+a/n,y+b/n],[0,0]);

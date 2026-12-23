@@ -6,7 +6,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
  try{
   const tab=await browser.newPage({viewport:{width:1366,height:900}});
   await tab.goto(URL+'?reseni=tri-sss');
-  const start=tab.locator('#replayStart'), play=tab.locator('#replayAnimate'), pos=tab.locator('#replayPosition');
+  const play=tab.locator('#replayAnimate'), pos=tab.locator('#replayPosition');
   const cursor=n=>tab.waitForFunction(n=>window.GeometryExerciseBoard?.current()?.index===n,n);
   const local=await tab.evaluate(()=>localStorage.getItem('bernio.geometry.v1'));
   await play.waitFor();await cursor(0);
@@ -29,7 +29,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.deepEqual(await pivot.evaluate(n=>[n.getAttribute('cx'),n.getAttribute('cy')]),pin);
   if(process.env.DEMO_SCREENSHOT)await tab.screenshot({path:process.env.DEMO_SCREENSHOT});
   await cursor(2);
-  await start.click();await cursor(0);
+  await tab.keyboard.press('Home');await cursor(0);
   await play.click();await ruler.waitFor();
   await play.click();assert.equal(await tab.locator('[data-replay-preview]').count(),0);
   await tab.waitForTimeout(900);await cursor(0);

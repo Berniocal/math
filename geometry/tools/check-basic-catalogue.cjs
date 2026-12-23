@@ -23,7 +23,7 @@ try {
   await answer.goto(base+'?reseni='+p.id);
   try{await answer.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.mode==='guide',null,{timeout:1600});}
   catch(e){throw Error(p.id+': '+await answer.locator('#status').textContent()+' '+errors.join('; '));}
-  await answer.locator('#replayEnd').click();
+  await answer.keyboard.press('End');
   assert.ok(await answer.locator('#plot [data-object]:not([data-sketch]):not([stroke="transparent"])').count(),p.id);
  }
  assert.deepEqual(errors,[]);
