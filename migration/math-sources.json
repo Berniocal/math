@@ -5326,8 +5326,10 @@
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "trojuhelniky.html",
       "target": "3A8/trojuhelniky.html",
-      "sha256": "c76a8c401e1145da6ba62112c62685cc15d97be75ec0bac953c3871c8b837d41",
-      "size": 934
+      "sha256": "83632b302448ab16aa43d2a3490cd2fb99f78afd1c97f6f015bd3bd90658c6d7",
+      "size": 858,
+      "sourceSha256": "c76a8c401e1145da6ba62112c62685cc15d97be75ec0bac953c3871c8b837d41",
+      "transformation": "Only change pinned raw source URL to local copy."
     },
     {
       "repo": "3A8",
@@ -5416,6 +5418,14 @@
       "target": "zvuk-funkce/index.html",
       "sha256": "3e59c2783b90dfc2a933cb35f68ce378cc842b2cd1489be353c1db9fe7b89750",
       "size": 17447
+    },
+    {
+      "repo": "3A8",
+      "commit": "58b56a26fbcbe870cb30530b5807b9c405f9cbb0",
+      "source": "trojuhelniky.html",
+      "target": "3A8/atlas-trojuhelniku-pinned.html",
+      "sha256": "65ec93c523ec4f3ee6194a93b51be5161d9e10a9d6777dd9b1d2c78af12c8250",
+      "size": 96296
     }
   ]
 }

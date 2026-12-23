@@ -22,3 +22,5 @@ Tento repozitář je zdrojovým místem matematických aplikací. Úpravy prová
 Původní repozitáře a jejich historie zůstávají zachované. Než se změní historické vstupní odkazy, musí být nasazené a ověřené odpovídající cíle v Math. Tato migrace nemění žádný klíč localStorage, manifest, scope nebo service worker existujících PWA; kalkulačky Bernio s vlastním nasazením a aplikace z Google Play zůstávají samostatné. U výukových aplikací 6A8 se zachovávají všechny dosavadní klíče pro postup a vzhled na stejném originu bernio.cz.
 
 Soubor `migration/math-sources.json` je evidence přesných zdrojových revizí a SHA-256 importovaných souborů při migraci. Kontrola `python3 tools/verify-math-import.py` ověřuje původní import; při budoucích změnách se mohou jednotlivé aplikace oprávněně od původního snapshotu lišit.
+
+Atlas trojúhelníků z 3A8 byl původně načítán z historického raw URL. Připnutá revize je zde uložena jako `3A8/atlas-trojuhelniku-pinned.html` a načítá se lokálně; jediná změna původního vstupního HTML je tato relativní cesta. Historická revize i původní hash jsou v evidenci.
