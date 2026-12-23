@@ -1,0 +1,27 @@
+name: Import mathematics into Math
+on:
+  push:
+    branches: [migration/math-consolidation-20261223]
+    paths: ['tools/import-math-sources.py', '.github/workflows/import-math.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    # Never run on main or another branch. No source repos are modified.
+    if: github.ref == 'refs/heads/migration/math-consolidation-20261223'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: migration/math-consolidation-20261223
+      - name: Import pinned public source blobs
+        run: python3 tools/import-math-sources.py
+      - name: Verify exact imported bytes
+        run: python3 tools/verify-math-import.py
+      - name: Commit imported sources to migration branch
+        run: |
+          git config user.name "Bernio bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add --all
+          git commit -m "Import pinned mathematics applications with file integrity manifest"
+          git push origin HEAD:refs/heads/migration/math-consolidation-20261223
