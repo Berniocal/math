@@ -2029,7 +2029,7 @@ function exerciseWorksheet(p,frames,starterFrames=null,rawFrames=frames){
  // Choose layout before projecting world objects. The note uses the same
  // model and measured line layout as manually inserted text.
  const width=Math.min(760,right-x), noteAt={x:0,y:0};
- const height=worksheetNote(p.prompt,noteAt.x,noteAt.y,width);
+ const height=worksheetNote((Number.isInteger(p.number)?p.number+'. ':'')+p.prompt,noteAt.x,noteAt.y,width);
  const yCaption=y+height+3,top=yCaption+26;
  const sketchW=mobile?right-x:Math.min(330,Math.max(140,(right-x)*.43));
  const sketchH=Math.min(272,Math.max(98,size.h-top-14));
@@ -2279,7 +2279,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
   const fresh=initial(),userShowGrid=preferences.settings.showGrid??(isolated?false:beforeState.settings.showGrid);
   state={...fresh,settings:{...fresh.settings,...preferences.settings,showGrid:userShowGrid},
-   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,variantSeed:p.variantSeed||0,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid}};
+   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,number:p.number,variantSeed:p.variantSeed||0,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid}};
   undoStack=[];redoStack=[];setTool('select');
   $('app').classList.toggle('exercise-guide',guide);
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',guide,guide?'construction':'');
@@ -2305,9 +2305,72 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
  };
  if(isolated)start();else requestTaskReplacement(start,guide?'Otevřít řešení':'Začít samostatné rýsování');
 }
+let exerciseNavigation=null;
+function catalogueExercise(){
+ const x=(replaySource||state).exerciseAssignment;
+ if(!x||sharedMode==='copy'||location.hash.startsWith('#g2='))return null;
+ const query=new URLSearchParams(location.search);
+ const route=x.mode==='guide'&&replaySource?query.get('reseni'):x.mode==='practice'?query.get('cviceni'):null;
+ if(route!==x.id||V.seedOf(query.get('varianta'))!==(x.variantSeed||0))return null;
+ return x;
+}
+function navigationForCurrent(){
+ const x=catalogueExercise();
+ return x&&exerciseNavigation?.id===x.id&&exerciseNavigation?.mode===x.mode&&exerciseNavigation?.variantSeed===(x.variantSeed||0)?exerciseNavigation:null;
+}
+function updateExerciseNavigation(){
+ const x=catalogueExercise(),nav=navigationForCurrent(),steps=(replaySource||state).construction.steps.length;
+ const previous=!!nav?.previous,next=!!nav?.next;
+ for(const [id,direction] of [['replayStart',-1],['replayEnd',1]]){
+  const button=$(id),label=direction<0?'Předchozí úloha':'Další úloha';
+  button.disabled=x?!(direction<0?previous:next):!steps;
+  button.title=x?(nav?(direction<0?previous:next)?label+' – '+(direction<0?nav.number-1:nav.number+1)+'. úloha':direction<0?'První úloha kapitoly':'Poslední úloha kapitoly':'Načítám seznam úloh'):direction<0?'Na začátek konstrukce':'Všechny kroky konstrukce';
+  button.setAttribute('aria-label',x?label:direction<0?'Na začátek konstrukce':'Na konec konstrukce');
+ }
+ for(const [id,desktop] of [['mobileExercisePrev','replayStart'],['mobileExerciseNext','replayEnd']]){
+  const button=$(id),source=$(desktop);button.hidden=!x||x.mode!=='guide';button.disabled=source.disabled;button.title=source.title;
+ }
+ for(const [id,direction] of [['practiceExercisePrev',-1],['practiceExerciseNext',1]]){
+  const button=$(id);button.hidden=x?.mode!=='practice';button.disabled=!(direction<0?previous:next);
+  button.title=nav?button.disabled?(direction<0?'První úloha kapitoly':'Poslední úloha kapitoly'):(direction<0?'Předchozí úloha':'Další úloha'):'Načítám seznam úloh';
+ }
+}
+function setExerciseNavigation(info){
+ exerciseNavigation=info;
+ // Old sessionStorage practice drafts may have been created before numbers
+ // appeared in the assignment. Add just the prefix; never replace the note
+ // or any drawn work, and do not duplicate it on subsequent visits.
+ if(info&&catalogueExercise()?.mode==='practice'){
+  const assignment=state.exerciseAssignment,note=noteBy('n1'),prefix=info.number+'. ';
+  if(assignment.number!==info.number){
+   const first=note?.runs?.[0];
+   if(first&&!first.text.startsWith(prefix)){
+    const old=Number.isInteger(assignment.number)?assignment.number+'. ':null;
+    if(old&&first.text.startsWith(old))first.text=prefix+first.text.slice(old.length);
+    else note.runs.unshift({...N.style(first),text:prefix,italic:false,script:''});
+   }
+   assignment.number=info.number;saveLocal();render();updateMobileUI();
+  }
+ }
+ updateExerciseNavigation();
+}
+function navigateReplay(direction){
+ if(catalogueExercise()){
+  if(navigationForCurrent()?.[direction<0?'previous':'next'])window.GeometryExerciseNavigation?.go(direction);
+  return;
+ }
+ showReplay(direction<0?0:(replaySource||state).construction.steps.length,{skipDemo:true});
+}
 window.GeometryExerciseBoard={
  open:beginExercise,preferences:()=>exercisePreferences(replaySource||state),
- current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
+ current(){const x=(replaySource||state).exerciseAssignment;return x?{...x,catalogue:!!catalogueExercise(),index:replaySource?replayCursor:0,total:replaySource?replaySource.construction.steps.length:0}:null;},
+ setNavigation:setExerciseNavigation,
+ prepareNavigation(){
+  // Practice attempts live in seed-specific keys in this tab's sessionStorage.
+  // Flush any inline edit and the current view before changing the URL.
+  if(catalogueExercise()?.mode==='practice'){finishEdit();recordConstruction();saveLocal();return storageOK;}
+  stopReplayDemo();return true;
+ },
 };
 let pendingReplacement=null;
 function requestTaskReplacement(action,title='Nová úloha'){
@@ -3107,7 +3170,7 @@ function refreshAdvancedUI(){
  lengthToggle.indeterminate=shown.includes(true)&&shown.includes(false);
  lengthToggle.disabled=!!replaySource||!useful;
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
- const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('exerciseGenerate').hidden=!replaySource||(replaySource||state).exerciseAssignment?.mode!=='guide';$('exerciseGenerate').disabled=(replaySource||state).exerciseAssignment?.id==='cen-fixed-point';$('exerciseGenerate').title=$('exerciseGenerate').disabled?'Samodružný střed nemá číselný parametr.':'Otevře obdobnou úlohu v nové kartě.';$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
+ const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;updateExerciseNavigation();$('replayEdit').hidden=!replaySource;$('exerciseGenerate').hidden=catalogueExercise()?.mode!=='guide';$('exerciseGenerate').disabled=(replaySource||state).exerciseAssignment?.id==='cen-fixed-point';$('exerciseGenerate').title=$('exerciseGenerate').disabled?'Samodružný střed nemá číselný parametr.':'Vygeneruje obdobnou úlohu v této kartě.';$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
  updateMobileUI();updateReplayDemo();
  const list=$('constructionSteps'),scroll=list.scrollTop||0;list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});list.scrollTop=scroll;$('constructionHint').hidden=!!replaySource;$('constructionHint').textContent='Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
@@ -3188,7 +3251,7 @@ function setupAdvanced(){$('showLengths').addEventListener('change',()=>{
 });$('segmentMode').addEventListener('change',()=>{$('segmentLengthField').hidden=$('segmentMode').value!=='fixed';requestRender();});for(const id of ['angleValue','segmentLength'])$(id).addEventListener('input',requestRender);
 for(const [id,mode] of [['angleFree','free'],['angleFixed','fixed']])$(id).addEventListener('click',()=>{angleMode=mode;updateAngleToolbar();positionCompassToolbar();updatePendingStatus();requestRender();if(mode==='fixed'){$('angleValue').focus();$('angleValue').select();}else svg.focus({preventScroll:true});});
 $('angleValue').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(fixedAngleValue()!==null){svg.focus({preventScroll:true});updatePendingStatus();}else status('Zadej velikost v rozsahu od 0° do 180°.');}});
- for(const key of ['snapLength','lengthStep','angleStep'])$(key).addEventListener('change',()=>{state.settings[key]=key==='snapLength'?$(key).checked:Number($(key).value);changed();});$('replayStart').addEventListener('click',()=>showReplay(0));$('replayPrev').addEventListener('click',()=>showReplay((replaySource?replayCursor:state.construction.steps.length)-1));$('replayNext').addEventListener('click',()=>showReplay((replaySource?replayCursor:0)+1));$('replayEnd').addEventListener('click',()=>showReplay((replaySource||state).construction.steps.length,{skipDemo:true}));
+ for(const key of ['snapLength','lengthStep','angleStep'])$(key).addEventListener('change',()=>{state.settings[key]=key==='snapLength'?$(key).checked:Number($(key).value);changed();});$('replayStart').addEventListener('click',()=>navigateReplay(-1));$('replayPrev').addEventListener('click',()=>showReplay((replaySource?replayCursor:state.construction.steps.length)-1));$('replayNext').addEventListener('click',()=>showReplay((replaySource?replayCursor:0)+1));$('replayEnd').addEventListener('click',()=>navigateReplay(1));
  for(const id of ['replayAnimate','mobileReplayAnimate'])$(id).addEventListener('click',toggleReplayDemo);
  $('constructionSection').addEventListener('toggle',()=>{if($('constructionSection').open)revealConstructionStep();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(demoMotion||demoPlaying))stopReplayDemo();});$('replayEdit').addEventListener('click',leaveReplay);$('share').addEventListener('click',shareDrawing);$('shareSteps').addEventListener('click',shareDrawing);$('closeShare').addEventListener('click',()=>$('shareDialog').close());$('copyShare').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);$('shareInfo').textContent='Odkaz je zkopírovaný.';}catch(e){$('shareUrl').focus();$('shareUrl').select();$('shareInfo').textContent='Odkaz je označený. Zkopíruj jej klávesami Ctrl+C nebo podržením.';}});
@@ -3297,8 +3360,8 @@ document.addEventListener('keydown',e=>{
  }
  if(key==='escape'&&(demoMotion||demoPlaying))stopReplayDemo();
  const nativeText=target.isContentEditable||target.matches('textarea,input:not([type]),input:is([type=text],[type=number],[type=search],[type=email],[type=url],[type=password],[type=tel])');
- if(replaySource&&!modifier&&!e.altKey&&!nativeText&&!target.matches('select')&&(key==='arrowleft'||key==='arrowright')){
-  e.preventDefault();const direction=key==='arrowleft'?-1:1;
+ if(replaySource&&!modifier&&!e.altKey&&!nativeText&&!target.matches('select')&&(key==='arrowleft'||key==='arrowright'||key==='home'||key==='end')){
+  e.preventDefault();if(key==='home'||key==='end'){showReplay(key==='home'?0:replaySource.construction.steps.length,{skipDemo:true});return;}const direction=key==='arrowleft'?-1:1;
   const dest=Math.max(0,Math.min(replaySource.construction.steps.length,replayCursor+direction));
   if(dest!==replayCursor)showReplay(dest);
   return;
@@ -3379,6 +3442,11 @@ try{
  const data=JSON.parse(area.getItem(key));
  if(data&&validData(data.state)){
   state=normalize(data.state);
+  if(practiceKey&&state.exerciseAssignment?.id===rawPractice&&new URLSearchParams(location.hash.slice(1)).has('nastaveni')){
+   const prefs=exerciseOpeningPreferences(true,state);
+   Object.assign(state.settings,prefs.settings);Object.assign(state.defaults,prefs.defaults);
+   state.exerciseAssignment.userShowGrid=state.settings.showGrid;
+  }
   if(!validConstruction(state.construction,state))state.construction={base:A.scene(state),steps:[]};
   if(validSavedView(data.view))savedDesktopView={...data.view};
   if(validSavedView(data.mobileView))savedMobileView={...data.mobileView};
@@ -3460,7 +3528,7 @@ $('mobileZoomOut')?.addEventListener('click',()=>zoom(1/1.2));
 $('mobileZoomIn')?.addEventListener('click',()=>zoom(1.2));
 $('mobileFit')?.addEventListener('click',fit);
 $('mobilePlaceShape')?.addEventListener('click',()=>setMobilePage('canvas'));
-for(const [m,d] of [['mobileUndo','undo'],['mobileRedo','redo'],['mobilePrev','replayPrev'],['mobileNext','replayNext']]){
+for(const [m,d] of [['mobileUndo','undo'],['mobileRedo','redo'],['mobilePrev','replayPrev'],['mobileNext','replayNext'],['mobileExercisePrev','replayStart'],['mobileExerciseNext','replayEnd'],['practiceExercisePrev','replayStart'],['practiceExerciseNext','replayEnd']]){
  $(m)?.addEventListener('click',()=>$(d).click());
 }
 $('toolDrawer').addEventListener('click',e=>{

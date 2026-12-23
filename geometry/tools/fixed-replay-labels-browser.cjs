@@ -35,7 +35,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   }
   await desk.goto(URL+'?reseni=tri-sss');
   await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0);
-  await desk.locator('#replayEnd').click();
+  await desk.keyboard.press('End');
   await desk.locator('#share').evaluate(n=>n.click());
   await desk.locator('#shareDialog').waitFor();
   const exerciseLink=await desk.locator('#shareUrl').inputValue();
@@ -49,7 +49,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.deepEqual(exerciseSides,{drawing:0,sketch:3});
   await desk.goto(URL+'?reseni=tri-bc-va');
   await desk.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.total>0);
-  await desk.locator('#replayEnd').click();
+  await desk.keyboard.press('End');
   await desk.locator('#share').evaluate(n=>n.click());
   const catalogueLink=await desk.locator('#shareUrl').inputValue();
   await desk.locator('#closeShare').click();

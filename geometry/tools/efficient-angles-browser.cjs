@@ -25,7 +25,7 @@ const url=process.env.GEOM_URL||'http://127.0.0.1:8809/geometry/';
     assert.ok(labels.some(x=>x.startsWith('Z; Z ∈ p ∩ l₁')));
     assert.ok(labels.some(x=>x.startsWith('M; M ∈ ↦VD ∩ l₁')));
    }
-   await p.locator('#replayEnd').click();
+   await p.keyboard.press('End');
    await p.waitForFunction(()=>{const x=window.GeometryExerciseBoard.current();return x.index===x.total});
    assert.ok(await p.locator('#plot [data-angle-stroke]').count());
   }

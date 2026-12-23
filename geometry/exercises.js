@@ -135,6 +135,15 @@
   return read(kind).then(rows=>lookupNumber(kind,rows,rows.find(p=>p.id===id)));
  }
 
+ async function chapterPosition(id,p){
+  const kind=p.locusGroup!==undefined?'loci':id.split('-')[0];
+  const rows=(await read(kind)).filter(q=>kind!=='bas'||q.locusGroup===undefined);
+  const ordered=chapterSections(kind,rows).flatMap(group=>group.parts.flatMap(part=>part.items));
+  const canonical=id==='bas-locus-thales'?'circ-chord-right':p.id;
+  const index=ordered.findIndex(q=>q.id===canonical||taskKey(q)===taskKey(p));
+  if(index<0||index+1!==p.number)throw Error('Úloha nebyla v kapitole nalezena.');
+  return {chapter:kind,number:index+1,total:ordered.length,previous:ordered[index-1]?.id||null,next:ordered[index+1]?.id||null};
+ }
  function close(){
   ++request;dialog.close();opener?.focus({preventScroll:true});
  }
@@ -207,7 +216,7 @@
    return Array.isArray(data)?{frames:data,exercise:p}:{frames:data.frames,exercise:{...p,steps:data.steps,notation:data.notation}};
   });
  }
- let active=null,activeTicket=0;
+ let active=null,activeTicket=0,activeKey=null,nav=null;
  const board=()=>window.GeometryExerciseBoard;
  function bannerError(e){
   $('status').textContent=e.message||'Úlohu se nepodařilo otevřít.';
@@ -237,27 +246,49 @@
   if(focusHeading){content.scrollTop=0;title.focus({preventScroll:true});}
  }
  $('exerciseList').addEventListener('click',()=>{roll();open($('exerciseList'));list();});
- const solution=$('exerciseShowSolution');
+ const solution=$('exerciseShowSolution'),practiceNav=$('exercisePracticeNav');
  solution.addEventListener('click',()=>{
   if(!active)return;
   window.open(exerciseUrl(active.id,'reseni',board().current()?.variantSeed),'_blank','noopener');
  });
+ function sameTab(id,mode,variant){
+  if(!board().prepareNavigation())return;
+  location.assign(exerciseUrl(id,mode,variant));
+ }
  $('exerciseGenerate').addEventListener('click',()=>{
-  const current=board().current();if(current?.mode!=='guide'||current.id==='cen-fixed-point')return;
+  const current=board().current();if(current?.mode!=='guide'||current.id==='cen-fixed-point'||!current.catalogue)return;
   const key='bernio.geometry.lastVariant.'+current.id,next=V.nextSeed(current.variantSeed,saved(key,0));save(key,next);
-  window.open(exerciseUrl(current.id,'reseni',next),'_blank','noopener');
+  sameTab(current.id,'reseni',next);
  });
+ window.GeometryExerciseNavigation={
+  current:()=>nav?{...nav}:null,
+  go(direction){
+   const current=board().current();
+   if(!current?.catalogue||!nav||nav.id!==current.id||nav.mode!==current.mode||nav.variantSeed!==(current.variantSeed||0))return;
+   const id=direction<0?nav.previous:nav.next;
+   if(id)sameTab(id,current.mode==='practice'?'cviceni':'reseni',current.variantSeed||0);
+  }
+ };
  async function sync(){
-  const cur=board().current(),ticket=++activeTicket;
-  solution.hidden=cur?.mode!=='practice';
-  if(solution.hidden){active=null;return;}
-  if(active?.id===cur.id)return;
+  const cur=board().current(),practice=cur?.mode==='practice';
+  solution.hidden=!practice;practiceNav.hidden=!practice;
+  if(!cur||!practice&&!cur.catalogue){
+   ++activeTicket;active=null;activeKey=null;nav=null;board().setNavigation(null);return;
+  }
+  const key=cur.id+'|'+cur.mode+'|'+(cur.variantSeed||0)+'|'+!!cur.catalogue;
+  if(activeKey===key)return;
+  activeKey=key;const ticket=++activeTicket;active=null;nav=null;board().setNavigation(null);
   solution.disabled=true;
   try{
    const p=await find(cur.id.split('-')[0],cur.id);if(ticket!==activeTicket)return;
+   if(!p)throw Error('Zadání nebylo nalezeno.');
    active=p;
-   if(!active)throw Error('Zadání nebylo nalezeno.');
-  }catch(e){if(ticket===activeTicket)bannerError(e);}
+   if(cur.catalogue){
+    const position=await chapterPosition(cur.id,p);if(ticket!==activeTicket)return;
+    nav={...position,id:cur.id,mode:cur.mode,variantSeed:cur.variantSeed||0};
+    board().setNavigation(nav);
+   }
+  }catch(e){if(ticket===activeTicket){activeKey=null;bannerError(e);}}
   finally{if(ticket===activeTicket)solution.disabled=!active;}
  }
  window.addEventListener('geometry:exercise',sync);
@@ -269,7 +300,7 @@
    if(!p)throw Error('Zadání nebylo nalezeno.');
    return guideFor(V.prepare(p,seed,window.GeometryBasicExercises));
   }).then(({exercise,frames})=>board().open(exercise,frames,focusPlot,{isolated:true})).catch(bannerError);
- }else if(practiceId&&!board().current()){
+ }else if(practiceId&&!(board().current()?.id===practiceId&&board().current()?.mode==='practice'&&(board().current()?.variantSeed||0)===seed)){
   const kind=practiceId.split('-')[0];
   find(kind,practiceId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');

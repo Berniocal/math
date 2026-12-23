@@ -37,7 +37,7 @@ const RED='#bd293b',INK='#233652';
     assert.ok(shapes.some(s=>s.stroke===INK&&s.dash),p.id+' axis');
     const before=(await page.locator('#constructionSteps button').allTextContents()).map(s=>s.replace(/\s/g,''));
     assert.equal(before.filter(s=>s.includes('(')&&/cm\)$/.test(s)).length,p.id==='bas-midpoint'?4:2);
-    await page.locator('#replayEnd').click();
+    await page.keyboard.press('End');
     assert.ok((await sketch(page)).some(s=>s.stroke==='#000000'&&s.dash));
    }
   }

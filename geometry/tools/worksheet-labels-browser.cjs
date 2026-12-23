@@ -46,7 +46,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   for(const id of ids){
    await load(desktop,id);
    await clean(desktop,id+' opening');
-   await desktop.locator('#replayEnd').click();
+   await desktop.keyboard.press('End');
    labels+=await clean(desktop,id+' final');
   }
   await load(desktop,'tri-bc-va');

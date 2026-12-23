@@ -29,7 +29,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   assert.ok(right>100,'desktop checkbox-free arrow navigation scrolls the actual list');
   for(let i=22;i>=1;i--){await tab.keyboard.press('ArrowLeft');await expected(tab,i);await invariant(tab);}
   await tab.keyboard.press('ArrowLeft');await expected(tab,0);assert.equal(await invariant(tab),0);
-  await tab.locator('#replayEnd').click();await expected(tab,34);
+  await tab.keyboard.press('End');await expected(tab,34);
   assert.ok(await invariant(tab)>right,'jump to end also shows its highlighted step');
   await tab.locator('#closeTools').click();
   await tab.locator('[data-shape-menu=construction]').click();
@@ -53,7 +53,7 @@ const URL=process.env.GEOM_URL||'http://127.0.0.1:8765/geometry/';
   await phone.locator('#mobileNav [data-mobile-page=canvas]').tap();
   await phone.locator('#mobileNav [data-mobile-page=steps]').tap();
   assert.ok(await invariant(phone)>0,'reopening mobile panel restores the current step');
-  await phone.locator('#replayStart').tap();await expected(phone,0);assert.equal(await invariant(phone),0);
+  await phone.keyboard.press('Home');await expected(phone,0);assert.equal(await invariant(phone),0);
   console.log('Keyboard forward/back, end jump, reopening, authored shared construction and mobile arrows follow the active step, without scrolling the page.');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

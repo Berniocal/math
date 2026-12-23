@@ -12,9 +12,9 @@ try {
  const choice=()=>p.getByRole('button',{name:cutoff}).first();
  const ratio=async()=>{assert.match(await choice().locator('strong').innerText(),/^[0-9]+\. Dělení úsečky v daném poměru$/);await choice().click();return (await p.locator('.exercise-question').innerText()).match(/\d+ : \d+/)[0];};
  await p.goto(origin);await open();
- assert.deepEqual(await listTabs.allTextContents(),['1. Základní geometrické konstrukce','2. Množiny bodů dané vlastnosti','3. Trojúhelníky','4. Čtyřúhelníky','5. Pravidelné mnohoúhelníky']);
+ assert.deepEqual(await listTabs.allTextContents(),['1. Základní geometrické konstrukce','2. Množiny bodů dané vlastnosti','3. Trojúhelníky','4. Čtyřúhelníky','5. Pravidelné mnohoúhelníky','6. Kružnice a tečny','7. Osová souměrnost','8. Středová souměrnost','9. Posunutí','10. Rotace','11. Stejnolehlost']);
  assert.match(await active(),/^1/);
- const first=await ratio();await close();await open();const second=await ratio();assert.notEqual(first,second);
+ const first=await ratio();await close();await open();const second=await ratio();assert.equal(first,second,'canonical example is fixed');
  assert.ok((await p.locator('.exercise-question').innerText()).includes(second));
  const [practice]=await Promise.all([context.waitForEvent('page'),p.getByRole('link',{name:'Zkusit vyřešit sám'}).click()]);
  await practice.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.mode==='practice');
@@ -22,11 +22,14 @@ try {
  const [answer]=await Promise.all([context.waitForEvent('page'),practice.locator('#exerciseShowSolution').click()]);
  await answer.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.mode==='guide');
  assert.equal(new URL(practice.url()).searchParams.get('cviceni'),new URL(answer.url()).searchParams.get('reseni'));
- await answer.locator('#replayEnd').click();
+ await answer.keyboard.press('End');
  assert.ok((await answer.locator('#constructionSteps').textContent()).includes(second));
+ const count=context.pages().length;
+ await answer.locator('#exerciseGenerate').click();await answer.waitForFunction(()=>window.GeometryExerciseBoard?.current()?.variantSeed>0);
+ assert.equal(context.pages().length,count);assert.notEqual((await answer.locator('#plot [data-note="n1"]').textContent()).match(/\d+ : \d+/)[0],second);
  await close();await open();await p.locator('#exercisesDialog').getByRole('button',{name:'Čtyřúhelníky',exact:true}).click();
  await close();await open();assert.match(await active(),/^4/);
  await p.reload();await open();assert.match(await active(),/^4/);
  assert.deepEqual(errors,[]);
- console.log('Numbered tabs, tab persistence across close and reload, a new ratio each open and identical practice/guide data verified.');
+ console.log('Numbered tabs, tab persistence across close and reload, fixed default ratio, same-tab regeneration and identical practice/guide data verified.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

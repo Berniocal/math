@@ -68,7 +68,7 @@ const before=(id,pred)=>Basics.build(Basics.find(id),{points:[],objects:[]},1).c
      await tab.locator('#mobileNav [data-mobile-page=steps]').click();
      await tab.locator('#constructionSteps button').last().click();
      await tab.locator('#mobileNav [data-mobile-page=canvas]').click();
-    }else await tab.locator('#replayEnd').click();
+    }else await tab.keyboard.press('End');
     assert.ok(await tab.locator('#plot text[data-label-kind="point"] tspan[baseline-shift="sub"]').filter({hasText:index}).count(),id);
     const circleStep=await tab.locator('#constructionSteps button').filter({hasText:new RegExp('k'+index+';')}).last().locator('sub').allTextContents();
     assert.deepEqual(circleStep,[index,index,index],id+' subscript does not swallow the radius endpoint');

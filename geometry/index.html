@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=46">
-  <link rel="stylesheet" href="mobile.css?v=5">
+  <link rel="stylesheet" href="style.css?v=47">
+  <link rel="stylesheet" href="mobile.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -113,9 +113,11 @@
     </div>
     <section id="mobileSketchIntro" class="mobile-only" aria-label="Zadání a náčrtek"><strong>Náčrtek</strong><p id="mobileSketchPrompt"></p></section>
     <div id="mobileReplay" class="mobile-only" aria-label="Kroky na výkrese" hidden>
+      <button class="btn" type="button" id="mobileExercisePrev" aria-label="Předchozí úloha" hidden>|◀</button>
       <button class="btn" type="button" id="mobilePrev" aria-label="Předchozí krok">‹</button>
       <output id="mobilePosition">0 / 0</output>
       <button class="btn" type="button" id="mobileNext" aria-label="Další krok">›</button>
+      <button class="btn" type="button" id="mobileExerciseNext" aria-label="Další úloha" hidden>▶|</button>
       <button class="btn" type="button" id="mobileReplayAnimate" aria-label="Přehrát animaci" hidden>▷</button>
     </div>
     <header id="mobileOptionsTitle" class="mobile-only"><strong id="mobileOptionsLabel"></strong></header>
@@ -149,7 +151,7 @@
           <button class="btn" id="share">Sdílet odkaz</button>
         </div>
         <button class="btn" id="markSketch" type="button" hidden>Označit jako náčrtek</button>
-        <button class="btn primary" id="exerciseShowSolution" type="button" hidden>Podívat se na řešení</button>
+        <div id="exercisePracticeNav" class="exercise-practice-nav" role="group" aria-label="Navigace úloh" hidden><button class="btn" id="practiceExercisePrev" type="button" aria-label="Předchozí úloha">|◀</button><button class="btn primary" id="exerciseShowSolution" type="button" hidden>Podívat se na řešení</button><button class="btn" id="practiceExerciseNext" type="button" aria-label="Další úloha">▶|</button></div>
       </div>
     </header>
 
@@ -234,6 +236,6 @@
 </dialog>
 <script src="notes.js?v=34"></script>
 <script src="pictures.js?v=33"></script>
-<script src="core.js?v=34"></script><script src="advanced.js?v=36"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=18"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=13"></script><script src="regular-exercises.js?v=11"></script><script src="basic-loci.js?v=7"></script><script src="basic-triangle-circles.js?v=4"></script><script src="locus-combinations.js?v=5"></script><script src="locus-challenges.js?v=4"></script><script src="circle-exercises.js?v=7"></script><script src="axis-symmetry-exercises.js?v=4"></script><script src="central-symmetry-exercises.js?v=3"></script><script src="translation-exercises.js?v=3"></script><script src="rotation-exercises.js?v=5"></script><script src="homothety-exercises.js?v=4"></script><script src="basic-exercises.js?v=26"></script><script src="share-shortener.js?v=2"></script><script src="exercise-results.js?v=6"></script><script src="exercise-variants.js?v=1"></script><script src="app.js?v=89"></script><script src="exercises.js?v=27"></script>
+<script src="core.js?v=34"></script><script src="advanced.js?v=36"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=18"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=13"></script><script src="regular-exercises.js?v=11"></script><script src="basic-loci.js?v=7"></script><script src="basic-triangle-circles.js?v=4"></script><script src="locus-combinations.js?v=5"></script><script src="locus-challenges.js?v=4"></script><script src="circle-exercises.js?v=7"></script><script src="axis-symmetry-exercises.js?v=4"></script><script src="central-symmetry-exercises.js?v=3"></script><script src="translation-exercises.js?v=3"></script><script src="rotation-exercises.js?v=5"></script><script src="homothety-exercises.js?v=4"></script><script src="basic-exercises.js?v=26"></script><script src="share-shortener.js?v=2"></script><script src="exercise-results.js?v=6"></script><script src="exercise-variants.js?v=1"></script><script src="app.js?v=90"></script><script src="exercises.js?v=28"></script>
 </body>
 </html>
