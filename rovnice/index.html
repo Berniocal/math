@@ -77,7 +77,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 
 <script>
 let root=[],path=[],cursor=0,history=[],panel='basic',lastGeneratedCalc='',lastGeneratedLatex='',keepNumberMode=false;
-let generatedFromRaw='';
+let generatedFromRaw='',equivalentHistory=[],equivalentSessionKey='';
 let generatorRecentBySignature={};
 let generatorRecentFullBySignature={};
 const panels={
@@ -3310,7 +3310,7 @@ async function generateSimilar(){
  refreshGeneratorTargets(true);
  const box=document.getElementById('generated'),raw=calcA(root),d=getMutationDelta();
  const mode=detectGeneratorMode();
- generatedFromRaw=raw;lastGeneratedCalc='';lastGeneratedLatex='';
+ generatedFromRaw=raw;lastGeneratedCalc='';lastGeneratedLatex='';equivalentHistory=[];equivalentSessionKey='';
  if(mode.type==='inequality'){await generateInequalitySimilar();return}
  if(mode.type==='logarithmic'){await generateLogarithmicSimilar();return}
  if(mode.type==='absEquation'){await generateAbsSimilar();return}
@@ -3616,10 +3616,13 @@ function calcToLatexSimpleKeepUnitCoeff(s){
 async function transformEquivalent(mode){
  const raw=calcA(root),box=document.getElementById('generated');
  const input=lastGeneratedCalc&&generatedFromRaw===raw?lastGeneratedCalc:raw;
- const next=window.EquationEquivalentForms?.transform(input,mode);
+ const limits=coeffLimits();
+ const sessionKey=JSON.stringify([raw,limits.minCoeff,limits.maxCoeff]);
+ if(equivalentSessionKey!==sessionKey){equivalentSessionKey=sessionKey;equivalentHistory=[];}
+ const next=window.EquationEquivalentForms?.transform(input,mode,Math.random,limits,mode==='simpler'?[]:equivalentHistory.concat(input));
  box.querySelector('.equivalentNotice')?.remove();
- if(!next){const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení není k dispozici.':'Tento tvar se nepodařilo bezpečně upravit.';box.append(notice);return;}
- lastGeneratedCalc=next.calc;generatedFromRaw=raw;
+ if(!next){if(lastGeneratedCalc&&!window.EquationEquivalentForms?.respectsLimits(lastGeneratedCalc,limits)){lastGeneratedCalc='';lastGeneratedLatex='';box.replaceChildren();}const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení v nastaveném rozsahu koeficientů není k dispozici.':'Nepodařilo se najít jiný vhodný tvar v nastaveném rozsahu koeficientů.';box.append(notice);return;}
+ lastGeneratedCalc=next.calc;generatedFromRaw=raw;equivalentHistory.push(input,next.calc);equivalentHistory=[...new Set(equivalentHistory)].slice(-24);
  const lines=next.calc.split(/\n|;/).filter(Boolean);
  lastGeneratedLatex=lines.length>1?'\\left\\{\\begin{aligned}'+lines.map(l=>calcToLatexSimple(l).replace('=','&=')).join('\\\\')+'\\end{aligned}\\right.':calcToLatexSimple(lines[0]);
  box.replaceChildren();const math=document.createElement('div');math.textContent='\\['+lastGeneratedLatex+'\\]';
@@ -4304,6 +4307,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="equivalent-forms.js?v=1"></script><script src="exercise-library.js?v=2"></script><script src="exercise-library-ui.js?v=3"></script>
+<script src="equivalent-forms.js?v=2"></script><script src="exercise-library.js?v=2"></script><script src="exercise-library-ui.js?v=3"></script>
 </body>
 </html>
