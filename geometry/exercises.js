@@ -4,12 +4,12 @@
  const $=id=>document.getElementById(id);
  const dialog=$('exercisesDialog'),content=$('exercisesContent');
  if(!dialog||!content)return;
- const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',circ:'Kružnice a tečny',axis:'Osová souměrnost',cen:'Středová souměrnost'};
+ const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',circ:'Kružnice a tečny',axis:'Osová souměrnost',cen:'Středová souměrnost',pos:'Posunutí',rot:'Rotace'};
  const chapterKey='bernio.geometry.exerciseChapter',variantsKey='bernio.geometry.exerciseRatios';
  const cache=new Map(), replayCache=new Map();
  const params=new URLSearchParams(location.search);
  const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
- const practiceId=/^(?:tri|quad|reg|bas|circ|axis|cen)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
+ const practiceId=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
  function node(tag,text='',cls=''){
   const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
@@ -60,7 +60,7 @@
   }
   if(kind==='reg')return Promise.resolve(window.GeometryRegularExercises.catalogue);
   if(kind==='circ')return Promise.resolve(window.GeometryBasicExercises.circleCatalogue());
-  if(kind==='axis'||kind==='cen')return Promise.resolve(window.GeometryBasicExercises.symmetryCatalogue(kind));
+  if(['axis','cen','pos','rot'].includes(kind))return Promise.resolve(window.GeometryBasicExercises.symmetryCatalogue(kind));
   if(cache.has(kind))return cache.get(kind);
   const loaded=fetch('exercises/'+kind+'.json?v=7').then(r=>{
    if(!r.ok)throw Error('Chybí soubor s úlohami.');
@@ -200,7 +200,7 @@
  }
  function guideFor(p){
   const kind=p.id.split('-')[0];
-  if(['bas','circ','axis','cen'].includes(kind))return Promise.resolve({frames:window.GeometryBasicExercises.framing(p),exercise:p});
+  if(['bas','circ','axis','cen','pos','rot'].includes(kind))return Promise.resolve({frames:window.GeometryBasicExercises.framing(p),exercise:p});
   if(kind==='reg')return Promise.resolve({frames:window.GeometryRegularExercises.framing(),exercise:p});
   if(!replayCache.has(kind)){
    replayCache.set(kind,fetch('replays/'+kind+'.json?v=1').then(r=>{if(!r.ok)throw Error('Chybí kroky konstrukce.');return r.json();}).then(r=>r.replays).catch(e=>{replayCache.delete(kind);throw e;}));
@@ -262,7 +262,7 @@
  window.addEventListener('geometry:exercise',sync);
  sync();
  // Practice URLs open the assignment directly. A reload keeps the tab-local attempt.
- if(/^(?:tri|quad|reg|bas|circ|axis|cen)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
+ if(/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot)-[a-z0-9][a-z0-9-]{0,62}$/.test(reviewId)){
   const kind=reviewId.split('-')[0];
   find(kind,reviewId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
