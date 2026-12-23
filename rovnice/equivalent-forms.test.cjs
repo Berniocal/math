@@ -77,3 +77,19 @@ test('invalid input, impossible limits, and inequality direction',()=>{
   for(const env of points){const v=ind.value(ind.parse(m[1]+'='+m[3]).expr,env,{});assert.equal(env.x<=2,m[2]==='<='?v<=1e-9:v>=-1e-9);}
  }
 });
+test('linear residual can be hidden in two binomials with cancelling quadratic terms',()=>{
+ for(const [raw,min,max] of [['x+3=7',1,10],['2*x=8',2,10],['3*x+2=8',1,5]]){
+  const random=rng(9817),history=[],products=[],other=[];
+  for(let i=0;i<36;i++){const out=eq.transform(raw,'harder',random,{min,max},history);
+   if(!out)continue;history.push(out.calc);verify(raw,out,points);shapeCheck(out.calc);independentBounds(out.calc,min,max);
+   if(out.kind==='rewriteProducts'){assert(/\)\*\(/.test(out.calc),out.calc);assert(/x\^2/.test(out.calc),out.calc);products.push(out.calc);}else other.push(out.calc);
+  }
+  assert(products.length>=3,raw+' missing cancelling products: '+products.length);
+  assert(other.length>=3,raw+' no variety: '+other.length);
+ }
+});
+test('a bracket can open while another part of the same equation is factored',()=>{
+ const raw='2*(x+3)=6*x+9',random=rng(9801),history=[];let found;
+ for(let i=0;i<35;i++){const out=eq.transform(raw,'same',random,{min:1,max:20},history);if(!out)continue;history.push(out.calc);verify(raw,out,points);independentBounds(out.calc,1,20);if(out.kind==='mixed'){found=out;break;}}
+ assert(found,'mixed transformation missing');assert.match(found.calc,/2\*x\+6=3\*\(2\*x\+3\)/);
+});

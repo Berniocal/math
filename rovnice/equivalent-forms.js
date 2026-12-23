@@ -300,6 +300,98 @@
   const insideText=render(inside),part=factorValue+'*('+insideText+')';
   return rng()<.5?joinForm(part,groupedFraction(remainder)):joinForm(groupedFraction(remainder),part);
  }
+ // Local changes preserve the rest of the exercise: open a product on one
+ // side, or factor a subset of adjacent terms instead of expanding everything.
+ function signedMembers(node,sign=1,out=[]){
+  if(isOp(node,'+')){signedMembers(node.a,sign,out);signedMembers(node.b,sign,out);}
+  else if(isOp(node,'-')){signedMembers(node.a,sign,out);signedMembers(node.b,-sign,out);}
+  else if(node.kind==='unary')signedMembers(node.a,node.op==='-'?-sign:sign,out);
+  else out.push({node,sign});
+  return out;
+ }
+ function signedText(node,sign){const text=writeNode(node);return sign<0?'-'+(isSum(node)?wrap(text):text):text;}
+ function joinMembers(members){return members.reduce((s,t)=>appendTerm(s,t),'0');}
+ function localShapes(side){
+  const m=signedMembers(side.node),original=m.map(t=>signedText(t.node,t.sign)),out=[];
+  // Substitute at the member level and recombine exactly using the existing
+  // signs; the enclosing equation is checked independently before admission.
+  for(let i=0;i<m.length;i++){
+   const {node,sign}=m[i];if(!isOp(node,'*')&&!isOp(node,'^'))continue;
+   if(!structured(writeNode(node)))continue;
+   try{const p=polynomial(node);if(!p)continue;
+    const expanded=render(scale(p,q(BigInt(sign))));
+    if(expanded!==original[i])out.push({text:joinMembers(original.map((t,j)=>i===j?expanded:t)),kind:'expand'});
+   }catch{}
+  }
+  for(let i=0;i<m.length;i++)for(let n=2;n<=Math.min(3,m.length-i);n++){
+   try{let p=new Map();for(const t of m.slice(i,i+n)){const a=polynomial(t.node);if(!a)throw Error('non-polynomial');p=combine(p,a,t.sign);}
+    const f=factor(p);if(!f)continue;
+    const text=joinMembers([...original.slice(0,i),f,...original.slice(i+n)]);
+    out.push({text,kind:'factor'});
+   }catch{}
+  }
+  return out.filter((a,i)=>out.findIndex(b=>b.text===a.text)===i);
+ }
+ function mixedShapes(row,limits,mode){
+  if(!row.L.p||!row.R.p)return [];
+  const left=localShapes(row.L),right=localShapes(row.R),out=[];
+  const add=(l,r,kind,label)=>{
+   const calc=l+row.op+r;if(calc===row.raw||out.some(v=>v.calc===calc))return;
+   try{const p=splitRow(calc);if(!naturalLooking(p)||!withinRow(p,limits)||!equalResidual(row,p,one))return;
+    out.push({calc,label,kind,scale:1,delta:score(p)-score(row),force:mode==='simpler'?'simpler':mode==='harder'?'harder':null});
+   }catch{}
+  };
+  for(const a of left)add(a.text,row.r,a.kind,a.kind==='expand'?'Roznásobíme jednu závorku na levé straně.':'Vytkneme společný činitel z části levé strany.');
+  for(const b of right)add(row.l,b.text,b.kind,b.kind==='expand'?'Roznásobíme jednu závorku na pravé straně.':'Vytkneme společný činitel z části pravé strany.');
+  for(const a of left)for(const b of right)if(a.kind!==b.kind)add(a.text,b.text,'mixed','Na jedné straně roznásobíme závorku, na druhé vytkneme společný činitel.');
+  // Two local transformations on the same side, without introducing nesting.
+  for(const [side,other,isLeft] of [[left,row.r,true],[right,row.l,false]])for(const a of side){
+   try{for(const b of localShapes(parseSide(a.text)))if(a.kind!==b.kind)add(isLeft?b.text:other,isLeft?other:b.text,'mixed','Roznásobíme závorku a z jiné části výrazu vytkneme společný činitel.');}catch{}
+  }
+  return out;
+ }
+ // Harder shapes can deliberately contain quadratic members on both sides.
+ // Build a product of two binomials and subtract the original residual on
+ // the other side. The degree and complete solution set of that residual
+ // are unchanged; no variable factors are ever cancelled or divided out.
+ function productShapes(row,rng,limits,mode){
+  if(!row.L.p||!row.R.p||mode==='simpler')return [];
+  const residual=combine(row.L.p,row.R.p,-1);if(!residual.size)return [];
+  const degree=Math.max(...[...residual.keys()].map(k=>exps(k).reduce((a,b)=>a+b,0)));
+  if(degree<1||degree>2)return [];
+  const available=[...new Set([...row.L.seen,...row.R.seen])];if(!available.length)return [];
+  const primitive=integerPrimitive(residual),out=[],seen=new Set();
+  const lo=Math.max(1,limits.min),hi=Math.min(limits.max,lo+4);if(lo>hi)return [];
+  const number=()=>randomInt(rng,lo,hi)*(rng()<.35?-1:1);
+  function add(left,right,k){
+   const calc=left+row.op+right;if(calc===row.raw||seen.has(calc))return;
+   try{const p=splitRow(calc);if(!naturalLooking(p)||!withinRow(p,limits)||!equalResidual(row,p,k))return;
+    seen.add(calc);out.push({calc,label:degree===1?'Použijeme součin dvou závorek; kvadratické členy se po roznásobení vyruší.':'Převedeme členy a část výrazu zapíšeme jako součin dvou závorek.',kind:'rewriteProducts',scale:Number(k.n)/Number(k.d),delta:score(p)-score(row),force:mode==='harder'?'harder':null});
+   }catch{}
+  }
+  for(let i=0;i<100;i++){
+   try{
+    const v=available[chooseIndex(rng,available.length)],w=degree===1?v:available[chooseIndex(rng,available.length)];
+    const ka=key(vars.map(x=>x===v?1:0)),kb=key(vars.map(x=>x===w?1:0));
+    // A unit is useful in ordinary school exercises; if min > 1, use explicit
+    // coefficients on both factors instead.
+    const a=lo===1&&i%3!==0?1:number(),c=lo===1&&i%4!==0?1:number(),b=number(),d=i%4===0?-b:number();
+    const A=new Map([[ka,q(BigInt(a))],[constantKey,q(BigInt(b))]]),B=new Map([[kb,q(BigInt(c))],[constantKey,q(BigInt(d))]]);
+    const productPoly=product(A,B),productText=wrap(render(A))+'*'+wrap(render(B));
+    const k=i%3===0?one:primitive.scale,goal=i%3===0?residual:primitive.p;
+    // Sometimes leave a term outside the bracket; on the other side combine
+    // all like terms, avoiding identical products or duplicate monomials.
+    let remainder=new Map();
+    if(i%3===2&&goal.has(constantKey))remainder.set(constantKey,goal.get(constantKey));
+    const factoredSide=appendTerm(productText,render(remainder)),lhs=combine(productPoly,remainder);
+    if(i%2===0){const rhs=combine(lhs,goal,-1);add(factoredSide,groupedFraction(rhs),k);}
+    else{const rhs=combine(lhs,goal);add(groupedFraction(rhs),factoredSide,k);}
+    // Prefer a natural expression with one genuine product and no mirrored
+    // wrapper; exact residual verification is the final authority.
+   }catch{}
+  }
+  return out;
+ }
  function generateNatural(row,rng,limits,mode){
   const out=[],srcScore=score(row),orig=row.raw;
   function add(left,right,k,label,kind){
@@ -419,8 +511,8 @@
     const row=parsed[i];if(parsed.some((r,j)=>j!==i&&!withinRow(r,limits)))continue;
     const originalStats=rowStats(row),originalScore=score(row);
     const baseline=variants(row,rng);
-    let all=baseline;
-    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode));
+    let all=baseline.concat(mixedShapes(row,limits,mode));
+    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode));
     if(mode==='harder'&&(!row.L.p||!row.R.p))all=all.concat(hardNonPolynomial(row,rng,limits));
     const valid=[];
     for(const v of all){
@@ -433,7 +525,7 @@
      }else if(mode==='harder'){
       // Do not increase complexity merely by multiplying both sides. A
       // genuinely harder example adds useful algebraic structure or terms.
-      if(v.force!=='harder'||delta<1.5||delta>14||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
+      if(v.force!=='harder'||delta<1.5||delta>(v.kind==='rewriteProducts'?30:14)||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
       if(isZero(r.l)||isZero(r.r))continue;
       if(m.groups===0&&m.fractions===0&&v.kind==='rewrite'&&schoolWork(r)<schoolWork(row)+2)continue;
       const loneFrac=n=>isOp(n,'/')&&!isSum(n.a)&&!isOp(n.a,'^');
@@ -448,8 +540,11 @@
      // Prefer real rearrangements over repeated pure scaling.
      let priority=mode==='simpler'?-(Math.abs(delta+2.6)):(mode==='harder'?(m.groups+m.fractions>0?5:1)-Math.abs(delta-6)/5:-Math.abs(delta));
      if(mode==='simpler'&&v.kind==='multiply'&&originalStats.fractions===0)priority-=8;
+     if(mode==='simpler'&&originalStats.fractions>0&&m.fractions===0)priority+=10;
      if(mode==='same'&&(v.kind==='multiply'||v.kind==='divide'))priority-=3;
      if(mode==='same'&&v.kind.startsWith('rewrite'))priority+=1.2;
+     if(v.kind==='mixed')priority+=2.2;
+     if(mode==='harder'&&v.kind==='rewriteProducts')priority+=2.2;
      if(mode==='same')priority-=1.5*Math.abs(m.groups-originalStats.groups)+2*Math.abs(m.fractions-originalStats.fractions);
      if(mode==='harder')priority+=m.groups>0?1:0;
      if(mode==='harder'&&v.kind==='factor')priority+=1;
@@ -475,8 +570,14 @@
     options.push(...valid);
    }
    if(!options.length)return null;
-   options.sort((a,b)=>b.priority-a.priority);
-   const top=options.filter(v=>v.priority>=options[0].priority-1.6).slice(0,28);
+   // Competing families take turns: a harder click sometimes produces a
+   // product of binomials, sometimes ordinary rearrangement, not the same
+   // recipe on every click. If one family is impossible, use the other.
+   let pool=options;
+   if(mode==='harder'){const products=options.filter(v=>v.kind==='rewriteProducts'),other=options.filter(v=>v.kind!=='rewriteProducts');if(products.length&&other.length)pool=rng()<.45?products:other;}
+   if(mode==='same'){const mixed=options.filter(v=>v.kind==='mixed');if(mixed.length&&rng()<.35)pool=mixed;}
+   pool.sort((a,b)=>b.priority-a.priority);
+   const top=pool.filter(v=>v.priority>=pool[0].priority-1.6).slice(0,28);
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
