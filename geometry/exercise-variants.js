@@ -19,7 +19,7 @@
   const legacy=seed<VERSION,i=seed%VERSION-1,shift=(i*7+5)%(letters.length-1)+1;
   const names=Object.fromEntries([...letters].map((c,k)=>[c,letters[(k+shift)%letters.length]]));
   const triangle=/^(tri|quad)-/.test(p.id)||/trojúhelník|čtyřúhelník|čtverec|kosočtverec|lichoběžník|rovnoběžník/i.test(p.prompt);
-  const freeOrientation=/^(axis|cen|pos|rot|hom)-(?:point|point-negative|point-measured|point-on-line|segment|ray|angle|triangle|quadrilateral|line|fixed-line|fixed-lines|circle)$/.test(p.id)||['bas-locus-crossing-lines','circ-find-center'].includes(p.id);
+  const freeOrientation=/^(axis|cen|pos|rot|hom)-(?:point|point-negative|point-preimage|point-measured|point-on-line|segment|ray|angle|triangle|quadrilateral|line|fixed-line|fixed-lines|circle)$/.test(p.id)||['bas-locus-crossing-lines','circ-find-center'].includes(p.id);
   // Reflections are isometries, but an explicitly prescribed handedness
   // (notably a directed rotation) must stay unchanged.
   const fixedDirection=(legacy?/(?:vodorovn|svisl|sever|jih)/i:/(?:vodorovn|svisl|sever|jih|vlevo|vpravo|nahoře|dole)/i).test(p.prompt);
