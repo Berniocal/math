@@ -15,9 +15,9 @@
   ['angle-120','Úhel 120° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 120°.'],
   ['angle-135','Úhel 135° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 135°.'],
   ['angle-150','Úhel 150° bez úhloměru','Úhly','Je dána polopřímka VA. Pravítkem a kružítkem sestrojte úhel AVB o velikosti 150°.'],
-  ['altitude','Výšky a ortocentrum trojúhelníku','Trojúhelník','V trojúhelníku ABC sestrojte výšky na strany <i>a</i> a <i>b</i>, vyznačte jejich paty a označte ortocentrum.'],
-  ['median','Těžnice a těžiště trojúhelníku','Trojúhelník','V trojúhelníku ABC sestrojte těžnice stran <i>a</i> a <i>b</i> a označte těžiště.'],
-  ['midline','Střední příčky trojúhelníku','Trojúhelník','V trojúhelníku ABC sestrojte všechny tři střední příčky.'],
+  ['altitude','Výšky a ortocentrum trojúhelníku','Trojúhelník','Je dán trojúhelník ABC se stranou BC dlouhou 6 cm. Sestrojte výšky na strany <i>a</i> a <i>b</i>, vyznačte jejich paty a označte ortocentrum.'],
+  ['median','Těžnice a těžiště trojúhelníku','Trojúhelník','Je dán trojúhelník ABC se stranou BC dlouhou 6 cm. Sestrojte těžnice stran <i>a</i> a <i>b</i> a označte těžiště.'],
+  ['midline','Střední příčky trojúhelníku','Trojúhelník','Je dán trojúhelník ABC se stranou BC dlouhou 6 cm. Sestrojte všechny tři střední příčky.'],
   ...Circles.entries,
   ['ratio','Dělení úsečky v daném poměru','Poměry','Na úsečce AB dlouhé 6 cm sestrojte bod X tak, aby délky AX a XB byly v poměru 2 : 3.'],
   ['extend','Prodloužení úsečky v daném poměru','Poměry','Prodlužte úsečku AB dlouhou 6 cm za bod B tak, aby nová délka AX byla k původní délce AB v poměru 3 : 2.'],
@@ -61,7 +61,7 @@
   }else if(['altitude','median','midline'].includes(key)){
    const {A,B,C}=triangle,put=(key,p,label=key,given=false)=>point(key,p.x/5,p.y/5,label,given);
    put('A',A,'A',true);put('B',B,'B',true);put('C',C,'C',true);
-   edge('A','B',true,'c');edge('B','C',true,'a');edge('C','A',true,'b');
+   edge('A','B',true,'c');edge('B','C',true,'a',6);edge('C','A',true,'b');
    const Sa=middle(B,C),Sb=middle(A,C),Sc=middle(A,B);
    if(key==='altitude'){
     const F=G.project(A,B,C),J=G.project(B,A,C);
@@ -153,7 +153,7 @@
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
  function build(problem,base,nextId){
-  const chosen=find(problem.id);
+  const chosen=find(problem.sourceId||problem.id);
   if(!chosen)throw Error('Neznámá základní konstrukce.');
   const key=chosen.key,values=chosen.ratio||ratioSets[key]?.[0],value=chosen.value??defaults[key];
   const scene={points:base.points.slice(),objects:base.objects.slice()},steps=[];
@@ -179,9 +179,9 @@
    return {type,a,b,key:o.id,name:name||(type==='ray'?'↦':'')+ab};
   };
   const givenSegment=(a,b,names=['A','B'],known=true)=>line(point(a,names[0]),point(b,names[1]),'','segment',false,known?'':null);
-  const givenTriangle=coords=>{
+  const givenTriangle=(coords,known='BC')=>{
    const ab=givenSegment(coords.A,coords.B,['A','B'],false),{a:A,b:B}=ab,C=free(coords.C.x,coords.C.y,'C');
-   const bc=line(B,C,'','segment',false,null),ac=line(A,C,'','segment',false,null);
+   const bc=line(B,C,'','segment',false,known==='BC'?'|BC| = '+fmt(G.dist(B,C))+' cm':null),ac=line(A,C,'','segment',false,known==='AC'?'|AC| = '+fmt(G.dist(A,C))+' cm':null);
    return {A,B,C,ab,bc,ac};
   };
   const angle=(a,v,b,known=null,result=false,measured=false)=>{
@@ -191,6 +191,16 @@
    step(text,[b].filter(p=>!scene.points.includes(p)),[o]);
    return {type:'ray',a:v,b,key:o.id,name:'↦'+v.label+b.label};
   };
+  // One given angle = one symbolic step. Its native preview draws the initial
+  // ray, places a protractor tick, then draws the second ray.
+  function givenAngle(A,V,degrees,role={circleSketchRole:'given'},radius=2.65){
+   const turn=degrees*Math.PI/180,heading=Math.atan2(A.y-V.y,A.x-V.x)+turn;
+   const B={...point(G.radial(V,radius,heading),'B',{kind:'angle',vertex:V.id,arm:A.id,angle:turn,radius}),...role};
+   const name='∡'+A.label+V.label+B.label,display=Math.abs(degrees);
+   const o=Native.angleObject(V.id,A.id,B.id,turn,{...obj('angle','',{...role,circleSketchAngleValue:display},1.5)});
+   step(name+'; |'+name+'| = '+display+'°',[A,V,B].filter(p=>!scene.points.includes(p)),[o]);
+   return B;
+  }
   function measuredArm(A,V,degrees){
    const radians=-degrees*Math.PI/180,heading=Math.atan2(A.y-V.y,A.x-V.x)+radians;
    const radius=G.dist(V,A),B=point(G.radial(V,radius,heading),'B',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius});
@@ -317,7 +327,7 @@
    const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm});
+   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){
@@ -409,7 +419,8 @@
 
  const circleRows=new Map();
  function circleData(p){
-  if(circleRows.has(p.id))return circleRows.get(p.id);
+  const cacheKey=p.id+'|'+(p.givenAngle??60)+'|'+(p.rotationDegrees??35);
+  if(circleRows.has(cacheKey))return circleRows.get(cacheKey);
   const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
   const symmetry=/^(axis|cen|pos|rot|hom)-/.test(p.id);
   const byId=new Map(points.map(q=>[q.id,q])),byObject=new Map(objects.map(o=>[o.id,o]));
@@ -482,7 +493,7 @@
   }
   const framing=[{points:extent,edges:[],circles:[],arcs:[]}];
   const result={exercise:{...p,sketch},framing};
-  circleRows.set(p.id,result);return result;
+  circleRows.set(cacheKey,result);return result;
  }
  const circleFraming=p=>circleData(p).framing;
  const circleCatalogue=(locus=false)=>CircleChapter.catalogue.filter(p=>(p.locusGroup!==undefined)===locus).map(p=>circleData(p).exercise);
@@ -493,5 +504,5 @@
   // Only the givens, never the constructed centre, are copied into practice.
   return {points:base.points,objects:base.objects,nextId};
  };
- return {catalogue,find,vary,framing,build,circleCatalogue,symmetryCatalogue,starter};
+ return {catalogue,find,vary,framing,build,circleCatalogue,symmetryCatalogue,starter,nativeData:circleData};
 });

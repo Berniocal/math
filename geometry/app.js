@@ -1,7 +1,7 @@
 /* Geometry board. Local only, buildless and dependency free. */
 (() => {
 'use strict';
-const G=window.Geometry, A=window.GeometryAdvanced, S=window.GeometryShapes, N=window.GeometryNotes, I=window.GeometryPictures, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const G=window.Geometry, A=window.GeometryAdvanced, V=window.GeometryExerciseVariants, S=window.GeometryShapes, N=window.GeometryNotes, I=window.GeometryPictures, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const svg=$('plot'), shell=$('plotShell'), STORAGE='bernio.geometry.v1', COPY_STORAGE=STORAGE+'.kopie';
 const COPY_HASH='#kopie';
 const mobileMedia=typeof matchMedia==='function'?matchMedia('(max-width:760px), (pointer:coarse) and (max-width:950px) and (max-height:480px)'):{matches:false};
@@ -12,7 +12,8 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot|hom)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const variantSeed=V.seedOf(new URLSearchParams(location.search).get('varianta'));
+const practiceKey=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot|hom)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice+(variantSeed?'.'+variantSeed:''):null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
@@ -2038,13 +2039,13 @@ function exerciseWorksheet(p,frames,starterFrames=null,rawFrames=frames){
  }
  const sketchEnd=drawing.x===x?Math.min(top+sketchH,drawing.y-8):top+sketchH;
  const practiceArea={x:22,y:y+height+23,right,bottom:size.h-25};
- view=guideView(starterFrames||frames,starterFrames?practiceArea:mobile?{x:16,y:20,right:size.w-16,bottom:size.h-30}:drawing);
+ view=guideView(V.framing(starterFrames||frames,p.variantSpec),starterFrames?practiceArea:mobile?{x:16,y:20,right:size.w-16,bottom:size.h-30}:drawing);
  Object.assign(state.notes[0],fromScreen({x,y}));
  if(!frames)return;
  worksheetNote('Náčrtek',x,yCaption,110);
  const atlas=/^(tri|quad)-/.test(p.id);
  const sketch=atlas?window.GeometryExerciseReplay.bindWorksheetSketch(p,nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,rawFrames,{points:[],objects:[]},A.diff,1,A.angleObject,exerciseNames))):p.sketch;
- addExerciseSketch(sketch,{x,y:top,right:x+sketchW,bottom:sketchEnd},p.id.startsWith('tri-')?3:p.id.startsWith('quad-')?4:0);
+ addExerciseSketch(V.sketch(sketch,p.variantSpec),{x,y:top,right:x+sketchW,bottom:sketchEnd},p.id.startsWith('tri-')?3:p.id.startsWith('quad-')?4:0);
 }
 const exerciseNames={
  point:entries=>sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',entries),
@@ -2058,7 +2059,7 @@ function buildExercise(p,frames,base,nextId){
  const baked=/^(bas|circ|axis|cen|pos|rot|hom)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
   p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
    nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
- return window.GeometryExerciseResults.addStep(p,baked);
+ return V.baked(window.GeometryExerciseResults.addStep(p,baked),p.variantSpec);
 }
 function nativeExerciseSteps(baked){
  const final=state,steps=[],source=baked.construction;
@@ -2278,7 +2279,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   sharedMode=isolated&&guide?'view':null;replaySource=null;selected=null;selectedNote=null;selectedPicture=null;multiSelection.clear();
   const fresh=initial(),userShowGrid=preferences.settings.showGrid??(isolated?false:beforeState.settings.showGrid);
   state={...fresh,settings:{...fresh.settings,...preferences.settings,showGrid:userShowGrid},
-   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid}};
+   defaults:{...fresh.defaults,...preferences.defaults},exerciseAssignment:{id:p.id,variantSeed:p.variantSeed||0,mode:guide?'guide':'practice',assignmentOnly:!guide,userShowGrid}};
   undoStack=[];redoStack=[];setTool('select');
   $('app').classList.toggle('exercise-guide',guide);
   if(onMobile())setMobilePage('canvas');else setDrawer('tools',guide,guide?'construction':'');
@@ -2290,7 +2291,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
   }
   const starter=!guide&&window.GeometryBasicExercises.starter(p);
   exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?window.GeometryBasicExercises.framing(p):null,frames);
-  if(starter)Object.assign(state,starter);
+  if(starter)Object.assign(state,V.scene(starter,p.variantSpec));
   if(guide){
    const baked=buildExercise(p,frames,A.scene(state),state.nextId);
    Object.assign(state,baked.scene,{construction:baked.construction,nextId:baked.nextId,constructionPolicyVersion:12});
@@ -3106,9 +3107,9 @@ function refreshAdvancedUI(){
  lengthToggle.indeterminate=shown.includes(true)&&shown.includes(false);
  lengthToggle.disabled=!!replaySource||!useful;
  $('snapLength').checked=state.settings.snapLength!==false;$('lengthStep').value=state.settings.lengthStep||.1;$('angleStep').value=state.settings.angleStep||1;
- const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
+ const c=(replaySource||state).construction||{steps:[]},steps=c.steps,position=replaySource?replayCursor:steps.length;$('stepCount').textContent=steps.length;$('replayPosition').textContent=position+' / '+steps.length;$('replayPrev').disabled=position<=0;$('replayNext').disabled=position>=steps.length;$('replayStart').disabled=!steps.length;$('replayEnd').disabled=!steps.length;$('replayEdit').hidden=!replaySource;$('exerciseGenerate').hidden=!replaySource||(replaySource||state).exerciseAssignment?.mode!=='guide';$('exerciseGenerate').disabled=(replaySource||state).exerciseAssignment?.id==='cen-fixed-point';$('exerciseGenerate').title=$('exerciseGenerate').disabled?'Samodružný střed nemá číselný parametr.':'Otevře obdobnou úlohu v nové kartě.';$('replayEdit').textContent=sharedMode==='view'?'Upravit kopii':'Upravit celý nákres';
  updateMobileUI();updateReplayDemo();
- const list=$('constructionSteps'),scroll=list.scrollTop||0;list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});list.scrollTop=scroll;$('constructionHint').textContent=replaySource?(sharedMode==='view'?'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit kopii.':'Šipkami ← a → přecházíš mezi kroky. Pro změny zvol Upravit celý nákres.'):'Kroky se ukládají automaticky při rýsování.';
+ const list=$('constructionSteps'),scroll=list.scrollTop||0;list.replaceChildren();steps.forEach((step,i)=>{const li=document.createElement('li'),b=document.createElement('button');appendStepLabel(b,step);if(i+1===position)b.setAttribute('aria-current','step');b.className=i+1===position?'active':i+1>position?'future':'';b.addEventListener('click',()=>{if(onMobile())setMobilePage('canvas');showReplay(i+1);});li.appendChild(b);list.appendChild(li);});list.scrollTop=scroll;$('constructionHint').hidden=!!replaySource;$('constructionHint').textContent='Kroky se ukládají automaticky při rýsování.';
  for(const node of document.querySelectorAll('[data-insert],[data-triangle],[data-quad],#vertexCount,#rotateLeft,#rotateRight,#undo,#redo,#color,#dash,#width,#label,#labelVisible,#fill,#delete'))node.disabled=!!replaySource||(node.id==='undo'&&!undoStack.length)||(node.id==='redo'&&!redoStack.length)||(node.id==='label'&&(!obj||type==='polygon'))||(node.id==='fill'&&!!obj&&type!=='polygon')||(node.id==='dash'&&isPoint);
 }
 let longShareUrl='',longShareInfo='',shortShareRequest=null;
@@ -3120,7 +3121,7 @@ async function shareDrawing(){
  finishEdit();const button=$('share');button.disabled=true;
  try{
   const code=await A.encode(replaySource||state,view),url=new URL(location.href);
-  for(const name of ['cviceni','reseni','ulohy'])url.searchParams.delete(name);
+  for(const name of ['cviceni','reseni','ulohy','varianta'])url.searchParams.delete(name);
   url.hash='g2='+code;
   resetShareDialog();
   $('shareUrl').value=longShareUrl=url.href;

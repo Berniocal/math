@@ -211,7 +211,7 @@ test('each given segment, triangle and circle uses only the native steps it need
  }
  for(const key of ['altitude','median','midline','incircle','circumcircle','circumcircle-right','circumcircle-obtuse']){
   const first=solve(key).construction.steps.slice(0,4);
-  assert.deepEqual(first.map(s=>s.text),['AB','C','BC','AC']);
+  assert.deepEqual(first.map(s=>s.text),key==='circumcircle-right'?['AB','C','BC','AC; |AC| = 6 cm']:['AB','C','BC; |BC| = 6 cm','AC']);
   assert.deepEqual(first[0].patch.p.map(p=>p.label),['A','B']);
  }
  const first=solve('locus-circle-both').construction.steps[0];

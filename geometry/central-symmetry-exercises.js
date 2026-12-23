@@ -11,9 +11,9 @@
   ['line','Obraz přímky','Základní obrazy','Je dána přímka <i>p</i> a bod S mimo ni. Sestrojte obraz přímky <i>p</i> ve středové souměrnosti se středem S.'],
   ['fixed-line','Samodružná přímka','Základní obrazy','Je dána přímka <i>p</i> procházející středem souměrnosti S. Sestrojte její obraz v této středové souměrnosti.'],
   ['ray','Obraz polopřímky','Základní obrazy','Je dána polopřímka AB a bod S mimo její nositelku. Sestrojte obraz této polopřímky ve středové souměrnosti se středem S.'],
-  ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB a bod S mimo jeho ramena. Sestrojte obraz tohoto úhlu ve středové souměrnosti se středem S.'],
-  ['triangle','Obraz trojúhelníku','Základní obrazy','Je dán trojúhelník ABC a bod S vně trojúhelníku. Sestrojte jeho obraz ve středové souměrnosti se středem S.'],
-  ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD a bod S vně čtyřúhelníku. Sestrojte jeho obraz ve středové souměrnosti se středem S.'],
+  ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB o velikosti 60° a bod S mimo jeho ramena. Sestrojte obraz tohoto úhlu ve středové souměrnosti se středem S.'],
+  ['triangle','Obraz trojúhelníku','Základní obrazy','Je dán trojúhelník ABC se stranou AB dlouhou 3 cm a bod S vně trojúhelníku. Sestrojte jeho obraz ve středové souměrnosti se středem S.'],
+  ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD se stranou AB dlouhou 3 cm a bod S vně čtyřúhelníku. Sestrojte jeho obraz ve středové souměrnosti se středem S.'],
   ['circle','Obraz kružnice','Základní obrazy','Je dána kružnice <i>k</i> se středem S₁ a poloměrem 1,5 cm a bod S, který neleží uvnitř této kružnice. Sestrojte její obraz ve středové souměrnosti se středem S.'],
   ['find-center','Určení středu souměrnosti','Střed a souměrný útvar','Jsou dány dva různé body A a A′, které jsou vzorem a obrazem v jedné středové souměrnosti. Sestrojte střed souměrnosti S.'],
   ['complete-parallelogram','Doplnění rovnoběžníku','Střed a souměrný útvar','Je dána strana AB rovnoběžníku ABCD a jeho střed souměrnosti S mimo přímku AB. Doplňte rovnoběžník.'],
@@ -22,7 +22,7 @@
   ['parallelogram-circles','Rovnoběžník na dvou kružnicích','Konstrukční úlohy','Je dána úsečka S₁S₂ dlouhá 4 cm. Kružnice <i>k</i>₁ a <i>k</i>₂ se středy S₁ a S₂ mají poloměry 2,5 cm a 2 cm; bod M leží na této úsečce 3 cm od S₁. Sestrojte rovnoběžník ABCD se středem M, jehož vrcholy A a B leží na první a C a D na druhé kružnici.'],
   ['right-triangle-median','Pravoúhlý trojúhelník s danou těžnicí','Konstrukční úlohy','Je dána úsečka BS<sub>AC</sub> dlouhá 4 cm. Sestrojte všechny trojúhelníky ABC s pravým úhlem při vrcholu C, jejichž těžnicí strany <i>b</i> je tato úsečka a strana <i>c</i> měří 6 cm.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'cen-'+key,key,title,cat,prompt,positioned:true,method:'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'cen-'+key,key,title,cat,prompt,positioned:true,method:key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,oneSidedAxis,group}=h;
@@ -110,15 +110,14 @@
    const S=center(),X=reflect(A,S),Y=reflect(B,S);ray(X,Y,result);return;
   }
   if(key==='angle'){
-   const A=placed(-4,-3.4,'A'),V=placed(-3.8,-1,'V'),B=placed(-.9,-1.8,'B');
-   ray(V,A);ray(V,B);markAngle(A,V,B);
+   const A=placed(-4,-3.4,'A'),V=placed(-3.8,-1,'V'),B=h.givenAngle(A,V,h.givenAngleDegrees,given);
    const S=center(),X=reflect(A,S),W=reflect(V,S),Y=reflect(B,S);
-   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result);return;
+   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);return;
   }
   if(key==='triangle'||key==='quadrilateral'){
-   const v=[placed(-4.1,-3,'A'),placed(-1,-3.3,'B'),placed(-1.5,-.65,'C')];
+   const v=[placed(-4.1,-3,'A'),placed(-1.1,-3,'B'),placed(-1.5,-.65,'C')];
    if(key==='quadrilateral')v.push(placed(-4.3,-1.3,'D'));
-   segment(v[0],v[1]);for(let i=2;i<v.length;i++){addP(v[i]);segment(v[i-1],v[i]);}segment(v.at(-1),v[0]);
+   segment(v[0],v[1],given,'|AB| = 3 cm');for(let i=2;i<v.length;i++){addP(v[i]);segment(v[i-1],v[i]);}segment(v.at(-1),v[0]);
    const S=center(),w=v.map(q=>reflect(q,S));outline(w,result);return;
   }
   if(key==='circle'){

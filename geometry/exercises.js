@@ -7,7 +7,7 @@
  const families={bas:'Základní geometrické konstrukce',loci:'Množiny bodů dané vlastnosti',tri:'Trojúhelníky',quad:'Čtyřúhelníky',reg:'Pravidelné mnohoúhelníky',circ:'Kružnice a tečny',axis:'Osová souměrnost',cen:'Středová souměrnost',pos:'Posunutí',rot:'Rotace',hom:'Stejnolehlost'};
  const chapterKey='bernio.geometry.exerciseChapter',variantsKey='bernio.geometry.exerciseRatios';
  const cache=new Map(), replayCache=new Map();
- const params=new URLSearchParams(location.search);
+ const params=new URLSearchParams(location.search),V=window.GeometryExerciseVariants,seed=V.seedOf(params.get('varianta'));
  const rawPractice=params.get('cviceni')||'',reviewId=params.get('reseni')||'',requestedList=params.get('ulohy');
  const practiceId=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot|hom)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?rawPractice:null;
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -81,11 +81,7 @@
   if(category==='bas')basis();
  }
  function basis(){
-  if(!basics){
-   let previous={};try{previous=JSON.parse(saved(variantsKey,'{}'))||{};}catch{}
-   basics=window.GeometryBasicExercises.vary(previous);
-   save(variantsKey,JSON.stringify(Object.fromEntries(basics.filter(p=>p.ratio||p.value!==undefined).map(p=>[p.key,p.id]))));
-  }
+  if(!basics)basics=window.GeometryBasicExercises.catalogue;
   return basics;
  }
  const plainExerciseTitle=p=>String(p.title).replace(/^\s*\d+\.\s*/,'');
@@ -180,7 +176,7 @@
     const number=numbers.get(taskKey(p));
     const choice=button('',()=>{selected=withNumber(p,number);detail(true);},'exercise-choice');
     choice.dataset.exerciseNumber=number;
-    const hint=part.distanceHint?(window.GeometryLocusCombinations.modes[p.distanceMode]||p.method||p.prompt):p.method||p.prompt;
+    const hint=part.distanceHint?(window.GeometryLocusCombinations.modes[p.distanceMode]||p.method||'Konstrukční úloha'):p.method||(p.positioned?'Polohová úloha':'Nepolohová úloha');
     choice.append(fill(node('strong'),number+'. '+plainExerciseTitle(p)),fill(node('span'),hint));return choice;
    };
    for(const {name,parts} of sections){
@@ -217,9 +213,9 @@
   $('status').textContent=e.message||'Úlohu se nepodařilo otevřít.';
  }
  const focusPlot=()=>$('plot').focus({preventScroll:true});
- function exerciseUrl(id,mode){
-  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');u.searchParams.delete('ulohy');
-  u.searchParams.set(mode,id);
+ function exerciseUrl(id,mode,variant=0){
+  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');u.searchParams.delete('ulohy');u.searchParams.delete('varianta');
+  u.searchParams.set(mode,id);if(V.seedOf(variant))u.searchParams.set('varianta',V.seedOf(variant));
   u.hash=new URLSearchParams({nastaveni:JSON.stringify(board().preferences())});return u.href;
  }
  function exerciseLink(label,id,mode,cls='btn'){
@@ -244,7 +240,12 @@
  const solution=$('exerciseShowSolution');
  solution.addEventListener('click',()=>{
   if(!active)return;
-  window.open(exerciseUrl(active.id,'reseni'),'_blank','noopener');
+  window.open(exerciseUrl(active.id,'reseni',board().current()?.variantSeed),'_blank','noopener');
+ });
+ $('exerciseGenerate').addEventListener('click',()=>{
+  const current=board().current();if(current?.mode!=='guide'||current.id==='cen-fixed-point')return;
+  const key='bernio.geometry.lastVariant.'+current.id,next=V.nextSeed(current.variantSeed,saved(key,0));save(key,next);
+  window.open(exerciseUrl(current.id,'reseni',next),'_blank','noopener');
  });
  async function sync(){
   const cur=board().current(),ticket=++activeTicket;
@@ -266,13 +267,13 @@
   const kind=reviewId.split('-')[0];
   find(kind,reviewId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
-   return guideFor(p);
+   return guideFor(V.prepare(p,seed,window.GeometryBasicExercises));
   }).then(({exercise,frames})=>board().open(exercise,frames,focusPlot,{isolated:true})).catch(bannerError);
  }else if(practiceId&&!board().current()){
   const kind=practiceId.split('-')[0];
   find(kind,practiceId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
-   board().open(p,null,focusPlot,{isolated:true});
+   board().open(V.prepare(p,seed,window.GeometryBasicExercises),null,focusPlot,{isolated:true});
   }).catch(bannerError);
  }else if(!practiceId&&!location.hash.startsWith('#g2=')&&Object.hasOwn(families,requestedList)){
   choose(requestedList);roll();open($('exerciseList'));list();
