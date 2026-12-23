@@ -103,7 +103,7 @@ def sketch(world,order,specs):
   if typ=='length':
    line(*refs,True);lengths[tuple(sorted(refs))]=n
   elif typ in ('alt','median'):
-   a,b,c=refs;q=mid(pts[b],pts[c]) if typ=='median' else foot(pts[a],pts[b],pts[c]);h=helper(q,a+'_0' if typ=='alt' else 'S_'+a.lower())
+   a,b,c=refs;q=mid(pts[b],pts[c]) if typ=='median' else foot(pts[a],pts[b],pts[c]);h=helper(q,a+'_0' if typ=='alt' else 'S_{'+''.join(sorted((b,c)))+'}')
    key=tuple(sorted((a,h)));lengths[key]=n
    side=side_names[tuple(sorted((b,c)))]
    special_names[key]=('t_' if typ=='median' else 'v_')+side

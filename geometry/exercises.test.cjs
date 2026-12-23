@@ -77,7 +77,7 @@ test('each given height or median in the 3A8 sketches uses a lower-case indexed 
   for(const [a,b,known,helper,name,length] of p.sketch.edges){
    if(!known||!helper||!Number.isFinite(length))continue;
    const source=points.get(a),target=points.get(b);
-   if(target==='S_'+source.toLowerCase()){assert.equal(name,'t_'+source.toLowerCase(),p.id);checked++;}
+   if(target==='S_{'+[...'ABC'].filter(x=>x!==source).join('')+'}'){assert.equal(name,'t_'+source.toLowerCase(),p.id);checked++;}
    else if(target===source+'_0'){assert.equal(name,'v_'+(kind==='quad'?'a':source.toLowerCase()),p.id);checked++;}
   }
  }

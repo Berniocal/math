@@ -113,6 +113,11 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Kružnice a oblouk mají volný i pevný **poloměr**, ne průměr. Pevný poloměr lze vyplnit v centimetrech; prázdné pole znamená odměření ve výkrese. V jedné sérii konstrukcí drž stejnou vzdálenost, při novém výběru nástroje má jít nastavit znovu. Volný oblouk: střed, počátek a konec; mezi posledními dvěma kroky se kružítko otáčí bez držení tlačítka. Pravítko má při měření nulu na počátku.
 - Sdílený odkaz otevře samostatný plnohodnotný postup s původním výkresem a nastavením. Příjemci nepřepiš jeho vlastní rozpracovanou úlohu. Dlouhý samostatný odkaz je výchozí; zkrácení je volitelné tlačítko a do schránky se kopíruje právě zobrazená hodnota.
 
+## Shoda popisků náčrtku a konstrukce
+
+- Skutečný bod musí mít v náčrtku, výkrese i zápisu a animaci stejné označení, včetně dolních indexů, čárek a čísla řešení. Porovnej geometrickou roli, ne jen seznam písmen. Pata výšky z A je A₀, nikoli ortocentrum H. Středy stran jsou S s dolním indexem krajních bodů, například S_{BC}. Splývá-li pata nebo střed s již pojmenovaným vrcholem, nevytvářej druhý bod. Jestliže dvě role téhož bodu vyplynou až v pozdějším kroku, druhé jméno (například S_{BC}) přidej až po zjištění odpovídajících krajních bodů.
+- Náčrtek ukazuje konkrétní větev řešení; její vrcholy a pomocné body se musí shodovat se skutečně zkonstruovanou větví. Čistě schematický pomocný bod, který se při zvoleném postupu vůbec nekonstruuje (například pata výšky při použití rovnoběžky), může v náčrtku zůstat pod správným konvenčním označením; nesmí dostat označení jiného geometrického bodu. Body náčrtku nikdy nepoužívej jako vstup reálné konstrukce.
+
 ## Než zveřejníš další kapitolu
 
 1. Porovnej zadání, náčrtek, konstrukční zápis a skutečné objekty s existujícími úlohami. Nezaváděj paralelní způsob zápisu ani vykreslování.

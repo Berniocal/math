@@ -176,7 +176,7 @@
    ln('o',0,-3.3,0,3.3,false,'dashdot');point('X_1',0,-2);point('X_2',0,2);break;
   case 'locus-thales':
    point('A',-3,0,'A',true);point('B',3,0,'B',true);edge('A','B',true,'',6);
-   point('S',0,0,'S_AB');sketch.circles.push(['S','B',false,'k']);
+   point('S',0,0,'S_{AB}');sketch.circles.push(['S','B',false,'k']);
    point('X',0,-3);edge('A','X');edge('X','B');sketch.angles.push(['A','X','B',90,false]);break;
   }
   return sketch;
