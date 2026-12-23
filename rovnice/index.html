@@ -1101,6 +1101,16 @@ function solveSystemAll(eqs, vars){
     if(lq && lq.length)return lq;
   }catch(e){}
 
+  // If two quadratic polynomials share proportional degree-two terms,
+  // elimination gives a linear equation. Solve the reduced system exactly
+  // as a linear/quadratic system and verify against both originals.
+  if(eqs.length===2&&usedVars.length===2){
+   try{
+    const reduced=window.EquationEquivalentForms.eliminateQuadraticRows(eqs);
+    if(reduced){const vals=solveLinearQuadratic2System([reduced,eqs[0]],usedVars);if(vals)return vals.filter(v=>systemSolutionIsValid(eqs,usedVars,v));}
+   }catch(e){}
+  }
+
   // 3) Nerdamer může vrátit symbolické řešení; bereme ho jen po kontrole dosazením.
   try{
     if(window.nerdamer){
@@ -1473,17 +1483,12 @@ function splitMathLines(raw){
 }
 function parseInequalityLine(line){
   line=normalizeInequalitySymbols(line);
-  const ops=['<=','>=','<','>'];
-  for(const op of ops){
-    const idx=line.indexOf(op);
-    if(idx>=0){
-      return {left:line.slice(0,idx), op, right:line.slice(idx+op.length)};
-    }
-  }
+  const m=line.match(/^(.*?)(<=|>=|<|>)(.*)$/);
+  if(m&&!/[<>]/.test(m[3]))return {left:m[1],op:m[2],right:m[3]};
   return null;
 }
 function hasInequality(raw){
-  return splitMathLines(raw).some(l=>parseInequalityLine(l));
+  return splitMathLines(raw).some(l=>/[<>]/.test(l));
 }
 function inequalityHolds(val,op){
   const eps=1e-8;
@@ -1622,8 +1627,8 @@ function intersectTwoIntervalSets(A,B){
   return mergeIntervals(out);
 }
 function solveInequalitySystem(raw,variable='x'){
-  const lines=splitMathLines(raw).filter(l=>parseInequalityLine(l));
-  if(!lines.length) return null;
+  const lines=window.EquationEquivalentForms.comparisonLines(raw);
+  if(!lines.length||lines.some(l=>!parseInequalityLine(l))) return null;
   let current=[{a:-Infinity,b:Infinity,leftClosed:false,rightClosed:false}];
   for(const line of lines){
     const one=solveOneInequalityIntervals(line,variable);
@@ -1657,6 +1662,8 @@ async function solveInequalityAndRender(raw,box,variable='x'){
     if(window.MathJax)await MathJax.typesetPromise([box]);
     return;
   }
+  const quadratic=variable==='x'?window.EquationEquivalentForms?.quadraticInequalityInfo(raw):null;
+  if(quadratic&&window.EquationExerciseLibrary){box.innerHTML='\\['+window.EquationExerciseLibrary.answerTex(quadratic)+'\\]';if(window.MathJax)await MathJax.typesetPromise([box]);return;}
   const intervals=solveInequalitySystem(raw,variable);
   if(intervals===null){
     box.innerHTML='<div class="muted">Nerovnici se nepodařilo rozpoznat.</div>';
@@ -2447,6 +2454,8 @@ function detectGeneratorMode(){
     const labels=exact.rows.flatMap((r,i)=>r.boundary?['n'+subDigit(i+1)]:[]);
     return {type:'linearInequality',count:labels.length,labels,exact};
    }
+   const quadratic=window.EquationEquivalentForms?.quadraticInequalityInfo(raw);
+   if(quadratic)return {type:'quadraticInequality',count:quadratic.roots.length,labels:quadratic.roots.map((_,i)=>'n'+subDigit(i+1)),quadratic};
    const info=analyzeInequalityForGenerator(raw,'x');
    const count=Math.max(1,Math.min(info.zeroCount||1,6));
    const labels=[];
@@ -2522,6 +2531,7 @@ function refreshGeneratorTargets(force=true){
  });
  const hint=document.getElementById('targetHint');
  if(mode.type==='linearInequality')hint.textContent=mode.count?'Hraniční body jednotlivých nerovnic v pořadí řádků. Prázdné pole zachová původní hranici.':'Nerovnice bez hraničního bodu; nové příklady najdeš v řešených úlohách.';
+ else if(mode.type==='quadraticInequality')hint.textContent=mode.count?'Nulové body kvadratického výrazu; prázdné pole zachová původní hodnotu.':'Kvadratický výraz bez reálných nulových bodů.';
  else if(mode.type==='inequality')hint.textContent=`Rozpoznána nerovnice: zadej ${mode.count===1?'nulový bod':'nulové body'} ${mode.labels.join(', ')}. Generátor zachová typ znaménka nerovnosti a dopočítá intervaly.`;
  else if(mode.type==='logarithmic')hint.textContent='Rozpoznána logaritmická rovnice: zadej výsledek x. Generátor nezmění základ logaritmu, změní jen čísla v argumentu logaritmu a čísla/koeficienty mimo logaritmus.';
  else if(mode.type==='system')hint.textContent=`Rozpoznána soustava ${mode.count} rovnic: zadej ${mode.labels.join(', ')}. Prázdné hodnoty program zvolí.`;
@@ -2850,6 +2860,18 @@ async function generateInequalityByLinearFit(line,targets,d){
 async function generateLinearInequalitySimilar(exact){
  const box=document.getElementById('generated'),raw=calcA(root),lines=inequalityLines(),limits=coeffLimits();
  const api=window.EquationEquivalentForms,generated=[];let targetIndex=0;
+ if(api.chainParts(raw)?.ops.length>1){
+   let targets;try{targets=exact.rows.filter(r=>r.boundary).map((r,i)=>{
+     const input=document.getElementById('target_'+i)?.value.trim();
+     return input?window.EquationExerciseLibrary.parse(input):r.boundary;
+   });}catch(e){box.innerHTML=generatorStoppedMessage();return;}
+   const candidate=api.generateChain(raw,targets,limits);
+   if(!candidate){box.innerHTML=generatorStoppedMessage();return;}
+   const result=api.linearInequalityInfo(candidate);
+   lastGeneratedCalc=candidate;lastGeneratedLatex=wordEquationLatex(candidate);rememberGeneratedCandidate(candidate);
+   box.innerHTML='\\['+lastGeneratedLatex+'\\]<div class="muted">Výsledek: \\('+window.EquationExerciseLibrary.answerTex({interval:result.interval})+'\\)</div>';
+   if(window.MathJax)await MathJax.typesetPromise([box]);return;
+ }
  for(const [i,row] of exact.rows.entries()){
   if(!row.boundary){
    if(!api.respectsLimits(lines[i],limits)||!api.hasNaturalDenominators(lines[i])){box.innerHTML=generatorStoppedMessage();return;}
@@ -2875,6 +2897,16 @@ async function generateLinearInequalitySimilar(exact){
  lastGeneratedCalc=candidate;lastGeneratedLatex=wordEquationLatex(candidate);rememberGeneratedCandidate(candidate);
  const answer=window.EquationExerciseLibrary.answerTex({interval:result.interval});
  box.innerHTML='\\['+lastGeneratedLatex+'\\]<div class="muted">Výsledek: \\('+answer+'\\)</div>';
+ if(window.MathJax)await MathJax.typesetPromise([box]);
+}
+async function generateQuadraticInequalitySimilar(){
+ const box=document.getElementById('generated'),raw=calcA(root),api=window.EquationEquivalentForms,info=api.quadraticInequalityInfo(raw);
+ const targets=info.roots.map((_,i)=>document.getElementById('target_'+i)?.value);
+ let candidate=null;
+ for(let j=0;j<6;j++){candidate=api.generateQuadraticInequality(raw,targets,coeffLimits());if(candidate&&!isRepeatedGeneratedCandidate(candidate))break;candidate=null;}
+ if(!candidate){box.innerHTML=generatorStoppedMessage();return;}
+ lastGeneratedCalc=candidate;lastGeneratedLatex=wordEquationLatex(candidate);rememberGeneratedCandidate(candidate);
+ box.innerHTML='\\['+lastGeneratedLatex+'\\]<div class="muted">Výsledek: \\('+window.EquationExerciseLibrary.answerTex(api.quadraticInequalityInfo(candidate))+'\\)</div>';
  if(window.MathJax)await MathJax.typesetPromise([box]);
 }
 async function generateInequalitySimilar(){
@@ -3380,6 +3412,7 @@ async function generateSimilar(){
  const mode=detectGeneratorMode();
  generatedFromRaw=raw;lastGeneratedCalc='';lastGeneratedLatex='';equivalentHistory=[];equivalentSessionKey='';
  if(mode.type==='linearInequality'){await generateLinearInequalitySimilar(mode.exact);return}
+ if(mode.type==='quadraticInequality'){await generateQuadraticInequalitySimilar();return}
  if(mode.type==='inequality'){await generateInequalitySimilar();return}
  if(mode.type==='logarithmic'){await generateLogarithmicSimilar();return}
  if(mode.type==='absEquation'){await generateAbsSimilar();return}
@@ -3664,19 +3697,10 @@ function cleanupCopiedLatex(s){
 function calcToLatexSimple(s){
   let out=prettifyUnitCoefficientsCalc(s);
   out=out.replace(/−/g,'-');
-  const opMatch=out.match(/(<=|>=|<|>|=)/);
-  let result;
-  if(opMatch){
-    const op=opMatch[1];
-    const left=out.slice(0,opMatch.index);
-    const right=out.slice(opMatch.index+op.length);
-    const opLatex=op==='<= إ'?'\\le ':op; // never used, keeps minifier away
-    const map={ '<=':'\\le ', '>=':'\\ge ', '<':'<', '>':'>', '=':'=' };
-    const pretty=part=>window.EquationEquivalentForms?.latexExpression(part)??exprToLatexGenerated(part);
-    result=pretty(left)+map[op]+pretty(right);
-  }else{
-    result=window.EquationEquivalentForms?.latexExpression(out)??exprToLatexGenerated(out);
-  }
+  const parts=out.split(/(<=|>=|<|>|=)/);
+  const pretty=part=>window.EquationEquivalentForms?.latexExpression(part)??exprToLatexGenerated(part);
+  const map={'<=':'\\le ','>=':'\\ge ','<':'<','>':'>','=':'='};
+  const result=parts.map((p,i)=>i%2?map[p]:pretty(p)).join('');
   return cleanupCopiedLatex(result);
 }
 
@@ -4420,7 +4444,8 @@ if(editorPasteTarget){
 }
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
+window.addEventListener?.("load",()=>refreshGeneratorTargets(true));
 </script>
-<script src="equivalent-forms.js?v=11"></script><script src="manual-transform.js?v=2"></script><script src="exercise-library.js?v=4"></script><script src="exercise-library-ui.js?v=4"></script>
+<script src="equivalent-forms.js?v=12"></script><script src="manual-transform.js?v=3"></script><script src="exercise-library.js?v=5"></script><script src="exercise-library-ui.js?v=5"></script>
 </body>
 </html>

@@ -145,6 +145,12 @@
  function renderBoard(){
   try{window.MathJax?.typesetClear?.([board]);}catch{}
   board.replaceChildren();
+  if(!parsed.length&&E().chainParts(input)?.ops.length>1){
+   const line=document.createElement('div');line.className='manual-equation-row';
+   const expr=document.createElement('div');expr.className='manual-equation-expression';typeset(expr,input);
+   const instructions=document.createElement('p');instructions.className='muted';instructions.textContent='Řetězová nerovnice: zadaná úprava platí pro všechny výrazy. Jednotlivé členy nelze převádět samostatně.';
+   line.append(expr,operationForm(0));board.append(line,instructions);return;
+  }
   if(!parsed.length){const p=document.createElement('p');p.className='muted';p.textContent='Nejdřív zadej platnou rovnici, nerovnici nebo soustavu.';board.append(p);return;}
   parsed.forEach((v,row)=>{
    const line=document.createElement('div');line.className='manual-equation-row';line.dataset.row=row;
@@ -186,6 +192,7 @@
   showMenu(indices.length>1?'Vybrané členy':'Vybraný člen',options.actions.concat(swaps),custom);
  }
  function showRowMenu(row){
+  if(E().chainParts(input)?.ops.length>1){showMenu('Úprava celého řetězce',[{kind:'swapSides',title:'Obrátit celý řetězec',row,calc:E().manualTransform(input,{row,action:'swapSides'},coeffLimits()).calc||input,choice:{row,action:'swapSides'}}],[]);return;}
   const all=E().manualSuggestions(input,row,coeffLimits()),kinds=['divide','multiply','add','subtract','swapSides','collect'],out=[];
   for(const k of kinds){
    const list=all.filter(a=>a.kind===k);
@@ -201,7 +208,7 @@
   if(changed&&!fromOwn)undoStack=[];
   sourceRaw=s.raw;rangeKey=s.range;input=s.calc;parsed=E()?.manualInspect(input)||[];
   clearSelection();renderBoard();
-  $('Toolbar').hidden=!parsed.length;$('Undo').disabled=!undoStack.length;
+  $('Toolbar').hidden=!parsed.length&&!(E().chainParts(input)?.ops.length>1);$('Undo').disabled=!undoStack.length;
  }
  async function publish(result,description){
   suppressClick=false;const s=source();lastGeneratedCalc=result.calc;generatedFromRaw=s.raw;lastGeneratedLatex=wordEquationLatex(result.calc);
