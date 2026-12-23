@@ -15,9 +15,9 @@
   ['segment','Obraz úsečky','Základní obrazy','Je dána úsečka AB dlouhá 4 cm a bod S mimo její přímku. Sestrojte obraz této úsečky v otočení se středem S o 90° v kladném směru.'],
   ['line','Obraz přímky','Základní obrazy','Je dána přímka <i>p</i> a bod S mimo ni. Sestrojte její obraz v otočení se středem S o 60° v kladném směru.'],
   ['ray','Obraz polopřímky','Základní obrazy','Je dána polopřímka AB a bod S mimo její nositelku. Sestrojte její obraz v otočení se středem S o −60°.'],
-  ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB a bod S mimo jeho ramena. Otočte celý úhel kolem bodu S o 90° v kladném směru.'],
-  ['triangle','Obraz trojúhelníku','Základní obrazy','Je dán různostranný trojúhelník ABC a bod S vně trojúhelníku. Sestrojte jeho obraz v otočení kolem bodu S o 60° v kladném směru.'],
-  ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD a bod S vně čtyřúhelníku. Sestrojte jeho obraz v otočení kolem bodu S o −90°.'],
+  ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB o velikosti 60° a bod S mimo jeho ramena. Otočte celý úhel kolem bodu S o 90° v kladném směru.'],
+  ['triangle','Obraz trojúhelníku','Základní obrazy','Je dán různostranný trojúhelník ABC se stranou AB dlouhou 3 cm a bod S vně trojúhelníku. Sestrojte jeho obraz v otočení kolem bodu S o 60° v kladném směru.'],
+  ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD se stranou AB dlouhou 3 cm a bod S vně čtyřúhelníku. Sestrojte jeho obraz v otočení kolem bodu S o −90°.'],
   ['circle','Obraz kružnice','Základní obrazy','Je dána kružnice <i>k</i> se středem S₁ a poloměrem 1,5 cm a bod S mimo ni. Sestrojte obraz kružnice v otočení se středem S o 60° v kladném směru.'],
   ['find-center','Určení středu otočení','Střed, úhel a doplnění obrazu','Jsou dány body A, B a jejich obrazy A′, B′ v témže otočení. Sestrojte střed tohoto otočení.'],
   ['find-angle','Určení úhlu otočení','Střed, úhel a doplnění obrazu','Jsou dány různé body S, A a A′. Bod A′ je obrazem bodu A v otočení se středem S. Určete velikost orientovaného úhlu otočení mezi −180° a 180°.'],
@@ -27,7 +27,7 @@
   ['square-lines','Čtverec s vrcholy na přímkách','Konstrukční úlohy','Jsou dány dvě různoběžné přímky <i>p</i>, <i>q</i> a bod A mimo obě. Sestrojte čtverec ABCD, jehož vrcholy B, D leží postupně na přímkách <i>p</i>, <i>q</i> a vrcholy jsou pojmenovány proti směru hodinových ručiček.'],
   ['equilateral-circles','Rovnostranný trojúhelník na kružnicích','Konstrukční úlohy','Je dána kružnice <i>k</i>₁ se středem S₁ a poloměrem 2 cm, kružnice <i>k</i>₂ se středem S₂ a poloměrem 2 cm a bod A mimo kružnice. Sestrojte všechny rovnostranné trojúhelníky ABC, jejichž vrchol B leží na <i>k</i>₁, vrchol C na <i>k</i>₂ a vrcholy jsou pojmenovány proti směru hodinových ručiček.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'rot-'+key,key,title,cat,prompt,positioned:true,method:key==='point-measured'||key==='find-angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'rot-'+key,key,title,cat,prompt,positioned:true,method:key==='point-measured'||key==='find-angle'||key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,oneSidedAxis,group}=h;
@@ -111,7 +111,7 @@
    return {p,q};
   }
   if(['point','point-negative','point-measured'].includes(key)){
-   const A=knownP(-3.2,0,'A'),S=center(),n=key==='point'?60:key==='point-negative'?-90:35;
+   const A=knownP(-3.2,0,'A'),S=center(),n=key==='point'?60:key==='point-negative'?-90:(h.rotationDegrees??35);
    const X=rotation(A,S,n,'A′',result,true);markAngle(A,S,X,{circleSketchRole:'given'},n,true);return;
   }
   if(key==='fixed-point'){
@@ -130,14 +130,13 @@
    const S=center(),X=rotation(A,S,-60),Y=rotation(B,S,-60);ray(X,Y,result);markAngle(A,S,X,{circleSketchRole:'given'},-60,true);return;
   }
   if(key==='angle'){
-   const A=P(-4,-3.4,'A'),V=P(-3.8,-1,'V'),B=P(-.9,-1.8,'B');
-   ray(V,A);ray(V,B);markAngle(A,V,B);
+   const A=P(-4,-3.4,'A'),V=P(-3.8,-1,'V'),B=h.givenAngle(A,V,h.givenAngleDegrees,given);
    const S=center(),X=rotation(A,S,90),W=rotation(V,S,90),Y=rotation(B,S,90);
-   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result);markAngle(A,S,X,{circleSketchRole:'given'},90,true);return;
+   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);markAngle(A,S,X,{circleSketchRole:'given'},90,true);return;
   }
   if(key==='triangle'||key==='quadrilateral'){
-   const v=[P(-4.1,-3,'A'),P(-1,-3.3,'B'),P(-1.5,-.65,'C')];if(key==='quadrilateral')v.push(P(-4.3,-1.3,'D'));
-   segment(v[0],v[1]);for(let i=2;i<v.length;i++){addP(v[i]);segment(v[i-1],v[i]);}segment(v.at(-1),v[0]);
+   const v=[P(-4.1,-3,'A'),P(-1.1,-3,'B'),P(-1.5,-.65,'C')];if(key==='quadrilateral')v.push(P(-4.3,-1.3,'D'));
+   segment(v[0],v[1],given,'|AB| = 3 cm');for(let i=2;i<v.length;i++){addP(v[i]);segment(v[i-1],v[i]);}segment(v.at(-1),v[0]);
    const S=center(),n=key==='triangle'?60:-90,w=v.map(q=>rotation(q,S,n));outline(w,result);markAngle(v[0],S,w[0],{circleSketchRole:'given'},n,true);return;
   }
   if(key==='circle'){

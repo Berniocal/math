@@ -6,18 +6,18 @@
 })(globalThis,()=>{
  'use strict';
  const entries=[
- ['point','Obraz bodu','Základní obrazy','Jsou dány tři různé body P, Q a A, které neleží na jedné přímce. Sestrojte bod A′, obraz bodu A v posunutí určeném orientovanou úsečkou PQ.'],
- ['point-on-line','Obraz bodu na nositelce','Základní obrazy','Je dána orientovaná úsečka PQ a bod A na její nositelce, mimo úsečku PQ. Sestrojte obraz bodu A v posunutí určeném touto úsečkou.'],
- ['segment','Obraz úsečky','Základní obrazy','Je dána orientovaná úsečka PQ a úsečka AB dlouhá 3 cm. Sestrojte obraz úsečky AB v posunutí určeném orientovanou úsečkou PQ.'],
- ['line','Obraz přímky','Základní obrazy','Je dána orientovaná úsečka PQ a přímka <i>p</i> různoběžná s přímkou PQ. Sestrojte obraz přímky <i>p</i> v posunutí určeném orientovanou úsečkou PQ.'],
- ['fixed-line','Samodružná přímka','Základní obrazy','Je dána orientovaná úsečka PQ a přímka <i>p</i> rovnoběžná s přímkou PQ. Určete a vyznačte obraz přímky <i>p</i> v posunutí určeném touto úsečkou.'],
- ['ray','Obraz polopřímky','Základní obrazy','Je dána orientovaná úsečka PQ a polopřímka AB. Sestrojte obraz této polopřímky v posunutí určeném orientovanou úsečkou PQ.'],
- ['angle','Obraz úhlu','Základní obrazy','Je dána orientovaná úsečka PQ a úhel AVB. Sestrojte obraz tohoto úhlu v posunutí určeném orientovanou úsečkou PQ.'],
- ['triangle','Obraz trojúhelníku','Základní obrazy','Je dána orientovaná úsečka PQ a trojúhelník ABC. Sestrojte obraz celého trojúhelníku v posunutí určeném orientovanou úsečkou PQ.'],
- ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dána orientovaná úsečka PQ a čtyřúhelník ABCD. Sestrojte obraz čtyřúhelníku v posunutí určeném orientovanou úsečkou PQ.'],
- ['circle','Obraz kružnice','Základní obrazy','Je dána orientovaná úsečka PQ a kružnice <i>k</i> se středem S a poloměrem 1,5 cm. Sestrojte obraz kružnice v posunutí určeném orientovanou úsečkou PQ.'],
+ ['point','Obraz bodu','Základní obrazy','Jsou dány tři různé body P, Q a A, které neleží na jedné přímce. Vzdálenost P a Q je 4 cm. Sestrojte bod A′, obraz bodu A v posunutí určeném orientovanou úsečkou PQ.'],
+ ['point-on-line','Obraz bodu na nositelce','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a bod A na její nositelce, mimo úsečku PQ. Sestrojte obraz bodu A v posunutí určeném touto úsečkou.'],
+ ['segment','Obraz úsečky','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a úsečka AB dlouhá 3 cm. Sestrojte obraz úsečky AB v posunutí určeném orientovanou úsečkou PQ.'],
+ ['line','Obraz přímky','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a přímka <i>p</i> různoběžná s přímkou PQ. Sestrojte obraz přímky <i>p</i> v posunutí určeném orientovanou úsečkou PQ.'],
+ ['fixed-line','Samodružná přímka','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a přímka <i>p</i> rovnoběžná s přímkou PQ. Určete a vyznačte obraz přímky <i>p</i> v posunutí určeném touto úsečkou.'],
+ ['ray','Obraz polopřímky','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a polopřímka AB. Sestrojte obraz této polopřímky v posunutí určeném orientovanou úsečkou PQ.'],
+ ['angle','Obraz úhlu','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a úhel AVB o velikosti 60°. Sestrojte obraz tohoto úhlu v posunutí určeném orientovanou úsečkou PQ.'],
+ ['triangle','Obraz trojúhelníku','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a trojúhelník ABC se stranou AB dlouhou 3 cm. Sestrojte obraz celého trojúhelníku v posunutí určeném orientovanou úsečkou PQ.'],
+ ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a čtyřúhelník ABCD se stranou AB dlouhou 3 cm. Sestrojte obraz čtyřúhelníku v posunutí určeném orientovanou úsečkou PQ.'],
+ ['circle','Obraz kružnice','Základní obrazy','Je dána orientovaná úsečka PQ dlouhá 4 cm a kružnice <i>k</i> se středem S a poloměrem 1,5 cm. Sestrojte obraz kružnice v posunutí určeném orientovanou úsečkou PQ.'],
  ['find-shift','Určení posunutí','Určení posunutí a doplňování útvarů','Jsou dány různé body A a A′. Určete orientovanou úsečku, která udává posunutí zobrazující A na A′. Sestrojte v tomto posunutí také obraz bodu B.'],
- ['triangle-target','Posunutí trojúhelníku na daný bod','Určení posunutí a doplňování útvarů','Je dán trojúhelník ABC a bod D vně trojúhelníku. Sestrojte obraz trojúhelníku v posunutí, které zobrazí bod C na bod D.'],
+ ['triangle-target','Posunutí trojúhelníku na daný bod','Určení posunutí a doplňování útvarů','Je dán trojúhelník ABC se stranou AB dlouhou 3 cm a bod D vně trojúhelníku. Sestrojte obraz trojúhelníku v posunutí, které zobrazí bod C na bod D.'],
  ['complete-parallelogram','Doplnění rovnoběžníku','Určení posunutí a doplňování útvarů','Jsou dány tři po sobě jdoucí vrcholy A, B a C rovnoběžníku ABCD. Doplňte čtvrtý vrchol pomocí posunutí.'],
  ['endpoints-two-lines','Úsečka mezi dvěma přímkami','Konstrukční úlohy','Jsou dány různoběžné přímky <i>p</i>, <i>q</i> a úsečka PQ. Sestrojte všechny úsečky AB shodné a rovnoběžné s PQ tak, aby A ležel na přímce <i>p</i> a B na přímce <i>q</i>.'],
  ['endpoints-line-circle','Úsečka mezi přímkou a kružnicí','Konstrukční úlohy','Je dána přímka <i>p</i>, kružnice <i>k</i> o poloměru 2,5 cm a orientovaná úsečka PQ. Sestrojte všechny úsečky AB, pro které A leží na <i>p</i>, B leží na <i>k</i> a orientované úsečky AB a PQ mají stejný směr i délku.'],
@@ -25,7 +25,7 @@
  ['equilateral-height','Rovnostranný trojúhelník s danou výškou','Konstrukční úlohy','Jsou dány různoběžné přímky <i>p</i>, <i>q</i> a přímka <i>r</i> kolmá na <i>p</i>. Sestrojte všechny rovnostranné trojúhelníky ABC, jejichž vrchol C leží na <i>p</i>, střed strany <i>c</i> leží na <i>q</i> a výška na stranu <i>c</i> je rovnoběžná s přímkou <i>r</i> a měří 3 cm.'],
  ['shortest-bridge','Nejkratší cesta přes řeku','Konstrukční úlohy','Rovnoběžné přímky <i>p</i> a <i>q</i> představují dva břehy řeky vzdálené 2 cm. Body A a B leží na opačných stranách řeky mimo vodní plochu. Určete polohu mostu XY kolmého na břehy (X na <i>p</i>, Y na <i>q</i>) tak, aby cesta z A přes most do B byla co nejkratší.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'pos-'+key,key,title,cat,prompt,positioned:true,method:'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'pos-'+key,key,title,cat,prompt,positioned:true,method:key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,arc,meet,derived,group,fmt}=h;
@@ -78,7 +78,7 @@
    const names=v.map(q=>q.label).join('');
    const previous=new Set(existing.map(o=>[o.a.id,o.b.id].sort().join(',')));
    if(role===given){
-    seg(v[0],v[1],role);
+    seg(v[0],v[1],{...role,circleSketchLength:G.dist(v[0],v[1])},'|'+v[0].label+v[1].label+'| = '+cm(G.dist(v[0],v[1])));
     for(let i=2;i<v.length;i++){put(v[i]);seg(v[i-1],v[i],role);}seg(v.at(-1),v[0],role);
    }else{
     const objects=v.map((a,i)=>{
@@ -88,8 +88,9 @@
     step((v.length===3?'△':'Čtyřúhelník ')+names,v.filter(p=>!scene.points.includes(p)),objects);
    }
   }
-  function angleMark(a,v,b,role){
-   step('∡'+a.label+v.label+b.label,[],[obj('measure','',{mode:'angle',refs:[a.id,v.id,b.id],circleSketchAngleValue:null,measureLabels:{angle:{text:''}},...role},1.5)]);
+  function angleMark(a,v,b,role,value=null){
+   const name='∡'+a.label+v.label+b.label;
+   step(name+(value===null?'':'; |'+name+'| = '+value+'°'),[],[obj('measure','',{mode:'angle',refs:[a.id,v.id,b.id],circleSketchAngleValue:value,measureLabels:{angle:{text:''}},...role},1.5)]);
   }
   if(key==='find-shift'){
    const A=put(P(-4,-2,'A')),A1=put(P(-.2,-1,'A′')),B=put(P(-2,2,'B'));
@@ -97,7 +98,7 @@
    move(B,v,'B′',result,true);return;
   }
   if(key==='triangle-target'){
-   const A=P(-5,-1,'A'),B=P(-2.2,-2.1,'B'),C=P(-3.2,1.3,'C'),D=P(2.5,2,'D');
+   const A=P(-5,-1,'A'),B=P(-2,-1,'B'),C=P(-3.2,1.3,'C'),D=P(2.5,2,'D');
    outline([A,B,C],given);put(D);
    const v=vector(C,D,guide);
    const X=move(A,v,'A′',image),Y=move(B,v,'B′',image);
@@ -145,8 +146,10 @@
    seg(A,X,result);seg(X,Y,result);seg(Y,B,result);return;
   }
   const P0=P(-5,-4,'P'),Q=P(-1,-3,'Q');
+  const elementary=['point','point-on-line','segment','line','fixed-line','ray','angle','triangle','quadrilateral','circle'].includes(key);
+  if(elementary){const d=G.mul(G.sub(Q,P0),4/G.dist(Q,P0));Object.assign(Q,G.add(P0,d));}
   if(key==='chord'){Q.x=-1;Q.y=-4;}
-  const v=vector(P0,Q,given,key==='chord'?'|PQ| = 4 cm; P → Q':null);
+  const v=vector(P0,Q,elementary?{...given,circleSketchLength:4}:given,elementary||key==='chord'?'|PQ| = 4 cm; P → Q':null);
   if(key==='point'||key==='point-on-line'){
    const A=key==='point'?put(P(-3,1.2,'A')):null;
    if(A){move(A,v,'A′',result,true);return;}
@@ -167,12 +170,11 @@
    const X=move(A,v),Y=move(B,v);namedLine(X,Y,'p′',result);return;
   }
   if(key==='angle'){
-   const A=P(-5,-1,'A'),V=P(-3,-.2,'V'),B=P(-4.3,1.8,'B');
-   ray(V,A,given);ray(V,B,given);angleMark(A,V,B,given);
-   const X=move(A,v),W=move(V,v),Y=move(B,v);ray(W,X,result);ray(W,Y,result);angleMark(X,W,Y,result);return;
+   const A=P(-5,-1,'A'),V=P(-3,-.2,'V'),B=h.givenAngle(A,V,-h.givenAngleDegrees,given);
+   const X=move(A,v),W=move(V,v),Y=move(B,v);ray(W,X,result);ray(W,Y,result);angleMark(X,W,Y,result,h.givenAngleDegrees);return;
   }
   if(key==='triangle'||key==='quadrilateral'){
-   const A=P(-5,-1,'A'),B=P(-2.1,-.8,'B'),C=P(-3,2.6,'C');
+   const A=P(-5,-1,'A'),B=P(-2,-1,'B'),C=P(-3,2.6,'C');
    const vs=key==='triangle'?[A,B,C]:[A,B,C,P(-5.4,1.6,'D')];
    outline(vs,given);outline(vs.map(p=>move(p,v)),result);return;
   }

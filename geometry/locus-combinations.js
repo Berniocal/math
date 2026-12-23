@@ -155,7 +155,7 @@
    if(s.type==='point')return [circle(ref,s.d,'g_'+(2*i+1))];
    if(s.type==='circle'){
     refs.push(ref.center);
-    return mathematical[i].map(({r},j)=>circle(ref.center,r,'g_'+(2*i+1+j),'; '+fmt(s.r)+(j?' − ':' + ')+cm(s.d)+' = '+cm(r)));
+    return mathematical[i].map(({r},j)=>circle(ref.center,r,'g_'+(2*i+1+j),'; '+cm(s.r)+(j?' − ':' + ')+cm(s.d)+' = '+cm(r)));
    }
    const t=point(s.vertical?{x:s.s,y:0}:{x:0,y:s.s},'T_'+(i+1),{kind:'ratio',edge:ref.key,t:.5});
    step(t.label+'; '+compact(t.label)+' ∈ '+ref.name,[t]);

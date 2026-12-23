@@ -12,10 +12,10 @@
  };
  const entries=[
   ...Object.entries(shapes).map(([key,{kind}])=>[key,'Kružnice opsaná – '+kind+' trojúhelník','Trojúhelník',
-   'Je dán '+kind+' trojúhelník ABC'+(key==='circumcircle-right'?' s pravým úhlem při vrcholu A':'')+
+   'Je dán '+kind+' trojúhelník ABC'+(key==='circumcircle-right'?' se stranou AC dlouhou 6 cm a pravým úhlem při vrcholu A':' se stranou BC dlouhou 6 cm')+
    '. Sestrojte kružnici <i>k</i><sub>O</sub> opsanou tomuto trojúhelníku a označte její střed S<sub>O</sub>.']),
   ['incircle','Kružnice vepsaná trojúhelníku','Trojúhelník',
-   'Je dán trojúhelník ABC. Sestrojte kružnici <i>k</i><sub>V</sub> vepsanou tomuto trojúhelníku a označte její střed S<sub>V</sub>.'],
+   'Je dán trojúhelník ABC se stranou BC dlouhou 6 cm. Sestrojte kružnici <i>k</i><sub>V</sub> vepsanou tomuto trojúhelníku a označte její střed S<sub>V</sub>.'],
  ];
  const coordsFor=key=>shapes[key]||(key==='incircle'?shapes.circumcircle:null);
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -46,7 +46,7 @@
   const {A,B,C}=coordsFor(key),[[x,y],[X,Y]]=framing(key),scale=1.96/Math.max(X-x,Y-y);
   const add=(name,p,known=false)=>sketch.points.push([name,(p.x-(x+X)/2)*scale,(p.y-(y+Y)/2)*scale,name,known]);
   add('A',A,true);add('B',B,true);add('C',C,true);
-  sketch.edges.push(['B','C',true,false,'a'],['A','C',true,false,'b'],['A','B',true,false,'c']);
+  sketch.edges.push(['B','C',true,false,'a',key==='circumcircle-right'?null:6],['A','C',true,false,'b',key==='circumcircle-right'?6:null],['A','B',true,false,'c']);
   if(key==='incircle'){
    const I=inc(A,B,C),T=projection(I,B,C);add('S_{V}',I);add('T',T);
    sketch.circles.push(['S_{V}','T',false,'k_{V}']);sketch.edges.push(['S_{V}','T',false,false,'']);
@@ -58,7 +58,7 @@
  }
  function build(key,h){
   const {G,step,obj,line,point,arc,measure,meet,derived,oneSidedAxis,givenTriangle}=h;
-  const {A,B,C,ab,bc,ac}=givenTriangle(coordsFor(key));
+  const {A,B,C,ab,bc,ac}=givenTriangle(coordsFor(key),key==='circumcircle-right'?'AC':'BC');
   const circle=(name,center,through)=>{
    const k=obj('circle',name,{center:center.id,through:through.id},2);
    step(name+'; ('+center.label+'; '+measure(center,through)+')',[],[k]);

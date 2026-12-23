@@ -7,13 +7,13 @@
  const rows=[
  ['point','Obraz bodu','Základní obrazy','Je dána přímka <i>o</i> a bod A, který na ní neleží. Sestrojte bod A′, obraz bodu A v osové souměrnosti podle osy <i>o</i>.'],
  ['fixed-point','Bod na ose souměrnosti','Základní obrazy','Je dána přímka <i>o</i> a bod A, který na ní leží. Určete a vyznačte jeho obraz v osové souměrnosti podle osy <i>o</i>.'],
- ['segment','Obraz úsečky','Základní obrazy','Je dána přímka <i>o</i> a úsečka AB, která osu neprotíná. Sestrojte obraz celé úsečky v osové souměrnosti podle osy <i>o</i>.'],
+ ['segment','Obraz úsečky','Základní obrazy','Je dána přímka <i>o</i> a úsečka AB dlouhá 4 cm, která osu neprotíná. Sestrojte obraz celé úsečky v osové souměrnosti podle osy <i>o</i>.'],
  ['line','Obraz přímky','Základní obrazy','Jsou dány dvě různoběžné přímky <i>o</i> a <i>p</i>. Sestrojte obraz přímky <i>p</i> v osové souměrnosti podle osy <i>o</i>.'],
  ['fixed-lines','Samodružné přímky','Základní obrazy','Je dána osa <i>o</i> a přímka <i>p</i> kolmá na osu. Určete obrazy obou přímek v osové souměrnosti podle osy <i>o</i>.'],
  ['ray','Obraz polopřímky','Základní obrazy','Je dána přímka <i>o</i> a polopřímka AB s počátkem mimo osu. Sestrojte obraz polopřímky AB v osové souměrnosti podle osy <i>o</i>.'],
- ['angle','Obraz úhlu','Základní obrazy','Je dána osa <i>o</i> a ostrý úhel AVB, jehož vrchol V neleží na ose. Sestrojte jeho obraz v osové souměrnosti podle osy <i>o</i>.'],
- ['triangle','Obraz trojúhelníku','Základní obrazy','Je dána přímka <i>o</i> a trojúhelník ABC, který s ní nemá společný bod. Sestrojte jeho obraz v osové souměrnosti podle osy <i>o</i>.'],
- ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dána přímka <i>o</i> a čtyřúhelník ABCD, jehož vrchol B leží na ose. Sestrojte obraz celého čtyřúhelníku v osové souměrnosti podle osy <i>o</i>.'],
+ ['angle','Obraz úhlu','Základní obrazy','Je dána osa <i>o</i> a ostrý úhel AVB o velikosti 60°, jehož vrchol V neleží na ose. Sestrojte jeho obraz v osové souměrnosti podle osy <i>o</i>.'],
+ ['triangle','Obraz trojúhelníku','Základní obrazy','Je dána přímka <i>o</i> a trojúhelník ABC se stranou AB dlouhou 3 cm, který s ní nemá společný bod. Sestrojte jeho obraz v osové souměrnosti podle osy <i>o</i>.'],
+ ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dána přímka <i>o</i> a čtyřúhelník ABCD se stranou AB dlouhou 4 cm, jehož vrchol B leží na ose. Sestrojte obraz celého čtyřúhelníku v osové souměrnosti podle osy <i>o</i>.'],
  ['circle','Obraz kružnice','Základní obrazy','Je dána přímka <i>o</i> a kružnice <i>k</i> se středem S, poloměrem 1,5 cm a vzdáleností středu od osy 3 cm. Sestrojte její obraz v osové souměrnosti podle osy <i>o</i>.'],
  ['find-axis','Určení osy souměrnosti','Určení osy a doplňování útvarů','Jsou dány dva různé body A a A′ vzdálené 6 cm. Sestrojte osu souměrnosti, ve které je A′ obrazem bodu A.'],
  ['complete','Doplnění osově souměrného útvaru','Určení osy a doplňování útvarů','Je dána přímka <i>o</i> a lomená čára ABCD, jejíž krajní body A a D leží na ose a ostatní body na stejné straně osy. Doplňte ji na osově souměrný šestiúhelník.'],
@@ -22,7 +22,7 @@
  ['triangle-sum','Trojúhelník se součtem délek dvou stran','Konstrukční úlohy','Je dána úsečka AB dlouhá 5 cm. Sestrojte trojúhelník ABC s úhlem při vrcholu A o velikosti 30°, v němž je součet délek stran <i>a</i> a <i>b</i> roven 9 cm.'],
  ['triangle-perimeter','Trojúhelník daného obvodu a dvou úhlů','Konstrukční úlohy','Sestrojte trojúhelník ABC, jehož obvod je 10 cm, úhel u vrcholu A měří 70° a úhel u vrcholu B měří 60°.' ]
  ];
- const catalogue=rows.map(([key,title,cat,prompt])=>({id:'axis-'+key,key,title,cat,prompt,positioned:key!=='triangle-perimeter',method:['triangle-sum','triangle-perimeter'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=rows.map(([key,title,cat,prompt])=>({id:'axis-'+key,key,title,cat,prompt,positioned:key!=='triangle-perimeter',method:['angle','triangle-sum','triangle-perimeter'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,arc,meet,derived,oneSidedAxis,angle,fmt}=h;
@@ -57,7 +57,7 @@
    const outline=()=>{for(let i=0;i<points.length;i++){
     const a=points[i],b=points[(i+1)%points.length];
     if(i>0&&role===given&&!scene.points.includes(b))put(b);
-    seg(a,b,role);
+    seg(a,b,role===given&&i===0?{...role,circleSketchLength:G.dist(a,b)}:role,role===given&&i===0?'|'+a.label+b.label+'| = '+cm(G.dist(a,b)):null);
    }};
    if(role===answer)group((points.length===3?'△':'Čtyřúhelník ')+points.map(p=>p.label).join(''),outline);
    else outline();
@@ -158,21 +158,20 @@
    return;
   }
   if(key==='segment'||key==='ray'){
-   const A=P(-4,-2,'A',given),B=P(-2,2,'B',given);
-   if(key==='segment')seg(A,B,given);else ray(A,B,given);
+   const A=P(-4,-2,'A',given),B=key==='segment'?P(-4,2,'B',given):P(-2,2,'B',given);
+   if(key==='segment')seg(A,B,{...given,circleSketchLength:4},'|AB| = 4 cm');else ray(A,B,given);
    const a=reflect(A,o),b=reflect(B,o);
    if(key==='segment')seg(a,b,answer);else ray(a,b,answer);
    return;
   }
   if(key==='angle'){
-   const A=P(-5,-2,'A',given),V=P(-3,0,'V',given),B=P(-5.4,-.2,'B',given);
-   ray(V,A,given);ray(V,B,given);angleMark(A,V,B,given);
+   const A=P(-5,-2,'A',given),V=P(-3,0,'V',given),B=h.givenAngle(A,V,-h.givenAngleDegrees,given);
    const a=reflect(A,o),v=reflect(V,o),b=reflect(B,o);
-   ray(v,a,answer);ray(v,b,answer);angleMark(a,v,b,answer);
+   ray(v,a,answer);ray(v,b,answer);angleMark(a,v,b,answer,'∡'+a.label+v.label+b.label+'; |∡'+a.label+v.label+b.label+'| = '+h.givenAngleDegrees+'°',h.givenAngleDegrees);
    return;
   }
   if(key==='triangle'||key==='quadrilateral'||key==='complete'){
-   const A=P(key==='complete'?0:-4,-3,'A',given),B=P(key==='quadrilateral'?0:-2.1,-.8,'B',given),C=P(-4.4,2.1,'C',given);
+   const A=P(key==='complete'?0:-4,-3,'A',given),B=P(key==='quadrilateral'?0:key==='triangle'?-1:-2.1,key==='complete'?-.8:-3,'B',given),C=P(-4.4,2.1,'C',given);
    const D=key==='triangle'?null:P(key==='complete'?0:-5.5,2.5,'D',given);
    const points=D?[A,B,C,D]:[A,B,C];
    if(key==='complete'){

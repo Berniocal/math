@@ -16,9 +16,9 @@
  ['segment','Obraz úsečky','Základní obrazy','Je dána úsečka AB dlouhá 3 cm a bod S mimo její přímku. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem 3/2.'],
  ['line','Obraz přímky','Základní obrazy','Je dána přímka <i>p</i> a bod S mimo ni. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem −1/2.'],
  ['ray','Obraz polopřímky','Základní obrazy','Je dána polopřímka AB a bod S mimo její nositelku. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem 2/3.'],
- ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB a bod S mimo jeho ramena. Sestrojte obraz celého úhlu ve stejnolehlosti se středem S a koeficientem −2.'],
- ['triangle','Obraz trojúhelníku se samodružným vrcholem','Základní obrazy','Je dán trojúhelník ABC. Sestrojte jeho obraz ve stejnolehlosti se středem ve vrcholu C a koeficientem −1/2.'],
- ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD a bod S vně čtyřúhelníku. Sestrojte jeho obraz ve stejnolehlosti se středem S a koeficientem 3/2.'],
+ ['angle','Obraz úhlu','Základní obrazy','Je dán úhel AVB o velikosti 60° a bod S mimo jeho ramena. Sestrojte obraz celého úhlu ve stejnolehlosti se středem S a koeficientem −2.'],
+ ['triangle','Obraz trojúhelníku se samodružným vrcholem','Základní obrazy','Je dán trojúhelník ABC se stranou AB dlouhou 2,5 cm. Sestrojte jeho obraz ve stejnolehlosti se středem ve vrcholu C a koeficientem −1/2.'],
+ ['quadrilateral','Obraz čtyřúhelníku','Základní obrazy','Je dán čtyřúhelník ABCD se stranou AB dlouhou 2,5 cm a bod S vně čtyřúhelníku. Sestrojte jeho obraz ve stejnolehlosti se středem S a koeficientem 3/2.'],
  ['circle','Obraz kružnice','Základní obrazy','Je dána kružnice <i>k</i> se středem S₁ a poloměrem 1,5 cm a bod S vně kružnice. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem −2/3.'],
  ['find-center','Určení středu stejnolehlosti','Určení stejnolehlosti','Jsou dány úsečky AB a A′B′, které si odpovídají v jedné stejnolehlosti. Sestrojte její střed S.'],
  ['find-coefficient','Určení koeficientu','Určení stejnolehlosti','Je dána úsečka AS dlouhá 4 cm. Na polopřímce opačné k SA leží bod A′ vzdálený 6 cm od S. Určete koeficient stejnolehlosti se středem S, v níž se A zobrazí na A′.'],
@@ -28,7 +28,7 @@
  ['inscribed-square','Čtverec vepsaný do trojúhelníku','Konstrukční úlohy','Je dán ostroúhlý trojúhelník ABC. Vepište do něj čtverec KLMN tak, aby vrcholy K a L ležely na straně AB a vrcholy M a N postupně na stranách BC a AC.'],
  ['common-tangents','Společné tečny pomocí stejnolehlosti','Konstrukční úlohy','Jsou dány dvě kružnice <i>k</i>₁ a <i>k</i>₂ o poloměrech 2,5 cm a 1 cm. Jejich středy jsou od sebe vzdáleny 6 cm. Pomocí středů stejnolehlostí sestrojte všechny jejich společné tečny.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'hom-'+key,key,title,cat,prompt,positioned:key!=='triangle-height',method:'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'hom-'+key,key,title,cat,prompt,positioned:key!=='triangle-height',method:key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,group}=h;
@@ -183,18 +183,17 @@
    const S=center(),X=scale(A,S,2,3),Y=scale(B,S,2,3);ray(X,Y,result);return;
   }
   if(key==='angle'){
-   const A=P(-3.1,-2.6,'A'),V=P(-2.9,-1,'V'),B=P(-.6,-1.8,'B');
-   ray(V,A);ray(V,B);markAngle(A,V,B);
+   const A=P(-3.1,-2.6,'A'),V=P(-2.9,-1,'V'),B=h.givenAngle(A,V,h.givenAngleDegrees,given);
    const S=center(),X=scale(A,S,-2,1),W=scale(V,S,-2,1),Y=scale(B,S,-2,1);
-   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result);return;
+   ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);return;
   }
   if(key==='triangle'){
-   const A=P(-3,-2,'A'),B=P(-.6,-2.3,'B');segment(A,B);const C=knownP(0,0,'C');segment(B,C);segment(A,C);
+   const A=P(-3,-2,'A'),B=P(-.5,-2,'B');segment(A,B,given,'|AB| = 2,5 cm');const C=knownP(0,0,'C');segment(B,C);segment(A,C);
    const X=scale(A,C,-1,2),Y=scale(B,C,-1,2);step('C′; C′ = C');outline([X,Y,C],result);return;
   }
   if(key==='quadrilateral'){
-   const a=[P(-3.2,-2.3,'A'),P(-.8,-2.6,'B'),P(-.6,-.9,'C'),P(-3.4,-.8,'D')];
-   segment(a[0],a[1]);for(let i=2;i<a.length;i++){addP(a[i]);segment(a[i-1],a[i]);}segment(a.at(-1),a[0]);
+   const a=[P(-3.2,-2.3,'A'),P(-.7,-2.3,'B'),P(-.6,-.9,'C'),P(-3.4,-.8,'D')];
+   segment(a[0],a[1],given,'|AB| = 2,5 cm');for(let i=2;i<a.length;i++){addP(a[i]);segment(a[i-1],a[i]);}segment(a.at(-1),a[0]);
    const S=center();outline(a.map(X=>scale(X,S,3,2)),result);return;
   }
   if(key==='circle'){
@@ -210,7 +209,7 @@
   if(key==='find-coefficient'){
    const S=P(0,0,'S'),A=P(-4,0,'A'),X=P(6,0,'A′');
    segment(A,S,{...given,locusAnswer:true},'|AS| = 4 cm');
-   segment(S,X,{...given,locusAnswer:true},'|SA′| = 6 cm');step('κ = −|SA′| / |SA| = −6/4 = −3/2');return;
+   segment(S,X,{...given,locusAnswer:true},'|SA′| = 6 cm');step('κ = −|SA′| / |SA| = −6 cm / 4 cm = −3/2');return;
   }
   if(key==='circle-centers'){
    homothetyCenters(twoCircles(),result);return;
