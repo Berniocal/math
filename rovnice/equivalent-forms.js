@@ -206,6 +206,16 @@
   min=Number.isFinite(min)?Math.max(0,Math.floor(Math.abs(min))):0;
   max=Number.isFinite(max)?Math.max(1,Math.floor(Math.abs(max))):999;
   if(min>max)[min,max]=[max,min];return {min,max};}
+ // The scalar belongs to an entire multiplicative monomial (e.g. 2xy),
+ // not just the immediately adjacent letter. Do not treat an exponent or
+ // a denominator alone as an explicit numerator coefficient.
+ function containsScalarFactor(n){
+  if(nodeConstant(n))return true;
+  if(n.kind==='unary')return containsScalarFactor(n.a);
+  if(n.kind==='binary'&&n.op==='*')return containsScalarFactor(n.a)||containsScalarFactor(n.b);
+  if(n.kind==='binary'&&n.op==='/')return containsScalarFactor(n.a);
+  return false;
+ }
  function withinNode(n,limits,explicit=false){
   if(n.kind==='number'){const v=Math.abs(Number(n.v));return Number.isFinite(v)&&(v===0||v>=limits.min&&v<=limits.max);}
   if(n.kind==='variable')return explicit||!vars.includes(n.v)||limits.min<=1&&limits.max>=1;
@@ -214,9 +224,9 @@
   if(n.op==='^')return withinNode(n.a,limits,explicit); // exponent is not a coefficient
   if(n.op==='+'||n.op==='-')return withinNode(n.a,limits)&&withinNode(n.b,limits);
   if(n.op==='*'){
-   const a=nodeConstant(n.a),b=nodeConstant(n.b);
-   // A coefficient can itself be a fraction, or be written after a monomial.
-   return withinNode(n.a,limits,explicit||!!b)&&withinNode(n.b,limits,explicit||!!a);
+   const coefficient=explicit||containsScalarFactor(n.a)||containsScalarFactor(n.b);
+   // A coefficient can itself be a fraction or apply to several variables.
+   return withinNode(n.a,limits,coefficient)&&withinNode(n.b,limits,coefficient);
   }
   return withinNode(n.a,limits,explicit)&&withinNode(n.b,limits);
  }
