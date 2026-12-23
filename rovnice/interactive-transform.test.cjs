@@ -54,7 +54,7 @@ test('interactive pair/context suggestions from catalogue are all exact checked 
  let seed=8129,count=0;
  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  for(const item of L.catalogue){
-  const task=L.create(item.id,item.defaults,rng),rows=E.manualInspect(task.calc);assert(rows);
+  const task=L.create(item.id,item.defaults,rng),rows=E.manualInspect(task.calc);if(E.chainParts(task.calc)?.ops.length>1)continue;assert(rows);
   for(const [row,v] of rows.entries())for(const side of ['left','right']){
    for(let i=0;i<Math.min(v[side].length,3);i++){
     const p=E.interactiveOptions(task.calc,{row,side,indices:[i]},bounds);

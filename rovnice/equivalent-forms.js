@@ -88,6 +88,74 @@
   const v=vars[j],term=r=>'('+v+(r>0n?'-'+r:r<0n?'+'+(-r):'')+')';
   return (a===O?'':String(a)+'*')+term(n1/den)+'*'+term(n2/den);
  }
+ function chainParts(row){
+  if(/[\n;]/.test(String(row)))return null;
+  const parts=String(row).replace(/≤/g,'<=').replace(/≥/g,'>=').split(/(<=|>=|<|>)/);
+  if(parts.length<3||parts.length>7||parts.some((v,i)=>i%2===0&&(!v.trim()||v.includes('='))))return null;
+  return {exprs:parts.filter((_,i)=>!(i%2)),ops:parts.filter((_,i)=>i%2)};
+ }
+ function comparisonLines(raw){
+  return String(raw??'').split(/[\n;]/).filter(v=>v.trim()).flatMap(line=>{
+   const c=chainParts(line);return c?c.ops.map((op,i)=>c.exprs[i]+op+c.exprs[i+1]):[line];
+  });
+ }
+ function chainTransform(raw,choice,limits){
+  try{
+   const lines=String(raw).split(/[\n;]/),row=Number(choice.row??0),c=chainParts(lines[row]);
+   if(!c||c.ops.length<2)return null;
+   let exprs=c.exprs,ops=c.ops,label='',k=one;const action=choice.action;
+   if(action==='swapSides'){exprs=exprs.slice().reverse();ops=ops.slice().reverse().map(inverseRelation);label='Obrátit celý řetězec.';}
+   else if(['add','subtract','multiply','divide'].includes(action)){
+    const a=manualOperand(choice.operand);
+    if(!a.p||[...a.seen].some(v=>v!=='x'))return manualError('Použij pouze číslo nebo mnohočlen v x.');
+    if(action==='add'||action==='subtract'){
+     if(!a.p.size)return manualError('Nulový výraz nic nezmění.');
+     exprs=exprs.map(e=>manualAppend(parseSide(e),a.node,action==='add'?1:-1));
+    }else{
+     const n=pval(a.p);if(!n?.n)return manualError('Násobit nebo dělit lze pouze nenulovým číslem.');
+     k=action==='multiply'?n:divide(one,n);if(k.n===k.d)return manualError('Úprava nic nezmění.');
+     exprs=exprs.map(e=>manualScaled(parseSide(e),k));if(k.n<Z)ops=ops.map(inverseRelation);
+    }
+    label='Úprava všech členů řetězce.'+(k.n<Z?' Obrátí se všechna znaménka.':'');
+   }else return manualError('Řetězovou nerovnici upravuj jako celek.');
+   lines[row]=exprs.map((e,i)=>(i?ops[i-1]:'')+e).join('');
+   const calc=lines.join('\n');
+   if(calc===raw||!respectsLimits(calc,limits)||!hasNaturalDenominators(calc))return manualError('Úprava překračuje nastavené meze nebo nic nezmění.');
+   return {calc,label,row,kind:action};
+  }catch{return manualError('Tuto úpravu řetězce nelze provést.');}
+ }
+ // Change the constants between adjacent affine expressions so that the
+ // specified boundaries are retained in a shared chain, not split rows.
+ function generateChain(raw,targets,limits,rng=Math.random){
+  try{
+   const c=chainParts(raw);if(!c||c.ops.length<2)return null;
+   const source=c.exprs.map(e=>parseSide(e));if(source.some(r=>!r.p||[...r.seen].some(v=>v!=='x')))return null;
+   const keyX='1,0,0';
+   if(source.some(r=>[...r.p.keys()].some(k=>k!==keyX&&k!==constantKey)))return null;
+   const old=linearInequalityInfo(raw);if(!old)return null;
+   for(let j=0;j<40;j++){
+    const denoms=source.filter(r=>isOp(r.node,'/')&&r.p?.has(keyX)).map(r=>nodeConstant(r.node.b)).filter(d=>d?.n>O&&d.d===O);
+    const scales=[1,2,3,4,5].filter(n=>denoms.every(d=>BigInt(n)%d.n!==Z)).map(n=>q(BigInt(n)));
+    if(denoms.length)for(const d of denoms)for(const n of [1n,2n,3n,5n])scales.push(q(n,d.n));
+    const scaleK=scales[Math.floor(rng()*scales.length)],shift=q(BigInt(Math.floor(rng()*11)-5));
+    const slopes=source.map(r=>times(r.p.get(keyX)||zero,scaleK));
+    const constants=[denoms.length&&!slopes[0].n?shift:plus(times(source[0].p.get(constantKey)||zero,scaleK),shift)];
+    for(let i=0,t=0;i<c.ops.length;i++){
+     if(!old.rows[i].boundary){constants.push(plus(constants[i],times(plus(source[i+1].p.get(constantKey)||zero,neg(source[i].p.get(constantKey)||zero)),scaleK)));continue;}
+     const a=targets[t++]??old.rows[i].boundary,r=q(BigInt(a.p),BigInt(a.q));
+     constants.push(plus(constants[i],times(plus(slopes[i],neg(slopes[i+1])),r)));
+    }
+    let unsuitableFraction=false;const exprs=slopes.map((a,i)=>{
+     const p=new Map([[keyX,a],[constantKey,constants[i]]]),node=source[i].node;
+     if(isOp(node,'/')&&a.n){const d=nodeConstant(node.b);if(d?.n>O&&d.d===O){const numerator=scale(p,d);if([...numerator.values()].some(v=>v.d!==O)||[...numerator.values()].every(v=>v.n%d.n===Z))unsuitableFraction=true;return fraction(render(numerator),String(d.n));}}
+     return render(p);
+    });
+    const calc=exprs.map((e,i)=>(i?c.ops[i-1]:'')+e).join('');
+    if(unsuitableFraction)continue;
+    if(calc!==raw&&respectsLimits(calc,limits)&&hasNaturalDenominators(calc))return calc;
+   }return null;
+  }catch{return null;}
+ }
  function splitRow(row){
   row=row.trim().replace(/[−–]/g,'-').replace(/[·⋅×]/g,'*').replace(/÷/g,'/').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[\[{]/g,'(').replace(/[\]}]/g,')').replace(/\s+/g,'');
   let depth=0,at=-1,op='';for(let i=0;i<row.length;i++){const ch=row[i];if(ch==='(')depth++;else if(ch===')')depth--;else if(depth===0&&'=<>'.includes(ch)){
@@ -299,7 +367,7 @@
   return withinNode(n.a,limits,explicit)&&withinNode(n.b,limits);
  }
  function withinRow(row,limits){return withinNode(row.L.node,limits)&&withinNode(row.R.node,limits);}
- function respectsLimits(raw,limits){try{const rows=String(raw).split(/[\n;]/).filter(Boolean);return rows.length>0&&rows.map(splitRow).every(row=>withinRow(row,getLimits(limits)));}catch{return false;}}
+ function respectsLimits(raw,limits){try{const rows=comparisonLines(raw);return rows.length>0&&rows.map(splitRow).every(row=>withinRow(row,getLimits(limits)));}catch{return false;}}
  const isOp=(n,op)=>n?.kind==='binary'&&n.op===op;
  const isSum=n=>isOp(n,'+')||isOp(n,'-');
  function stats(n,depth=0){
@@ -364,7 +432,7 @@
  function hasNaturalDenominators(raw){
   raw=String(raw??'');
   if(!raw.includes('/')&&!raw.includes('÷'))return true;
-  try{const rows=raw.split(/[\n;]/).filter(s=>s.trim());return rows.length>0&&rows.map(splitRow).every(naturalDenominatorRow);}catch{return false;}
+  try{const rows=comparisonLines(raw);return rows.length>0&&rows.map(splitRow).every(naturalDenominatorRow);}catch{return false;}
  }
  function naturalLooking(row){const m=rowStats(row);return row.raw.length<=250&&m.groups<=2&&m.fractions<=3&&m.depth<=2&&!mirroredWrapper(row)&&naturalDenominatorRow(row);}
  function samePoly(a,b){return a.size===b.size&&[...a].every(([k,v])=>sameQ(v,b.get(k)));}
@@ -1152,6 +1220,7 @@
   }catch{return {actions:[],targets:[]};}
  }
  function manualTransform(raw,choice={},limits={}){
+  const chain=chainTransform(raw,choice,limits);if(chain)return chain;
   try{
    const rows=manualRows(raw),i=Number(choice.row??0),row=rows[i];
    if(!Number.isInteger(i)||!row)return manualError('Vyber řádek soustavy.');
@@ -1287,9 +1356,79 @@
  }
  // Exact linear inequalities, including those whose quadratic terms cancel.
  // A null endpoint denotes infinity; a null interval denotes the empty set.
+ function quadraticInequalityInfo(raw){
+  try{
+   const row=splitRow(raw);if(row.op==='='||!row.L.p||!row.R.p||[...row.L.seen,...row.R.seen].some(v=>v!=='x'))return null;
+   const p=combine(row.L.p,row.R.p,-1),A=p.get('2,0,0'),B=p.get('1,0,0')||zero,C=p.get(constantKey)||zero;
+   if(!A?.n||[...p.keys()].some(k=>!['2,0,0','1,0,0',constantKey].includes(k)))return null;
+   const D=plus(times(B,B),neg(times(q(4n),times(A,C))));
+   const sign=A.n<Z?-1:1,op=sign<0?inverseRelation(row.op):row.op,pos=op.startsWith('>'),closed=op.length===2;
+   const rational=v=>({p:Number(v.n),q:Number(v.d)}),full={a:null,b:null,lc:false,rc:false};
+   let roots=[],intervals=[];
+   if(D.n<Z){if(pos)intervals=[full];}
+   else {
+    const n=BigInt(Math.floor(Math.sqrt(Number(D.n)))),d=BigInt(Math.floor(Math.sqrt(Number(D.d))));if(n*n!==D.n||d*d!==D.d)return null;
+    const sqrt=q(n,d),den=times(q(2n),A),rr=[divide(plus(neg(B),neg(sqrt)),den),divide(plus(neg(B),sqrt),den)].sort((a,b)=>Number(a.n*b.d-b.n*a.d));
+    roots=rr.filter((v,i)=>!i||!sameQ(rr[0],v)).map(rational);
+    const [a,b]=roots;
+    if(!b){if(pos)intervals=closed?[full]:[{a:null,b:a,lc:false,rc:false},{a,b:null,lc:false,rc:false}];else if(closed)intervals=[{a,b:a,lc:true,rc:true}];}
+    else if(pos)intervals=[{a:null,b:a,lc:false,rc:closed},{a:b,b:null,lc:closed,rc:false}];
+    else intervals=[{a,b,lc:closed,rc:closed}];
+   }
+   return {roots,intervals,sign,op:row.op};
+  }catch{return null;}
+ }
+ function generateQuadraticInequality(raw,targets,limits,rng=Math.random){
+  try{
+   const source=quadraticInequalityInfo(raw),row=splitRow(raw);if(!source)return null;
+   const rr=source.roots.map((r,i)=>{
+    const text=String(targets[i]??'').trim();
+    if(!text)return q(BigInt(r.p),BigInt(r.q));
+    const a=manualOperand(text);if(!a.p||!pval(a.p))throw Error('target');return pval(a.p);
+   }).sort((a,b)=>Number(a.n*b.d-b.n*a.d));
+   if(rr.length===2&&sameQ(rr[0],rr[1]))return null;
+   const factorText=r=>wrap(render(new Map([['1,0,0',q(r.d)],[constantKey,q(-r.n)]])));
+   for(let j=0;j<90;j++){
+    const k=q(BigInt(source.sign*(1+Math.floor(rng()*6)))),a=rr[0],b=rr[1]??a;
+    let p,left,right='0';
+    if(a){
+     p=new Map([['2,0,0',times(k,q(a.d*b.d))],['1,0,0',times(k,q(-(a.n*b.d+b.n*a.d)))],[constantKey,times(k,q(a.n*b.n))]]);
+     if(/\)\s*\*?\s*\(/.test(row.l)&&!row.l.includes('/'))left=(k.n===O?'':String(k.n)+'*')+factorText(a)+'*'+factorText(b);
+     else if(/\)\^2/.test(row.l)&&rr.length===1)left=(k.n===O?'':String(k.n)+'*')+factorText(a)+'^2';
+    }else{
+     const v=BigInt(1+Math.floor(rng()*8)),c=BigInt(Math.floor(rng()*9)-4);
+     p=new Map([['2,0,0',k],['1,0,0',times(k,q(2n*c))],[constantKey,times(k,q(c*c+v))]]);
+    }
+    if(!left){
+     if(raw.includes('/')){
+      const den=BigInt(2+Math.floor(rng()*4)),x=new Map([...p].filter(([key])=>key===constantKey)),y=new Map([...p].filter(([key])=>key!==constantKey));
+      left=fraction(render(y),String(den));right=render(scale(x,q(-O,den)));
+     }else if(row.r!=='0'){
+      const extra=new Map([['2,0,0',q(BigInt(1+Math.floor(rng()*4)))],[constantKey,q(BigInt(Math.floor(rng()*9)-4))]]);
+      left=render(combine(p,extra));right=render(extra);
+     }else left=render(p);
+    }
+    const calc=left+row.op+right;
+    if(calc===raw||!respectsLimits(calc,limits)||!hasNaturalDenominators(calc))continue;
+    const info=quadraticInequalityInfo(calc);
+    if(info&&info.sign===source.sign&&info.roots.length===rr.length&&info.roots.every((r,i)=>sameQ(q(BigInt(r.p),BigInt(r.q)),rr[i])))return calc;
+   }return null;
+  }catch{return null;}
+ }
+ function eliminateQuadraticRows(eqs){
+  try{
+   const rows=eqs.map(splitRow),ps=rows.map(r=>r.L.p&&r.R.p?combine(r.L.p,r.R.p,-1):null);
+   if(ps.some(p=>!p))return null;
+   const degree=k=>exps(k).reduce((a,b)=>a+b,0),key=[...ps[0].keys()].find(k=>degree(k)===2&&ps[1].has(k));
+   if(!key)return null;
+   const p=combine(scale(ps[0],ps[1].get(key)),scale(ps[1],ps[0].get(key)),-1);
+   if(!p.size||[...p.keys()].some(k=>degree(k)>1)||![...p.keys()].some(k=>degree(k)===1))return null;
+   return render(p)+'=0';
+  }catch{return null;}
+ }
  function linearInequalityInfo(raw){
   try{
-   const lines=String(raw??'').split(/[\n;]/).filter(v=>v.trim());if(!lines.length)return null;
+   const lines=comparisonLines(raw);if(!lines.length)return null;
    let interval={a:null,b:null,lc:false,rc:false};
    const rows=[];
    const rational=c=>({p:Number(c.n),q:Number(c.d)});
@@ -1320,5 +1459,5 @@
    return {rows,interval};
   }catch{return null;}
  }
- return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo,manualInspect,manualTransform,manualSuggestions,interactiveOptions,manualInteractiveOperation};
+ return {quadraticInequalityInfo,generateQuadraticInequality,eliminateQuadraticRows,chainParts,comparisonLines,generateChain,transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo,manualInspect,manualTransform,manualSuggestions,interactiveOptions,manualInteractiveOperation};
 });

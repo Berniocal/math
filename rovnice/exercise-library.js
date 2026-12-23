@@ -2,7 +2,7 @@
    požadovaných kořenů, nikoli odhadnuté z náhodné rovnice. */
 ((host,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else host.EquationExerciseLibrary=api;})(globalThis,()=>{
  'use strict';
- const chapters=[['linear','Lineární rovnice'],['linearSystems','Soustavy lineárních rovnic'],['quadratic','Kvadratické rovnice'],['mixedSystems','Soustavy lineární a kvadratické rovnice'],['inequalities','Lineární nerovnice'],['inequalitySystems','Soustavy lineárních nerovnic']];
+ const chapters=[['linear','Lineární rovnice'],['linearSystems','Soustavy lineárních rovnic'],['inequalities','Lineární nerovnice'],['inequalitySystems','Soustavy lineárních nerovnic'],['quadratic','Kvadratické rovnice'],['quadraticInequalities','Kvadratické nerovnice'],['mixedSystems','Soustavy s kvadratickými rovnicemi']];
  const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1;};
  const rat=(p,q=1)=>{if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q)||q===0)throw Error('Zadej platný zlomek.');if(q<0){p=-p;q=-q;}const g=gcd(p,q);return {p:p/g,q:q/g};};
  const parse=(input)=>{
@@ -430,6 +430,95 @@
  add('is-three',isc,'4 · Tři nerovnice','Průnik tří nerovnic',['Hraniční bod 1','Hraniční bod 2','Hraniční bod 3'],['-4','6','1'],([a,b,c],rng)=>systemIneq([singleIneq('basicNeg',a,'>',rng),singleIneq('bracket',b,'<=',rng),singleIneq('both',c,'>=',rng)]));
  add('is-three-mixed',isc,'4 · Tři nerovnice','Tři náročnější nerovnice',['Hraniční bod 1','Hraniční bod 2','Hraniční bod 3'],['-3','5','0'],([a,b,c],rng)=>systemIneq([singleIneq('differentFractions',a,'>=',rng),singleIneq('fractionBracket',b,'<',rng),singleIneq('cancelSquares',c,'>',rng)]));
 
+
+ // A chain represents conjunction of adjacent comparisons. The middle
+ // expression is shared, so the generated terms are constructed together.
+ function chainTask(exprs,signs,parts){
+  const task=systemIneq(parts);
+  task.calc=exprs.map((e,i)=>(i?signs[i-1]:'')+e).join('');
+  return task;
+ }
+ function twoChain(a,b,rng,kind){
+  ordered(a,b);
+  const A=(kind===1?-1:1)*a.q*b.q*choose(rng,1,3),d=[2,3,5,7,11,13].find(n=>A%n!==0)||17,B=kind===2?d*signed(rng)-A*a.p/a.q:signed(rng);
+  const f=r=>kind===2?num(rat(A*r.p/r.q+B,d)):String(A*r.p/r.q+B);
+  const signs=[kind===0?'<':'<=',kind===0?'<=':'<'];
+  if(A<0)signs.forEach((op,j)=>signs[j]=flipOp(op));
+  const expr=kind===2?frac(lin(A,B),d):lin(A,B);
+  const exprs=[f(a),expr,f(b)];
+  const parts=[ineqFinished(a,'>',-A,[],rel(exprs[0],signs[0],exprs[1])),ineqFinished(b,kind===0?'<=':'<',A,[],rel(exprs[1],signs[1],exprs[2]))];
+  // First sign can also be inclusive.
+  parts[0]=ineqFinished(a,kind===0?'>':'>=',-A,[],parts[0].calc);
+  return chainTask(exprs,signs,parts);
+ }
+ add('is-chain',isc,'5 · Řetězové nerovnice','Dvě nerovnosti v jednom řádku',endLabels,['-1','2'],([a,b],rng)=>twoChain(a,b,rng,0));
+ add('is-chain-desc',isc,'5 · Řetězové nerovnice','Klesající řetězec se záporným koeficientem',endLabels,['-2','3'],([a,b],rng)=>twoChain(a,b,rng,1));
+ add('is-chain-frac',isc,'5 · Řetězové nerovnice','Řetězec se zlomkem',endLabels,['-3/2','5/2'],([a,b],rng)=>twoChain(a,b,rng,2));
+ add('is-chain-three',isc,'5 · Řetězové nerovnice','Tři vztahy mezi čtyřmi výrazy',['Hranice 1','Hranice 2','Hranice 3'],['-4','5','1'],([a,b,c],rng)=>{
+  const A=a.q*b.q*c.q,B=signed(rng),exprs=[String(A*a.p/a.q+B),lin(A,B),lin(0,A*b.p/b.q+B),lin(A,B+A*b.p/b.q-A*c.p/c.q)];
+  const signs=['<','<=','<='],boundaries=[a,b,c],slopes=[-A,A,-A],dirs=['>','<=','>='];
+  return chainTask(exprs,signs,signs.map((op,i)=>ineqFinished(boundaries[i],dirs[i],slopes[i],[],rel(exprs[i],op,exprs[i+1]))));
+ });
+ // For a quadratic with positive leading coefficient, sign is positive
+ // outside distinct roots and negative inside. Reverse when leading < 0.
+ const qi='quadraticInequalities';
+ function quadraticIneq(calc,A,B,C,op,roots,pre=[]){
+  roots=rootsSorted(roots);const dir=A<0?flipOp(op):op,closed=closedOp(dir),positive=dir.startsWith('>');
+  let intervals=[];
+  if(roots.length===0){if(positive)intervals=[fullInterval()];}
+  else if(roots.length===1){const r=roots[0];if(positive)intervals=closed?[fullInterval()]:[halfline(r,'<'),halfline(r,'>')];else if(closed)intervals=[{a:r,b:r,lc:true,rc:true}];}
+  else{const [a,b]=roots;intervals=positive?[halfline(a,closed?'<=':'<'),halfline(b,closed?'>=':'>')]:[{a,b,lc:closed,rc:closed}];}
+  const D=B*B-4*A*C;
+  const steps=[...pre,s('Převedeme všechny členy na levou stranu.',rel(quad(A,B,C),op,0)),t('Určíme diskriminant příslušné kvadratické rovnice.','D=b^2-4ac=('+B+')^2-4\\cdot('+A+')\\cdot('+C+')='+D)];
+  if(roots.length)steps.push(t('Nulové body rozdělí číselnou osu na intervaly.',roots.map((r,j)=>'x_'+(j+1)+'='+texRat(r)).join(',\\quad ')));
+  else steps.push(t('Diskriminant je záporný; výraz má všude znaménko hlavního koeficientu.','D<0'));
+  const outer=A>0?'+':'-',inner=A>0?'-':'+';
+  if(roots.length===2){
+   const [r,u]=roots.map(texRat);
+   steps.push(t('Znaménka kvadratického výrazu v jednotlivých intervalech.',
+    '\\begin{array}{c|ccccc}x&(-\\infty;'+r+')&'+r+'&('+r+';'+u+')&'+u+'&('+u+';\\infty)\\\\\\hline ax^2+bx+c&'+outer+'&0&'+inner+'&0&'+outer+'\\end{array}'));
+  }else if(roots.length===1){
+   const r=texRat(roots[0]);
+   steps.push(t('Dvojnásobný kořen znaménko nemění.',
+    '\\begin{array}{c|ccc}x&(-\\infty;'+r+')&'+r+'&('+r+';\\infty)\\\\\\hline ax^2+bx+c&'+outer+'&0&'+outer+'\\end{array}'));
+  }else steps.push(t('Výraz má na celé číselné ose stejné znaménko.','ax^2+bx+c'+(A>0?'>':'<')+'0\\quad\\text{pro všechna }x\\in\\mathbb{R}'));
+  steps.push(t('Podle znaménka hlavního koeficientu určíme znaménka výrazu; krajní body zahrneme pouze při neostré nerovnosti.','K='+unionTex(intervals)));
+  return {calc,steps,solutions:[],intervals,boundaries:roots};
+ }
+ function unionTex(intervals){return intervals.length?intervals.map(intervalTex).join('\\cup '):'\\varnothing';}
+ const qlabels=['Nulový bod 1','Nulový bod 2'];
+ function qfamily(id,group,title,kind,defaults=['-2','3']){
+  add(id,qi,group,title,qlabels,defaults,([r,u],rng)=>{
+   const k=(rng()<.5?-1:1)*choose(rng,1,3),[A,B,C]=coefs(r,u,k),op=chooseOp(rng);
+   let calc=rel(quad(A,B,C),op,0);
+   if(kind==='factored')calc=rel(mul(k,product(r,u)),op,0);
+   if(kind==='both'){const a=choose(rng,1,4),b=signed(rng),c=signed(rng);calc=rel(quad(A+a,B+b,C+c),op,quad(a,b,c));}
+   if(kind==='fraction')calc=rel(frac(quad(A,B,0),2)+'+'+frac(1,3),op,frac(-3*C+2,6));
+   // Positive common denominator does not affect inequality orientation.
+   return quadraticIneq(calc,A,B,C,op,[r,u],kind==='fraction'?[s('Vynásobíme obě strany kladným společným jmenovatelem 6.',rel(quad(3*A,3*B,2),op,-3*C+2)),s('Odečteme 2 a vydělíme kladným číslem 3.',rel(quad(A,B,0),op,-C))]:[]);
+  });
+ }
+ qfamily('qi-product','1 · Součinový tvar','Součin dvou lineárních činitelů','factored');
+ add('qi-pure',qi,'2 · Neúplné kvadratické nerovnice','Ryze kvadratická',['Velikost nulového bodu'],['3'],([r],rng)=>{r=rat(Math.abs(r.p),r.q);const u=rat(-r.p,r.q),[A,B,C]=coefs(r,u),op=chooseOp(rng);return quadraticIneq(rel(quad(A,B,C),op,0),A,B,C,op,[r,u]);});
+ add('qi-zero-factor',qi,'2 · Neúplné kvadratické nerovnice','Vytknutí x',['Druhý nulový bod'],['-3'],([r],rng)=>{const [A,B,C]=coefs(zero,r),op=chooseOp(rng);return quadraticIneq(rel(quad(A,B,C),op,0),A,B,C,op,[zero,r]);});
+ qfamily('qi-full','3 · Úplné kvadratické nerovnice','Úplná kvadratická nerovnice','full');
+ qfamily('qi-both','3 · Úplné kvadratické nerovnice','Kvadratické členy na obou stranách','both');
+ qfamily('qi-fraction','4 · Zlomky','Kvadratická nerovnice se zlomky','fraction',['-1/2','3/2']);
+ add('qi-double',qi,'5 · Zvláštní případy','Dvojnásobný nulový bod',['Nulový bod'],['2'],([r],rng)=>{const [A,B,C]=coefs(r,r,rng()<.5?1:-1),op=chooseOp(rng);return quadraticIneq(rel(quad(A,B,C),op,0),A,B,C,op,[r]);});
+ add('qi-zero',qi,'5 · Zvláštní případy','Pouze kvadratický člen',[],[],([],rng)=>{const A=signed(rng),op=chooseOp(rng);return quadraticIneq(rel(quad(A,0,0),op,0),A,0,0,op,[zero]);});
+ add('qi-no-real',qi,'5 · Zvláštní případy','Záporný diskriminant',[],[],([],rng)=>{const b=signed(rng),k=rng()<.5?1:-1,A=k,B=2*b*k,C=k*(b*b+small(rng)),op=chooseOp(rng);return quadraticIneq(rel(quad(A,B,C),op,0),A,B,C,op,[]);});
+ // Each equation is genuinely quadratic. Their difference is linear;
+ // substituting that line into one original equation proves completeness.
+ function doubleQuadratic(r,u,m,b,kind,rng){
+  const X=r+u,Y=m*X+2*b,Q=r*u,k=small(rng);
+  const base=kind===0?terms([[1,'x^2'],[1,'y^2'],[-X,'x'],[-Y,'y']]):terms([[1,'x^2'],[-X,'x'],[1,'y']]);
+  const N=kind===0?r*r+(m*r+b)**2-X*r-Y*(m*r+b):r*r-X*r+m*r+b-m*r;
+  const first=kind===0?eq(base,N):eq(terms([[1,'x^2'],[-X-m,'x'],[1,'y']]),N);
+  const second=kind===0?eq(terms([[1,'x^2'],[1,'y^2'],[-X-k*m,'x'],[-Y+k,'y']]),N+k*b):eq(terms([[1,'x^2'],[-X-m-k*m,'x'],[1+k,'y']]),N+k*b);
+  return sysres(system(first,second),[s('Odečteme rovnice; kvadratické členy se odečtou.',eq(xy(-k*m,k),k*b)),s('Vyjádříme y.',eq('y',lin(m,b))),s('Dosadíme do první rovnice a upravíme.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny a dosadíme zpět.','x_1='+r+',\\quad y_1='+ (m*r+b)+',\\quad x_2='+u+',\\quad y_2='+(m*u+b))],[valpair(r,m*r+b),valpair(u,m*u+b)].filter((v,i)=>!i||r!==u));
+ }
+ add('sm-two-circles','mixedSystems','4 · Dvě kvadratické rovnice','Dvě kružnice – odečtení rovnic',['x₁','x₂'],['-2','3'],(rr,rng)=>{const [r,u]=ints(rr);return doubleQuadratic(r,u,choose(rng,1,3),signed(rng),0,rng);});
+ add('sm-two-parabolas','mixedSystems','4 · Dvě kvadratické rovnice','Dvě paraboly – eliminace kvadratických členů',['x₁','x₂'],['-2','3'],(rr,rng)=>{const [r,u]=ints(rr);return doubleQuadratic(r,u,choose(rng,1,3),signed(rng),1,rng);});
  // Stejné pořadí při výběru kapitol i při přístupu k katalogu.
  const chapterOrder=new Map(chapters.map(([id],i)=>[id,i]));
  families.sort((a,b)=>chapterOrder.get(a.chapter)-chapterOrder.get(b.chapter));
@@ -441,6 +530,7 @@
   return {...output,id,chapter:p.chapter,title:p.title,group:p.group,values:[...raw]};
  }
  function answerTex(task){
+  if(Object.hasOwn(task,'intervals'))return 'K='+unionTex(task.intervals);
   if(Object.hasOwn(task,'interval'))return 'K='+intervalTex(task.interval);
   const xs=task.solutions;if(!xs.length)return 'K=\\varnothing';
   if(xs[0].length===1)return 'K=\\left\\{'+xs.map(x=>texRat(x[0])).join(';\\,')+'\\right\\}';

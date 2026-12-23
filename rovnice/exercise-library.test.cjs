@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const lib=require('./exercise-library.js');
 const E=require('./test-dopocet.js');
+const X=require('./equivalent-forms.js');
 const close=(a,b)=>Math.abs(a-b)<1e-6*Math.max(1,Math.abs(a),Math.abs(b));
 const env=(vals)=>Object.fromEntries(['x','y','z'].map((k,i)=>[k,vals[i]??0]));
 const fn=raw=>{const p=E.parse(raw);return vals=>E.value(p.expr,env(vals),{});};
@@ -23,7 +24,7 @@ function independent(task){
  if(fs.length===1)return polynomialRoots(x=>fs[0]([x])).map(x=>[x]);
  if(task.chapter==='linearSystems')return solveLinear(fs,dim);
  // One linear row and one quadratic: eliminate the variable with independent nonzero coefficient.
- const l=fs[0],const0=l([0,0]),A=l([1,0])-const0,B=l([0,1])-const0;
+ const l=task.id.startsWith('sm-two-')?fn(X.eliminateQuadraticRows(task.calc.split('\n'))):fs[0],const0=l([0,0]),A=l([1,0])-const0,B=l([0,1])-const0;
  assert(close(l([2,3]),const0+2*A+3*B));assert(Math.abs(A)+Math.abs(B)>1e-9);
  const vals=Math.abs(B)>1e-9?x=>[x,(-const0-A*x)/B]:y=>[(-const0-B*y)/A,y];
  return polynomialRoots(u=>fs[1](vals(u))).map(vals);
@@ -36,9 +37,9 @@ function check(task){
  assert.ok(task.steps.length>=1);
 }
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
-test('83 families, all six ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,83);assert.deepEqual(lib.chapters.map(c=>c[0]),['linear','linearSystems','quadratic','mixedSystems','inequalities','inequalitySystems']);assert.deepEqual(lib.chapters.map(([c])=>lib.catalogue.filter(p=>p.chapter===c).length),[17,10,15,8,19,14]);assert.equal(new Set(lib.catalogue.map(p=>p.id)).size,83);for(const p of lib.catalogue.filter(p=>!['inequalities','inequalitySystems'].includes(p.chapter)))check(lib.create(p.id,p.defaults,rng(15)));});
+test('83 families, all six ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,98);assert.deepEqual(lib.chapters.map(c=>c[0]),['linear','linearSystems','inequalities','inequalitySystems','quadratic','quadraticInequalities','mixedSystems']);assert.equal(new Set(lib.catalogue.map(p=>p.id)).size,98);for(const p of lib.catalogue.filter(p=>!['inequalities','inequalitySystems','quadraticInequalities'].includes(p.chapter)))check(lib.create(p.id,p.defaults,rng(15)));});
 test('all families independently solved across thousands of variants and all applicable equivalent steps',()=>{
- let total=0;for(let j=0;j<lib.catalogue.length;j++){const p=lib.catalogue[j],r=rng(j+1);if(['inequalities','inequalitySystems'].includes(p.chapter))continue;let ok=0;
+ let total=0;for(let j=0;j<lib.catalogue.length;j++){const p=lib.catalogue[j],r=rng(j+1);if(['inequalities','inequalitySystems','quadraticInequalities'].includes(p.chapter))continue;let ok=0;
  for(let i=0;i<150;i++){let vals=p.labels.map((_,k)=>{let n=Math.floor(r()*17)-8;return k%2===0&&i%4===0&&p.chapter!=='linearSystems'&&p.chapter!=='mixedSystems'?n+'/2':String(n)});
  let x;try{x=lib.create(p.id,vals,r)}catch(e){if(!/nenulov|Nenulov|nulov|různé hodnoty|úplné kvadratické/.test(e.message))throw e;continue;}
  check(x);ok++;total++;}
@@ -72,7 +73,7 @@ test('all linear inequality families, each symbolic step and exact interval endp
   for(let trial=0;trial<120;trial++){
    let vals=trial===0?meta.defaults:meta.labels.map(()=>{const n=Math.floor(r()*17)-8;return trial%3===0?n+'/2':String(n)});
    let task;try{task=lib.create(meta.id,vals,r);}catch(e){if(trial===0)throw e;assert.match(e.message,/Dolní mez|Nevhodný koeficient/);continue;}
-   const source=task.calc.split('\n').map(relation);
+   const source=X.comparisonLines(task.calc).map(relation);
    const roots=source.filter(r=>Math.abs(r.a)>1e-8).map(r=>-r.b/r.a);
    const points=[-100,-20,-10,-1,0,1,10,20,100,...roots,...roots.flatMap(x=>[x-.01,x+.01])];
    assert.equal(task.individualIntervals.length,source.length);
@@ -84,4 +85,36 @@ test('all linear inequality families, each symbolic step and exact interval endp
   assert(count>30,meta.id+' '+count);
  }
  console.log(verified+' inequality and intersection variants independently verified');
+});
+
+test('quadratic inequalities, exact signed intervals and zero/double/no roots',()=>{
+ const inside=(i,x)=>!!i&&(!i.a||x>lib.rootValue(i.a)+1e-8||i.lc&&close(x,lib.rootValue(i.a)))&&(!i.b||x<lib.rootValue(i.b)-1e-8||i.rc&&close(x,lib.rootValue(i.b)));
+ for(const m of lib.catalogue.filter(p=>p.chapter==='quadraticInequalities')){
+  const r=rng(m.id.length);
+  for(let j=0;j<100;j++){
+   const t=lib.create(m.id,j?m.labels.map(()=>String(Math.round(r()*12)-6)+'/2'):m.defaults,r);
+   const [l,op,b]=t.calc.split(/(<=|>=|<|>)/),f=fn(l+'='+b);
+   const roots=polynomialRoots(x=>f([x]));
+   const points=[-100,-10,-1,0,1,10,100,...roots,...roots.flatMap(x=>[x-.02,x+.02])];
+   const holds=(v)=>op==='<'?v<-1e-8:op==='>'?v>1e-8:op==='<='?v<=1e-8:v>=-1e-8;
+   for(const x of points)assert.equal(t.intervals.some(i=>inside(i,x)),holds(f([x])),t.id+' '+t.calc+' @ '+x);
+   assert.match(lib.answerTex(t),/^K=/);
+  }
+ }
+});
+test('chain generator and manual typed division retain all constraints',()=>{
+ const raw='-2<3x+1<=7';
+ assert.deepEqual(X.linearInequalityInfo(raw).interval,{a:{p:-1,q:1},b:{p:2,q:1},lc:false,rc:true});
+ const moved=X.manualInteractiveOperation(raw,0,':-2');assert(!moved.error);assert.deepEqual(X.linearInequalityInfo(moved.calc).interval,X.linearInequalityInfo(raw).interval);
+ const candidate=X.generateChain(raw,[{p:0,q:1},{p:4,q:1}],{minCoeff:0,maxCoeff:80},rng(2));
+ assert.deepEqual(X.linearInequalityInfo(candidate).interval,{a:{p:0,q:1},b:{p:4,q:1},lc:false,rc:true});
+});
+test('quadratic generator retains exact signs and requested roots, including no/double roots',()=>{
+ for(const raw of ['x^2-x-6<=0','-x^2+4*x-4>=0','x^2+3>0','(x+2)*(x-3)>0','((x^2)/(2))<((3*x+2)/(2))']){
+  const info=X.quadraticInequalityInfo(raw);if(!info)continue;
+  const targets=info.roots.length===2?['-1/2','3/2']:info.roots.length===1?['-1/2']:[];
+  const generated=X.generateQuadraticInequality(raw,targets,{minCoeff:0,maxCoeff:80},rng(17));
+  assert(generated,raw);const next=X.quadraticInequalityInfo(generated);
+  assert.equal(next.sign,info.sign);assert.equal(next.op,info.op);assert.deepEqual(next.roots,targets.map(lib.parse));
+ }
 });

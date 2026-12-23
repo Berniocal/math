@@ -94,8 +94,8 @@
   const panel=node('div','','eq-ex-numberline');
   panel.append(node('h4','Znázornění na číselné ose'));
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
-  const components=task.individualIntervals??[],rows=components.length>1?[...components,task.interval]:[task.interval];
-  const endPoints=rows.flatMap(i=>i?[i.a,i.b].filter(Boolean):[]);
+  const components=task.individualIntervals??[],rows=task.intervals?[task.intervals]:components.length>1?[...components,task.interval]:[task.interval];
+  const endPoints=rows.flatMap(i=>(Array.isArray(i)?i:i?[i]:[]).flatMap(v=>[v.a,v.b].filter(Boolean)));
   const unique=[...new Map(endPoints.map(r=>[r.p+'/'+r.q,r])).values()].sort((a,b)=>a.p/a.q-b.p/b.q);
   // Only draw actual boundary ticks. Keep nearby labels apart with a
   // staggered second row; avoid inventing any arithmetic scale markings.
@@ -112,16 +112,18 @@
    el('line',{x1:x,x2:x,y1:axisY-4,y2:H-5,stroke:'#cbd5e1','stroke-width':.8,'stroke-dasharray':'2 4'});
    el('text',{x,y:11+stagger*11,'text-anchor':'middle',fill:'#334155','font-size':11},a.q===1?String(a.p):a.p+'/'+a.q);
   }
-  rows.forEach((v,j)=>{
+  rows.forEach((row,j)=>{
    const y=63+j*29,final=j===rows.length-1,ink=final?'#167447':j%2?'#9a4e21':'#345fc2';
    el('text',{x:8,y:y+4,fill:ink,'font-size':12,'font-weight':final?700:500},final?'K':'K'+(j+1));
-   if(!v){el('text',{x:L,y:y+4,fill:ink,'font-size':15},'∅');return;}
+   if(!row||Array.isArray(row)&&!row.length){el('text',{x:L,y:y+4,fill:ink,'font-size':15},'∅');return;}
+   for(const v of Array.isArray(row)?row:[row]){
    const a=v.a?X(v.a.p/v.a.q):L,b=v.b?X(v.b.p/v.b.q):R;
    el('line',{x1:a,x2:b,y1:y,y2:y,stroke:ink,'stroke-width':final?4:2.5,'stroke-linecap':'round'});
    if(v.a)el('circle',{cx:a,cy:y,r:4.5,stroke:ink,'stroke-width':2,fill:v.lc?ink:'white'});
    else el('path',{d:'M '+(a-5)+' '+y+' l 8 -4 v 8 z',fill:ink});
    if(v.b)el('circle',{cx:b,cy:y,r:4.5,stroke:ink,'stroke-width':2,fill:v.rc?ink:'white'});
    else el('path',{d:'M '+(b+5)+' '+y+' l -8 -4 v 8 z',fill:ink});
+   }
   });
   panel.append(svg);return panel;
  }
@@ -146,7 +148,7 @@
   if(showSteps){
    const section=node('section','','eq-ex-steps');section.append(node('h4','Postup řešení'));
    for(const step of current.steps){const row=node('div','','eq-ex-step');row.append(node('div',step.text,'eq-ex-kicker'),formula(step.calc??step.tex,'eq-ex-step-formula',true,!!step.tex));section.append(row);}
-   if(Object.hasOwn(current,'interval'))section.append(numberLine(current));
+   if(Object.hasOwn(current,'interval')||Object.hasOwn(current,'intervals'))section.append(numberLine(current));
    section.append(formula(lib.answerTex(current),'eq-ex-answer',true,true));content.append(section);
   }
   typeset(content);if(focusHeading){content.scrollTop=0;heading.focus({preventScroll:true});}
