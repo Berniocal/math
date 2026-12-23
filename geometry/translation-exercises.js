@@ -25,7 +25,7 @@
  ['equilateral-height','Rovnostranný trojúhelník s danou výškou','Konstrukční úlohy','Jsou dány různoběžné přímky <i>p</i>, <i>q</i> a přímka <i>r</i> kolmá na <i>p</i>. Sestrojte všechny rovnostranné trojúhelníky ABC, jejichž vrchol C leží na <i>p</i>, střed strany <i>c</i> leží na <i>q</i> a výška na stranu <i>c</i> je rovnoběžná s přímkou <i>r</i> a měří 3 cm.'],
  ['shortest-bridge','Nejkratší cesta přes řeku','Konstrukční úlohy','Rovnoběžné přímky <i>p</i> a <i>q</i> představují dva břehy řeky vzdálené 2 cm. Body A a B leží na opačných stranách řeky mimo vodní plochu. Určete polohu mostu XY kolmého na břehy (X na <i>p</i>, Y na <i>q</i>) tak, aby cesta z A přes most do B byla co nejkratší.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'pos-'+key,key,title,cat,prompt,positioned:true,method:key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'pos-'+key,key,title,cat,prompt,positioned:true,method:['angle','equilateral-height'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,arc,meet,derived,group,fmt}=h;
@@ -119,17 +119,12 @@
     const j=i+1,d=directions[i],p1=mapLine(p,d,'p_'+j,guide);
     const S=meet(p1,q,G.midpointLabel('A_'+j,'B_'+j),undefined,'',image);
     const C=mapPoint(S,reverse(d),'C_'+j,image);
-    const h=seg(C,S,guide,'|'+C.label+S.label+'| = 3 cm'),b=derived('perp',h,S,'c_'+j);
-    // Construct a 60-degree angle at C using an equilateral auxiliary triangle:
-    // equal arcs centred at C and S meet at E. The angle bisector is then
-    // determined by equal-radius auxiliary arcs from S and E. No decimal
-    // approximation or hidden protractor is used.
-    const re=G.dist(C,S),hits=G.intersections({type:'circle',c:C,r:re},{type:'circle',c:S,r:re});
-    const aim=hits.find(z=>Math.sign(z.x-C.x)===(i===0?1:-1));
-    const a=arc(C,re,aim,len(C,S)),a1=arc(S,re,aim,len(C,S));
-    const E=meet(a,a1,'E_'+j);
-    const f=G.add(S,G.sub(E,C)),u=arc(S,re,f,len(C,S)),w=arc(E,re,f,len(C,S)),F=meet(u,w,'F_'+j);
-    const t=namedLine(C,F,'t_'+j),A=meet(b,t,'A_'+j,undefined,'|∡'+S.label+C.label+'A_'+j+'| = 30°',image);
+    const height=seg(C,S,guide,'|'+C.label+S.label+'| = 3 cm'),b=derived('perp',height,S,'c_'+j);
+    // The altitude bisects the known 60° vertex angle. Measure 30° once
+    // from the already drawn height, rather than building and bisecting
+    // another equilateral triangle with several superfluous compass arcs.
+    const {edge:t}=h.measuredStraight(S,C,-30,'U_'+j,2.4);
+    const A=meet(b,t,'A_'+j,undefined,'|∡'+S.label+C.label+'A_'+j+'| = 30°',image);
     const Btarget=G.sub(G.mul(S,2),A),l=arc(S,G.dist(S,A),Btarget,len(S,A));
     const B=meet(b,l,'B_'+j,z=>G.dot(G.sub(z,S),G.sub(A,S))<0,'',image);
     outline([A,B,C],result);

@@ -116,7 +116,7 @@
  };
  const catalogue=entries.map(([key,title,cat,prompt])=>{
   return {id:'bas-'+key,key,title,cat,prompt,...(Challenges.specs[key]?Challenges.classify():Combinations.classify(key)),
-   positioned:true,method:key==='angle-bisector'?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
+   positioned:true,method:['angle-bisector','locus-two-line-distances','locus-challenge-corner'].includes(key)?'Úhloměr, pravítko a kružítko':'Pravítko a kružítko',sketch:sketchFor(key)};
  });
  function variant(key,num,den){
   const base=catalogue.find(x=>x.key===key),ratio=num+' : '+den;
@@ -215,6 +215,19 @@
    helper.protractorGuide={vertex:V.id,arm:A.id,angle:radians,untilPoint:B.id};
    step('|∡'+A.label+V.label+'B| = '+degrees+'°',[helper]);
    return {B,vb:angle(A,V,B,degrees,false,true)};
+  }
+  // A given numerical direction, measured from an already drawn arm. The
+  // temporary graduation mark is a distinct step; the endpoint and straight
+  // stroke only appear afterwards. Degrees are signed in screen coordinates.
+  function measuredStraight(A,V,degrees,label,radius=G.dist(V,A),options={}){
+   const {name='',type='ray',role={},text='|∡'+A.label+V.label+label+'| = '+Math.abs(degrees)+'°'}=options;
+   const turn=degrees*Math.PI/180,heading=Math.atan2(A.y-V.y,A.x-V.x)+turn;
+   const at=G.radial(V,radius,heading),dep={kind:'angle',vertex:V.id,arm:A.id,angle:turn,radius};
+   const end={...point(at,label,dep),...role},helper=point(at,'',dep);
+   helper.protractorGuide={vertex:V.id,arm:A.id,angle:turn,untilPoint:end.id};
+   step(text,[helper]);
+   const edge=line(V,end,name,type,false,null,'solid',role);
+   return {end,edge};
   }
   const measure=(a,b)=>'|'+a.label+b.label+'|';
   const fmt=n=>Number(n.toFixed(5)).toString().replace('.',',');
@@ -334,7 +347,7 @@
    const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints,polygonPoints:problem.polygonPoints,triangleCoords:problem.triangleCoords});
+   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,measuredStraight,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints,polygonPoints:problem.polygonPoints,triangleCoords:problem.triangleCoords});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){

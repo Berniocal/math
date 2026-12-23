@@ -109,9 +109,8 @@
    circle(S1,2,'m_1',true,'',X);circle(S2,2,'m_2',true,'',X);break;
   }
   case 'locus-two-line-distances':{
-   const p=base('p'),a=-75*Math.PI/180,d={x:3*Math.cos(a),y:3*Math.sin(a)};
-   const q=line(at(-d.x,-d.y),at(d.x,d.y),'q','line',false,null);
-   const O=meet(p,q,'O');
+   const p=base('p'),O=exactPoint(0,0,'O',{kind:'ratio',edge:p.key,t:.5},'O ∈ p');
+   const {edge:q}=h.measuredStraight(p.b,O,-75,'',3,{name:'q',type:'line',text:'|∡pq| = 75°'});
    const ps=offset(p,O,3.2,['v','P_1','P_2','p_1','p_2']);
    const qs=offset(q,O,1,['w','Q_1','Q_2','q_1','q_2']);
    ps.forEach((v,i)=>qs.forEach((w,j)=>meet(v,w,'X_'+(2*i+j+1))));

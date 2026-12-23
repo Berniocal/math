@@ -139,7 +139,7 @@
   }
   const i=v.seed%VERSION-1,degree=(v.legacy?legacyAngles:angles)[i%(v.legacy?legacyAngles:angles).length];
   if(/^(axis|cen|pos|rot|hom)-angle$/.test(p.id)){
-   source={...source,givenAngle:degree,prompt:source.prompt.replace(/AVB o velikosti \d+°/,'AVB o velikosti '+degree+'°')};
+   source={...source,givenAngle:degree,prompt:source.prompt.replace(/AVB o velikosti \d+°/,'AVB o velikosti '+degree+'°').replace(/ostrý úhel AVB/,degree>90?'tupý úhel AVB':'ostrý úhel AVB')};
   }
   if(!v.legacy&&p.id==='pos-shortest-bridge'){
    const locations=[[-3,2.4,4,-4.4],[2.5,3.2,-4,-3.6],[-4,3.4,-.8,-5.1],[3.6,1.8,1.2,-3.8],[-1.6,4.1,4.5,-2.9],[4.2,2.1,-2.9,-4.8]];
