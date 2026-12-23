@@ -193,10 +193,10 @@
   };
   function measuredArm(A,V,degrees){
    const radians=-degrees*Math.PI/180,heading=Math.atan2(A.y-V.y,A.x-V.x)+radians;
-   const helper=point(G.radial(V,3.2,heading),'',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius:3.2});
-   helper.protractorGuide={vertex:V.id,arm:A.id,angle:radians};
-   step('|∡'+A.label+V.label+'B| = '+degrees+'°',[helper]);
    const radius=G.dist(V,A),B=point(G.radial(V,radius,heading),'B',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius});
+   const helper=point(G.radial(V,radius,heading),'',{kind:'angle',vertex:V.id,arm:A.id,angle:radians,radius});
+   helper.protractorGuide={vertex:V.id,arm:A.id,angle:radians,untilPoint:B.id};
+   step('|∡'+A.label+V.label+'B| = '+degrees+'°',[helper]);
    return {B,vb:angle(A,V,B,degrees,false,true)};
   }
   const measure=(a,b)=>'|'+a.label+b.label+'|';

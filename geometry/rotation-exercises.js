@@ -71,7 +71,7 @@
    // Explicit protractor tick, then ruler-drawn new arm, then compass intersection.
    const nameU='U_'+(++helperNo),a=startAngle+turn;
    const U=point(G.radial(S,Math.max(1.3,r*.72),a),nameU,{kind:'angle',vertex:S.id,arm:X.id,angle:turn,radius:Math.max(1.3,r*.72)});
-   const tick=point(G.radial(S,3.2,a),'',{kind:'angle',vertex:S.id,arm:X.id,angle:turn,radius:3.2});
+   const tick=point(G.radial(S,U.dep.radius,a),'',{kind:'angle',vertex:S.id,arm:X.id,angle:turn,radius:U.dep.radius});
    tick.protractorGuide={vertex:S.id,arm:X.id,angle:turn,untilPoint:U.id};
    step('|∡'+X.label+S.label+nameU+'| = '+deg(n),[tick]); // actual protractor animation
    const second=ray(S,U,guide),l=swing();

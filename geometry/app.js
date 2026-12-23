@@ -981,7 +981,8 @@ function renderBoard(sketchOnly,locked){
  const noCross=implicitCrosses(),straightEdges=curves().filter(c=>c.a);
  if(replaySource&&!sketchOnly&&!exportAll)for(const p of state.points){
   const g=p.protractorGuide;if(!g||(g.untilPoint&&pBy(g.untilPoint))||state.objects.some(o=>o.type==='angle'&&o.vertex===g.vertex&&o.arm===g.arm&&Math.abs(G.angleDelta(o.angle,g.angle))<1e-7))continue;
-  const q=point(p.id);if(!q)continue;const at=toScreen(q);
+  const q=point(p.id),c=point(g.vertex),arm=point(g.arm);if(!q||!c||!arm)continue;
+  const at=replayProtractorMark(c,arm,g.angle,q).at;
   el('circle',{cx:at.x,cy:at.y,r:2.3,fill:'#242932','data-protractor-tick':'true','pointer-events':'none'},marks);
  }
  for(const p of state.points){if(!visibleOnBoard(p)||!pointIsShown(p))continue;const q=point(p.id);if(!q)continue;const s=toScreen(q),color=p.style?.color||'#000000';if(isSelected(p.id)||p.owner&&multiSelection.has(p.owner))el('circle',{cx:s.x,cy:s.y,r:9,fill:'#edf3ff',stroke:'#8aa7f1','pointer-events':'none'},pointLayer);const mark=markForPoint(p,q,straightEdges,noCross);
@@ -2383,6 +2384,14 @@ function drawLiveLength(a,b,endTicks=false){const mid=G.mul(G.add(a,b),.5);textA
  const s=toScreen(b);el('path',{d:`M${s.x-4} ${s.y-4}l8 8M${s.x-4} ${s.y+4}l8 -8`,stroke:state.defaults.color,'stroke-width':2,'pointer-events':'none'});}
 function extraHelp(t){return ({angle:['Úhel úhloměrem','Klikni na bod prvního ramene a pak na vrchol. Třetím kliknutím určíš druhé rameno, u pevného úhlu vybíráš jen stranu.'],measureLength:['Měření délky','Klikni na úsečku či stranu útvaru, nebo vyber dva body. Údaj v cm lze ponechat zobrazený ve vlastnostech.'],measureAngle:['Měření úhlu','Vyber tři body v pořadí A, vrchol, B. U existujícího úhlu můžeš kliknout na jedno z jeho ramen.'],measureArea:['Měření obsahu','Klikni dovnitř mnohoúhelníku nebo na kružnici. Obsah se zobrazí v cm² a zůstane svázaný s útvarem.']})[t];}
 function protractorRadius(){return Math.min(185,Math.max(100,size.w*.22),Math.max(80,size.h*.38));}
+// The mark is on the outer scale, not a dot placed somewhere off the
+// protractor. A very short/long construction ray still gets a usable
+// instrument, with the mark on its extension or interior respectively.
+function replayProtractorMark(c,arm,sweep,at=null){
+ const normal=protractorRadius(),ideal=at?G.dist(c,at)*view.scale:normal;
+ const radius=Math.min(normal,Math.max(Math.min(100,normal),ideal));
+ return {radius,at:toScreen(G.radial(c,px(radius),Math.atan2(arm.y-c.y,arm.x-c.x)+sweep))};
+}
 function updateAngleToolbar(){
  const fixed=angleMode==='fixed';
  $('angleOptions').hidden=tool!=='angle';
@@ -2897,8 +2906,7 @@ function renderReplayDemo(part){
   const marker=el('g',{'data-replay-guide':mode},layer);
   drawRuler(G.add(G.sub(a,G.mul(u,.35)),shift),dir,null,marker,Math.max(3,Math.ceil(length+.7)));
  };
- const protractorTarget=shape=>shape.at?toScreen(shape.at):toScreen(G.radial(shape.c,px(protractorRadius()),
-  Math.atan2(shape.arm.y-shape.c.y,shape.arm.x-shape.c.x)+shape.sweep));
+ const protractorTarget=shape=>replayProtractorMark(shape.c,shape.arm,shape.sweep,shape.at).at;
  const draw=(shape,amount)=>{
   if(amount<=0)return;
   if(shape.type==='point'){
@@ -2941,7 +2949,7 @@ function renderReplayDemo(part){
  if(item.type==='protractorMark'){
   const shift={x:0,y:px(22)*(1-settle)},c=G.add(item.c,shift),arm=G.add(item.arm,shift);
   const degrees=Math.abs(item.sweep)*180/Math.PI;
-  drawAngleInstrument(c,arm,item.sweep<0?-1:1,progress>0?degrees:null,layer,item.at?G.dist(item.c,item.at)*view.scale:null);
+  drawAngleInstrument(c,arm,item.sweep<0?-1:1,progress>0?degrees:null,layer,replayProtractorMark(item.c,item.arm,item.sweep,item.at).radius);
   if(progress>0){
    const tip=protractorTarget(item);pencil(tip);
    el('text',{x:tip.x+8,y:tip.y-7,fill:'#243c5e','font-size':13,'font-weight':700,'data-protractor-reading':'true'},layer).textContent=fmtCm(Number(degrees.toFixed(1)))+'°';

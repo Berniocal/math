@@ -77,12 +77,13 @@ test('drawing an angle from an existing arm only animates new strokes',()=>{
  const points=[{id:'v',x:0,y:0,label:'V'},{id:'a',x:5,y:0,label:'A'},{id:'b',x:0,y:-4,label:'B'}];
  const first={id:'p',type:'line',a:'v',b:'a'},second={id:'q',type:'ray',a:'v',b:'b'};
  const angle={id:'o',type:'angle',vertex:'v',arm:'a',end:'b',angle:-Math.PI/2};
- const before={points,objects:[first]},after={points,objects:[first,angle]};
+ const before={points:points.slice(0,2),objects:[first]},after={points,objects:[first,angle]};
  const items=D.plan(before,after);
  assert.deepEqual(items.map(p=>p.type),['protractorMark','ray','angleMark']);
  assert.deepEqual([items[0].c.x,items[0].c.y],[0,0]);
  assert.equal(items[0].sweep,-Math.PI/2);
  assert.deepEqual(D.plan({points,objects:[first,second]},{points,objects:[first,second,angle]}).map(x=>x.type),['angleMark']);
+ assert.deepEqual(D.plan({points,objects:[first]},{points,objects:[first,angle]}).map(x=>x.type),['ray','angleMark'],'already known points are joined, not measured');
 });
 
 test('one symbolic image step animates perpendicular, point, compass arc and image point in physical order',()=>{
@@ -97,4 +98,44 @@ test('one symbolic image step animates perpendicular, point, compass arc and ima
  assert.ok(result[1].persist&&result[3].persist);
  assert.ok(result[0].tool==='perp'&&result[2].c.x===0);
  assert.equal(D.sample(result,result.reduce((n,x)=>n+x.duration,0)).item,null);
+});
+
+test('construct a reversed symbolic angle from its known arm, then measure, then draw the new ray',()=>{
+ const V={id:'v',x:0,y:0,label:'P'},M={id:'m',x:5,y:0,label:'M'},X={id:'x',x:0,y:-4,label:'X'};
+ const before={points:[V,M],objects:[{id:'p',type:'segment',a:V.id,b:M.id}]};
+ const o={id:'angle',type:'angle',vertex:V.id,arm:X.id,end:M.id,angle:Math.PI/2};
+ const after={points:[V,M,X],objects:[...before.objects,o]};
+ const items=D.plan(before,after);
+ assert.deepEqual(items.map(i=>i.type),['ray','protractorMark','ray','angleMark']);
+ const mark=items[1];assert.equal(mark.sweep,-Math.PI/2);assert.equal(mark.markedPoint,X.id);
+ assert.deepEqual(mark.arm,M);assert.deepEqual(mark.at,X);
+ assert.deepEqual(items[2].b,X);assert.equal(items[3].noInstrument,true);
+ const start=items[0].duration;assert.equal(D.sample(items,start+100).progress,0);
+ assert.equal(D.sample(items,start+100).done.some(i=>i.markedPoint===X.id),false);
+ assert.equal(D.sample(items,start+mark.duration+1).done[1],mark);
+});
+
+test('one patch or grouped microstep never draws the newly measured ray before the protractor mark',()=>{
+ const A=require('./advanced'),V={id:'v',x:0,y:0,label:'V'},P={id:'a',x:5,y:0,label:'A'},B={id:'b',x:0,y:-4,label:'B'};
+ const guide={id:'g',x:0,y:-4,helper:true,protractorGuide:{vertex:'v',arm:'a',untilPoint:'b',angle:-Math.PI/2}};
+ const old={points:[V,P],objects:[{id:'o1',type:'ray',a:'v',b:'a'}]};
+ const patch={p:[guide,B],o:[{id:'o2',type:'ray',a:'v',b:'b'}],r:[]};
+ const after=A.apply(A.scene(old),patch),items=D.plan(old,after);
+ assert.deepEqual(items.map(x=>x.type),['protractorMark','ray']);
+ assert.equal(items[0].markedPoint,B.id);
+ const phases=D.planPhases(old,[patch],(prior,p)=>A.apply(A.scene(prior),p));
+ assert.deepEqual(phases.map(x=>x.type),['protractorMark','ray','point']);
+ assert.ok(phases.at(-1).persist);
+});
+
+test('an angle annotation of a constructed or transformed figure does not reapply the protractor',()=>{
+ const V={id:'v',x:0,y:0,label:'V'},P={id:'a',x:5,y:0,label:'A'},B={id:'b',x:0,y:-4,label:'B'};
+ const old={points:[V,P,B],objects:[]};
+ const measure={id:'o1',type:'measure',mode:'angle',refs:['a','v','b']};
+ const plan=o=>D.plan(old,{...old,objects:[o]});
+ assert.equal(plan(measure)[0].noInstrument,false,'manual measurement remains visual');
+ assert.equal(plan({...measure,circleSketchRole:'result'})[0].noInstrument,true);
+ assert.equal(plan({...measure,circleSketchAngleValue:90})[0].noInstrument,true);
+ const o={id:'c',type:'angle',vertex:'v',arm:'a',end:'b',angle:-Math.PI/2,compassConstructed:true};
+ assert.ok(!plan(o).some(x=>x.type==='protractorMark'));
 });

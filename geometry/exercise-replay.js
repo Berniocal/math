@@ -983,7 +983,10 @@
     const pointFrom=p=>pid(p.x,p.y,p.label);
     const a=pointFrom(recipe.arm),b=pointFrom(recipe.end),vertex=pointFrom(recipe.vertex);
     const o=makeAngle(vertex,a,b,delta(angleDir(recipe.vertex,recipe.end),angleDir(recipe.vertex,recipe.arm)),{showAngles:false});
-    object(key,mode,{...o,worksheetReason:entry[9]||undefined});
+    // In the auxiliary right triangle XYZ all three points were
+    // located with the compass. Only indicate its known angle.
+    const alreadyConstructed=exercise.id==='quad-rho-ev'&&recipe.vertex.label==='X'&&recipe.arm.label==='Y'&&recipe.end.label==='Z';
+    object(key,mode,{...o,...(alreadyConstructed?{compassConstructed:true}:{}),worksheetReason:entry[9]||undefined});
    }
    for(const entry of f.arcs){
     const [x,y,r,start,sweep,mode,right]=entry;

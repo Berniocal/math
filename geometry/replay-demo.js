@@ -103,7 +103,26 @@
    for(const k of keys){const c=straight(k);if(c)prior.push({...c,appearance});}
   }
   const unseen=(c,appearance)=>appearance.dash==='solid'?uncoveredStraight(c,prior.filter(p=>p.appearance.color===appearance.color&&p.appearance.dash==='solid')):[c];
-  const items=[];
+  const items=[],previousById=new Map(previous.points.map(p=>[p.id,p]));
+  const guides=next.points.filter(p=>p.protractorGuide&&!previousById.has(p.id));
+  const measured=new Set();
+  const existingNamed=id=>{const p=previousById.get(id);return !!p&&!p.helper&&!!p.label;};
+  const markGuide=p=>{
+   if(measured.has(p.id))return;
+   const g=p.protractorGuide,c=pos(g.vertex),arm=pos(g.arm),at=pos(p.id);
+   if(two(c,arm)&&two(c,at)&&Number.isFinite(g.angle)){
+    items.push({type:'protractorMark',c,arm,at,sweep:g.angle,duration:1080,setup:.48,
+     ...(g.untilPoint?{markedPoint:g.untilPoint}:{}),guideId:p.id});
+    measured.add(p.id);
+   }
+  };
+  const measureBeforeRay=(a,b)=>{
+   // A symbolic step can add both the measuring guide and its resulting
+   // ray. Respect that dependency even when a caller supplies one patch.
+   for(const p of guides){const g=p.protractorGuide;
+    if(g.vertex===a&&g.untilPoint===b)markGuide(p);
+   }
+  };
 
   for(const o of next.objects){
    if(was.has(o.id)||o.sketch||o.sketchAuto||o.hidden)continue;
@@ -111,6 +130,7 @@
    if(['segment','line','parallel','perp','ray'].includes(o.type)){
     const c=straight(o.id);
     if(c){
+     if(o.type==='ray')measureBeforeRay(o.a,o.b);
      const named=o.setSquareBisector;
      const base=Array.isArray(named?.ends)?{a:pos(named.ends[0]),b:pos(named.ends[1])}:c.base;
      const crossing=named?.crossing?pos(named.crossing):c.a;
@@ -124,20 +144,30 @@
      if(c)for(const part of unseen(c,appearance))items.push({...part,tool:'segment',appearance,duration:430,setup:.23});
     }
    }else if(o.type==='angle'){
-    const arm=straight(o.id+':arm'),end=straight(o.id);
-    if(arm&&end){
+    const declaredArm=straight(o.id+':arm'),declaredEnd=straight(o.id);
+    if(declaredArm&&declaredEnd){
+     // An angle's symbolic name can list its newly constructed point first
+     // (XPM, XAC, YCD). Start from the known arm, not from an unmeasured X.
+     const reverse=!existingNamed(o.arm)&&existingNamed(o.end);
+     const arm=reverse?declaredEnd:declaredArm,end=reverse?declaredArm:declaredEnd;
+     const armId=reverse?o.end:o.arm,endId=reverse?o.arm:o.end,sweep=reverse?-o.angle:o.angle;
      const armInk=unseen(arm,appearance),endInk=unseen(end,appearance);
      const start=Math.atan2(arm.b.y-arm.a.y,arm.b.x-arm.a.x);
-     const alreadyMeasured=previous.points.some(p=>{
-      const g=p.protractorGuide;
-      return g?.vertex===o.vertex&&g.arm===o.arm&&Math.abs(G.angleDelta(g.angle,o.angle))<1e-7;
-     });
+     const matches=g=>g?.vertex===o.vertex&&g.arm===armId&&Math.abs(G.angleDelta(g.angle,sweep))<1e-7;
+     const alreadyMeasured=previous.points.some(p=>matches(p.protractorGuide));
      const ray=piece=>({...piece,tool:'ray',appearance,duration:670,setup:.27});
      for(const part of armInk)items.push(ray(part));
-     if(!o.compassConstructed&&!alreadyMeasured&&endInk.length)
-      items.push({type:'protractorMark',c:arm.a,arm:arm.b,sweep:o.angle,duration:1080,setup:.48});
+     const explicitGuide=guides.find(p=>matches(p.protractorGuide));
+     // If both points already exist, the rays determine this angle.
+     // Old shared worksheets without compassConstructed metadata must
+     // likewise not measure an angle again just to mark it.
+     if(!o.compassConstructed&&!alreadyMeasured&&endInk.length&&(explicitGuide||!existingNamed(armId)||!existingNamed(endId))){
+      if(explicitGuide)markGuide(explicitGuide);
+      else items.push({type:'protractorMark',c:arm.a,arm:arm.b,sweep,duration:1080,setup:.48,
+       ...(existingNamed(endId)?{}:{at:end.b,markedPoint:endId})});
+     }
      for(const part of endInk)items.push(ray(part));
-     items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep:o.angle,appearance,noInstrument:true,duration:380,setup:0});
+     items.push({type:'angleMark',c:arm.a,arm:arm.b,start,sweep,appearance,noInstrument:true,duration:380,setup:0});
     }
    }else if(o.type==='measure'){
     const [a,b,c]=o.refs.map(pos);
@@ -145,7 +175,11 @@
     else if(o.mode==='angle'&&two(a,b)&&two(b,c)){
      const start=Math.atan2(a.y-b.y,a.x-b.x),end=Math.atan2(c.y-b.y,c.x-b.x);
      const sweep=Math.atan2(Math.sin(end-start),Math.cos(end-start));
-     items.push({type:'angleMark',c:b,arm:a,start,sweep,appearance,duration:830,setup:.32});
+     // These authored angle marks annotate an already constructed figure,
+     // not a second measuring operation. Actual manual measurements still
+     // animate a protractor.
+     const annotation=o.angleAnnotation||Object.hasOwn(o,'circleSketchRole')||Object.hasOwn(o,'circleSketchAngleValue');
+     items.push({type:'angleMark',c:b,arm:a,start,sweep,appearance,duration:annotation?380:830,setup:annotation?0:.32,noInstrument:!!annotation});
     }
    }else if(o.type==='arc'||o.type==='circle'){
     const c=pos(o.center),p=pos(o.through);
@@ -156,14 +190,7 @@
      items.push({type:o.type,c,r,start,sweep,appearance,rightMark:!!o.exerciseRightMark,duration:o.exerciseRightMark?380:1040,setup:o.exerciseRightMark?0:.27});
    }
   }
-  const previousPoints=new Set(previous.points.map(p=>p.id));
-  for(const p of next.points){
-   const g=p.protractorGuide;
-   if(!g||previousPoints.has(p.id))continue;
-   const c=pos(g.vertex),arm=pos(g.arm),at=pos(p.id);
-   if(two(c,arm)&&two(c,at)&&Number.isFinite(g.angle))
-    items.push({type:'protractorMark',c,arm,at,sweep:g.angle,duration:1080,setup:.48});
-  }
+  for(const p of guides)markGuide(p);
   if(items.length)return items;
   const before=new Set(previous.points.filter(p=>p.label&&!p.helper).map(p=>p.id));
   const added=next.points.filter(p=>p.label&&!p.sketch&&!p.sketchAuto&&!p.helper&&!p.hidden&&!before.has(p.id));

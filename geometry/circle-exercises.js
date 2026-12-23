@@ -90,8 +90,8 @@
   };
   function measureRay(u,v,deg,label,rayName=''){
    const turn=deg*Math.PI/180,heading=a(v,u)+turn;
-   const helper=point(G.radial(v,3.2,heading),'',{kind:'angle',vertex:v.id,arm:u.id,angle:turn,radius:3.2});
    const radius=G.dist(v,u),w=point(G.radial(v,radius,heading),label,{kind:'angle',vertex:v.id,arm:u.id,angle:turn,radius});
+   const helper=point(G.radial(v,radius,heading),'',{kind:'angle',vertex:v.id,arm:u.id,angle:turn,radius});
    helper.protractorGuide={vertex:v.id,arm:u.id,angle:turn,untilPoint:w.id};
    step('|∡'+u.label+v.label+label+'| = '+Math.abs(deg)+'°',[helper]);
    return {w,ray:line(v,w,rayName,'ray',false,rayName?rayName+' = ↦'+v.label+w.label:null)};
