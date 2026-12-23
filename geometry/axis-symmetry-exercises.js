@@ -22,7 +22,7 @@
  ['triangle-sum','Trojúhelník se součtem délek dvou stran','Konstrukční úlohy','Je dána úsečka AB dlouhá 5 cm. Sestrojte trojúhelník ABC s úhlem při vrcholu A o velikosti 30°, v němž je součet délek stran <i>a</i> a <i>b</i> roven 9 cm.'],
  ['triangle-perimeter','Trojúhelník daného obvodu a dvou úhlů','Konstrukční úlohy','Sestrojte trojúhelník ABC, jehož obvod je 10 cm, úhel u vrcholu A měří 70° a úhel u vrcholu B měří 60°.' ]
  ];
- const catalogue=rows.map(([key,title,cat,prompt])=>({id:'axis-'+key,key,title,cat,prompt,positioned:key!=='triangle-perimeter',method:['angle','triangle-sum','triangle-perimeter'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=rows.map(([key,title,cat,prompt])=>({id:'axis-'+key,key,title,cat,prompt,positioned:key!=='triangle-perimeter',method:['angle','line-circle','triangle-sum','triangle-perimeter'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,arc,meet,derived,oneSidedAxis,angle,fmt}=h;
@@ -125,9 +125,10 @@
    step('p′; O(o): p → p′; p′ = p');return;
   }
   if(key==='line'||key==='line-circle'){
-   const A=P(0,4,key==='line'?'A':'P',given),B=P(-3,1,key==='line'?'B':'Q',given);
+   const A=P(0,4,key==='line'?'A':'P',given);
    put(A,A.label+'; '+A.label+' ∈ o');
-   const p=namedLine(A,B,'p',given,'p = ↔'+A.label+B.label);
+   const measured=key==='line-circle'?h.measuredStraight(o.a,A,-45,'Q',Math.sqrt(18),{name:'p',type:'line',role:given,text:'|∡op| = 45°'}):null;
+   const B=measured?.end||P(-3,1,'B',given),p=measured?.edge||namedLine(A,B,'p',given,'p = ↔'+A.label+B.label);
    if(key==='line'){
     const a=reflect(A,o),b=reflect(B,o);namedLine(a,b,'p′',answer,O(o,'p','p′'));
     return;

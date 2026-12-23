@@ -8,7 +8,7 @@
 })(globalThis,()=>{
  'use strict';
  const entries=[
-  ['point','Obraz bodu v kladném směru','Základní obrazy','Jsou dány různé body A a S. Pravítkem a kružítkem sestrojte obraz bodu A v otočení se středem S o úhel 60° proti směru hodinových ručiček.'],
+  ['point','Obraz bodu v kladném směru','Základní obrazy','Jsou dány různé body A a S. Úhloměrem, pravítkem a kružítkem sestrojte obraz bodu A v otočení se středem S o úhel 60° proti směru hodinových ručiček.'],
   ['point-negative','Obraz bodu v záporném směru','Základní obrazy','Jsou dány různé body A a S. Sestrojte obraz bodu A v otočení se středem S o úhel −90° (po směru hodinových ručiček).'],
   ['point-measured','Otočení o zadaný úhel','Základní obrazy','Jsou dány různé body A a S. Úhloměrem, pravítkem a kružítkem sestrojte obraz bodu A při otočení o 35° proti směru hodinových ručiček kolem S.'],
   ['fixed-point','Samodružný bod','Základní obrazy','Je dán střed otočení S. Určete jeho obraz v otočení o 60°.'],
@@ -27,7 +27,7 @@
   ['square-lines','Čtverec s vrcholy na přímkách','Konstrukční úlohy','Jsou dány dvě různoběžné přímky <i>p</i>, <i>q</i> a bod A mimo obě. Sestrojte čtverec ABCD, jehož vrcholy B, D leží postupně na přímkách <i>p</i>, <i>q</i> a vrcholy jsou pojmenovány proti směru hodinových ručiček.'],
   ['equilateral-circles','Rovnostranný trojúhelník na kružnicích','Konstrukční úlohy','Je dána kružnice <i>k</i>₁ se středem S₁ a poloměrem 2 cm, kružnice <i>k</i>₂ se středem S₂ a poloměrem 2 cm a bod A mimo kružnice. Sestrojte všechny rovnostranné trojúhelníky ABC, jejichž vrchol B leží na <i>k</i>₁, vrchol C na <i>k</i>₂ a vrcholy jsou pojmenovány proti směru hodinových ručiček.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'rot-'+key,key,title,cat,prompt,positioned:true,method:key==='point-measured'||key==='find-angle'||key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'rot-'+key,key,title,cat,prompt,positioned:true,method:['fixed-point','find-center'].includes(key)?'Pravítko a kružítko':'Úhloměr, pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,oneSidedAxis,group}=h;
@@ -59,23 +59,12 @@
    const support=old?{type:'ray',a:S,b:X,key:old.id,name}:line(S,X,'','ray',false,explain?'výchozí rameno otočení':null,'solid',guide);
    const startAngle=Math.atan2(X.y-S.y,X.x-S.x);
    const swing=()=>arc(S,r,G.radial(S,r,startAngle+turn/2),ref,Math.abs(turn)/2+.14);
-   if(Math.abs(n)===60){
-    const l=swing();
-    const l2=arc(X,r,target,ref,.31);
-    return meet(l,l2,label,q=>G.near(q,target,1e-6),len(S,{label})+' = '+ref+'; |∡'+X.label+S.label+label+'| = 60°'+(explain?'; '+(n>0?'kladný':'záporný')+' směr otočení':''),role);
-   }
-   if(Math.abs(n)===90){
-    const p=derived('perp',support,S,'p_'+(++lineNo),false,guide),l=swing();
-    return meet(l,p,label,q=>G.near(q,target,1e-6),len(S,{label})+' = '+ref+'; |∡'+X.label+S.label+label+'| = 90°'+(explain?'; '+(n>0?'kladný':'záporný')+' směr otočení':''),role);
-   }
-   // Explicit protractor tick, then ruler-drawn new arm, then compass intersection.
-   const nameU='U_'+(++helperNo),a=startAngle+turn;
-   const U=point(G.radial(S,Math.max(1.3,r*.72),a),nameU,{kind:'angle',vertex:S.id,arm:X.id,angle:turn,radius:Math.max(1.3,r*.72)});
-   const tick=point(G.radial(S,U.dep.radius,a),'',{kind:'angle',vertex:S.id,arm:X.id,angle:turn,radius:U.dep.radius});
-   tick.protractorGuide={vertex:S.id,arm:X.id,angle:turn,untilPoint:U.id};
-   step('|∡'+X.label+S.label+nameU+'| = '+deg(n),[tick]); // actual protractor animation
-   const second=ray(S,U,guide),l=swing();
-   return meet(l,second,label,undefined,len(S,{label})+' = '+ref,role);
+   // Use the protractor for every specified rotation, including 60° and
+   // 90°. The compass is only needed to transfer the original radius.
+   const nameU='U_'+(++helperNo);
+   const {edge:second}=h.measuredStraight(X,S,-n,nameU,Math.max(1.3,r*.72));
+   const l=swing();
+   return meet(l,second,label,undefined,len(S,{label})+' = '+ref+(explain?'; |∡'+X.label+S.label+label+'| = '+deg(Math.abs(n)):''),role);
   }
   const mapPoint=(X,S,n,label=X.label+'′',role=image)=>group(label+'; R('+S.label+'; '+deg(n)+'): '+X.label+' → '+label,()=>rotation(X,S,n,label,role));
   function drawCircle(S,r,label,role=given){

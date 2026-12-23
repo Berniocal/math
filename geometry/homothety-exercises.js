@@ -28,7 +28,7 @@
  ['inscribed-square','Čtverec vepsaný do trojúhelníku','Konstrukční úlohy','Je dán ostroúhlý trojúhelník ABC. Vepište do něj čtverec KLMN tak, aby vrcholy K a L ležely na straně AB a vrcholy M a N postupně na stranách BC a AC.'],
  ['common-tangents','Společné tečny pomocí stejnolehlosti','Konstrukční úlohy','Jsou dány dvě kružnice <i>k</i>₁ a <i>k</i>₂ o poloměrech 2,5 cm a 1 cm. Jejich středy jsou od sebe vzdáleny 6 cm. Pomocí středů stejnolehlostí sestrojte všechny jejich společné tečny.'],
  ];
- const catalogue=entries.map(([key,title,cat,prompt])=>({id:'hom-'+key,key,title,cat,prompt,positioned:key!=='triangle-height',method:key==='angle'?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ const catalogue=entries.map(([key,title,cat,prompt])=>({id:'hom-'+key,key,title,cat,prompt,positioned:key!=='triangle-height',method:['angle','triangle-height'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,group}=h;
@@ -223,11 +223,10 @@
    // An auxiliary 60-degree triangle with sides 2,3; exact height
    // of the desired figure fixes the homothety by its altitude foot.
    const C=knownP(0,0,'C'),U=point({x:3,y:0},'A_p',{kind:'distance',from:C.id,length:3,angle:0});
-   const ca=line(C,U,'','ray',false,len(C,U)+' = 3 cm','solid',guide),w=arc(C,2,G.radial(C,2,-Math.PI/6),'2 cm',Math.PI/6+.13);
-   // 60° direction via an equilateral compass triangle with radius 2.
-   const T=meet(w,ca,'T',q=>q.x>0);
-   const a=arc(T,2,G.radial(C,2,-Math.PI/3),'2 cm');
-   const V=meet(w,a,'B_p',q=>q.y<0),cb=ray(C,V,guide);
+   const ca=line(C,U,'','ray',false,len(C,U)+' = 3 cm','solid',guide);
+   const {edge:cb}=h.measuredStraight(U,C,-60,'W',1.8);
+   const a=arc(C,2,G.radial(C,2,-Math.PI/3),'2 cm');
+   const V=meet(cb,a,'B_p',undefined,'|CB_p| = 2 cm',guide);
    markAngle(U,C,V,guide,60);
    const ab=segment(U,V,guide),alt=derived('perp',ab,C,fresh()),M=meet(ab,alt,'M');
    const c=group('AB; H(C; 3 cm / '+len(C,M)+'): '+U.label+V.label+' → AB',()=>{

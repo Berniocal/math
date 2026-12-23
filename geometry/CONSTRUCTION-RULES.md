@@ -117,8 +117,10 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Rýsování úhlu a úhloměr
 
+- Ve všech úlohách, kde se narýsuje úhel známé velikosti, použij úhloměr (i pro 30°, 45°, 60°, 90°, 120°), nikoli pomocný rovnostranný trojúhelník, jeho půlení nebo jinou zbytečně složitou konstrukci. Výjimkou jsou výslovná cvičení „bez úhloměru“ či pravítkem a kružítkem, včetně dělení kružnice, a samotná konstrukce osy úhlu. Osa se konstruuje z oblouků, nikoli odměřením poloviny úhlu; pokud je nutné nejprve narýsovat zadaný výchozí úhel, odměř pouze tento vstup. Pokud se ve zobrazení odměřuje známý číselný úhel (zejména při rotaci), použij úhloměr; kružítko pak přenese délku. Samotné obrazy již daných ramen získávej příslušným zobrazením, ne opětovným měřením. Nezaměňuj to za úlohy, v nichž se neznámý vrchol hledá pomocí Thaletovy kružnice, kolmosti, množiny bodů nebo skutečného průsečíku.
+
 - Při konstrukci daného úhlu vždy nejdřív narýsuj nebo využij existující výchozí rameno, přilož úhloměr středem do vrcholu a nulou k rameni, teprve poté tužkou označ požadovaný počet stupňů na jeho stupnici. Přilož pravítko k vrcholu a značce, narýsuj nové rameno a označ bod na něm; nakonec vyznač oblouček úhlu. Bod nového ramene nesmí být před odměřením již nakreslený ani viditelný. Je-li již daný úhel zapsaný v opačném pořadí písmen (např. XPM), přilož úhloměr k již známému rameni PM, ne k dosud nesestrojenému PX.
-- Rozliš skutečné odměřování úhlu od pouhého vyznačení či popisu již sestrojeného úhlu. U úhlů sestrojených kružítkem nebo kolmicí už úhloměr znovu nepřikládej. Při měření předem daného úhlu oba body samozřejmě existují. Pravidlo platí i uvnitř společného symbolického kroku zobrazení a při přehrávání sdíleného nákresu.
+- Rozliš skutečné odměřování úhlu od pouhého vyznačení či popisu již sestrojeného úhlu. U již sestrojených úhlů, zejména úhlů vzniklých osou, kolmicí či průsečíkem, úhloměr znovu nepřikládej jen kvůli vyznačení obloučku. Při měření předem daného úhlu oba body samozřejmě existují. Pravidlo platí i uvnitř společného symbolického kroku zobrazení a při přehrávání sdíleného nákresu.
 
 ## Shoda popisků náčrtku a konstrukce
 
