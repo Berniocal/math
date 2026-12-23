@@ -27,12 +27,18 @@
   if(node.op==='^'&&n&&n.d===O&&n.n>=Z&&n.n<=6n){if(n.n===Z&&!pval(a)?.n)return null;let out=pconst(one);for(let i=Z;i<n.n;i++)out=product(out,a);return out;}
   return null;
  }
- function parseSide(raw){
+ function parseSide(raw,displayOnly=false){
   if(!raw||raw.length>1500)throw Error('length');let rest=raw,tokens=[];
   const names=new Set(['x','y','z','pi','e','sqrt','abs','ln','log','logbase','exp','sin','cos','tan','cot']);
   while(rest){if(/^\s/.test(rest)){rest=rest.slice(1);continue;}
    let m=rest.match(/^(?:\d+(?:\.\d*)?|\.\d+)/);if(m){if(m[0].length>14)throw Error('number');tokens.push({kind:'number',v:m[0]});rest=rest.slice(m[0].length);}
-   else if((m=rest.match(/^[A-Za-z]+/))){if(!names.has(m[0]))throw Error('variable');tokens.push({kind:'name',v:m[0]});rest=rest.slice(m[0].length);}
+   else if((m=rest.match(/^[A-Za-z]+/))){
+    const name=m[0];
+    if(names.has(name)||displayOnly&&/^[A-Za-z]$/.test(name))tokens.push({kind:'name',v:name});
+    else if(/^[xyz]+$/.test(name))for(const v of name)tokens.push({kind:'name',v});
+    else throw Error('variable');
+    rest=rest.slice(name.length);
+   }
    else if('+-*/^(),'.includes(rest[0])){tokens.push({kind:rest[0]});rest=rest.slice(1);}
    else throw Error('syntax');
    if(tokens.length>450)throw Error('complex');
@@ -41,7 +47,7 @@
   function atom(){if(++depth>50)throw Error('depth');let a;
    if(look()==='number')a=eat('number');
    else if(look()==='('){eat('(');a=sum();eat(')');}
-   else if(look()==='name'){const v=eat('name').v;if(['x','y','z','pi','e'].includes(v)){if(vars.includes(v))seen.add(v);a={kind:'variable',v};}
+   else if(look()==='name'){const v=eat('name').v;if(['x','y','z','pi','e'].includes(v)||displayOnly&&/^[A-Za-z]$/.test(v)){if(vars.includes(v))seen.add(v);a={kind:'variable',v};}
     else{eat('(');const args=[sum()];if(look()===','){eat(',');args.push(sum());}eat(')');if(args.length!==(v==='logbase'?2:1))throw Error('arity');a={kind:'function',v,args};}}
    else throw Error('syntax');depth--;return a;
   }
@@ -49,7 +55,7 @@
   function unary(){if(look()==='+'||look()==='-'){if(++depth>50)throw Error('depth');const op=tokens[i++].kind,a=unary();depth--;return {kind:'unary',op,a};}return power();}
   function term(){let a=unary();while(look()==='*'||look()==='/'||look()==='number'||look()==='name'||look()==='('){const op=look()==='*'||look()==='/'?tokens[i++].kind:'*';a={kind:'binary',op,a,b:unary()};}return a;}
   function sum(){let a=term();while(look()==='+'||look()==='-'){const op=tokens[i++].kind;a={kind:'binary',op,a,b:term()};}return a;}
-  const node=sum();if(i!==tokens.length)throw Error('syntax');let p=null;try{p=polynomial(node);}catch{}return {node,p,seen};
+  const node=sum();if(i!==tokens.length)throw Error('syntax');let p=null;if(!displayOnly)try{p=polynomial(node);}catch{}return {node,p,seen};
  }
  const sorted=p=>[...p].sort(([a],[b])=>{const ea=exps(a),eb=exps(b);return eb.reduce((x,y)=>x+y,0)-ea.reduce((x,y)=>x+y,0)||eb[0]-ea[0]||eb[1]-ea[1]||eb[2]-ea[2];});
  const monomial=e=>vars.map((v,i)=>e[i]===0?'':v+(e[i]===1?'':'^'+e[i])).filter(Boolean).join('*');
@@ -150,6 +156,68 @@
   else if(node.op==='^')out=writeNode(node.a,p+1)+'^('+writeNode(node.b)+')';
   else{const left=writeNode(node.a,p),right=writeNode(node.b,node.op==='-'?p+1:p);out=left+node.op+(right.startsWith('-')?'('+right+')':right);}
   return min>p?'('+out+')':out;
+ }
+ // Presentation uses the parsed expression tree, not regex replacements.
+ // In particular a leading sign before a parenthesized fraction must still
+ // render as -\frac{xy}{9}, with multiplication retained in the source.
+ function latexExpression(raw){
+  try{
+   const expression=String(raw??'').replace(/[−–]/g,'-').replace(/[·⋅×]/g,'*').replace(/÷/g,'/').replace(/[\[{]/g,'(').replace(/[\]}]/g,')');
+   return latexNode(parseSide(expression,true).node);
+  }catch{return null;}
+ }
+ function latexNode(node){
+  const par=s=>'\\left('+s+'\\right)';
+  const prec=n=>n.kind==='binary'?(n.op==='+'||n.op==='-'?1:n.op==='*'||n.op==='/'?2:4):n.kind==='unary'?3:5;
+  const isNum=n=>n.kind==='number'||n.kind==='unary'&&isNum(n.a)||n.kind==='binary'&&n.op==='^'&&isNum(n.a);
+  const grouping=n=>n.kind==='binary'&&(n.op==='+'||n.op==='-');
+  const factorList=n=>n.kind==='binary'&&n.op==='*'?[...factorList(n.a),...factorList(n.b)]:[n];
+  function render(n,min=0){
+   if(n.kind==='number')return n.v;
+   if(n.kind==='variable')return n.v==='pi'?'\\pi ':n.v;
+   if(n.kind==='function'){
+    const a=n.args.map(x=>render(x));
+    if(n.v==='sqrt')return '\\sqrt{'+a[0]+'}';
+    if(n.v==='abs')return '\\left|'+a[0]+'\\right|';
+    if(n.v==='logbase')return '\\log_{'+a[0]+'}'+par(a[1]);
+    if(n.v==='exp')return 'e^{'+a[0]+'}';
+    return '\\'+n.v+par(a[0]);
+   }
+   if(n.kind==='unary'){
+    const part=render(n.a,3);const s=(n.op==='-'?'-':'+')+part;
+    return min>3?par(s):s;
+   }
+   if(n.op==='/'){
+    const a=n.a.kind==='unary'&&n.a.op==='-'?n.a.a:n.a;
+    return (a!==n.a?'-':'')+'\\frac{'+render(a)+'}{'+render(n.b)+'}';
+   }
+   if(n.op==='^'){
+    const base=render(n.a);
+    // Outer braces preserve TeX grouping; parentheses show a compound base.
+    const shown=n.a.kind==='number'||n.a.kind==='variable'?base:par(base);
+    return shown+'^{'+render(n.b)+'}';
+   }
+   if(n.op==='*'){
+    const factors=factorList(n);
+    let s='';
+    factors.forEach((f,i)=>{
+     let part=render(f,2);
+     if(i&&part.startsWith('-'))part=par(part);
+     // Multiplication between numbers is explicit. Between letters and
+     // algebraic groups, or a numerical coefficient followed by them,
+     // it is implicit. Keep a dot before a number after a variable.
+     const nonNumeric=!isNum(f);
+     const needsDot=i&&(!nonNumeric||f.kind==='binary'&&f.op==='/');
+     if(needsDot)s+='\\cdot ';
+     s+=part;
+    });
+    return min>2?par(s):s;
+   }
+   const a=render(n.a,1),b=render(n.b,n.op==='-'?2:1);
+   const s=n.op==='+'&&b.startsWith('-')?a+b:a+n.op+(n.op==='-'&&b.startsWith('-')?par(b):b);
+   return min>prec(n)?par(s):s;
+  }
+  return render(node);
  }
  function variants(row,rng){
   const {l,r,L,R,op,raw}=row,out=[],originalScore=score(row);
@@ -705,5 +773,5 @@
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
- return {transform,respectsLimits,hasNaturalDenominators};
+ return {transform,respectsLimits,hasNaturalDenominators,latexExpression};
 });

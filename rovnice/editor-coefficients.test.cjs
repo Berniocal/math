@@ -24,3 +24,17 @@ test('ordinary editor generator rejects unit denominator before accepting a new 
  let made=0;for(let i=0;i<18;i++){const raw='((x+2)/(3))+y=8';const out=run('generateEquationLinePreserveShape('+JSON.stringify(raw)+',["x","y"],[3,2],8)');if(!out)continue;made++;assert.equal(run('candidateHasNaturalDenominators('+JSON.stringify(out)+')'),true,out);assert.ok(Math.abs(run('equationLineValueAt('+JSON.stringify(out)+',["x","y"],[3,2])'))<1e-8);}
  assert(made>10,made);
 });
+test('negative fractions and multivariate products render as proper stacked fractions without stars',()=>{
+ const screenshot='2*y+((8)/(9))=-((x*y)/(9))+2*y+2';
+ assert.equal(run('calcToLatexSimple('+JSON.stringify(screenshot)+')'),'2y+\\frac{8}{9}=-\\frac{xy}{9}+2y+2');
+ const first='((10*x-7*y-1)/(2))=-8*x-6+2*(2*x+3)';
+ assert.equal(run('calcToLatexSimple('+JSON.stringify(first)+')'),'\\frac{10x-7y-1}{2}=-8x-6+2\\left(2x+3\\right)');
+ for(const [raw,want] of [['x*y=1','xy=1'],['2*x^2*y=1','2x^{2}y=1'],['x*y*z=1','xyz=1'],['-((x*y)/(9))=3','-\\frac{xy}{9}=3'],['x+2/3=1','x+\\frac{2}{3}=1'],['(x+2)/3=1','\\frac{x+2}{3}=1'],['-(x+y)=1','-\\left(x+y\\right)=1'],['(-x)^2=1','\\left(-x\\right)^{2}=1'],['-x^2=1','-x^{2}=1'],['2*3^2=18','2\\cdot 3^{2}=18'],['2*((3)/(4))=1','2\\cdot \\frac{3}{4}=1']]){
+  assert.equal(run('calcToLatexSimple('+JSON.stringify(raw)+')'),want,raw);
+ }
+ assert.equal(run("latexA(calcTextToNodes('2*x^2*y=1'))"),'2x^{2}y=1');
+ assert.equal(run("latexA(calcTextToNodes('-((x*y)/(9))=3'))"),'-\\frac{xy}{9}=3');
+ assert.equal(run("calcA(calcTextToNodes('-((x*y)/(9))=3'))"),'-((x*y)/(9))=3');
+ assert.equal(run("equationLineValueAt('xy=6',['x','y'],[2,3])"),0);
+ assert.equal(run("equationLineValueAt('2xyz=48',['x','y','z'],[2,3,4])"),0);
+});
