@@ -75,13 +75,13 @@
  function sketchFor(key){
   const s={points:[],edges:[],circles:[],angles:[]};
   const v=(id,x,y,given=false,label=id)=>s.points.push([id,x*.14,y*.14,label,given]);
-  const e=(a,b,given=false,label='',size=null)=>s.edges.push([a,b,given,false,label,size,'solid']);
+  const e=(a,b,given=false,label='',size=null,kind='segment')=>s.edges.push([a,b,given,false,label,size,'solid',false,kind]);
   const c=(s0,t,given,name)=>s.circles.push([s0,t,given,name]);
   if(key==='locus-challenge-tangents'){
    v('S',-3,0,true);v('A',3,0,true);v('K',-.5,0,false,'');c('S','K',true,'k');
-   tangencies.forEach(({x,y},i)=>{const t='T_'+(i+1);v(t,x-3,y);e('A',t,false,'t_'+(i+1));});
+   tangencies.forEach(({x,y},i)=>{const t='T_'+(i+1);v(t,x-3,y);e('A',t,false,'t_'+(i+1),null,'line');});
   }else if(key==='locus-challenge-touchpoint'){
-   v('L',-5,0,false,'');v('R',3,0,false,'');e('L','R',true,'p');
+   v('L',-5,0,false,'');v('R',3,0,false,'');e('L','R',true,'p',null,'line');
    v('T',0,0,true);v('U',2,0,true);v('A',2,-4,true);
    e('U','A',true,'',4);e('T','U',true,'',2);
    v('S',0,-2.5);c('S','T',false,'k');

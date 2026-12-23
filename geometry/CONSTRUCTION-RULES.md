@@ -6,6 +6,8 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 
 ## Zadání, náčrtek a dva způsoby řešení
 
+- Přímky v náčrtku kresli jako skutečné přímky po celé šířce či výšce obdélníkové plochy náčrtku, až k oběma jejím okrajům. Nesmějí zasahovat do zadání ani vlastního konstrukčního výkresu. Úsečky naopak zachovávají své krajní body a délku.
+
 - Zadání napiš přirozeně česky, zpravidla ve dvou až třech větách. Neopisuj za ně postup a neprozrazuj pomocný bod ani větu, kterou mají žáci sami použít.
 - **Polohová úloha:** začni běžnou větou bez dvojtečky (například **„Je dána úsečka BC dlouhá 6 cm.“**) a uveď výchozí objekt, například úsečku BC nebo kružnici. V řešení skutečně začni tímto objektem. Nepiš „Začněte tímto“. **Nepolohová úloha:** uveď jen podmínky a nech volbu začátku na žákovi.
 - Používej **„výška na stranu *b*“** a **„těžnice strany *b*“**. Písmena stran jsou malá a kurzívou. V zadání nepiš zbytečně „z vrcholu B na stranu AC“ ani nenahrazuj větu samotným vzorcem.

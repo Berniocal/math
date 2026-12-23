@@ -45,7 +45,7 @@
   if(Loci.entries.some(r=>r[0]===key))return Loci.sketchFor(key);
   const sketch={points:[],edges:[],circles:[],angles:[]};
   const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
-  const edge=(a,b,given=false,label='',length=null,dash='solid')=>sketch.edges.push([a,b,given,false,label,length,dash]);
+  const edge=(a,b,given=false,label='',length=null,dash='solid',kind='segment')=>sketch.edges.push([a,b,given,false,label,length,dash,false,kind]);
   if(key.startsWith('angle-')){
    const V={x:0,y:.30},x=.74,phi=key==='angle-bisector'?value*Math.PI/180:-Number(key.slice(6))*Math.PI/180;
    point('V',V.x,V.y,'V',true);point('A',V.x+x,V.y,'A',true);edge('V','A',true);
@@ -82,7 +82,7 @@
    sketch.circles.push(['S','T',false,'k']);
   }else if(key==='locus-line'){
    for(const [name,y,isGiven] of [['p',0,true],['r',-.44,false],['s',.44,false]]){
-    point(name+'L',-.7,y,'');point(name+'R',.7,y,'');edge(name+'L',name+'R',isGiven,name);
+    point(name+'L',-.7,y,'');point(name+'R',.7,y,'');edge(name+'L',name+'R',isGiven,name,null,'solid','line');
    }
    point('T',.36,0,'');point('U',.36,-.44,'');
    edge('T','U',true,'',2);sketch.angles.push(['U','T','pL',null,false]);
@@ -93,7 +93,7 @@
     if(key==='midpoint')edge('A','B',true,'',value);
     // For the locus only A and B are given, not the joining segment.
     const m=(a+b)/2;point('M',m,0,key==='midpoint'?G.midpointLabel('A','B'):'');
-    point('L',m,-.60,'');point('R',m,.60,'');edge('L','R',false,'o',null,'dashdot');
+    point('L',m,-.60,'');point('R',m,.60,'');edge('L','R',false,'o',null,'dashdot','line');
    }else{
     edge('A','B',true,'',6);
     const [num,den]=values;const fraction=key==='ratio'?num/(num+den):num/den,X=a+(b-a)*fraction;
@@ -429,7 +429,7 @@
    if(!mapped.has(q.id)){mapped.add(q.id);sketch.points.push([q.id,q.x/12,q.y/12,label,given]);}
    return q.id;
   };
-  const sketchEdge=(a,b,given,name='',length=null,dash='solid',oriented=false)=>sketch.edges.push([addP(a),addP(b),given,false,name,length,dash,...(oriented?[true]:[])]);
+  const sketchEdge=(a,b,given,name='',length=null,dash='solid',oriented=false,kind='segment')=>sketch.edges.push([addP(a),addP(b),given,false,name,length,dash,oriented,kind]);
   for(const q of points.filter(q=>q.circleSketchRole))addP(q);
   const curves=new Map();
   function curve(o){
@@ -462,10 +462,10 @@
     const u=G.mul(G.sub(c.b,c.a),1/G.dist(c.a,c.b)),at=o.through?byId.get(o.through):G.mul(G.add(c.a,c.b),.5);
     if(o.type==='line'&&o.a&&o.b&&!given){
      const left=G.add(c.a,G.mul(u,-.65)),right=G.add(c.b,G.mul(u,.65));
-     sketchEdge({...left,id:o.id+'a',label:''},{...right,id:o.id+'b',label:''},false,o.label,null,o.dash);
+     sketchEdge({...left,id:o.id+'a',label:''},{...right,id:o.id+'b',label:''},false,o.label,null,o.dash,false,'line');
      for(const q of [c.a,c.b])if(q.label)addP(q);
     }else{
-     sketchEdge({...G.add(at,G.mul(u,-3.65)),id:o.id+'a',label:''},{...G.add(at,G.mul(u,3.65)),id:o.id+'b',label:''},given,o.label,null,o.dash);
+     sketchEdge({...G.add(at,G.mul(u,-3.65)),id:o.id+'a',label:''},{...G.add(at,G.mul(u,3.65)),id:o.id+'b',label:''},given,o.label,null,o.dash,false,'line');
      if(at.label)addP(at);
     }
    }else if(o.type==='measure'&&o.mode==='angle'){
