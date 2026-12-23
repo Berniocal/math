@@ -22,6 +22,33 @@
   }
   return e;
  }
+ function chapterUrl(kind){
+  const u=new URL('./',location.href);u.search='';u.hash='';
+  u.searchParams.set('ulohy',kind);return u.href;
+ }
+ function chapterShare(kind){
+  const row=node('div','','exercise-chapter-share');
+  const label=node('span','Odkaz na tuto kapitolu','exercise-kicker');
+  const input=node('input');input.type='url';input.readOnly=true;input.value=chapterUrl(kind);
+  input.setAttribute('aria-label','Odkaz na kapitolu '+families[kind]);
+  input.addEventListener('focus',()=>input.select());
+  const status=node('span','','exercise-copy-status');status.setAttribute('role','status');
+  const copy=button('Kopírovat odkaz',async()=>{
+   try{await navigator.clipboard.writeText(input.value);status.textContent='Zkopírováno.';}
+   catch(e){input.focus();input.select();status.textContent='Označeno ke zkopírování.';}
+  });
+  copy.setAttribute('aria-label','Zkopírovat odkaz na kapitolu '+families[kind]);
+  row.append(label,input,copy,status);return row;
+ }
+ function locusArchive(){
+  const d=node('details','','exercise-archive');
+  d.append(node('summary','Doplňující původní cvičení (archiv)'));
+  d.append(node('p','Původní zadání, která zahrnují i úlohy bez nativního postupu. Nativní řešené úlohy jsou výše.'));
+  for(const [text,href] of [['Procvičování – 18 úloh','archiv/3A8/mnoziny-ulohy.html'],['Cvičení 3 – 17 úloh','archiv/3A8/mnoziny-cviceni-3.html']]){
+   const a=node('a',text,'btn');a.href=href;a.target='_blank';a.rel='noopener';d.append(a);
+  }
+  return d;
+ }
  function button(text,fn,cls='btn'){
   const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
  }
@@ -135,7 +162,8 @@
   }
   const input=node('input','','exercise-search');input.type='search';input.placeholder=category==='reg'?'Hledat úlohu, např. pětiúhelník':category==='loci'?'Hledat úlohu, např. rovnoběžky':category==='circ'?'Hledat úlohu, např. tečna':'Hledat úlohu, např. těžnice';input.setAttribute('aria-label','Hledat v řešených úlohách');input.value=query;
   const results=node('div','Načítám úlohy…','exercise-results');results.setAttribute('aria-busy','true');
-  content.append(tabs,input,results);
+  content.append(tabs,chapterShare(category),input,results);
+  if(category==='loci')content.append(locusArchive());
   let rows;
   try{rows=category==='bas'?basis().filter(x=>x.locusGroup===undefined):await read(category);}catch{
    if(stamp===request){results.removeAttribute('aria-busy');results.replaceChildren(node('p','Seznam se nepodařilo načíst.'),button('Zkusit znovu',list));}return;
