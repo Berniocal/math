@@ -25,8 +25,9 @@ function shapeCheck(raw){
   const u=walk(n.left,d+a+f),v=walk(n.right,d+b+f);return {depth:Math.max(u.depth,v.depth),groups:u.groups+v.groups+a+b,fractions:u.fractions+v.fractions+f};}
  for(const row of rows(raw)){
   const s=walk(row);assert(s.depth<=2&&s.groups<=2&&s.fractions<=3,raw+' unnecessarily nested '+JSON.stringify(s));
-  if(row.left?.op==='/'&&row.right?.op==='/'){
-   const a=ind.value(row.left.right,{},{}),b=ind.value(row.right.right,{},{});assert(!(Number.isFinite(a)&&Number.isFinite(b)&&a===b),raw+' mirrored whole fractions');
+  const wholeFraction=n=>n?.type==='unary'?wholeFraction(n.arg):n?.op==='/';
+  if(wholeFraction(row.left)&&wholeFraction(row.right)){
+   const a=ind.value(row.left.right,{},{}),b=ind.value(row.right.right,{},{});assert(false,raw+' both whole sides are fractions');
   }
  }
 }
@@ -103,4 +104,20 @@ test('generated fractions never use unit, zero or negative constant denominators
   assert(count>0,raw);
  }
  const clean=eq.transform('sqrt(x)/(-1)=-2','simpler',rng(17),{min:1,max:10});assert(clean);assert(!clean.calc.includes('/'),clean.calc);verify('sqrt(x)/(-1)=-2',clean,points);
+});
+test('harder shapes distribute real reduced fractions across individual members',()=>{
+ const raw='6*x+7=3*x+5',random=rng(8129),history=[],fractional=[];
+ for(let i=0;i<60;i++){const out=eq.transform(raw,'harder',random,{min:1,max:10},history);if(!out)continue;history.push(out.calc);verify(raw,out,points);shapeCheck(out.calc);independentBounds(out.calc,1,10);
+  if(out.kind==='rewriteFractions')fractional.push(out);
+ }
+ assert(fractional.length>=6,JSON.stringify(fractional));
+ assert(fractional.some(o=>o.direct&&o.dividedBy===3),JSON.stringify(fractional));
+ assert(fractional.some(o=>o.twoSided),JSON.stringify(fractional));
+ assert(fractional.some(o=>o.differentDenominators),JSON.stringify(fractional));
+ assert(fractional.some(o=>o.calc.includes('2*x')&&o.calc.includes('((7)/(3))')&&o.calc.includes('((5)/(3))')),JSON.stringify(fractional));
+ // Exactly one whole-side fraction is still allowed, provided the other
+ // side is a mixed expression; two whole-side fractions are not.
+ const r=rng(3021),outputs=[];
+ for(let i=0;i<40;i++){const o=eq.transform('x+3=7','harder',r,{min:1,max:10},outputs.map(v=>v.calc));if(o){outputs.push(o);verify('x+3=7',o,points);shapeCheck(o.calc);}}
+ assert(outputs.some(o=>o.kind==='rewriteFractions'&&(/\)\)=/.test(o.calc)||/=\(\(/.test(o.calc))),JSON.stringify(outputs));
 });
