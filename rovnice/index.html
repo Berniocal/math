@@ -32,9 +32,10 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 .popOpt:last-child{border-right:0}.popOpt.active{background:#eee}
 @media(max-width:700px){.row,.row3{grid-template-columns:1fr}.editorActions{grid-template-columns:1fr 1fr}.editor{min-height:220px;font-size:30px}.key{height:66px;font-size:24px}.top{font-size:32px}}
 </style>
+<link rel="stylesheet" href="exercise-library.css?v=1">
 </head>
 <body>
-<div class="top">Matematický editor <a href="../geometry/" style="float:right;font-size:13px;color:#426ee8">Geometry ↗</a></div>
+<div class="top"><span>Matematický editor</span><div class="eq-ex-top-actions"><button type="button" class="eq-ex-launch" id="equationExercisesLaunch">Řešené úlohy</button><a href="../geometry/" style="font-size:13px;color:#426ee8">Geometry ↗</a></div></div>
 <div class="editorWrap"><div id="editor" class="editor empty" tabindex="0" onclick="focusRoot()"></div>
   <div class="editorActions"><button onclick="solveEquation()">Spočítat</button><button id="keepNumberBtn" class="keepNumberBtn" onclick="toggleKeepNumberMode()">Zachovat číslo</button><button onclick="copyEditorLink()">Zkopírovat odkaz</button><button onclick="copyEditorLatex()">Kopírovat LaTeX</button></div>
   <div id="result" class="out" style="margin-top:10px"></div>
@@ -57,6 +58,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
   <div class="small" id="debugLatex" style="display:none"></div>
 </section>
 
+<dialog id="equationExercises" aria-labelledby="equationExercisesTitle"><header class="eq-ex-header"><h2 id="equationExercisesTitle">Řešené úlohy</h2><button type="button" id="equationExercisesClose" class="eq-ex-close" aria-label="Zavřít řešené úlohy">×</button></header><div id="equationExercisesContent" class="eq-ex-content"></div></dialog>
 <div id="keyPopover" class="popover"></div>
 <div id="keyboard" class="keyboard">
   <div class="kTop">
@@ -4231,5 +4233,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
+<script src="exercise-library.js?v=1"></script><script src="exercise-library-ui.js?v=1"></script>
 </body>
 </html>

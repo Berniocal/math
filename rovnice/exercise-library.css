@@ -1,0 +1,37 @@
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.eq-ex-top-actions{display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap}
+.eq-ex-launch,.eq-ex-button,.eq-ex-tab{font:650 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d5deed;background:#fff;color:#233c67;border-radius:12px;padding:10px 13px;cursor:pointer}
+.eq-ex-launch{background:#e8efff;border-color:#c5d6fa}
+.eq-ex-button:hover,.eq-ex-tab:hover,.eq-ex-launch:hover{background:#eef4ff}
+.eq-ex-primary{background:#315dd9;border-color:#315dd9;color:white}
+.eq-ex-primary:hover{background:#244fc8}
+#equationExercises{width:min(780px,calc(100% - 24px));max-width:none;max-height:88dvh;padding:0;border:1px solid #dfe7f3;border-radius:20px;box-shadow:0 16px 70px #1c2d4d40;background:white;color:#17263e;overflow:hidden}
+#equationExercises[open]{display:flex;flex-direction:column}
+#equationExercises::backdrop{background:#15284475}
+.eq-ex-header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8faff;border-bottom:1px solid #e6edf6;padding:14px 20px}
+.eq-ex-header h2{margin:0;font-size:1.28rem}
+.eq-ex-close{border:1px solid #d5deed;border-radius:50%;width:38px;height:38px;cursor:pointer;background:white;font-size:25px;padding:0;line-height:1}
+.eq-ex-content{overflow:auto;min-height:0;padding:16px 20px 20px;overscroll-behavior:contain}
+.eq-ex-tabs,.eq-ex-actions,.eq-ex-share{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.eq-ex-tab[aria-pressed=true]{background:#e5edff;border-color:#7896ed;color:#2547ae}
+.eq-ex-share{margin-top:11px;padding:7px;background:#f8faff;border:1px solid #e4ecf7;border-radius:9px}
+.eq-ex-share input{flex:1;min-width:100px;border:1px solid #cdd9e7;border-radius:8px;padding:7px;font-size:.81rem;color:#405775}
+.eq-ex-search{width:100%;margin:12px 0 2px;padding:9px 11px;border:1px solid #cdd9e7;border-radius:10px;font:inherit}
+.eq-ex-group h3{margin:15px 0 5px;color:#455e82;font-size:.85rem}
+.eq-ex-choice{display:grid;grid-template-columns:1fr 1fr;width:100%;align-items:center;gap:12px;min-height:47px;padding:10px;text-align:left;background:#fff;border:1px solid #e4ecf7;border-radius:9px;margin:5px 0;cursor:pointer;color:#17263e;font:inherit}
+.eq-ex-choice:hover,.eq-ex-choice:focus-visible{background:#f1f5ff;border-color:#7896ed}
+.eq-ex-preview{font-size:.92em;overflow-x:auto;min-width:0;color:#405775}
+.eq-ex-kicker,.eq-ex-status{color:#455e82;font-size:.84rem;margin:10px 0 5px}
+.eq-ex-heading{margin:5px 0 12px;font-size:1.2rem}
+.eq-ex-formula{padding:12px;background:#f5f8ff;border:1px solid #e5edf9;border-radius:12px;overflow-x:auto;font-size:1.22rem}
+.eq-ex-formula mjx-container[display=true],.eq-ex-step-formula mjx-container[display=true]{margin:.6em 0!important}
+.eq-ex-actions{margin-top:13px}
+.eq-ex-targets{display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px;margin-top:12px;padding:10px;background:#f8faff;border:1px solid #e4ecf7;border-radius:10px}
+.eq-ex-targets label{display:grid;gap:5px;font-size:.84rem;min-width:90px;max-width:145px;flex:1}
+.eq-ex-targets input{width:100%;font:inherit;padding:9px;border:1px solid #cdd9e7;border-radius:8px}
+.eq-ex-steps{border-top:1px solid #dfe7f3;margin-top:15px;padding-top:10px}
+.eq-ex-steps h4{margin:3px 0 10px}
+.eq-ex-step{padding:4px 0;border-bottom:1px solid #edf1f7}
+.eq-ex-step-formula{overflow-x:auto;font-size:1.08rem}
+.eq-ex-answer{padding:10px;margin-top:12px;background:#edf8ef;border:1px solid #cbe8cf;border-radius:11px;color:#254f31;overflow-x:auto}
+@media(max-width:600px){#equationExercises{width:calc(100% - 12px);max-height:94dvh}.eq-ex-header,.eq-ex-content{padding:10px 12px}.eq-ex-choice{grid-template-columns:1fr;gap:4px}.eq-ex-tab,.eq-ex-button{padding:9px 10px;font-size:14px}}
