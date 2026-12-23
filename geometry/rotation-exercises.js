@@ -94,7 +94,7 @@
   }
   function rotateLine(p,S,n,name,params,role=guide,grouped=true){
    const run=()=>{
-    const A=scene.points.find(z=>z.label===params[0])||chooseOn(p,.25,params[0]),B=scene.points.find(z=>z.label===params[1])||chooseOn(p,.8,params[1]);
+    const A=scene.points.find(z=>!z.sketch&&!z.sketchAuto&&z.label===params[0])||chooseOn(p,.25,params[0]),B=scene.points.find(z=>!z.sketch&&!z.sketchAuto&&z.label===params[1])||chooseOn(p,.8,params[1]);
     const X=rotation(A,S,n,params[2]||params[0]+'′',guide),Y=rotation(B,S,n,params[3]||params[1]+'′',guide);
     return namedLine(X,Y,name,role);
    };
@@ -123,7 +123,7 @@
   }
   if(key==='line'){
    const p=namedLine(point({x:-4,y:-2}),point({x:2,y:-1}),'p'),S=center();
-   rotateLine(p,S,60,'p′',['A','B'],result,false);markAngle(scene.points.find(z=>z.label==='A'),S,scene.points.find(z=>z.label==='A′'),{circleSketchRole:'given'},60,true);return;
+   rotateLine(p,S,60,'p′',['A','B'],result,false);markAngle(scene.points.find(z=>!z.sketch&&!z.sketchAuto&&z.label==='A'),S,scene.points.find(z=>!z.sketch&&!z.sketchAuto&&z.label==='A′'),{circleSketchRole:'given'},60,true);return;
   }
   if(key==='ray'){
    const A=P(-4,-2.5,'A'),B=P(-1,-1.4,'B');ray(A,B);

@@ -62,7 +62,7 @@
   if(kind==='circ')return Promise.resolve(window.GeometryBasicExercises.circleCatalogue());
   if(['axis','cen','pos','rot','hom'].includes(kind))return Promise.resolve(window.GeometryBasicExercises.symmetryCatalogue(kind));
   if(cache.has(kind))return cache.get(kind);
-  const loaded=fetch('exercises/'+kind+'.json?v=7').then(r=>{
+  const loaded=fetch('exercises/'+kind+'.json?v=8').then(r=>{
    if(!r.ok)throw Error('Chybí soubor s úlohami.');
    return r.json();
   }).then(data=>{

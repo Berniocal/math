@@ -1948,7 +1948,7 @@ function addExerciseSketch(sketch,bounds,sideCount=0){
    addLabel(pos,G.add(pos,G.mul(u,16)),label,o=>{pBy(id).labelOffset=o;});
   }
  }
- const outline=Array.from({length:sideCount},(_,i)=>sketch.points.find(p=>p[3]===String.fromCharCode(65+i))?.[0]);
+ const outline=sketch.outlineKeys||Array.from({length:sideCount},(_,i)=>sketch.points.find(p=>p[3]===String.fromCharCode(65+i))?.[0]);
  const outlineIds=outline.map(k=>ids.get(k));
  for(const [a,b,k,h,name='',len=null,dash='solid',oriented=false] of sketch.edges||[])if(ids.has(a)&&ids.has(b)&&a!==b&&G.dist(pts.get(a),pts.get(b))>.01){
   const A=pts.get(a),B=pts.get(b),m=G.mul(G.add(A,B),.5),ab=G.sub(B,A);
@@ -2015,7 +2015,7 @@ function guideView(frames,box){
 function openConstructionPlayback(){
  if(onMobile())setMobilePage('canvas');else setDrawer('tools',true,'construction');showReplay(0);
 }
-function exerciseWorksheet(p,frames,starterFrames=null){
+function exerciseWorksheet(p,frames,starterFrames=null,rawFrames=frames){
  // Measure the real canvas and the existing, open procedure drawer.
  const rect=shell.getBoundingClientRect();
  size={w:Math.max(1,rect.width),h:Math.max(1,rect.height)};
@@ -2041,7 +2041,9 @@ function exerciseWorksheet(p,frames,starterFrames=null){
  Object.assign(state.notes[0],fromScreen({x,y}));
  if(!frames)return;
  worksheetNote('Náčrtek',x,yCaption,110);
- addExerciseSketch(p.sketch,{x,y:top,right:x+sketchW,bottom:sketchEnd},p.id.startsWith('tri-')?3:p.id.startsWith('quad-')?4:0);
+ const atlas=/^(tri|quad)-/.test(p.id);
+ const sketch=atlas?window.GeometryExerciseReplay.bindWorksheetSketch(p,nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,rawFrames,{points:[],objects:[]},A.diff,1,A.angleObject,exerciseNames))):p.sketch;
+ addExerciseSketch(sketch,{x,y:top,right:x+sketchW,bottom:sketchEnd},p.id.startsWith('tri-')?3:p.id.startsWith('quad-')?4:0);
 }
 const exerciseNames={
  point:entries=>sequenceLabel('ABCDEFGHIJKLMNOPQRSTUVWXYZ',entries),
@@ -2049,30 +2051,8 @@ const exerciseNames={
  arc:entries=>indexedCurveLabel('l',entries),
  line:entries=>sequenceLabel('pqrstuvwxyz',entries),
 };
-function nameWorksheetMidpoints(p,baked){
- const points=new Map(baked.scene.points.map(q=>[q.id,q]));
- const middles=new Map(window.GeometryExerciseReplay.midpointRecords(p.id,baked.scene.points));
- const labels=new Map();
- function resolve(id,seen=new Set()){
-  if(labels.has(id))return labels.get(id);
-  const original=points.get(id)?.label,endpoints=middles.get(id);
-  if(!endpoints||seen.has(id))return original;
-  const label=G.midpointLabel(...endpoints.map(end=>resolve(end,new Set([...seen,id]))));
-  labels.set(id,label||original);return labels.get(id);
- }
- const recipe=text=>typeof text==='string'?text.replace(/\|([^|]+)\|/g,(part,inside)=>{
-  // Atlas length recipes contain ordinary endpoint pairs, for example |MC|.
-  const match=inside.match(/^([A-Z])([A-Z])$/);if(!match)return part;
-  return '|'+match.slice(1).map(l=>{
-   const q=baked.scene.points.find(q=>q.label===l&&!isSketch(q));return q?resolve(q.id):l;
-  }).join('')+'|';
- }):text;
- const relabel=q=>middles.has(q.id)?{...q,label:resolve(q.id),worksheetMidpoint:middles.get(q.id)}:q;
- const objects=o=>o.worksheetReason?{...o,worksheetReason:recipe(o.worksheetReason)}:o;
- const mapScene=scene=>({...scene,points:scene.points.map(relabel),objects:scene.objects.map(objects)});
- return {...baked,scene:mapScene(baked.scene),construction:{base:mapScene(baked.construction.base),
-  steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
-}
+function nameWorksheetMidpoints(p,baked){return window.GeometryExerciseReplay.nameWorksheetPoints(p,baked,G.midpointLabel);}
+
 function buildExercise(p,frames,base,nextId){
  const baked=/^(bas|circ|axis|cen|pos|rot|hom)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
   p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
@@ -2308,7 +2288,7 @@ function beginExercise(p,frames,onStart,{isolated=false}={}){
    refreshAdvancedUI();state.construction.steps=[];
   }
   const starter=!guide&&window.GeometryBasicExercises.starter(p);
-  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?window.GeometryBasicExercises.framing(p):null);
+  exerciseWorksheet(p,guide?(window.GeometryExerciseReplay.exactStages(p.id,frames)||frames):null,starter?window.GeometryBasicExercises.framing(p):null,frames);
   if(starter)Object.assign(state,starter);
   if(guide){
    const baked=buildExercise(p,frames,A.scene(state),state.nextId);

@@ -588,6 +588,164 @@
    return [[P.id,[A.id,B.id]]];
   });
  }
+ // Atlas recipes retain their source names internally (H, M, N, etc.) while
+ // they establish geometric dependencies. Canonicalize by point ID after the
+ // final constructed roles are known, before writing the native steps.
+ const footerNames={
+  'tri-b-alpha-va':['H','A_0'],'tri-b-beta-va':['H','A_0'],
+  'tri-b-va-ta':['H','A_0'],'tri-b-va-tb':['H','A_0'],'tri-b-va-tc':['H','A_0'],
+  'quad-itrap-acv':['E','D_0']
+ };
+ const digits='₀₁₂₃₄₅₆₇₈₉';
+ const canonicalPointLabel=s=>String(s||'').replace(/^([A-Z])([₀₁₂₃₄₅₆₇₈₉]+)$/,(_,a,n)=>a+'_'+[...n].map(c=>digits.indexOf(c)).join(''));
+ function nameWorksheetPoints(exercise,baked,midpointLabel){
+  const final=baked.scene.points.filter(p=>!p.sketch&&!p.sketchAuto),byId=new Map(final.map(p=>[p.id,p]));
+  const middles=new Map(midpointRecords(exercise.id,final)),explicit=new Map();
+  const foot=footerNames[exercise.id];
+  if(foot){
+   const q=final.find(p=>p.label===foot[0]);
+   if(!q)throw Error('Chybí pojmenovaná pata výšky: '+exercise.id);
+   explicit.set(q.id,foot[1]);
+  }
+  if(exercise.id==='tri-a-tb-tc'){const t=final.find(p=>p.label==='G');if(t)explicit.set(t.id,'T');}
+  const labels=new Map();
+  function resolve(id,seen=new Set()){
+   if(labels.has(id))return labels.get(id);
+   const p=byId.get(id),original=explicit.get(id)||canonicalPointLabel(p?.label);
+   const ends=middles.get(id);
+   if(!ends||seen.has(id))return original;
+   seen.add(id);
+   const label=midpointLabel(...ends.map(end=>resolve(end,new Set(seen))))||original;
+   labels.set(id,label);return label;
+  }
+  for(const p of final)if(p.label)labels.set(p.id,resolve(p.id));
+  const names=[...labels.values()];
+  if(new Set(names).size!==names.length)throw Error('Nejednoznačná jména v konstrukci: '+exercise.id);
+  const oldNames=new Map(final.filter(q=>q.label).map(q=>[q.label,labels.get(q.id)]));
+  const reason=text=>typeof text==='string'?text.replace(/\|([^|]+)\|/g,(part,inside)=>{
+   // Old recipe length notation still uses the two simple source endpoints.
+   const match=inside.match(/^([A-Z])([A-Z])$/);
+   return match?'|'+match.slice(1).map(l=>oldNames.get(l)||l).join('')+'|':part;
+  }):text;
+  // In this construction the same point is initially the midpoint of AD.
+  // Its second role becomes known only when C is constructed.
+  const aliasMid=exercise.id==='tri-bc-ta'&&final.find(p=>labels.get(p.id)==='S_{AD}');
+  const aliasB=aliasMid&&final.find(p=>labels.get(p.id)==='B'),aliasC=aliasMid&&final.find(p=>labels.get(p.id)==='C');
+  const alias=aliasMid&&aliasB&&aliasC&&distance(aliasMid,{x:(aliasB.x+aliasC.x)/2,y:(aliasB.y+aliasC.y)/2})<.001;
+  const addAlias=p=>({...p,aliases:[...new Set([...(p.aliases||[]),'S_{BC}'])]});
+  const relabel=p=>labels.has(p.id)?{...p,label:labels.get(p.id),...(middles.has(p.id)?{worksheetMidpoint:middles.get(p.id)}:{})}:p;
+  const objects=o=>o.worksheetReason?{...o,worksheetReason:reason(o.worksheetReason)}:o;
+  const mapScene=scene=>({...scene,points:scene.points.map(relabel),objects:scene.objects.map(objects)});
+  const scene=mapScene(baked.scene);
+  let aliasAdded=false;
+  const steps=baked.construction.steps.map(s=>{
+   let p=s.patch.p.map(relabel);
+   if(alias&&!aliasAdded&&p.some(q=>q.id===aliasC.id)){
+    aliasAdded=true;p=p.filter(q=>q.id!==aliasMid.id);p.push(addAlias(relabel(aliasMid)));
+   }else if(aliasAdded)p=p.map(q=>q.id===aliasMid.id?addAlias(q):q);
+   return {...s,patch:{...s.patch,p,o:s.patch.o.map(objects)}};
+  });
+  if(aliasAdded)scene.points=scene.points.map(p=>p.id===aliasMid.id?addAlias(p):p);
+  return {...baked,scene,construction:{base:mapScene(baked.construction.base),steps}};
+ }
+ // An atlas sketch depicts ONE solution. Match the depicted polygon to an
+ // actual completed outline by all pairwise side/diagonal ratios, allowing
+ // a different drawing scale and mirror orientation. Then locate its
+ // auxiliary points by geometric role, not by comparing letter strings.
+ function bindWorksheetSketch(exercise,baked){
+  const raw=exercise.sketch,points=raw.points,vertices=points.filter(p=>p[0]===p[3]&&/^[A-Z]$/.test(p[3]));
+  const named=baked.scene.points.filter(p=>p.label&&!p.helper&&!p.sketch&&!p.sketchAuto),byId=new Map(named.map(p=>[p.id,p]));
+  const outlines=baked.construction.steps.flatMap(s=>s.outlines||[]).map(o=>o.vertices.map(id=>byId.get(id))).filter(o=>o.every(Boolean)&&o.length===vertices.length);
+  const sketchDistances=vertices.flatMap((p,i)=>vertices.slice(i+1).map(q=>Math.hypot(p[1]-q[1],p[2]-q[2])));
+  const candidates=outlines.map(outline=>{
+   const arranged=vertices.map(p=>outline.find(q=>letter(q.label)===p[3]&&!q.label.endsWith('′')));
+   if(arranged.some(p=>!p))return null;
+   const lengths=arranged.flatMap((p,i)=>arranged.slice(i+1).map(q=>distance(p,q)));
+   const scale=lengths.reduce((sum,n,i)=>sum+n*sketchDistances[i],0)/sketchDistances.reduce((sum,n)=>sum+n*n,0);
+   const error=Math.sqrt(lengths.reduce((sum,n,i)=>sum+(n-scale*sketchDistances[i])**2,0)/Math.max(1,lengths.length))/Math.max(scale,1e-9);
+   return {arranged,error};
+  }).filter(Boolean).sort((a,b)=>a.error-b.error);
+  const selected=candidates[0];
+  if(!selected)throw Error('Náčrtek nemá odpovídající řešení: '+exercise.id);
+  const mapped=new Map(vertices.map((p,i)=>[p[0],selected.arranged[i]])),bindings=new Map(),unmatched=[],aliases=new Map();
+  for(const p of vertices)bindings.set(p[0],{role:'vertex',pointId:mapped.get(p[0]).id,label:mapped.get(p[0]).label});
+  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  const project=(a,b,c)=>{const x=c.x-b.x,y=c.y-b.y,t=((a.x-b.x)*x+(a.y-b.y)*y)/(x*x+y*y);return {x:b.x+t*x,y:b.y+t*y};};
+  const lineIntersection=(a,b,c,d)=>{
+   const x=b.x-a.x,y=b.y-a.y,u=d.x-c.x,v=d.y-c.y,den=x*v-y*u;
+   if(Math.abs(den)<1e-12)return null;
+   const t=((c.x-a.x)*v-(c.y-a.y)*u)/den;return {x:a.x+x*t,y:a.y+y*t};
+  };
+  const maxSide=Math.max(...selected.arranged.flatMap((a,i)=>selected.arranged.slice(i+1).map(b=>distance(a,b))));
+  // Atlas source coordinates are rounded to five decimal places. This
+  // tolerance admits the rounding, not a nearby different construction point.
+  const tolerance=Math.max(.0015,maxSide*.00035);
+  const near=(q,role)=>named.filter(p=>!role||role(p)).sort((a,b)=>distance(a,q)-distance(b,q)).find(p=>distance(p,q)<=tolerance);
+  const circleCenters=new Set(baked.scene.objects.filter(o=>o.type==='circle'&&!o.sketch).map(o=>o.center));
+  function bind(p,role,q,semantic=null,candidate=null){
+   if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))throw Error('Neplatná role náčrtku: '+exercise.id+' '+p[0]);
+   const actual=candidate||near(q,role==='circle-center'?x=>circleCenters.has(x.id):null);
+   if(actual){
+    const sameVertex=[...bindings].find(([,v])=>v.pointId===actual.id);
+    // A height foot can be an already existing vertex (right trapezoid).
+    // Merge the drawing references, rather than invent two labels there.
+    if(sameVertex)aliases.set(p[0],sameVertex[0]);
+    const aliasName=role==='midpoint'?'S_{'+(semantic?.endIds||[]).map(id=>byId.get(id)?.label).sort().join('')+'}':null;
+    const label=actual.aliases?.includes(aliasName)?aliasName:actual.label;
+    bindings.set(p[0],{role,pointId:actual.id,label,semantic});
+   }else{
+    // If the construction uses a parallel/locus and never creates this
+    // height foot or median endpoint, retain the useful schematic label.
+    // It is explicitly recorded as sketch-only, never mapped to an
+    // unrelated actual point. A real corresponding point always wins.
+    const subscript=s=>s.replace(/_(\d+)/g,(_,n)=>[...n].map(x=>digits[+x]).join(''));
+    const ends=(semantic?.endIds||[]).map(id=>byId.get(id)?.label).filter(Boolean);
+    const label=role==='midpoint'&&ends.length===2?'S_{'+ends.sort((a,b)=>a.localeCompare(b,'cs',{numeric:true})).map(subscript).join('')+'}':canonicalPointLabel(p[3]);
+    unmatched.push({key:p[0],role,semantic,sourceLabel:p[3],schematicOnly:true,label});
+    bindings.set(p[0],{role,label,semantic,schematicOnly:true});
+   }
+  }
+  for(const p of points){
+   if(mapped.has(p[0]))continue;
+   const key=p[0],label=p[3];
+   const edge=(raw.edges||[]).find(([a,b,,helper,name])=>helper&&([a,b].includes(key))&&/^[tv]_/.test(name||''));
+   const circ=(raw.circles||[]).find(([c])=>c===key);
+   if(edge){
+    const [a,b,,,,]=edge,vertex=mapped.get(a===key?b:a);
+    if(!vertex)throw Error('Chybí výchozí vrchol pomocné úsečky: '+exercise.id);
+    const ends=vertices.length===3?selected.arranged.filter(v=>v.id!==vertex.id):selected.arranged.slice(0,2);
+    const role=edge[4].startsWith('t_')?'midpoint':'altitude-foot';
+    bind(p,role,role==='midpoint'?mid(...ends):project(vertex,...ends),{vertexId:vertex.id,endIds:ends.map(q=>q.id)});
+   }else if(circ){
+    const v=selected.arranged;
+    // The existing sketch specifies circumcircle vs incircle from its
+    // original label. Evaluate the geometric condition on the chosen outline.
+    const incircle=label==='S_{V}';
+    const centerCandidates=named.filter(x=>circleCenters.has(x.id)).map(c=>{
+     const lengths=incircle?v.map((a,i)=>distance(c,project(c,a,v[(i+1)%v.length]))):v.map(a=>distance(c,a));
+     return {c,error:Math.max(...lengths)-Math.min(...lengths)};
+    }).filter(x=>x.error<=tolerance).sort((a,b)=>a.error-b.error);
+    if(!centerCandidates.length)throw Error('Chybí střed zobrazené kružnice: '+exercise.id);
+    const c=centerCandidates[0].c;
+    bind(p,'circle-center',c,{vertexIds:v.map(q=>q.id),incircle},c);
+   }else if(!label&&vertices.length===4&&(raw.angles||[]).some(a=>a[1]===key)){
+    const [a,b,c,d]=selected.arranged,intersection=lineIntersection(a,c,b,d);
+    if(intersection)bind(p,'diagonal-intersection',intersection,{endIds:[a.id,c.id,b.id,d.id]});
+   }else if(label){
+    throw Error('Neznámá pojmenovaná role náčrtku: '+exercise.id+' '+label);
+   }
+  }
+  const id=k=>aliases.get(k)||k,remap=(row,indices)=>row.map((v,i)=>indices.includes(i)?id(v):v);
+  const newPoints=points.filter(p=>!aliases.has(p[0])).map(p=>bindings.has(p[0])?[...p.slice(0,3),bindings.get(p[0]).label,...p.slice(4)]:p.slice());
+  // Expose the semantic correspondence for regression tests, keeping the
+  // original atlas coordinates as a readable, scale-independent sketch.
+  const edges=new Map();for(const e of (raw.edges||[]).map(e=>remap(e,[0,1]))){const key=pair(e[0],e[1]),prior=edges.get(key);if(!prior||e[2]&&!prior[2])edges.set(key,e);}
+  return {...raw,points:newPoints,edges:[...edges.values()],
+   circles:(raw.circles||[]).map(c=>remap(c,[0,1])),arcs:(raw.arcs||[]).map(a=>remap(a,[0,1])),
+   angles:(raw.angles||[]).map(a=>remap(a,[0,1,2])),outlineKeys:vertices.map(p=>p[0]),
+   pointBindings:[...bindings].map(([key,v])=>({key,...v})),unmatchedWitnesses:unmatched};
+ }
+
  function reviewedFrames(id,frames){
   // The atlas places the final objects in coarse batches. Keep its verified
   // coordinates, but make the geometric actions explicit for native replay.
@@ -906,5 +1064,5 @@
   return {scene:{...previous,points:previous.points.map(relabel)},construction:{base,steps:steps.map(s=>
    ({...s,patch:{...s.patch,p:s.patch.p.map(relabel)}}))},nextId};
  }
- return {build,midpointRecords,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
+ return {build,midpointRecords,nameWorksheetPoints,bindWorksheetSketch,curveSegments,placeLabels,placeReadableLabels,nativeAngle,hitsBox,polygonSideGeometry,outsideSideBox,outsidePolygonBox,outsideCircleBox,lineLabelSeats,exactStages,compassStages};
 });
