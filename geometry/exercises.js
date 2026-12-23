@@ -131,6 +131,7 @@
    return locus?read('loci').then(rows=>lookupNumber('loci',rows,p)):
      Promise.resolve(lookupNumber('bas',basics.catalogue.filter(row=>row.locusGroup===undefined),p));
   }
+  if(id==='hom-fixed-point')return read('hom').then(rows=>withNumber(window.GeometryBasicExercises.nativeData(window.GeometryBasicExercises.find(id)).exercise,chapterNumbers(chapterSections('hom',rows)).get('point-preimage')));
   if(kind==='circ'&&window.GeometryBasicExercises.find(id)?.locusGroup!==undefined)kind='loci';
   return read(kind).then(rows=>lookupNumber(kind,rows,rows.find(p=>p.id===id)));
  }
@@ -139,7 +140,7 @@
   const kind=p.locusGroup!==undefined?'loci':id.split('-')[0];
   const rows=(await read(kind)).filter(q=>kind!=='bas'||q.locusGroup===undefined);
   const ordered=chapterSections(kind,rows).flatMap(group=>group.parts.flatMap(part=>part.items));
-  const canonical=id==='bas-locus-thales'?'circ-chord-right':p.id;
+  const canonical=id==='bas-locus-thales'?'circ-chord-right':id==='hom-fixed-point'?'hom-point-preimage':p.id;
   const index=ordered.findIndex(q=>q.id===canonical||taskKey(q)===taskKey(p));
   if(index<0||index+1!==p.number)throw Error('Úloha nebyla v kapitole nalezena.');
   return {chapter:kind,number:index+1,total:ordered.length,previous:ordered[index-1]?.id||null,next:ordered[index+1]?.id||null};

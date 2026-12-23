@@ -136,7 +136,7 @@
  }
  const nativeChapter=id=>id.startsWith('circ-')?CircleChapter:id.startsWith('axis-')?AxisChapter:id.startsWith('cen-')?CentralChapter:id.startsWith('pos-')?TranslationChapter:id.startsWith('rot-')?RotationChapter:id.startsWith('hom-')?HomothetyChapter:null;
  function find(id){
-  const chapter=nativeChapter(id);if(chapter)return chapter.catalogue.find(x=>x.id===id)||null;
+  const chapter=nativeChapter(id);if(chapter)return chapter.catalogue.find(x=>x.id===id)||chapter.legacy?.find(x=>x.id===id)||null;
   const measured=/^bas-(angle-bisector|midpoint)-(\d+)$/.exec(id);
   if(measured)return measureVariant(measured[1],Number(measured[2]));
   const m=/^bas-(ratio|extend|shorten)-(\d+)-(\d+)$/.exec(id);

@@ -9,10 +9,10 @@
 })(globalThis,()=>{
  'use strict';
  const entries=[
- ['point-enlarge','Zvětšení bodu','Základní obrazy','Jsou dány různé body S a A. Sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem 2.'],
- ['point-reduce','Zmenšení bodu','Základní obrazy','Jsou dány různé body S a A. Pravítkem a kružítkem sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem 2/3.'],
- ['point-negative','Záporný koeficient','Základní obrazy','Jsou dány různé body S a A. Sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem −3/2.'],
- ['fixed-point','Samodružný bod','Základní obrazy','Je dán střed stejnolehlosti S a koeficient 3. Určete obraz bodu S.'],
+ ['point-enlarge','Obraz bodu při koeficientu větším než 1','Základní obrazy','Jsou dány různé body S a A. Sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem 2.'],
+ ['point-reduce','Obraz bodu při koeficientu mezi 0 a 1','Základní obrazy','Jsou dány různé body S a A. Pravítkem a kružítkem sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem 2/3.'],
+ ['point-negative','Obraz bodu při záporném koeficientu','Základní obrazy','Jsou dány různé body S a A. Sestrojte obraz bodu A ve stejnolehlosti se středem S a koeficientem −3/2.'],
+ ['point-preimage','Určení vzoru bodu','Základní obrazy','Jsou dány různé body S a A′. Bod A′ je obrazem bodu A ve stejnolehlosti se středem S a koeficientem −3/4. Sestrojte bod A.'],
  ['segment','Obraz úsečky','Základní obrazy','Je dána úsečka AB dlouhá 3 cm a bod S mimo její přímku. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem 3/2.'],
  ['line','Obraz přímky','Základní obrazy','Je dána přímka <i>p</i> a bod S mimo ni. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem −1/2.'],
  ['ray','Obraz polopřímky','Základní obrazy','Je dána polopřímka AB a bod S mimo její nositelku. Sestrojte její obraz ve stejnolehlosti se středem S a koeficientem 2/3.'],
@@ -29,6 +29,9 @@
  ['common-tangents','Společné tečny pomocí stejnolehlosti','Konstrukční úlohy','Jsou dány dvě kružnice <i>k</i>₁ a <i>k</i>₂ o poloměrech 2,5 cm a 1 cm. Jejich středy jsou od sebe vzdáleny 6 cm. Pomocí středů stejnolehlostí sestrojte všechny jejich společné tečny.'],
  ];
  const catalogue=entries.map(([key,title,cat,prompt])=>({id:'hom-'+key,key,title,cat,prompt,positioned:key!=='triangle-height',method:['angle','triangle-height'].includes(key)?'Pravítko, kružítko a úhloměr':'Pravítko a kružítko'}));
+ // The previous fourth exercise is retired from the catalogue; links to
+ // homework already shared still open the original, trivial assignment.
+ const legacy=[{id:'hom-fixed-point',key:'fixed-point',title:'Samodružný bod',cat:'Základní obrazy',prompt:'Je dán střed stejnolehlosti S a koeficient 3. Určete obraz bodu S.',positioned:true,method:'Pravítko a kružítko'}];
  function seed(){return null;}
  function build(key,h){
   const {G,scene,step,point,obj,line,fmt,arc,meet,derived,group}=h;
@@ -58,10 +61,10 @@
   function chooseOn(p,t,label,role=guide){
    return addP({...point(G.add(p.a,G.mul(G.sub(p.b,p.a),t)),label,{kind:'ratio',edge:p.key,t}),...role},label+'; '+label+' ∈ '+p.name);
   }
-  function drawCircle(S,r,label,role=given,through=null){
+  function drawCircle(S,r,label,role=given,through=null,reason=''){
    const handle=through||point(G.radial(S,r,0),'',{kind:'distance',from:S.id,length:r,angle:0});
    const o=obj('circle',label,{center:S.id,through:handle.id,...role},role.circleSketchRole?1.5:1.05);
-   step(label+'; ('+S.label+'; '+(through?len(S,through):cm(r))+')',[S,handle].filter(p=>!scene.points.includes(p)),[o]);
+   step(label+'; ('+S.label+'; '+(through?len(S,through):cm(r))+')'+(reason?'; '+reason:''),[S,handle].filter(p=>!scene.points.includes(p)),[o]);
    return {type:'circle',c:S,r,key:o.id,name:label};
   }
   // The drawing follows the way a pupil actually uses a compass. On the
@@ -99,22 +102,20 @@
    step(lab+'; '+lab+' – střed úsečky '+S.label+X.label+(suffix?'; '+suffix:''),[q]);
    return q;
   }
-  function fractionalUnit(S,X,sx,d,finalLabel=null,finalRole=guide,suffix=''){
-   if(d===1)return X;
-   if(d===2)return halfUnit(S,X,sx,finalLabel,finalRole,suffix);
-   // Divide just the original distance into d equal units: a convenient
-   // auxiliary ray, successive compass transfers, and one parallel.
-   // Return the first division point on SX, not the desired n/d image.
+  // Construct the requested numerator directly on the division ray. For 2/3,
+  // U3 determines the reference parallel and U2 determines the image. Never
+  // project U1 and then transfer an extra third on the main ray.
+  function fractionalPoint(S,X,sx,n,d,label,role,suffix=''){
    const r=Math.min(1.3,G.dist(S,X)/2.4),initial=Math.atan2(X.y-S.y,X.x-S.x),heading=initial+Math.PI/3;
    const T=point(G.radial(S,r,heading),freshPoint(),{kind:'distance',from:S.id,length:r,angle:heading});
-   const ax=ray(S,T,guide);let previous=T;
-   for(let i=2;i<=d;i++){
-    const aim=G.radial(S,i*r,heading),l=arc(previous,r,aim,len(S,T));
-    previous=meet(ax,l,freshPoint(),p=>G.near(p,aim,1e-6),'',guide);
+   const ax=ray(S,T,guide),units=[S,T];
+   for(let i=2;i<=Math.max(n,d);i++){
+    const aim=G.radial(S,i*r,heading),l=arc(units[i-1],r,aim,len(S,T));
+    units.push(meet(ax,l,freshPoint(),p=>G.near(p,aim,1e-6),'',guide));
    }
-   const join=segment(previous,X,guide),p=derived('parallel',join,T,fresh());
-   const aim=target(X,S,1,d),name=finalLabel||freshPoint();
-   return meet(sx,p,name,p=>G.near(p,aim,1e-6),len(S,{label:name})+' = '+len(S,X)+' / '+d+(suffix?'; '+suffix:''),finalRole);
+   const join=segment(units[d],X,guide),p=derived('parallel',join,units[n],fresh());
+   const aim=target(X,S,n,d),name=label||freshPoint();
+   return meet(sx,p,name,q=>G.near(q,aim,1e-6),len(S,{label:name})+' : '+len(S,X)+' = '+n+' : '+d+(suffix?'; '+suffix:''),role);
   }
   function scale(X,S,n,d,label=X.label+'′',role=image,explain=false){
    if(G.dist(X,S)<1e-8){step(X.label+'′; '+X.label+'′ = '+X.label);return X;}
@@ -122,20 +123,42 @@
    const ratio=len(S,{label})+' : '+len(S,X)+' = '+count+' : '+d;
    const mapping='H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label;
    const finish=ratio+'; '+mapping+(explain?'; '+(n>0?'stejná':'opačná')+' polopřímka vzhledem ke středu':'');
-   // On the positive side the first unit D and the d-th unit X are
-   // already marked. Skip them rather than unnecessarily re-marking them.
-   if(n===1&&d>1)return fractionalUnit(S,X,sx,d,label,role,finish);
-   const D=fractionalUnit(S,X,sx,d),r=G.dist(S,D);
-   let previous=n>0?D:S,first=n>0?2:1;
-   if(n>0&&count>=d&&d>first-1){previous=X;first=d+1;}
-   if(n>0&&count===d){step(label+'; '+label+' = '+X.label+'; '+mapping);return X;}
-   for(let i=first;i<=count;i++){
-    const aim=target(X,S,n<0?-i:i,d),last=i===count,name=last?label:freshPoint(),l=arc(previous,r,aim,len(S,D));
-    previous=meet(sx,l,name,p=>G.near(p,aim,1e-6),last?finish:len(previous,{label:name})+' = '+len(S,D),last?role:guide);
+   if(n===d){step(label+'; '+label+' = '+X.label+'; '+mapping);return X;}
+   if(d>=3){
+    if(n>0)return fractionalPoint(S,X,sx,count,d,label,role,mapping+(explain?'; stejná polopřímka vzhledem ke středu':''));
+    // For a negative coefficient, get the entire positive fraction in a
+    // single projection, then transfer that distance once across S.
+    const P=fractionalPoint(S,X,sx,count,d,null,guide),l=arc(S,G.dist(S,P),target(X,S,n,d),len(S,P));
+    return meet(sx,l,label,q=>G.near(q,target(X,S,n,d),1e-6),finish,role);
+   }
+   if(d===2&&n===1)return halfUnit(S,X,sx,label,role,finish);
+   // Integers: transfer the whole original distance. Half-integers: use
+   // whole units first and only one additional half-unit, not repeated halves.
+   const half=d===2&&count%2===1?halfUnit(S,X,sx):null;
+   const whole=Math.floor(count/d),sign=Math.sign(n);
+   let previous=n>0&&whole?X:S,position=n>0&&whole?1:0;
+   while(position<whole){
+    position++;
+    const aim=target(X,S,sign*position,1),last=position===whole&&!half,name=last?label:freshPoint(),l=arc(previous,G.dist(S,X),aim,len(S,X));
+    previous=meet(sx,l,name,q=>G.near(q,aim,1e-6),last?finish:len(previous,{label:name})+' = '+len(S,X),last?role:guide);
+   }
+   if(half){
+    const aim=target(X,S,n,d),l=arc(previous,G.dist(S,half),aim,len(S,half));
+    return meet(sx,l,label,q=>G.near(q,aim,1e-6),finish,role);
    }
    return previous;
   }
   const mapPoint=(X,S,n,d,label=X.label+'′',role=image)=>group(label+'; H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,()=>scale(X,S,n,d,label,role));
+  // Once a vertex of a polygon is mapped, the corresponding next side is
+  // parallel to the original. Intersect it with the next vertex's carrier;
+  // no need to divide the centre-to-vertex distance again for every vertex.
+  function mapAdjacent(edge,X,knownImage,S,n,d){
+   const direction=G.sub(edge.b,edge.a),carrierDirection=G.sub(X,S);
+   if(Math.abs(G.cross(direction,carrierDirection))<1e-8)return scale(X,S,n,d);
+   const sx=baseRay(S,X,n,d),p=derived('parallel',edge,knownImage,fresh());
+   const aim=target(X,S,n,d),label=X.label+'′';
+   return meet(sx,p,label,q=>G.near(q,aim,1e-6),'H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,image);
+  }
   function mapLine(p,S,n,d,label=p.name+'′',grouped=true,role=guide){
    const run=()=>{const A=chooseOn(p,.37,'X'),X=scale(A,S,n,d,'X′',guide);return derived('parallel',p,X,label,false,role);};
    return grouped?group(label+'; H('+S.label+'; '+coef(n,d)+'): '+p.name+' → '+label,run):run();
@@ -167,6 +190,11 @@
    const A=knownP(-2.6,.7,'A'),S=center(),[n,d]=key==='point-enlarge'?[2,1]:key==='point-reduce'?[2,3]:[-3,2];
    scale(A,S,n,d,'A′',result,true);return;
   }
+  if(key==='point-preimage'){
+   const A1=knownP(-2.6,.7,'A′'),S=center();
+   step('H(S; −3/4): A → A′; κ⁻¹ = −4/3');
+   scale(A1,S,-4,3,'A',result,true);return;
+  }
   if(key==='fixed-point'){
    const S=P(0,0,'S',{...given,locusAnswer:true});addP(S);step('S′; S′ = S');return;
   }
@@ -188,18 +216,20 @@
    ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);return;
   }
   if(key==='triangle'){
-   const coords=h.polygonPoints||[[-3,-2],[-.5,-2],[0,0]];const A=P(...coords[0],'A'),B=P(...coords[1],'B');segment(A,B,given,'|AB| = 2,5 cm');const C=knownP(...coords[2],'C');segment(B,C);segment(A,C);
-   const X=scale(A,C,-1,2),Y=scale(B,C,-1,2);step('C′; C′ = C');outline([X,Y,C],result);return;
+   const coords=h.polygonPoints||[[-3,-2],[-.5,-2],[0,0]];const A=P(...coords[0],'A'),B=P(...coords[1],'B'),ab=segment(A,B,given,'|AB| = 2,5 cm');const C=knownP(...coords[2],'C');segment(B,C);segment(A,C);
+   const X=scale(A,C,-1,2),Y=mapAdjacent(ab,B,X,C,-1,2);step('C′; C′ = C');outline([X,Y,C],result);return;
   }
   if(key==='quadrilateral'){
    const a=h.polygonPoints?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABCD'[i])):[P(-3.2,-2.3,'A'),P(-.7,-2.3,'B'),P(-.6,-.9,'C'),P(-3.4,-.8,'D')];
-   segment(a[0],a[1],given,'|AB| = 2,5 cm');for(let i=2;i<a.length;i++){addP(a[i]);segment(a[i-1],a[i]);}segment(a.at(-1),a[0]);
-   const S=center();outline(a.map(X=>scale(X,S,3,2)),result);return;
+   const edges=[segment(a[0],a[1],given,'|AB| = 2,5 cm')];for(let i=2;i<a.length;i++){addP(a[i]);edges.push(segment(a[i-1],a[i]));}segment(a.at(-1),a[0]);
+   const S=center(),images=[scale(a[0],S,3,2)];for(let i=1;i<a.length;i++)images.push(mapAdjacent(edges[i-1],a[i],images[i-1],S,3,2));outline(images,result);return;
   }
   if(key==='circle'){
    const U=P(-2.5,-.4,'S_1'),k=drawCircle(U,1.5,'k'),S=center();
-   const a=.75,X=addP(point(G.radial(U,1.5,a),'A',{kind:'curveAngle',edge:k.key,t:a}),'A; A ∈ k');
-   const V=scale(U,S,-2,3,'S_1′'),Y=scale(X,S,-2,3,'A′',guide);drawCircle(V,G.dist(V,Y),'k′',result,Y);return;
+   const V=scale(U,S,-2,3,'S_1′',image);
+   // A circle is specified by its centre and radius; the given numerical
+   // radius scales directly, so a second arbitrary image point is redundant.
+   drawCircle(V,1,'k′',result,null,'1,5 cm · 2/3 = 1 cm');return;
   }
   if(key==='find-center'){
    const A=P(-2.4,-1.5,'A'),B=P(-.6,-2.6,'B'),X=P(3.6,2.25,'A′'),Y=P(.9,3.9,'B′');
@@ -273,5 +303,5 @@
   }
   throw Error('Neznámá úloha stejnolehlosti '+key);
  }
- return {catalogue,build,seed};
+ return {catalogue,build,seed,legacy};
 });

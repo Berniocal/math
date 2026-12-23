@@ -46,19 +46,20 @@ test('stejnolehlost catalogue is ordered, native, chronological, serializable an
   assert.ok(sketch.points.some(x=>x[4]===true),p.id);
  }
 });
-test('all elementary images preserve signed scale and actual equal-radius compass intersections',()=>{
- for(const [key,names,n,d] of [['point-enlarge',['A'],2,1],['point-reduce',['A'],2,3],['point-negative',['A'],-3,2],['segment',['A','B'],3,2],['ray',['A','B'],2,3],['angle',['A','V','B'],-2,1],['triangle',['A','B'],-1,2],['quadrilateral',['A','B','C','D'],3,2],['circle',['S_1','A'],-2,3],['line',['X'],-1,2]]){
+test('all elementary images preserve signed scale using compass intersections or direct parallels',()=>{
+ for(const [key,names,n,d] of [['point-enlarge',['A'],2,1],['point-reduce',['A'],2,3],['point-negative',['A'],-3,2],['segment',['A','B'],3,2],['ray',['A','B'],2,3],['angle',['A','V','B'],-2,1],['triangle',['A','B'],-1,2],['quadrilateral',['A','B','C','D'],3,2],['circle',['S_1'],-2,3],['line',['X'],-1,2]]){
   const {scene}=solve(key),S=by(scene,key==='triangle'?'C':'S');
   for(const name of names){
    const X=by(scene,name+'′');scaled(S,by(scene,name),X,n,d);
    assert.equal(X.dep.kind,'intersection');
-   assert.ok(scene.objects.some(o=>o.id===X.dep.b&&o.type==='arc'));
+   assert.ok(scene.objects.some(o=>o.id===X.dep.b&&['arc','parallel'].includes(o.type)));
   }
-  if(key==='circle'){same(curve(scene,obj(scene,'k')).r,1.5);same(curve(scene,obj(scene,'k′')).r,1);}
+  if(key==='circle'){same(curve(scene,obj(scene,'k')).r,1.5);same(curve(scene,obj(scene,'k′')).r,1);assert.equal(by(scene,'A'),undefined);assert.equal(by(scene,'A′'),undefined);}
   if(key==='line'){onLine(scene,by(scene,'X'),'p');onLine(scene,by(scene,'X′'),'p′');}
   if(key==='angle')same(N.angle(by(scene,'A'),by(scene,'V'),by(scene,'B')),N.angle(by(scene,'A′'),by(scene,'V′'),by(scene,'B′')));
  }
- const fixed=solve('fixed-point');assert.equal(fixed.scene.points.length,1);
+ const fourth=R.catalogue[3];assert.equal(fourth.key,'point-preimage');assert.ok(!R.catalogue.some(p=>p.key==='fixed-point'));const q=solve(fourth.key).scene;scaled(by(q,'S'),by(q,'A'),by(q,'A′'),-3,4);
+ const fixed=B.build(B.find('hom-fixed-point'),{points:[],objects:[]},1);assert.equal(fixed.scene.points.length,1);
  const b=solve('find-center');for(const name of ['A','B'])scaled(by(b.scene,'S'),by(b.scene,name),by(b.scene,name+'′'),-3,2);
  const c=solve('find-coefficient');scaled(by(c.scene,'S'),by(c.scene,'A'),by(c.scene,'A′'),-3,2);
 });
@@ -119,8 +120,8 @@ test('integer enlargement and negative integers use successive compass arcs, not
  }
  assert.equal(a.objects.filter(o=>o.type==='parallel').length,0);
 });
-test('half-unit is constructed by compass arcs and a midpoint tick then reused in the image transfer',()=>{
- for(const [key,names,k] of [['point-negative',['A'],-3],['segment',['A','B'],3],['line',['X'],-1],['triangle',['A','B'],-1],['quadrilateral',['A','B','C','D'],3]]){
+test('half-integers use a midpoint, a whole distance when necessary, and one half transfer',()=>{
+ for(const [key,names,k] of [['point-negative',['A'],-3],['segment',['A','B'],3],['line',['X'],-1],['triangle',['A'],-1],['quadrilateral',['A'],3]]){
   const b=solve(key),s=b.scene,S=by(s,key==='triangle'?'C':'S');
   for(const name of names){
    const X=by(s,name),Y=by(s,name+'′'),M=by(s,G.midpointLabel(S.label,X.label));
@@ -128,22 +129,33 @@ test('half-unit is constructed by compass arcs and a midpoint tick then reused i
    const midpointArcs=M.rulerGuide.arcs.map(id=>s.objects.find(o=>o.id===id));
    assert.deepEqual(new Set(midpointArcs.map(o=>o.center)),new Set([S.id,X.id]));
    same(curve(s,midpointArcs[0]).r,curve(s,midpointArcs[1]).r);
-   let Y0=Y;
-   for(let j=0;j<(k>0?1:Math.abs(k));j++){
-    const a=s.objects.find(o=>o.id===Y0.dep.b);same(curve(s,a).r,G.dist(S,M));
-    Y0=s.points.find(q=>q.id===a.center);
-   }
-   assert.equal(Y0.id,k>0?X.id:S.id);
+   const a=s.objects.find(o=>o.id===Y.dep.b);same(curve(s,a).r,G.dist(S,M));
+   const before=s.points.find(q=>q.id===a.center);
+   if(k===-3){const whole=s.objects.find(o=>o.id===before.dep.b);assert.equal(whole.center,S.id);same(curve(s,whole).r,G.dist(S,X));}
+   else assert.equal(before.id,k>0?X.id:S.id);
   }
-  assert.equal(s.objects.filter(o=>o.type==='parallel').length,key==='line'?1:0);
   assert.ok(b.construction.steps.some(step=>step.patch.p.some(p=>p.rulerGuide?.arcs?.length===2)));
  }
+ assert.equal(solve('point-negative').scene.objects.filter(o=>o.type==='arc').length,4);
+ assert.equal(solve('triangle').scene.objects.filter(o=>o.type==='arc').length,3);
+ assert.equal(solve('quadrilateral').scene.objects.filter(o=>o.type==='arc').length,3);
+ for(const [key,labels] of [['triangle',['B']],['quadrilateral',['B','C','D']]]){
+  const s=solve(key).scene;for(const label of labels){const Y=by(s,label+'′');assert.equal(s.objects.find(o=>o.id===Y.dep.b).type,'parallel');}
+ }
 });
-test('thirds are built on an auxiliary ray with two repeated compass transfers and only one projection per point',()=>{
- const b=solve('point-reduce'),s=b.scene,S=by(s,'S'),A=by(s,'A'),A1=by(s,'A′'),arcs=s.objects.filter(o=>o.type==='arc');
- assert.equal(arcs.length,3);assert.equal(s.objects.filter(o=>o.type==='parallel').length,1);
- const finalArc=s.objects.find(o=>o.id===A1.dep.b),D=s.points.find(q=>q.id===finalArc.center);
- same(G.dist(S,D),G.dist(S,A)/3);same(curve(s,finalArc).r,G.dist(S,D));
- assert.equal(s.objects.find(o=>o.id===D.dep.b).type,'parallel');
+test('2/3 is projected directly from U2, with no intermediate third or redundant transfer',()=>{
+ const s=solve('point-reduce').scene,S=by(s,'S'),A=by(s,'A'),A1=by(s,'A′'),arcs=s.objects.filter(o=>o.type==='arc');
+ assert.equal(arcs.length,2);assert.equal(s.objects.filter(o=>o.type==='parallel').length,1);
+ const p=s.objects.find(o=>o.id===A1.dep.b),U2=by(s,'U_2'),U3=by(s,'U_3'),join=s.objects.find(o=>o.id===p.base);
+ assert.equal(p.type,'parallel');assert.equal(p.through,U2.id);assert.equal(join.a,U3.id);assert.equal(join.b,A.id);scaled(S,A,A1,2,3);
  same(curve(s,arcs[0]).r,curve(s,arcs[1]).r);
+ assert.ok(!s.points.some(q=>q.label&&q.id!==S.id&&G.near(q,G.add(S,G.mul(G.sub(A,S),1/3)))));
+ // The same efficient direct projection applies to both endpoints of a ray
+ // and the inverse image in the advanced two-lines problem.
+ const ray=solve('ray').scene;assert.equal(ray.objects.filter(o=>o.type==='arc').length,4);
+ for(const label of ['A′','B′'])assert.equal(ray.objects.find(o=>o.id===by(ray,label).dep.b).type,'parallel');
+ const fourth=solve('point-preimage').scene,X=by(fourth,'A');
+ const transfer=fourth.objects.find(o=>o.id===X.dep.b),projection=fourth.objects.find(o=>o.type==='parallel');
+ assert.equal(transfer.type,'arc');assert.equal(transfer.center,by(fourth,'S').id);assert.equal(projection.through,by(fourth,'U_4').id);
+ assert.equal(fourth.objects.find(o=>o.id===projection.base).a,by(fourth,'U_3').id);scaled(by(fourth,'S'),X,by(fourth,'A′'),-3,4);
 });
