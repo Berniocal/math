@@ -121,3 +121,36 @@ test('harder shapes distribute real reduced fractions across individual members'
  for(let i=0;i<40;i++){const o=eq.transform('x+3=7','harder',r,{min:1,max:10},outputs.map(v=>v.calc));if(o){outputs.push(o);verify('x+3=7',o,points);shapeCheck(o.calc);}}
  assert(outputs.some(o=>o.kind==='rewriteFractions'&&(/\)\)=/.test(o.calc)||/=\(\(/.test(o.calc))),JSON.stringify(outputs));
 });
+
+test('repeated denominators become genuinely different reduced fractions, not cosmetic extensions',()=>{
+ const raw='2*x+((y-6)/(7))=((3*x^2+12*x)/(7))-3';
+ const first='-((11*x+11)/(10))=-x-((y)/(10))-((4)/(5))';
+ function denominators(raw){
+  const ds=[];
+  function walk(n){if(n.type==='unary')return walk(n.arg);if(n.type!=='binary')return;
+   if(n.op==='/'){
+    const d=ind.value(n.right,{},{});assert(d>1&&Number.isInteger(d),raw);
+    ds.push(d);
+    // Evaluate the integer numerator at multiple integer points: a common
+    // divisor of every coefficient would divide every value as well.
+    const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a;};
+    const values=[...Array(5)].flatMap((_,x)=>[...Array(5)].map((_,y)=>ind.value(n.left,{x,y,z:1},{})));
+    assert.equal(values.reduce((g,n)=>gcd(g,n),d),1,'reducible: '+raw);
+   }
+   walk(n.left);walk(n.right);
+  }
+  rows(raw).forEach(walk);return ds;
+ }
+ const outputs=[];
+ for(const mode of ['same','harder'])for(let i=0;i<12;i++){
+  const out=eq.transform(raw,mode,rng(7231+i*897),{min:1,max:20},outputs);assert(out,mode);
+  verify(raw,out,points);shapeCheck(out.calc);independentBounds(out.calc,1,20);
+  const ds=denominators(out.calc);assert(ds.length>=2,out.calc);assert.equal(new Set(ds).size,ds.length,out.calc);outputs.push(out.calc);
+ }
+ const before=first+'\n'+raw;
+ for(const mode of ['same','harder']){
+  let cur=before;
+  for(let n=0;n<(mode==='same'?2:1);n++){const out=eq.transform(cur,mode,rng(7821+n*11),{min:1,max:20});assert(out);verify(cur,out,points);const changed=out.calc.split('\n')[out.row],ds=denominators(changed);assert(ds.length>=2&&new Set(ds).size===ds.length,changed);cur=out.calc;}
+  if(mode==='same')for(const row of cur.split('\n')){const ds=denominators(row);assert.equal(new Set(ds).size,ds.length,row);}
+ }
+});

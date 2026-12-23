@@ -14,3 +14,5 @@
 **Kopírování do Wordu:** obě tlačítka kopírují editovatelnou Presentation MathML rovnici do textové i HTML schránky, nikoli LaTeX ani obrázek. V desktopovém Wordu pro Microsoft 365 stačí běžné Ctrl+V; viz [dokumentace importu MathML](https://learn.microsoft.com/en-us/office/math/mathml#clipboard-support). Starší/nekompatibilní verze Wordu mohou vyžadovat Vložit jinak jako neformátovaný text.
 
 - Výsledky soustav se zapisují jako uspořádané dvojice nebo trojice v hranatých závorkách se středníky, např. `K = {[2; 3]}`.
+
+- U rovnic s opakujícími se jmenovateli se při jiném nebo těžším tvaru přednostně hledají skutečně různé, již zkrácené jmenovatele: odstraní se původní jmenovatele, obě strany se vhodně vydělí a jednotlivé členy zkrátí. Není to pouhé rozšíření zlomku. Rozsah koeficientů a řešení zůstávají zachovány.
