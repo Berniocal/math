@@ -48,3 +48,16 @@ test('all families independently solved across thousands of variants and all app
 test('invalid roots are rejected without generating false exercises',()=>{assert.throws(()=>lib.create('lin-add',['1/0']));assert.throws(()=>lib.create('quad-full',['1','-1']));assert.throws(()=>lib.create('sm-parabola',['1','2','1','3']));assert.throws(()=>lib.create('sl-add',['1/2','2']));});
 
 test('new single-fraction and bracket patterns keep their requested structure and exact roots',()=>{for(const id of ['lin-fraction-bracket','lin-frac-plus-bracket']){const p=lib.create(id,['-5/2'],rng(22));assert.equal((p.calc.match(/\//g)||[]).length,1);assert.match(p.calc,/\d+\*\(x[+-]\d+\)/);check(p);}});
+
+test('all system answers use square brackets and semicolons, including final explicit tuples',()=>{
+ for(const p of lib.catalogue.filter(p=>['linearSystems','mixedSystems'].includes(p.chapter))){
+  const task=lib.create(p.id,p.defaults,rng(15));
+  const answer=lib.answerTex(task);
+  assert.equal(answer,'K=\\left\\{'+task.solutions.map(row=>'['+row.map(lib.rootText).join(';\\,')+']').join(';\\,')+'\\right\\}',p.id);
+  for(const step of task.steps.filter(s=>/uspořádané dvojice|výslednou trojici/.test(s.text))){
+   assert.match(step.tex,/\[x(?:_1)?;/,p.id);
+   assert.doesNotMatch(step.tex,/\(x(?:_1)?;/,p.id);
+  }
+ }
+ assert.equal(lib.answerTex({solutions:[[lib.parse('2')]]}),'K=\\left\\{2\\right\\}');
+});

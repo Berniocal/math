@@ -231,18 +231,18 @@
  add('sl-three','linearSystems','3 · Tři neznámé','Soustava tří lineárních rovnic',['x','y','z'],['1','-2','3'],(rr,rng)=>{
   const [x,y,z]=ints(rr),a=small(rng),b=small(rng),m=x+y+z,n=x-y+z,p=a*y+b*z;
   const calc=system(eq(xyz(1,1,1),m),eq(xyz(1,-1,1),n),eq(xyz(0,a,b),p));
-  return sysres(calc,[s('Od první rovnice odečteme druhou.',eq('2*y',m-n)),s('Určíme y.','y='+y),s('Dosadíme do třetí rovnice.',eq(lin(b,0,'z'),p-a*y)),s('Určíme z.','z='+z),s('Dosadíme y a z do první rovnice.',eq('x',m-y-z)),t('Zapíšeme výslednou trojici.','x='+x+',\\quad y='+y+',\\quad z='+z)],[[rat(x),rat(y),rat(z)]]);
+  return sysres(calc,[s('Od první rovnice odečteme druhou.',eq('2*y',m-n)),s('Určíme y.','y='+y),s('Dosadíme do třetí rovnice.',eq(lin(b,0,'z'),p-a*y)),s('Určíme z.','z='+z),s('Dosadíme y a z do první rovnice.',eq('x',m-y-z)),t('Zapíšeme výslednou trojici.','[x;y;z]=['+x+';'+y+';'+z+']')],[[rat(x),rat(y),rat(z)]]);
  });
  add('sl-three-full','linearSystems','3 · Tři neznámé','Tři rovnice se všemi třemi neznámými',['x','y','z'],['-2','3','1'],(rr,rng)=>{
   const [x,y,z]=ints(rr),a=small(rng),b=small(rng),m=x+y+z,n=a*x+y+z,p=x+b*y+z;
-  return sysres(system(eq(xyz(1,1,1),m),eq(xyz(a,1,1),n),eq(xyz(1,b,1),p)),[s('Od druhé rovnice odečteme první.',eq(lin(a-1,0),n-m)),s('Od třetí rovnice odečteme první.',eq(lin(b-1,0,'y'),p-m)),s('Vyjádříme x.','x='+x),s('Vyjádříme y.','y='+y),s('Dosadíme do první rovnice.',eq('z',m-x-y)),t('Zapíšeme výslednou trojici.','x='+x+',\\quad y='+y+',\\quad z='+z)],[[rat(x),rat(y),rat(z)]]);
+  return sysres(system(eq(xyz(1,1,1),m),eq(xyz(a,1,1),n),eq(xyz(1,b,1),p)),[s('Od druhé rovnice odečteme první.',eq(lin(a-1,0),n-m)),s('Od třetí rovnice odečteme první.',eq(lin(b-1,0,'y'),p-m)),s('Vyjádříme x.','x='+x),s('Vyjádříme y.','y='+y),s('Dosadíme do první rovnice.',eq('z',m-x-y)),t('Zapíšeme výslednou trojici.','[x;y;z]=['+x+';'+y+';'+z+']')],[[rat(x),rat(y),rat(z)]]);
  });
  function parabolaSystem(rr,rng,swap){
   const [x1,y1,x2,y2]=ints(rr),u1=swap?y1:x1,u2=swap?y2:x2,v1=swap?x1:y1,v2=swap?x2:y2;requireDifferent(u1,u2);
   const u=swap?'y':'x',v=swap?'x':'y';let A=-(v2-v1),B=u2-u1,C=A*u1+B*v1;const g=gcd(gcd(A,B),C);A/=g;B/=g;C/=g;if(B<0){A=-A;B=-B;C=-C}
   const k=choose(rng,1,3),S=u1+u2,P=u1*u2,bl=terms([[A,u],[B,v]]),left=terms([[B,v]]),right=quad(k,-k*S-A,C+k*P,u);
   const calc=system(eq(bl,C),eq(left,right)),step1=eq(left,lin(-A,C,u)),step2=eq(lin(-A,C,u),right),step3=eq(quad(k,-k*S,k*P,u),0);
-  return sysres(calc,[s('Z lineární rovnice vyjádříme člen s druhou neznámou.',step1),s('Dosadíme jej do kvadratické rovnice.',step2),s('Převedeme všechny členy na jednu stranu.',step3),s('Rozložíme na součin.',eq(product(rat(u1),rat(u2),u),0)),t('Získáme kořeny.',u+'_1='+u1+',\\quad '+u+'_2='+u2),t('Dosadíme do lineární rovnice.',v+'_1=\\frac{'+C+'-('+A+')\\cdot('+u1+')}{'+B+'}='+v1+',\\quad '+v+'_2=\\frac{'+C+'-('+A+')\\cdot('+u2+')}{'+B+'}='+v2),t('Obě uspořádané dvojice splňují obě rovnice.','(x_1;y_1)=('+x1+';'+y1+'),\\quad (x_2;y_2)=('+x2+';'+y2+')')],[valpair(x1,y1),valpair(x2,y2)]);
+  return sysres(calc,[s('Z lineární rovnice vyjádříme člen s druhou neznámou.',step1),s('Dosadíme jej do kvadratické rovnice.',step2),s('Převedeme všechny členy na jednu stranu.',step3),s('Rozložíme na součin.',eq(product(rat(u1),rat(u2),u),0)),t('Získáme kořeny.',u+'_1='+u1+',\\quad '+u+'_2='+u2),t('Dosadíme do lineární rovnice.',v+'_1=\\frac{'+C+'-('+A+')\\cdot('+u1+')}{'+B+'}='+v1+',\\quad '+v+'_2=\\frac{'+C+'-('+A+')\\cdot('+u2+')}{'+B+'}='+v2),t('Obě uspořádané dvojice splňují obě rovnice.','[x_1;y_1]=['+x1+';'+y1+'],\\quad [x_2;y_2]=['+x2+';'+y2+']')],[valpair(x1,y1),valpair(x2,y2)]);
  }
  add('sm-parabola','mixedSystems','1 · Dosazovací metoda','Přímka a parabola – kvadratický člen x²',['x₁','y₁','x₂','y₂'],['-2','1','3','6'],(r,rng)=>parabolaSystem(r,rng,false));
  add('sm-parabola-y','mixedSystems','1 · Dosazovací metoda','Přímka a parabola – kvadratický člen y²',['x₁','y₁','x₂','y₂'],['2','-1','-2','3'],(r,rng)=>parabolaSystem(r,rng,true));
@@ -289,7 +289,7 @@
  function answerTex(task){
   const xs=task.solutions;if(!xs.length)return 'K=\\varnothing';
   if(xs[0].length===1)return 'K=\\left\\{'+xs.map(x=>texRat(x[0])).join(';\\,')+'\\right\\}';
-  return 'K=\\left\\{'+xs.map(x=>'('+x.map(texRat).join(';\\,')+')').join(';\\,')+'\\right\\}';
+  return 'K=\\left\\{'+xs.map(x=>'['+x.map(texRat).join(';\\,')+']').join(';\\,')+'\\right\\}';
  }
  return {chapters,catalogue:publicList,create,answerTex,rootText:num,rootValue:value,parse};
 });
