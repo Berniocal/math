@@ -41,7 +41,7 @@ test('exact equivalent transformations preserve residual and domain even at pole
 });
 test('all catalogue families checked under strict coefficient ranges; unsatisfiable ranges never give invalid output',()=>{
  const random=rng(1135);let count=0;const ranges=[[1,5],[2,10],[1,20],[3,12]];
- for(const spec of lib.catalogue)for(let i=0;i<3;i++){const task=lib.create(spec.id,spec.defaults,random);for(const mode of modes){const [min,max]=ranges[(i+spec.id.length)%ranges.length];const out=eq.transform(task.calc,mode,random,{minCoeff:min,maxCoeff:max});if(!out)continue;verify(task.calc,out,points);independentBounds(out.calc,min,max);if(!task.calc.includes('\n'))shapeCheck(out.calc);count++;}}
+ for(const spec of lib.catalogue.filter(p=>!['inequalities','inequalitySystems'].includes(p.chapter)))for(let i=0;i<3;i++){const task=lib.create(spec.id,spec.defaults,random);for(const mode of modes){const [min,max]=ranges[(i+spec.id.length)%ranges.length];const out=eq.transform(task.calc,mode,random,{minCoeff:min,maxCoeff:max});if(!out)continue;verify(task.calc,out,points);independentBounds(out.calc,min,max);if(!task.calc.includes('\n'))shapeCheck(out.calc);count++;}}
  assert(count>=150,count);console.log(count+' bounded equivalent catalogue variants checked independently');
  assert.equal(eq.respectsLimits('x=2',{min:2,max:5}),false);assert.equal(eq.respectsLimits('2*x^2=4',{min:2,max:4}),true);
  assert.equal(eq.respectsLimits('2*x=8',{min:2,max:4}),false);assert.equal(eq.respectsLimits('((2*x)/(5))=4',{min:1,max:4}),false);
@@ -152,5 +152,22 @@ test('repeated denominators become genuinely different reduced fractions, not co
   let cur=before;
   for(let n=0;n<(mode==='same'?2:1);n++){const out=eq.transform(cur,mode,rng(7821+n*11),{min:1,max:20});assert(out);verify(cur,out,points);const changed=out.calc.split('\n')[out.row],ds=denominators(changed);assert(ds.length>=2&&new Set(ds).size===ds.length,changed);cur=out.calc;}
   if(mode==='same')for(const row of cur.split('\n')){const ds=denominators(row);assert.equal(new Set(ds).size,ds.length,row);}
+ }
+});
+
+test('exact interval arithmetic for arbitrary linear inequalities in editor',()=>{
+ const R=(p,q=1)=>({p,q});
+ for(const [raw,want] of [
+  ['-2*x>=-3',{a:null,b:R(3,2),lc:false,rc:true}],
+  ['2*x>4\n3*x<=6',null],
+  ['2*x>=4\n3*x<=6',{a:R(2),b:R(2),lc:true,rc:true}],
+  ['x<5\nx>=-3',{a:R(-3),b:R(5),lc:true,rc:false}],
+  ['x+2<x+3',{a:null,b:null,lc:false,rc:false}],
+  ['2*x+2>2*x+3',null],
+  ['x^2+2*x>x^2+1',{a:R(1,2),b:null,lc:false,rc:false}]
+ ])assert.deepEqual(eq.linearInequalityInfo(raw)?.interval,want,raw);
+ for(const raw of ['x^2>4','1/x>0','x+y>0','x>1\nx=2'])assert.equal(eq.linearInequalityInfo(raw),null,raw);
+ for(const meta of lib.catalogue.filter(p=>p.chapter==='inequalities'||p.chapter==='inequalitySystems')){
+  for(let i=0;i<15;i++){const task=lib.create(meta.id,meta.defaults,rng(i+10)),info=eq.linearInequalityInfo(task.calc);assert(info,task.calc);assert.deepEqual(info.interval,task.interval,task.calc);assert.deepEqual(info.rows.filter(r=>r.boundary).map(r=>r.boundary),task.boundaries,task.calc);}
  }
 });

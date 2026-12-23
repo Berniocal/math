@@ -35,3 +35,5 @@
 .eq-ex-step-formula{overflow-x:auto;font-size:1.08rem}
 .eq-ex-answer{padding:10px;margin-top:12px;background:#edf8ef;border:1px solid #cbe8cf;border-radius:11px;color:#254f31;overflow-x:auto}
 @media(max-width:600px){#equationExercises{width:calc(100% - 12px);max-height:94dvh}.eq-ex-header,.eq-ex-content{padding:10px 12px}.eq-ex-choice{grid-template-columns:1fr;gap:4px}.eq-ex-tab,.eq-ex-button{padding:9px 10px;font-size:14px}}
+
+.eq-ex-numberline{padding:10px 12px;margin:12px 0;background:#f8fafc;border:1px solid #e4ecf7;border-radius:12px}.eq-ex-numberline h4{font-size:.92rem;margin:0 0 6px}.eq-ex-numberline svg{display:block;width:100%;max-width:620px;margin:auto;height:auto}

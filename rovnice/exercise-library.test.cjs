@@ -36,9 +36,9 @@ function check(task){
  assert.ok(task.steps.length>=1);
 }
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
-test('50 families, all four ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,50);assert.deepEqual(lib.chapters.map(c=>c[0]),['linear','linearSystems','quadratic','mixedSystems']);assert.deepEqual(lib.chapters.map(([c])=>lib.catalogue.filter(p=>p.chapter===c).length),[17,10,15,8]);assert.equal(new Set(lib.catalogue.map(p=>p.id)).size,50);for(const p of lib.catalogue)check(lib.create(p.id,p.defaults,rng(15)));});
+test('83 families, all six ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,83);assert.deepEqual(lib.chapters.map(c=>c[0]),['linear','linearSystems','quadratic','mixedSystems','inequalities','inequalitySystems']);assert.deepEqual(lib.chapters.map(([c])=>lib.catalogue.filter(p=>p.chapter===c).length),[17,10,15,8,19,14]);assert.equal(new Set(lib.catalogue.map(p=>p.id)).size,83);for(const p of lib.catalogue.filter(p=>!['inequalities','inequalitySystems'].includes(p.chapter)))check(lib.create(p.id,p.defaults,rng(15)));});
 test('all families independently solved across thousands of variants and all applicable equivalent steps',()=>{
- let total=0;for(let j=0;j<lib.catalogue.length;j++){const p=lib.catalogue[j],r=rng(j+1);let ok=0;
+ let total=0;for(let j=0;j<lib.catalogue.length;j++){const p=lib.catalogue[j],r=rng(j+1);if(['inequalities','inequalitySystems'].includes(p.chapter))continue;let ok=0;
  for(let i=0;i<150;i++){let vals=p.labels.map((_,k)=>{let n=Math.floor(r()*17)-8;return k%2===0&&i%4===0&&p.chapter!=='linearSystems'&&p.chapter!=='mixedSystems'?n+'/2':String(n)});
  let x;try{x=lib.create(p.id,vals,r)}catch(e){if(!/nenulov|Nenulov|nulov|různé hodnoty|úplné kvadratické/.test(e.message))throw e;continue;}
  check(x);ok++;total++;}
@@ -60,4 +60,28 @@ test('all system answers use square brackets and semicolons, including final exp
   }
  }
  assert.equal(lib.answerTex({solutions:[[lib.parse('2')]]}),'K=\\left\\{2\\right\\}');
+});
+
+test('all linear inequality families, each symbolic step and exact interval endpoints',()=>{
+ function relation(line){const m=line.match(/^(.*?)(<=|>=|<|>)(.*)$/);assert(m,line);const f=fn(m[1]+'='+m[3]);const b=f([0]),a=f([1])-b;for(const x of [-10,-2,2,10])assert(close(f([x]),a*x+b),'not linear: '+line);return {a,b,op:m[2]};}
+ const holds=(r,x)=>{const v=r.a*x+r.b;return r.op==='<'?v< -1e-8:r.op==='>'?v>1e-8:r.op==='<='?v<=1e-8:v>=-1e-8;};
+ const inside=(i,x)=>!!i&&(!i.a||x>lib.rootValue(i.a)+1e-8||i.lc&&close(x,lib.rootValue(i.a)))&&(!i.b||x<lib.rootValue(i.b)-1e-8||i.rc&&close(x,lib.rootValue(i.b)));
+ let verified=0;
+ for(const meta of lib.catalogue.filter(p=>p.chapter==='inequalities'||p.chapter==='inequalitySystems')){
+  let count=0;const r=rng(meta.id.length*100);
+  for(let trial=0;trial<120;trial++){
+   let vals=trial===0?meta.defaults:meta.labels.map(()=>{const n=Math.floor(r()*17)-8;return trial%3===0?n+'/2':String(n)});
+   let task;try{task=lib.create(meta.id,vals,r);}catch(e){if(trial===0)throw e;assert.match(e.message,/Dolní mez|Nevhodný koeficient/);continue;}
+   const source=task.calc.split('\n').map(relation);
+   const roots=source.filter(r=>Math.abs(r.a)>1e-8).map(r=>-r.b/r.a);
+   const points=[-100,-20,-10,-1,0,1,10,20,100,...roots,...roots.flatMap(x=>[x-.01,x+.01])];
+   assert.equal(task.individualIntervals.length,source.length);
+   for(const x of points){assert.equal(inside(task.interval,x),source.every(r=>holds(r,x)),task.id+' '+task.calc+' x='+x);task.individualIntervals.forEach((v,i)=>assert.equal(inside(v,x),holds(source[i],x),task.id+' individual '+i));}
+   let j=0;
+   for(const step of task.steps){if(!step.calc)continue;const match=step.text.match(/^(\d+)\. nerovnice$/);if(match)j=Number(match[1])-1;const next=relation(step.calc);for(const x of points)assert.equal(holds(next,x),holds(source[j],x),task.id+' '+step.text+' '+step.calc+' vs '+task.calc+' x='+x);}
+   assert.match(lib.answerTex(task),/^K=/);count++;verified++;
+  }
+  assert(count>30,meta.id+' '+count);
+ }
+ console.log(verified+' inequality and intersection variants independently verified');
 });

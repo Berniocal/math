@@ -2,7 +2,7 @@
    požadovaných kořenů, nikoli odhadnuté z náhodné rovnice. */
 ((host,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else host.EquationExerciseLibrary=api;})(globalThis,()=>{
  'use strict';
- const chapters=[['linear','Lineární rovnice'],['linearSystems','Soustavy lineárních rovnic'],['quadratic','Kvadratické rovnice'],['mixedSystems','Soustavy lineární a kvadratické rovnice']];
+ const chapters=[['linear','Lineární rovnice'],['linearSystems','Soustavy lineárních rovnic'],['quadratic','Kvadratické rovnice'],['mixedSystems','Soustavy lineární a kvadratické rovnice'],['inequalities','Lineární nerovnice'],['inequalitySystems','Soustavy lineárních nerovnic']];
  const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1;};
  const rat=(p,q=1)=>{if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q)||q===0)throw Error('Zadej platný zlomek.');if(q<0){p=-p;q=-q;}const g=gcd(p,q);return {p:p/g,q:q/g};};
  const parse=(input)=>{
@@ -276,6 +276,160 @@
   const calc=system(eq('y',lin(m,b)),eq(terms([[k,'x*y'],[L,'x^2'],[E,'x'],[F,'']]),0));
   return sysres(calc,[s('Dosadíme vyjádření y z první rovnice do druhé.',eq(k+'*x*('+lin(m,b)+')'+plus(L)+'*x^2'+plus(E)+'*x'+plus(F),0)),s('Roznásobíme a sečteme stejné členy.',eq(quad(a,-a*(r+u),a*r*u),0)),s('Vydělíme nenulovým koeficientem a rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny.','x_1='+r+',\\quad x_2='+u),t('Dosadíme kořeny do lineární rovnice.','y_1='+m+'\\cdot('+r+')'+plus(b)+'='+(m*r+b)+',\\quad y_2='+m+'\\cdot('+u+')'+plus(b)+'='+(m*u+b))],[valpair(r,m*r+b),valpair(u,m*u+b)].filter((v,i)=>i===0||r!==u));
  });
+ // Exact rational interval arithmetic, with null standing for an infinite endpoint.
+ const cmpRat=(a,b)=>Math.sign(a.p*b.q-b.p*a.q);
+ const flipOp=op=>({'<':'>','>':'<','<=':'>=','>=':'<='})[op];
+ const rel=(left,op,right)=>left+op+right;
+ const ops=['<','<=','>','>='];
+ const chooseOp=rng=>ops[choose(rng,0,3)];
+ const closedOp=op=>op.length===2;
+ function halfline(r,op){return op.startsWith('<')?{a:null,b:r,lc:false,rc:closedOp(op)}:{a:r,b:null,lc:closedOp(op),rc:false};}
+ const fullInterval=()=>({a:null,b:null,lc:false,rc:false});
+ function intersect(a,b){
+  if(!a||!b)return null;
+  let l=a.a,lc=a.lc,r=a.b,rc=a.rc;
+  if(b.a){const c=l?cmpRat(b.a,l):1;if(c>0){l=b.a;lc=b.lc;}else if(c===0)lc=lc&&b.lc;}
+  if(b.b){const c=r?cmpRat(b.b,r):-1;if(c<0){r=b.b;rc=b.rc;}else if(c===0)rc=rc&&b.rc;}
+  if(l&&r){const c=cmpRat(l,r);if(c>0||c===0&&!(lc&&rc))return null;}
+  return {a:l,b:r,lc,rc};
+ }
+ function intervalTex(i){
+  if(!i)return '\\varnothing';
+  if(!i.a&&!i.b)return '\\mathbb{R}';
+  if(i.a&&i.b&&cmpRat(i.a,i.b)===0)return '\\left\\{'+texRat(i.a)+'\\right\\}';
+  return (i.a&&i.lc?'\\langle ':'(')+(i.a?texRat(i.a):'-\\infty')+';\\,'+(i.b?texRat(i.b):'\\infty')+(i.b&&i.rc?'\\rangle':')');
+ }
+ // The signs of all steps are derived from the exact nonzero multiplier.
+ function ineqFinished(r,op,A,pre,calc,skipTransfer=false){
+  if(!A||A*r.p%r.q!==0)throw Error('Neplatná konstrukce nerovnice.');
+  const rawOp=A<0?flipOp(op):op,N=A*r.p/r.q;
+  const steps=[...pre];
+  if(!skipTransfer)steps.push(s('Členy s neznámou převedeme nalevo, čísla napravo.',rel(lin(A,0),rawOp,N)));
+  if(A!==1)steps.push(s(A<0?'Vydělíme záporným číslem '+A+' a obrátíme znaménko nerovnosti.':'Vydělíme kladným číslem '+A+'.',rel('x',op,num(r))));
+  else if(!steps.length||steps.at(-1).calc!==rel('x',op,num(r)))steps.push(s('Vyjádříme neznámou.',rel('x',op,num(r))));
+  return {calc,steps,interval:halfline(r,op),boundary:r};
+ }
+ const addRat=(left,r)=>!r.p?left:left+(r.p<0?'-':'+')+num(rat(Math.abs(r.p),r.q));
+ function singleIneq(kind,r,op,rng){
+  const n=()=>choose(rng,1,4),c=()=>signed(rng);
+  let A,N,o,calc,pre=[],left,right;
+  const init=a=>{A=a;N=A*r.p/r.q;o=A<0?flipOp(op):op;};
+  const I=(l,r)=>rel(l,o,r);
+  if(kind==='add'){
+   const b=c();calc=rel(lin(1,b),op,num(rat(r.p+b*r.q,r.q)));
+   return {calc,steps:[s('Odečteme konstantu od obou stran.',rel('x',op,num(r)))],interval:halfline(r,op),boundary:r};
+  }
+  if(kind==='positive'||kind==='negative'){
+   init((kind==='negative'?-1:1)*r.q*(n()+1));calc=I(lin(A,0),N);
+   return ineqFinished(r,op,A,pre,calc,true);
+  }
+  if(kind==='basic'||kind==='basicNeg'){
+   init((kind==='basicNeg'?-1:1)*r.q*(n()+1));const b=c();calc=I(lin(A,b),N+b);
+  }else if(kind==='both'||kind==='bothNeg'){
+   init((kind==='bothNeg'?-1:1)*r.q*(n()+1));const a=n()+1,b=c();calc=I(lin(A+a,b),lin(a,b+N));
+  }else if(kind==='many'){
+   init((rng()<.5?-1:1)*r.q*(n()+1));const a=n(),b=n(),d=n(),e=c(),f=c(),g=c();
+   left=terms([[A+a+b+d,'x'],[e,''],[-b,'x'],[f,'']]);right=terms([[a,'x'],[g,''],[d,'x'],[e+f+N-g,'']]);calc=I(left,right);
+   pre.push(s('Sečteme podobné členy na obou stranách.',I(lin(A+a+d,e+f),lin(a+d,e+f+N))));
+  }else if(kind==='bracket'){
+   const a=(rng()<.4?-1:1)*r.q*(n()+1),b=c(),d=c();init(a);calc=I(mul(a,'('+lin(1,b)+')')+plus(d),N+a*b+d);
+   pre.push(s('Roznásobíme závorku a sečteme číselné členy.',I(lin(a,a*b+d),N+a*b+d)));
+  }else if(kind==='minusBracket'){
+   init(-r.q*(n()+1));const a=r.q,b=c(),p=c(),d=-A-a;
+   calc=I(p+'-('+lin(a,b)+')',lin(d,N+p-b));
+   pre.push(s('Odstraníme minus před závorkou; změníme znaménka uvnitř.',I(lin(-a,p-b),lin(d,N+p-b))));
+  }else if(kind==='bracketsBoth'){
+   init((rng()<.5?-1:1)*r.q*(n()+1));let a=n()+1;if(A+a===0)a++;const b=c(),d=c(),e=N+(A+a)*b-a*d;
+   calc=I(mul(A+a,'('+lin(1,b)+')'),mul(a,'('+lin(1,d)+')')+(e===0?'':plus(e)));
+   pre.push(s('Roznásobíme obě závorky.',I(lin(A+a,(A+a)*b),lin(a,a*d+e))));
+  }else if(kind==='fraction'){
+   init((rng()<.5?-1:1)*r.q*(n()+1));const d=n()+1,b=c(),a=n(),C=N+b;
+   calc=I(frac(lin(A+d*a,b),d),addRat(lin(a,0),rat(C,d)));
+   pre.push(s('Vynásobíme obě strany kladným jmenovatelem '+d+'.',I(lin(A+d*a,b),lin(d*a,C))));
+  }else if(kind==='differentFractions'||kind==='subtractFractions'){
+   const d=choose(rng,2,4),f=d+1,b=c(),e=c(),sg=kind==='subtractFractions'?-1:1;
+   const a=r.q*(n()+1),v=r.q,AA=f*a+sg*d*v;init(AA);const C=f*b+sg*d*e+N;
+   calc=I(frac(lin(a,b),d)+(sg<0?'-':'+')+frac(lin(v,e),f),num(rat(C,d*f)));
+   pre.push(s('Vynásobíme obě strany kladným společným jmenovatelem '+d*f+'.',I(f+'*('+lin(a,b)+')'+(sg<0?'-':'+')+d+'*('+lin(v,e)+')',C)),
+    s('Roznásobíme závorky a sečteme členy.',I(lin(A,f*b+sg*d*e),C)));
+  }else if(kind==='fractionBracket'){
+   const d=choose(rng,2,5),a=n()+1,b=c(),e=c();init((rng()<.5?-1:1)*r.q*(n()+1));let v=A+d*a,E=N+b-d*a*e;
+   calc=I(frac(lin(v,b),d),addRat(mul(a,'('+lin(1,e)+')'),rat(E,d)));
+   pre.push(s('Vynásobíme obě strany kladným jmenovatelem '+d+'.',I(lin(v,b),d*a+'*('+lin(1,e)+')'+(E===0?'':plus(E)))),
+    s('Roznásobíme závorku.',I(lin(v,b),lin(d*a,d*a*e+E))));
+  }else if(kind==='mixed'){
+   const d=choose(rng,2,4),f=d+1,a=r.q*(n()+1),b=c(),v=r.q*n(),e=c(),w=r.q,c0=c();
+   const AA=d*f*a-f*v-d*w;
+   if(!AA)throw Error('Nevhodný koeficient.');
+   init(AA);const constant=d*f*a*b-f*e,d0=constant+N;
+   calc=I(mul(a,'('+lin(1,b)+')')+'-'+frac(lin(v,e),d),addRat(frac(lin(w,c0),f),rat(d0-d*c0,d*f)));
+   pre.push(s('Odstraníme zlomky násobením kladným společným jmenovatelem '+d*f+'.',I(d*f*a+'*('+lin(1,b)+')-'+f+'*('+lin(v,e)+')',d+'*('+lin(w,c0)+')'+(d0===d*c0?'':plus(d0-d*c0)))),
+    s('Roznásobíme závorky a sečteme podobné členy.',I(lin(d*f*a-f*v,constant),lin(d*w,d0))));
+  }else if(kind==='cancelSquares'){
+   const b=c(),e=b+r.q*n(),A0=2*(b-e),B=b*b-e*e;init(A0);calc=I('('+lin(1,b)+')^2-('+lin(1,e)+')^2',N+B);
+   pre.push(s('Umocníme obě závorky a druhý výraz odečteme.',I('('+quad(1,2*b,b*b)+')-('+quad(1,2*e,e*e)+')',N+B)),
+    s('Členy s x² se vyruší a zůstane lineární nerovnice.',I(lin(A,B),N+B)));
+  }else throw Error('Neznámý typ nerovnice.');
+  return ineqFinished(r,op,A,pre,calc);
+ }
+ function ineqResult(one){return {calc:one.calc,steps:one.steps,solutions:[],interval:one.interval,individualIntervals:[one.interval],boundaries:one.boundary?[one.boundary]:[]};}
+ function constantIneq(truth,rng){
+  const a=small(rng),b=signed(rng),d=choose(rng,1,7),op=chooseOp(rng);
+  let v=op.startsWith('<')?d:-d;
+  if(!truth)v=-v;
+  return {calc:rel(lin(a,b),op,lin(a,b+v)),steps:[s('Odečteme člen s neznámou od obou stran.',rel(b,op,b+v)),t(truth?'Nerovnost platí pro každé reálné číslo.':'Nerovnost neplatí pro žádné reálné číslo.',truth?'K=\\mathbb{R}':'K=\\varnothing')],interval:truth?fullInterval():null,boundary:null};
+ }
+ const ic='inequalities',isc='inequalitySystems';
+ const label=['Hraniční bod'];
+ const inequalityTypes=[
+  ['ineq-add','1 · Základní úpravy','Sčítání a odčítání','add','4'],
+  ['ineq-positive','1 · Základní úpravy','Dělení kladným číslem','positive','3'],
+  ['ineq-negative','1 · Základní úpravy','Dělení záporným číslem','negative','-2'],
+  ['ineq-basic','1 · Základní úpravy','Dvoukroková nerovnice','basic','2'],
+  ['ineq-basic-negative','1 · Základní úpravy','Záporný koeficient','basicNeg','-3'],
+  ['ineq-both','2 · Neznámá na obou stranách','Členy s neznámou na obou stranách','both','5'],
+  ['ineq-both-negative','2 · Neznámá na obou stranách','Záporný výsledný koeficient','bothNeg','-2'],
+  ['ineq-many','2 · Neznámá na obou stranách','Více členů na obou stranách','many','4'],
+  ['ineq-bracket','3 · Závorky','Roznásobení závorky','bracket','-3'],
+  ['ineq-minus-bracket','3 · Závorky','Minus před závorkou','minusBracket','2'],
+  ['ineq-brackets-both','3 · Závorky','Závorky na obou stranách','bracketsBoth','3'],
+  ['ineq-fraction','4 · Zlomky','Zlomek a člen s neznámou','fraction','3/2'],
+  ['ineq-fractions','4 · Zlomky','Různé jmenovatele','differentFractions','2/3'],
+  ['ineq-subtract-fractions','4 · Zlomky','Odčítání zlomků','subtractFractions','-3/2'],
+  ['ineq-fraction-bracket','4 · Zlomky','Zlomek proti závorce','fractionBracket','5/2'],
+  ['ineq-mixed','4 · Zlomky','Kombinace zlomků a závorek','mixed','-2'],
+  ['ineq-squares','5 · Složitější úpravy a zvláštní případy','Druhé mocniny, kvadratické členy se vyruší','cancelSquares','-2']
+ ];
+ for(const [id,group,title,kind,def] of inequalityTypes)add(id,ic,group,title,label,[def],([r],rng)=>ineqResult(singleIneq(kind,r,chooseOp(rng),rng)));
+ add('ineq-all',ic,'5 · Složitější úpravy a zvláštní případy','Platí pro všechna reálná čísla',[],[],([],rng)=>ineqResult(constantIneq(true,rng)));
+ add('ineq-none',ic,'5 · Složitější úpravy a zvláštní případy','Nerovnice bez řešení',[],[],([],rng)=>ineqResult(constantIneq(false,rng)));
+
+ function systemIneq(parts){
+  const steps=[],individualIntervals=parts.map(p=>p.interval);
+  for(const [j,p] of parts.entries()){
+   steps.push(s((j+1)+'. nerovnice',p.calc),...p.steps,t('Množina řešení '+(j+1)+'. nerovnice.','K_{'+(j+1)+'}='+intervalTex(p.interval)));
+  }
+  const interval=individualIntervals.reduce(intersect,fullInterval());
+  steps.push(t('Hledáme průnik všech množin řešení.','K='+parts.map((_,j)=>'K_{'+(j+1)+'}').join('\\cap ')+'='+intervalTex(interval)));
+  return {calc:parts.map(p=>p.calc).join('\n'),steps,solutions:[],interval,individualIntervals,boundaries:parts.filter(p=>p.boundary).map(p=>p.boundary)};
+ }
+ function ordered(a,b){if(cmpRat(a,b)>=0)throw Error('Dolní mez musí být menší než horní mez.');}
+ const endLabels=['Dolní mez','Horní mez'],twoLabels=['Hraniční bod 1','Hraniční bod 2'];
+ add('is-bounded-open',isc,'1 · Dvě nerovnice','Otevřený interval',endLabels,['-2','5'],([a,b],rng)=>{ordered(a,b);return systemIneq([singleIneq('basic',a,'>',rng),singleIneq('basic',b,'<',rng)]);});
+ add('is-bounded-closed',isc,'1 · Dvě nerovnice','Uzavřený interval',endLabels,['-3','4'],([a,b],rng)=>{ordered(a,b);return systemIneq([singleIneq('basicNeg',a,'>=',rng),singleIneq('both',b,'<=',rng)]);});
+ add('is-half-open',isc,'1 · Dvě nerovnice','Polootevřený interval',endLabels,['-1','6'],([a,b],rng)=>{ordered(a,b);const left=rng()<.5;return systemIneq([singleIneq('both',a,left?'>=':'>',rng),singleIneq('bothNeg',b,left?'<':'<=',rng)]);});
+ add('is-same-direction',isc,'1 · Dvě nerovnice','Obě nerovnice mají stejný směr',twoLabels,['-2','3'],([a,b],rng)=>{const dir=rng()<.5?'<':'>';return systemIneq([singleIneq('basic',a,dir,rng),singleIneq('basicNeg',b,dir+'=',rng)]);});
+ add('is-disjoint',isc,'2 · Zvláštní případy průniku','Disjunktní intervaly – bez řešení',endLabels,['-2','2'],([a,b],rng)=>{ordered(a,b);return systemIneq([singleIneq('basic',a,'<',rng),singleIneq('bothNeg',b,'>=',rng)]);});
+ add('is-singleton',isc,'2 · Zvláštní případy průniku','Průnik v jediném bodě',label,['2'],([r],rng)=>systemIneq([singleIneq('both',r,'>=',rng),singleIneq('basicNeg',r,'<=',rng)]));
+ add('is-touch-empty',isc,'2 · Zvláštní případy průniku','Stejná hranice, ostrá nerovnost – bez řešení',label,['-3'],([r],rng)=>systemIneq([singleIneq('basic',r,'>',rng),singleIneq('basicNeg',r,'<=',rng)]));
+ add('is-all-row',isc,'2 · Zvláštní případy průniku','Jedna nerovnice platí vždy',label,['-1'],([r],rng)=>systemIneq([constantIneq(true,rng),singleIneq('basicNeg',r,chooseOp(rng),rng)]));
+ add('is-none-row',isc,'2 · Zvláštní případy průniku','Jedna nerovnice neplatí nikdy',label,['2'],([r],rng)=>systemIneq([singleIneq('basic',r,chooseOp(rng),rng),constantIneq(false,rng)]));
+ add('is-brackets',isc,'3 · Závorky a zlomky','Závorky v obou nerovnicích',endLabels,['-3','4'],([a,b],rng)=>{ordered(a,b);return systemIneq([singleIneq('minusBracket',a,'>=',rng),singleIneq('bracketsBoth',b,'<',rng)]);});
+ add('is-fractions',isc,'3 · Závorky a zlomky','Zlomky a různé jmenovatele',endLabels,['-3/2','5/2'],([a,b],rng)=>{ordered(a,b);return systemIneq([singleIneq('differentFractions',a,'>',rng),singleIneq('subtractFractions',b,'<=',rng)]);});
+ add('is-mixed',isc,'3 · Závorky a zlomky','Kombinace zlomků, závorek a znamének',twoLabels,['-2','3/2'],([a,b],rng)=>systemIneq([singleIneq('fractionBracket',a,chooseOp(rng),rng),singleIneq('mixed',b,chooseOp(rng),rng)]));
+ add('is-three',isc,'4 · Tři nerovnice','Průnik tří nerovnic',['Hraniční bod 1','Hraniční bod 2','Hraniční bod 3'],['-4','6','1'],([a,b,c],rng)=>systemIneq([singleIneq('basicNeg',a,'>',rng),singleIneq('bracket',b,'<=',rng),singleIneq('both',c,'>=',rng)]));
+ add('is-three-mixed',isc,'4 · Tři nerovnice','Tři náročnější nerovnice',['Hraniční bod 1','Hraniční bod 2','Hraniční bod 3'],['-3','5','0'],([a,b,c],rng)=>systemIneq([singleIneq('differentFractions',a,'>=',rng),singleIneq('fractionBracket',b,'<',rng),singleIneq('cancelSquares',c,'>',rng)]));
+
  // Stejné pořadí při výběru kapitol i při přístupu k katalogu.
  const chapterOrder=new Map(chapters.map(([id],i)=>[id,i]));
  families.sort((a,b)=>chapterOrder.get(a.chapter)-chapterOrder.get(b.chapter));
@@ -287,9 +441,10 @@
   return {...output,id,chapter:p.chapter,title:p.title,group:p.group,values:[...raw]};
  }
  function answerTex(task){
+  if(Object.hasOwn(task,'interval'))return 'K='+intervalTex(task.interval);
   const xs=task.solutions;if(!xs.length)return 'K=\\varnothing';
   if(xs[0].length===1)return 'K=\\left\\{'+xs.map(x=>texRat(x[0])).join(';\\,')+'\\right\\}';
   return 'K=\\left\\{'+xs.map(x=>'['+x.map(texRat).join(';\\,')+']').join(';\\,')+'\\right\\}';
  }
- return {chapters,catalogue:publicList,create,answerTex,rootText:num,rootValue:value,parse};
+ return {chapters,catalogue:publicList,create,answerTex,rootText:num,rootValue:value,parse,intervalTex};
 });

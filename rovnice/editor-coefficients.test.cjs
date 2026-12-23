@@ -45,3 +45,11 @@ test('Word copy uses one aligned equation for a system and proper mathematical s
  assert.match(html,/copyGeneratedEquationToWord\(\).*Kopírovat rovnici do Wordu/);
  assert.match(html,/copyEditorEquationToWord\(\).*Kopírovat do Wordu/);
 });
+
+test('editor recognizes separate linear inequality bounds, including equal and reversed endpoints',()=>{
+ for(const [raw,labels] of [['2*x>=4\n3*x<=6',['n₁','n₂']],['x<5\nx>=-3',['n₁','n₂']],['x+1<x+2\nx<=2',['n₂']],['x+2<x+3',[]]]){
+  run('root=calcTextToNodes('+JSON.stringify(raw)+')');
+  const mode=run('detectGeneratorMode()');assert.equal(mode.type,'linearInequality');assert.deepEqual(Array.from(mode.labels),labels);
+ }
+ assert.equal(run("wordEquationLatex('x>1\\nx<=3')"),'\\left\\{\\begin{aligned}x&>1\\\\x&\\le 3\\end{aligned}\\right.');
+});
