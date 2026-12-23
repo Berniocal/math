@@ -850,6 +850,208 @@
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
+ // Interactive transformations are one deliberately chosen operation at a
+ // time. Unlike the random forms, they preserve the selected term order and
+ // never guess which row, member, or factor the teacher meant.
+ const inverseRelation=op=>({'<':'>','>':'<','<=':'>=','>=':'<='})[op]||'=';
+ const manualError=message=>({error:message});
+ function manualRows(raw){
+  const value=String(raw??'').trim();
+  if(!value||value.length>3000)throw Error('length');
+  const rows=value.split(/[\n;]/).filter(s=>s.trim());
+  if(!rows.length||rows.length>3)throw Error('rows');
+  return rows.map(splitRow);
+ }
+ function manualInspect(raw){
+  try{return manualRows(raw).map(row=>({calc:row.raw,op:row.op,left:signedMembers(row.L.node).map(t=>signedText(t.node,t.sign)),right:signedMembers(row.R.node).map(t=>signedText(t.node,t.sign))}));}catch{return null;}
+ }
+ function manualOperand(raw){const sup='⁰¹²³⁴⁵⁶⁷⁸⁹';return parseSide(String(raw??'').trim().replace(/,/g,'.').replace(/[−–]/g,'-').replace(/[·⋅×]/g,'*').replace(/[÷⁄]/g,'/').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,d=>'^('+[...d].map(c=>sup.indexOf(c)).join('')+')'));}
+ function manualAppend(side,node,sign){
+  const operand=polynomial(node),text=writeNode(node);
+  // Merge only the like members touched by this operation. Keep other
+  // brackets and terms in place. Domain-sensitive terms are never cancelled.
+  const list=signedMembers(side.node);
+  if(operand&&!operand.size)return writeNode(side.node);
+  if(operand?.size===1&&!structured(text)){
+   const [[termKey,coeff]]=[...operand];let sum=sign<0?neg(coeff):coeff,at=-1;const out=[];
+   for(const t of list){
+    const value=polynomial(t.node);
+    if(value?.size===1&&value.has(termKey)&&!structured(writeNode(t.node))){
+     sum=plus(sum,t.sign<0?neg(value.get(termKey)):value.get(termKey));
+     if(at<0){at=out.length;out.push('');}
+    }else out.push(signedText(t.node,t.sign));
+   }
+   const result=render(new Map([[termKey,sum]]));
+   if(at>=0)out[at]=result;else out.push(result);
+   return joinMembers(out);
+  }
+  return joinMembers([...list,...signedMembers(node,sign)].map(t=>signedText(t.node,t.sign)));
+ }
+ function manualScaled(side,k){
+  if(side.p&&!structured(writeNode(side.node)))return render(scale(side.p,k));
+  return joinMembers(signedMembers(side.node).map(t=>{
+   const p=polynomial(t.node),factor=times(k,q(BigInt(t.sign)));
+   if(p&&!structured(writeNode(t.node)))return render(scale(p,factor));
+   return writeNode(scaleMembers(t.node,factor));
+  }));
+ }
+ function manualCollect(members){
+  const out=[],terms=new Map();
+  for(const t of members){
+   const p=polynomial(t.node);
+   if(p&&p.size<=1&&!structured(writeNode(t.node))){
+    if(!p.size)continue;
+    const [[k,c]]=[...p],v=t.sign<0?neg(c):c;
+    if(terms.has(k)){const x=terms.get(k);x.coeff=plus(x.coeff,v);}
+    else{const x={key:k,coeff:v};terms.set(k,x);out.push(x);}
+   }else out.push(signedText(t.node,t.sign));
+  }
+  return joinMembers(out.map(t=>typeof t==='string'?t:render(new Map([[t.key,t.coeff]]))));
+ }
+ function expandable(node){
+  if(node.kind==='unary')return expandable(node.a);
+  if(node.kind!=='binary')return false;
+  return (node.op==='*'&&(isSum(node.a)||isSum(node.b))||node.op==='^'&&isSum(node.a)||expandable(node.a)||expandable(node.b));
+ }
+ function manualFactor(members,selected,factorInput){
+  let p=new Map();
+  for(const i of selected){const part=polynomial(members[i].node);if(!part)return null;p=combine(p,part,members[i].sign);}
+  if(p.size<2)return null;
+  let f;
+  if(String(factorInput??'').trim()){
+   const parsed=manualOperand(factorInput),fp=parsed.p;
+   if(!fp||fp.size!==1)return null;
+   const [[fkey,fc]]=[...fp],fe=exps(fkey),reduced=new Map();
+   if(!fc.n||fc.n===fc.d&&!fe.some(Boolean))return null;
+   for(const [k,c] of p){
+    const re=exps(k).map((e,i)=>e-fe[i]);if(re.some(e=>e<0))return null;
+    const coeff=divide(c,fc);
+    // A genuine extraction, not arbitrary division introducing new fractions.
+    if(c.d===O&&coeff.d!==O)return null;
+    reduced.set(key(re),coeff);
+   }
+   f=render(fp)+'*('+render(reduced)+')';
+  }else f=factor(p);
+  if(!f)return null;
+  const set=new Set(selected),at=Math.min(...selected),out=[];
+  for(let i=0;i<members.length;i++){
+   if(i===at)out.push(f);
+   if(!set.has(i))out.push(signedText(members[i].node,members[i].sign));
+  }
+  return joinMembers(out);
+ }
+ function manualTransform(raw,choice={},limits={}){
+  try{
+   const rows=manualRows(raw),i=Number(choice.row??0),row=rows[i];
+   if(!Number.isInteger(i)||!row)return manualError('Vyber řádek soustavy.');
+   const {L,R}=row;let l=row.l,r=row.r,op=row.op,k=one,label='';
+   const action=choice.action,side=choice.side==='right'?'right':'left',source=side==='left'?L:R,other=side==='left'?R:L;
+   const members=signedMembers(source.node),original=members.map(t=>signedText(t.node,t.sign)),sideName=side==='left'?'levé':'pravé';
+   const selected=Array.isArray(choice.indices)?[...new Set(choice.indices.map(Number))].sort((a,b)=>a-b):members.map((_,j)=>j);
+   const termIndex=Number(choice.term??0),term=members[termIndex];
+   const setSide=text=>{if(side==='left')l=text;else r=text;};
+   if(action==='add'||action==='subtract'){
+    const a=manualOperand(choice.operand),seen=new Set(rows.flatMap(r=>[...r.L.seen,...r.R.seen]));
+    if(!a.p||[...a.seen].some(v=>!seen.has(v)))return manualError('Zadej číslo nebo mnohočlen se stávajícími neznámými, bez proměnné ve jmenovateli.');
+    if(!a.p.size)return manualError('Nulový výraz nic nezmění.');
+    const sign=action==='add'?1:-1;
+    l=manualAppend(L,a.node,sign);r=manualAppend(R,a.node,sign);
+    label=(sign===1?'Přičíst ':'Odečíst ')+writeNode(a.node)+(sign===1?' k oběma stranám.':' od obou stran.');
+   }else if(action==='multiply'||action==='divide'){
+    const a=manualOperand(choice.operand),c=a.p?pval(a.p):null;
+    if(!c||!c.n)return manualError('Násobit nebo dělit lze pouze nenulovým číslem.');
+    k=action==='multiply'?c:divide(one,c);
+    if(k.n===k.d)return manualError('Násobení nebo dělení jedničkou nic nezmění.');
+    l=manualScaled(L,k);r=manualScaled(R,k);
+    if(k.n<Z)op=inverseRelation(op);
+    label=(action==='multiply'?'Vynásobit':'Vydělit')+' obě strany číslem '+scalar(c)+'.'+(k.n<Z&&row.op!=='='?' Otočí se znaménko nerovnosti.':'');
+   }else if(action==='swapSides'){
+    [l,r]=[r,l];op=inverseRelation(op);k=q(-O);label='Prohodit levou a pravou stranu.'+(row.op!=='='?' Otočí se znaménko nerovnosti.':'');
+   }else if(action==='move'){
+    if(!Number.isInteger(termIndex)||!term)return manualError('Vyber člen k převedení.');
+    const t=original[termIndex];
+    if(isZero(t))return manualError('Nulový člen není co převádět.');
+    const rest=joinMembers(original.filter((_,j)=>j!==termIndex));
+    const transferred=manualAppend(other,term.node,-term.sign);
+    if(side==='left'){l=rest;r=transferred;}else{r=rest;l=transferred;}
+    label='Převést člen '+t+' z '+sideName+' strany na druhou.';
+   }else if(action==='swapTerms'){
+    const target=Number(choice.target);
+    if(!term||!Number.isInteger(termIndex)||!Number.isInteger(target)||!members[target]||target===termIndex)return manualError('Vyber dva různé členy stejné strany.');
+    [original[termIndex],original[target]]=[original[target],original[termIndex]];
+    setSide(joinMembers(original));label='Prohodit členy '+(termIndex+1)+' a '+(target+1)+' na '+sideName+' straně.';
+   }else if(action==='factor'){
+    if(!selected.length||selected.some(j=>!Number.isInteger(j)||!members[j]))return manualError('Vyber členy pro vytknutí.');
+    const f=manualFactor(members,selected,choice.operand);
+    if(!f)return manualError('Vybrané členy nemají takového společného činitele, případně je nelze bezpečně rozložit.');
+    setSide(f);label='Vytknout či rozložit vybrané členy na '+sideName+' straně.';
+   }else if(action==='expand'){
+    if(!term||!Number.isInteger(termIndex))return manualError('Vyber člen se závorkou.');
+    const p=polynomial(term.node);if(!p||!expandable(term.node))return manualError('Vyber bezpečně roznásobitelnou závorku nebo mocninu.');
+    const expression=render(scale(p,q(BigInt(term.sign))));
+    setSide(joinMembers(original.map((t,j)=>j===termIndex?expression:t)));label='Roznásobit vybraný člen na '+sideName+' straně.';
+   }else if(action==='collect'){
+    setSide(manualCollect(members));label='Sečíst podobné členy na '+sideName+' straně.';
+   }else return manualError('Vyber úpravu.');
+   // Denominators of 1 or -1 are never emitted. Preserve each unselected
+   // row, and compare the chosen polynomial residual exactly when possible.
+   const clean=s=>writeNode(cleanDenominators(parseSide(s).node));
+   if(!naturalDenominatorRow(splitRow(l+op+r))){
+    l=clean(l);r=clean(r);
+   }
+   const changed=l+op+r;
+   if(changed===row.raw)return manualError('Tato úprava nic nezmění.');
+   if(changed.length>1500)return manualError('Výsledný zápis je příliš dlouhý.');
+   const after=splitRow(changed);
+   if(row.L.p&&row.R.p&&!equalResidual(row,after,k))return manualError('Úprava neprošla kontrolou ekvivalence.');
+   if(after.op!==(k.n<Z?inverseRelation(row.op):row.op))return manualError('Nesouhlasí znaménko nerovnosti.');
+   if(!naturalDenominatorRow(after))return manualError('Výsledný zlomek má nepřípustný jmenovatel.');
+   if(mirroredWrapper(after)&&!mirroredWrapper(row))return manualError('Úprava by vytvořila zbytečně stejné závorky nebo zlomky na obou stranách.');
+   const calc=rows.map((p,j)=>j===i?changed:p.raw).join('\n');
+   if(calc.length>3000)return manualError('Výsledný zápis je příliš dlouhý.');
+   if(!respectsLimits(calc,limits))return manualError('Výsledek překračuje nastavený rozsah koeficientů.');
+   if(!hasNaturalDenominators(calc))return manualError('Některý řádek obsahuje nepřípustný jmenovatel.');
+   return {calc,label,kind:action,scale:Number(k.n)/Number(k.d),row:i};
+  }catch{return manualError('Zápis nelze bezpečně upravit. Zkontroluj výraz a závorky.');}
+ }
+ function manualSuggestions(raw,rowIndex=0,limits={}){
+  const all=manualInspect(raw),row=all?.[rowIndex];if(!row)return [];
+  const out=[],seen=new Set();
+  const offer=choice=>{
+   const c={row:rowIndex,...choice},next=manualTransform(raw,c,limits);
+   const id=choice.action+':'+next.calc;
+   if(next.error||seen.has(id))return false;
+   seen.add(id);out.push({...next,choice:c});return true;
+  };
+  // Find suggestions just within the selected row. Each candidate is passed
+  // through the same safety and coefficient checks as a custom operation.
+  for(const side of ['left','right']){
+   const terms=row[side];if(terms.length>24)continue;
+   for(let j=0;j<terms.length;j++)offer({action:'move',side,term:j});
+   for(let j=0;j<terms.length;j++)offer({action:'expand',side,term:j});
+   offer({action:'factor',side,indices:terms.map((_,j)=>j)});
+   for(let j=0;j+1<terms.length;j++)offer({action:'factor',side,indices:[j,j+1]});
+   offer({action:'collect',side});
+   if(terms.length>1)offer({action:'swapTerms',side,term:0,target:1});
+  }
+  const range=getLimits(limits),numbers=[...new Set([2,3,4,5,-1,-2,Math.max(1,range.min),Math.max(2,range.min)])].filter(n=>Math.abs(n)>=range.min&&Math.abs(n)<=range.max);
+  for(const action of ['add','subtract'])for(const operand of [...row.left,...row.right].slice(0,12))offer({action,operand});
+  for(const action of ['multiply','divide','add','subtract'])for(const n of numbers)offer({action,operand:String(n)});
+  try{const parsed=manualRows(raw)[rowIndex];
+   if(parsed.L.p&&parsed.R.p){
+    let denominator=one.n,common=Z;
+    for(const c of [...parsed.L.p.values(),...parsed.R.p.values()]){
+     denominator=lcm(denominator,c.d);if(c.d===O)common=common===Z?abs(c.n):gcd(common,c.n);else common=O;
+    }
+    if(denominator>O)offer({action:'multiply',operand:String(denominator)});
+    if(common>O)offer({action:'divide',operand:String(common)});
+   }
+  }catch{}
+  offer({action:'swapSides'});
+  // Spread the first row of suggestions across operation families; show
+  // more when the teacher selects a specific operation in the editor.
+  return out;
+ }
  // Exact linear inequalities, including those whose quadratic terms cancel.
  // A null endpoint denotes infinity; a null interval denotes the empty set.
  function linearInequalityInfo(raw){
@@ -885,5 +1087,5 @@
    return {rows,interval};
   }catch{return null;}
  }
- return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo};
+ return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo,manualInspect,manualTransform,manualSuggestions};
 });
