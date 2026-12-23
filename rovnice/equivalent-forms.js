@@ -850,5 +850,40 @@
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
- return {transform,respectsLimits,hasNaturalDenominators,latexExpression};
+ // Exact linear inequalities, including those whose quadratic terms cancel.
+ // A null endpoint denotes infinity; a null interval denotes the empty set.
+ function linearInequalityInfo(raw){
+  try{
+   const lines=String(raw??'').split(/[\n;]/).filter(v=>v.trim());if(!lines.length)return null;
+   let interval={a:null,b:null,lc:false,rc:false};
+   const rows=[];
+   const rational=c=>({p:Number(c.n),q:Number(c.d)});
+   const cmp=(a,b)=>{const n=BigInt(a.p)*BigInt(b.q)-BigInt(b.p)*BigInt(a.q);return n<Z?-1:n>Z?1:0;};
+   for(const line of lines){
+    const row=splitRow(line);
+    if(row.op==='='||!row.L.p||!row.R.p||[...row.L.seen,...row.R.seen].some(v=>v!=='x'))return null;
+    const r=combine(row.L.p,row.R.p,-1),mult=r.get('1,0,0')||zero,c=r.get(constantKey)||zero;
+    if([...r.keys()].some(k=>k!==constantKey&&k!=='1,0,0'))return null;
+    if(!mult.n){
+     const truth=row.op==='<'?c.n<Z:row.op==='>'?c.n>Z:row.op==='<='?c.n<=Z:c.n>=Z;
+     rows.push({boundary:null,slope:0,truth});
+     if(!truth)interval=null;
+     continue;
+    }
+    const boundary=rational(divide(neg(c),mult)),dir=mult.n>0n?row.op:({'<':'>','>':'<','<=':'>=','>=':'<='})[row.op],closed=dir.length===2;
+    rows.push({boundary,slope:mult.n>0n?1:-1,dir,closed});
+    if(!interval)continue;
+    if(dir.startsWith('>')){
+     const order=interval.a?cmp(boundary,interval.a):1;
+     if(order>0){interval.a=boundary;interval.lc=closed;}else if(order===0)interval.lc=interval.lc&&closed;
+    }else{
+     const order=interval.b?cmp(boundary,interval.b):-1;
+     if(order<0){interval.b=boundary;interval.rc=closed;}else if(order===0)interval.rc=interval.rc&&closed;
+    }
+    if(interval.a&&interval.b){const order=cmp(interval.a,interval.b);if(order>0||order===0&&!(interval.lc&&interval.rc))interval=null;}
+   }
+   return {rows,interval};
+  }catch{return null;}
+ }
+ return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo};
 });

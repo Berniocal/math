@@ -14,10 +14,7 @@
  function button(label,fn,cls='eq-ex-button'){const el=node('button',label,cls);el.type='button';el.addEventListener('click',fn);return el;}
  function seed(str){let n=2166136261;for(const c of str)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
  const example=id=>lib.create(id,undefined,seed(id));
- function tex(calc){
-  const lines=calc.split('\n').map(calcToLatexSimple);
-  return lines.length>1?'\\left\\{\\begin{aligned}'+lines.join('\\\\')+'\\end{aligned}\\right.':lines[0];
- }
+ function tex(calc){return wordEquationLatex(calc);}
  function formula(calc,cls='eq-ex-formula',display=true,alreadyTex=false){
   const el=node('div','',cls);const raw=alreadyTex?calc:tex(calc);
   el.textContent=(display?'\\[':'\\(')+raw+(display?'\\]':'\\)');
@@ -76,7 +73,7 @@
   }
   if(!out){draftValues=random?null:values;notice=last?.message||'Variantu se nepodařilo vytvořit. Zkus jiné hodnoty.';detail(false);return;}
   if(out.calc===current.calc){notice='Další odlišná varianta se nepodařila vytvořit. Zkus jiné výsledky.';detail(false);return;}
-  current=out;draftValues=null;notice='Nová rovnice je připravena.';detail(false);
+  current=out;draftValues=null;notice=Object.hasOwn(current,'interval')?'Nová nerovnice je připravena.':'Nová rovnice je připravena.';detail(false);
  }
  function insert(){
   if(!current)return;
@@ -84,12 +81,49 @@
   save();root=calcTextToNodes(current.calc);path=[];cursor=root.length;
   render();updateDebug();refreshGeneratorTargets(true);
   lastGeneratedCalc='';lastGeneratedLatex='';
-  const vals=current.solutions.flat().map(r=>r.q===1?String(r.p):r.p+'/'+r.q);
+  const vals=(current.boundaries??current.solutions.flat()).map(r=>r.q===1?String(r.p):r.p+'/'+r.q);
   // A mixed system has two pairs. The pre-existing generic generator has only two fields.
   document.querySelectorAll('#targetBox input').forEach((el,i)=>{el.value=vals[i]??'';});
   $('result').replaceChildren();$('generated').textContent='Požadované výsledky můžeš měnit v generátoru.';
   const u=new URL(location.href);u.searchParams.delete('ulohy');window.history.replaceState(null,'',u.href);
   close();hideKb();window.scrollTo({top:0,behavior:'smooth'});
+ }
+ // A shared number line shows all component half-lines and their
+ // intersection, including open/closed points and empty intersections.
+ function numberLine(task){
+  const panel=node('div','','eq-ex-numberline');
+  panel.append(node('h4','Znázornění na číselné ose'));
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+  const components=task.individualIntervals??[],rows=components.length>1?[...components,task.interval]:[task.interval];
+  const endPoints=rows.flatMap(i=>i?[i.a,i.b].filter(Boolean):[]);
+  const unique=[...new Map(endPoints.map(r=>[r.p+'/'+r.q,r])).values()].sort((a,b)=>a.p/a.q-b.p/b.q);
+  // Only draw actual boundary ticks. Keep nearby labels apart with a
+  // staggered second row; avoid inventing any arithmetic scale markings.
+  const numbers=unique.map(r=>r.p/r.q),lo=Math.min(...numbers,0),hi=Math.max(...numbers,0),pad=Math.max(1,(hi-lo)*.2),min=lo-pad,max=hi+pad;
+  const L=63,R=350,W=376,H=67+rows.length*29;
+  const X=x=>L+(x-min)/(max-min)*(R-L);
+  const el=(name,attrs,text)=>{const a=document.createElementNS(NS,name);Object.entries(attrs).forEach(([k,v])=>a.setAttribute(k,String(v)));if(text!==undefined)a.textContent=text;svg.append(a);return a;};
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Číselná osa a průnik intervalů: '+lib.answerTex(task));
+  const axisY=37;el('line',{x1:L-6,y1:axisY,x2:R+7,y2:axisY,stroke:'#64748b','stroke-width':1});
+  el('path',{d:'M '+(R+7)+' '+axisY+' l -6 -3 v 6 z',fill:'#64748b'});
+  let prev=-Infinity,stagger=0;
+  for(const a of unique){const x=X(a.p/a.q);stagger=x-prev<30?(stagger+1)%3:0;prev=x;
+   el('line',{x1:x,x2:x,y1:axisY-4,y2:H-5,stroke:'#cbd5e1','stroke-width':.8,'stroke-dasharray':'2 4'});
+   el('text',{x,y:11+stagger*11,'text-anchor':'middle',fill:'#334155','font-size':11},a.q===1?String(a.p):a.p+'/'+a.q);
+  }
+  rows.forEach((v,j)=>{
+   const y=63+j*29,final=j===rows.length-1,ink=final?'#167447':j%2?'#9a4e21':'#345fc2';
+   el('text',{x:8,y:y+4,fill:ink,'font-size':12,'font-weight':final?700:500},final?'K':'K'+(j+1));
+   if(!v){el('text',{x:L,y:y+4,fill:ink,'font-size':15},'∅');return;}
+   const a=v.a?X(v.a.p/v.a.q):L,b=v.b?X(v.b.p/v.b.q):R;
+   el('line',{x1:a,x2:b,y1:y,y2:y,stroke:ink,'stroke-width':final?4:2.5,'stroke-linecap':'round'});
+   if(v.a)el('circle',{cx:a,cy:y,r:4.5,stroke:ink,'stroke-width':2,fill:v.lc?ink:'white'});
+   else el('path',{d:'M '+(a-5)+' '+y+' l 8 -4 v 8 z',fill:ink});
+   if(v.b)el('circle',{cx:b,cy:y,r:4.5,stroke:ink,'stroke-width':2,fill:v.rc?ink:'white'});
+   else el('path',{d:'M '+(b+5)+' '+y+' l -8 -4 v 8 z',fill:ink});
+  });
+  panel.append(svg);return panel;
  }
  function detail(focusHeading){
   if(window.MathJax?.typesetClear)try{MathJax.typesetClear([content]);}catch{}
@@ -112,6 +146,7 @@
   if(showSteps){
    const section=node('section','','eq-ex-steps');section.append(node('h4','Postup řešení'));
    for(const step of current.steps){const row=node('div','','eq-ex-step');row.append(node('div',step.text,'eq-ex-kicker'),formula(step.calc??step.tex,'eq-ex-step-formula',true,!!step.tex));section.append(row);}
+   if(Object.hasOwn(current,'interval'))section.append(numberLine(current));
    section.append(formula(lib.answerTex(current),'eq-ex-answer',true,true));content.append(section);
   }
   typeset(content);if(focusHeading){content.scrollTop=0;heading.focus({preventScroll:true});}

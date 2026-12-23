@@ -33,7 +33,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 .popOpt:last-child{border-right:0}.popOpt.active{background:#eee}
 @media(max-width:700px){.row,.row3{grid-template-columns:1fr}.editorActions{grid-template-columns:1fr 1fr}.editor{min-height:220px;font-size:30px}.key{height:66px;font-size:24px}.top{font-size:32px}}
 </style>
-<link rel="stylesheet" href="exercise-library.css?v=1">
+<link rel="stylesheet" href="exercise-library.css?v=2">
 </head>
 <body>
 <div class="top"><span>Matematický editor</span><div class="eq-ex-top-actions"><button type="button" class="eq-ex-launch" id="equationExercisesLaunch">Řešené úlohy</button><a href="../geometry/" style="font-size:13px;color:#426ee8">Geometry ↗</a></div></div>
@@ -1634,6 +1634,12 @@ function intervalsToLatex(intervals,variable='x'){
   return `\\[${variable}\\in ${parts.join('\\cup ')}\\]`;
 }
 async function solveInequalityAndRender(raw,box,variable='x'){
+  const exact=variable==='x'?window.EquationEquivalentForms?.linearInequalityInfo(raw):null;
+  if(exact&&window.EquationExerciseLibrary){
+    box.innerHTML='\\['+window.EquationExerciseLibrary.answerTex({interval:exact.interval})+'\\]';
+    if(window.MathJax)await MathJax.typesetPromise([box]);
+    return;
+  }
   const intervals=solveInequalitySystem(raw,variable);
   if(intervals===null){
     box.innerHTML='<div class="muted">Nerovnici se nepodařilo rozpoznat.</div>';
@@ -2419,6 +2425,11 @@ function detectGeneratorMode(){
  }
 
  if(hasInequality(raw)){
+   const exact=window.EquationEquivalentForms?.linearInequalityInfo(raw);
+   if(exact){
+    const labels=exact.rows.flatMap((r,i)=>r.boundary?['n'+subDigit(i+1)]:[]);
+    return {type:'linearInequality',count:labels.length,labels,exact};
+   }
    const info=analyzeInequalityForGenerator(raw,'x');
    const count=Math.max(1,Math.min(info.zeroCount||1,6));
    const labels=[];
@@ -2493,7 +2504,8 @@ function refreshGeneratorTargets(force=true){
    box.appendChild(wrap);
  });
  const hint=document.getElementById('targetHint');
- if(mode.type==='inequality')hint.textContent=`Rozpoznána nerovnice: zadej ${mode.count===1?'nulový bod':'nulové body'} ${mode.labels.join(', ')}. Generátor zachová typ znaménka nerovnosti a dopočítá intervaly.`;
+ if(mode.type==='linearInequality')hint.textContent=mode.count?'Hraniční body jednotlivých nerovnic v pořadí řádků. Prázdné pole zachová původní hranici.':'Nerovnice bez hraničního bodu; nové příklady najdeš v řešených úlohách.';
+ else if(mode.type==='inequality')hint.textContent=`Rozpoznána nerovnice: zadej ${mode.count===1?'nulový bod':'nulové body'} ${mode.labels.join(', ')}. Generátor zachová typ znaménka nerovnosti a dopočítá intervaly.`;
  else if(mode.type==='logarithmic')hint.textContent='Rozpoznána logaritmická rovnice: zadej výsledek x. Generátor nezmění základ logaritmu, změní jen čísla v argumentu logaritmu a čísla/koeficienty mimo logaritmus.';
  else if(mode.type==='system')hint.textContent=`Rozpoznána soustava ${mode.count} rovnic: zadej ${mode.labels.join(', ')}. Prázdné hodnoty program zvolí.`;
  else if(mode.type==='quadratic')hint.textContent='Rozpoznána kvadratická rovnice: zadej jeden nebo oba kořeny. Generátor zachová stejný tvar rovnice, stejné strany i pořadí členů; změní jen čísla.';
@@ -2816,6 +2828,38 @@ async function generateInequalityByLinearFit(line,targets,d){
   }
   return best;
 }
+// For linear systems the boundary of each row is distinct in meaning even
+// when two rows share the same number. Never sort or deduplicate the inputs.
+async function generateLinearInequalitySimilar(exact){
+ const box=document.getElementById('generated'),raw=calcA(root),lines=inequalityLines(),limits=coeffLimits();
+ const api=window.EquationEquivalentForms,generated=[];let targetIndex=0;
+ for(const [i,row] of exact.rows.entries()){
+  if(!row.boundary){
+   if(!api.respectsLimits(lines[i],limits)||!api.hasNaturalDenominators(lines[i])){box.innerHTML=generatorStoppedMessage();return;}
+   generated.push(lines[i]);continue;
+  }
+  const target=readTarget(targetIndex++)??row.boundary.p/row.boundary.q,p=opToEquation(lines[i]);
+  let best=null;
+  for(let j=0;j<12;j++){
+   const eq=generateEquationLinePreserveShape(p.eq,['x'],[target],getMutationDelta());
+   if(!eq)break;
+   const candidate=equationToInequality(eq,p.op),info=api.linearInequalityInfo(candidate)?.rows[0];
+   if(!info?.boundary||info.slope!==row.slope||Math.abs(info.boundary.p/info.boundary.q-target)>1e-8||!api.respectsLimits(candidate,limits))continue;
+   if(canonicalGeneratedCalc(candidate)===canonicalGeneratedCalc(lines[i]))continue;
+   best=candidate;break;
+  }
+  if(!best){box.innerHTML=generatorStoppedMessage();return;}
+  generated.push(best);
+ }
+ const candidate=generated.join('\n');
+ if(canonicalGeneratedCalc(candidate)===canonicalGeneratedCalc(raw)||isRepeatedGeneratedCandidate(candidate)){box.innerHTML=generatorStoppedMessage();return;}
+ const result=api.linearInequalityInfo(candidate);
+ if(!result){box.innerHTML=generatorStoppedMessage();return;}
+ lastGeneratedCalc=candidate;lastGeneratedLatex=wordEquationLatex(candidate);rememberGeneratedCandidate(candidate);
+ const answer=window.EquationExerciseLibrary.answerTex({interval:result.interval});
+ box.innerHTML='\\['+lastGeneratedLatex+'\\]<div class="muted">Výsledek: \\('+answer+'\\)</div>';
+ if(window.MathJax)await MathJax.typesetPromise([box]);
+}
 async function generateInequalitySimilar(){
   const box=document.getElementById('generated');
   const raw=calcA(root);
@@ -2862,9 +2906,7 @@ async function generateInequalitySimilar(){
   }
 
   lastGeneratedCalc=generated.join('\n');
-  lastGeneratedLatex=generated.length>1
-    ? '\\left\\{\\begin{aligned}'+generated.map(g=>calcToLatexSimple(g.replace(/(<=|>=|<|>)/,'&$1'))).join('\\\\')+'\\end{aligned}\\right.'
-    : calcToLatexSimple(lastGeneratedCalc);
+  lastGeneratedLatex=wordEquationLatex(lastGeneratedCalc);
 
   const intervals=solveInequalitySystem(lastGeneratedCalc,'x');
   const rootsInfo=[];
@@ -3320,6 +3362,7 @@ async function generateSimilar(){
  const box=document.getElementById('generated'),raw=calcA(root),d=getMutationDelta();
  const mode=detectGeneratorMode();
  generatedFromRaw=raw;lastGeneratedCalc='';lastGeneratedLatex='';equivalentHistory=[];equivalentSessionKey='';
+ if(mode.type==='linearInequality'){await generateLinearInequalitySimilar(mode.exact);return}
  if(mode.type==='inequality'){await generateInequalitySimilar();return}
  if(mode.type==='logarithmic'){await generateLogarithmicSimilar();return}
  if(mode.type==='absEquation'){await generateAbsSimilar();return}
@@ -3634,8 +3677,7 @@ async function transformEquivalent(mode){
  box.querySelector('.equivalentNotice')?.remove();
  if(!next){if(lastGeneratedCalc&&(!window.EquationEquivalentForms?.respectsLimits(lastGeneratedCalc,limits)||!candidateHasNaturalDenominators(lastGeneratedCalc))){lastGeneratedCalc='';lastGeneratedLatex='';box.replaceChildren();}const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení v nastaveném rozsahu koeficientů není k dispozici.':'Nepodařilo se najít jiný vhodný tvar v nastaveném rozsahu koeficientů.';box.append(notice);return;}
  lastGeneratedCalc=next.calc;generatedFromRaw=raw;equivalentHistory.push(input,next.calc);equivalentHistory=[...new Set(equivalentHistory)].slice(-24);
- const lines=next.calc.split(/\n|;/).filter(Boolean);
- lastGeneratedLatex=lines.length>1?'\\left\\{\\begin{aligned}'+lines.map(l=>calcToLatexSimple(l).replace('=','&=')).join('\\\\')+'\\end{aligned}\\right.':calcToLatexSimple(lines[0]);
+ lastGeneratedLatex=wordEquationLatex(next.calc);
  box.replaceChildren();const math=document.createElement('div');math.textContent='\\['+lastGeneratedLatex+'\\]';
  const info=document.createElement('div');info.className='muted';info.textContent=next.label+' · Stejné řešení.';
  const insert=document.createElement('button');insert.type='button';insert.textContent='Vložit do editoru';insert.onclick=useGenerated;
@@ -4363,6 +4405,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="equivalent-forms.js?v=8"></script><script src="exercise-library.js?v=3"></script><script src="exercise-library-ui.js?v=3"></script>
+<script src="equivalent-forms.js?v=9"></script><script src="exercise-library.js?v=4"></script><script src="exercise-library-ui.js?v=4"></script>
 </body>
 </html>
