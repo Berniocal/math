@@ -4,7 +4,8 @@ Tento repozitář je zdrojovým místem matematických aplikací. Úpravy prová
 
 | Aplikace | Umístění v Math | Původní veřejná adresa |
 |---|---|---|
-| Matematický editor | / | /math/ |
+| Rozcestník matematických aplikací | / | /math/ |
+| Matematický editor a generátor rovnic | rovnice/ | /math/rovnice/; staré odkazy s eq z /math/ jsou zachovány |
 | Rýsování | geometry/ | /math/geometry/ |
 | Grafy | grafy/ | /math/grafy/ |
 | Zlomky, procenta, celá a racionální čísla | zlomky/ | /zlomky/ |
@@ -24,3 +25,5 @@ Původní repozitáře a jejich historie zůstávají zachované. Než se změn�
 Soubor `migration/math-sources.json` je evidence přesných zdrojových revizí a SHA-256 importovaných souborů při migraci. Kontrola `python3 tools/verify-math-import.py` ověřuje původní import; při budoucích změnách se mohou jednotlivé aplikace oprávněně od původního snapshotu lišit.
 
 Atlas trojúhelníků z 3A8 byl původně načítán z historického raw URL. Připnutá revize je zde uložena jako `3A8/atlas-trojuhelniku-pinned.html` a načítá se lokálně; jediná změna původního vstupního HTML je tato relativní cesta. Historická revize i původní hash jsou v evidenci.
+
+Rozcestník je na /math/. Starý rozcestník /math/aplikace/ se přesměruje na /math/. Dříve sdílené odkazy editoru s parametrem nebo fragmentem eq se automaticky přesměrují na /math/rovnice/ se zachováním všech parametrů; běžný /math/ bez eq otevře nabídku nástrojů. Starý /math/test-dopocet.html zůstává funkční přesměrováním na testovací generátor v rovnice/.
