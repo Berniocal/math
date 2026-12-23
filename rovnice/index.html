@@ -60,6 +60,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
     <div class="manual-transform-hint">Klikni na člen. <span class="manual-legend-combine">Zelené lze sečíst</span>, <span class="manual-legend-factor">modré vytknout</span> (případně po rozdělení). Klepnutím na opačnou stranu člen převeď. Pro výběr více členů podrž Ctrl/Shift nebo použij tlačítko Výběr více.</div>
     <div id="manualTransformCurrent" class="manual-transform-equations"></div>
     <div id="manualTransformToolbar" class="manual-transform-toolbar" hidden>
+      <button type="button" id="manualTransformDenominators">Změnit jmenovatele</button>
       <button type="button" id="manualTransformMulti" aria-pressed="false">Výběr více</button>
       <button type="button" id="manualTransformOptions" hidden>Možnosti vybraného členu ⋯</button>
       <button type="button" id="manualTransformClear" hidden>Zrušit výběr</button>
@@ -4446,6 +4447,6 @@ if(editorPasteTarget){
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 window.addEventListener?.("load",()=>refreshGeneratorTargets(true));
 </script>
-<script src="equivalent-forms.js?v=12"></script><script src="manual-transform.js?v=3"></script><script src="exercise-library.js?v=5"></script><script src="exercise-library-ui.js?v=5"></script>
+<script src="equivalent-forms.js?v=13"></script><script src="manual-transform.js?v=4"></script><script src="exercise-library.js?v=5"></script><script src="exercise-library-ui.js?v=5"></script>
 </body>
 </html>

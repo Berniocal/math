@@ -14,8 +14,8 @@
  const pretty=calc=>{
   const sup='⁰¹²³⁴⁵⁶⁷⁸⁹';
   return prettifyUnitCoefficientsCalc(String(calc||''))
-   .replace(/\(\(([^()]*)\)\/\(([^()]*)\)\)/g,(_,a,b)=>(/^[+-]?[\w.]+$/.test(a)?a:'('+a+')')+'⁄'+(/^[\w.]+$/.test(b)?b:'('+b+')'))
-   .replace(/\^\(?(\d+)\)?/g,(_,n)=>[...n].map(c=>sup[Number(c)]).join(''))
+   .replace(/\^\((\d+)\)|\^(\d+)/g,(_,a,b)=>[...(a||b)].map(c=>sup[Number(c)]).join(''))
+   .replace(/\(\(([^()]*)\)\/\(([^()]*)\)\)/g,(_,a,b)=>(/^[+-]?[\w.*⁰¹²³⁴⁵⁶⁷⁸⁹]+$/.test(a)?a:'('+a+')')+'⁄'+(/^[\w.]+$/.test(b)?b:'('+b+')'))
    .replace(/\*([xyz(])/g,'$1').replace(/\*/g,'·').replace(/\//g,'⁄')
    .replace(/<=/g,'≤').replace(/>=/g,'≥').replace(/-/g,'−');
  };
@@ -189,7 +189,8 @@
    }else custom.push(customForm('Rozdělit člen','první část, např. 2x',{row,side,term,action:'split'}));
   }else custom.push(customForm('Vytknout činitel','např. 2x',{row,side,indices,action:'factor'}));
   const swaps=indices.length===1?options.targets.flatMap(t=>t.options.filter(o=>o.kind==='swapTerms').map(o=>({...o,title:'Prohodit s '+members(row,side)[t.index].calc}))):[];
-  showMenu(indices.length>1?'Vybrané členy':'Vybraný člen',options.actions.concat(swaps),custom);
+  const fractionOptions=E().denominatorOptions(input,coeffLimits(),selected).slice(0,3);
+  showMenu(indices.length>1?'Vybrané členy':'Vybraný člen',options.actions.concat(fractionOptions,swaps),custom);
  }
  function showRowMenu(row){
   if(E().chainParts(input)?.ops.length>1){showMenu('Úprava celého řetězce',[{kind:'swapSides',title:'Obrátit celý řetězec',row,calc:E().manualTransform(input,{row,action:'swapSides'},coeffLimits()).calc||input,choice:{row,action:'swapSides'}}],[]);return;}
@@ -222,6 +223,13 @@
  toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){hideKb();refresh(true);}};
  $('Close').onclick=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();};
  $('ContextClose').onclick=closeMenu;$('Options').onclick=showSelectedMenu;
+ $('Denominators').onclick=()=>{
+  const results=E().denominatorOptions(input,coeffLimits());
+  showMenu('Změnit jmenovatele zlomků',results,[]);
+  if(!results.length)say(!input.includes('/')?'Nejdřív vlož zlomek.':'Pro zlomky s číselnými jmenovateli se v nastavených mezích nepodařilo najít úpravu bez zbytečného rozšiřování. Zkus vyšší maximální koeficient.');
+  else say('Vyber jednu z ekvivalentních úprav. Změní se jmenovatele, nikoli množina řešení.');
+ };
+
  $('Multi').onclick=()=>{multi=!multi;paintSelection();};
  $('Clear').onclick=()=>{clearSelection();say('');};
  $('Undo').onclick=()=>{
@@ -274,7 +282,15 @@
   if(!d.range&&compatible){apply(compatible.options.find(o=>o.kind!=='swapTerms').choice);return;}
   const lo=Math.min(target,d.from.index),hi=Math.max(target,d.from.index);select(d.from.row,d.from.side,Array.from({length:hi-lo+1},(_,i)=>lo+i));showSelectedMenu();
  });
- for(const id of ['minCoeff','maxCoeff'])document.getElementById(id)?.addEventListener('change',()=>refresh(true));
+ for(const id of ['minCoeff','maxCoeff'])document.getElementById(id)?.addEventListener('change',()=>{
+  if(panel.hidden)return;
+  const s=source();if(s.raw!==sourceRaw||s.calc!==input){refresh(true);return;}
+  if(s.range===rangeKey)return;
+  // A blur may occur between pointerdown and click on a member. Recompute
+  // highlights without destroying its DOM button and swallowing that click.
+  rangeKey=s.range;undoStack=[];$('Undo').disabled=true;closeMenu();
+  options=selected?E().interactiveOptions(input,selected,s.limits):{actions:[],targets:[]};paintSelection();
+ });
  const observer=new MutationObserver(()=>{
   if(refreshQueued)return;refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;refresh();});
  });
