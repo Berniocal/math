@@ -259,7 +259,8 @@
  function sameQ(a,b){return !!a&&!!b&&a.n===b.n&&a.d===b.d;}
  function mirroredWrapper(row){
   const a=row.L.node,b=row.R.node;
-  if(isOp(a,'/')&&isOp(b,'/')&&sameQ(nodeConstant(a.b),nodeConstant(b.b)))return true;
+  const wholeFraction=n=>n.kind==='unary'?wholeFraction(n.a):isOp(n,'/');
+  if(wholeFraction(a)&&wholeFraction(b))return true;
   if(isOp(a,'*')&&isOp(b,'*')&&isSum(a.b)&&isSum(b.b)&&sameQ(nodeConstant(a.a),nodeConstant(b.a)))return true;
   return false;
  }
@@ -426,6 +427,81 @@
   }
   return out;
  }
+ // Render integer members directly, and group only terms with a shared
+ // non-unit reduced denominator. This is the schoolbook result of dividing
+ // an equation by a constant: 6x+7=3x+5 -> 2x+7/3=x+5/3.
+ // No entire-side mirrored denominator and no manufactured /1.
+ function distributedFractions(p){
+  let integer=new Map(),parts=new Map();
+  for(const [k,c] of sorted(p)){
+   if(c.d===O){integer.set(k,c);continue;}
+   if(!parts.has(c.d))parts.set(c.d,new Map());
+   parts.get(c.d).set(k,q(c.n));
+  }
+  const chunks=[],degree=terms=>Math.max(0,...[...terms.keys()].map(k=>exps(k).reduce((a,b)=>a+b,0)));
+  if(integer.size)chunks.push({degree:degree(integer),text:render(integer)});
+  for(const [d,terms] of parts){
+   const lead=sorted(terms)[0][1].n;
+   const body=lead<Z?'-'+fraction(render(scale(terms,q(-O))),String(d)):fraction(render(terms),String(d));
+   chunks.push({degree:degree(terms),text:body});
+  }
+  chunks.sort((a,b)=>b.degree-a.degree);
+  return chunks.reduce((s,c)=>appendTerm(s,c.text),'0');
+ }
+ function fractionalTerms(p){return [...p.values()].filter(c=>c.d!==O).length;}
+ function integerTerms(p){return [...p.values()].filter(c=>c.d===O).length;}
+ function fractionShapes(row,rng,limits,mode){
+  if(!row.L.p||!row.R.p||mode==='simpler')return [];
+  const residual=combine(row.L.p,row.R.p,-1);if(!residual.size)return [];
+  const primitive=integerPrimitive(residual),out=[],seen=new Set();
+  const max=Math.min(12,limits.max),min=Math.max(2,limits.min);
+  if(min>max)return out;
+  const available=[...new Set([...row.L.seen,...row.R.seen])];
+  const linearKey=available.length?key(vars.map(v=>v===available[0]?1:0)):null;
+  const sourceFractionCount=rowStats(row).fractions;
+  function add(L,R,k,d,label,direct=false){
+   if(!fractionalTerms(L)&&!fractionalTerms(R))return; // true new fractions
+   if(!integerTerms(L)&&!integerTerms(R))return; // partial division, not just wrapping both sides
+   const left=distributedFractions(L),right=distributedFractions(R),calc=left+row.op+right;
+   if(calc===row.raw||seen.has(calc))return;
+   try{const parsed=splitRow(calc),m=rowStats(parsed);
+    if(!naturalLooking(parsed)||!withinRow(parsed,limits)||!equalResidual(row,parsed,k))return;
+    if(mode==='harder'&&m.fractions<=sourceFractionCount)return;
+    const denoms=new Set([...L.values(),...R.values()].filter(c=>c.d!==O).map(c=>String(c.d)));
+    seen.add(calc);out.push({calc,label,kind:'rewriteFractions',scale:Number(k.n)/Number(k.d),delta:score(parsed)-score(row),force:mode==='harder'?'harder':null,
+     dividedBy:d,direct,twoSided:!!fractionalTerms(L)&&!!fractionalTerms(R),differentDenominators:denoms.size>1});
+   }catch{}
+  }
+  // Prefer dividing the existing sides first, with each term reduced
+  // separately. Try every small permitted divisor, not a random wrapper.
+  for(let d=min;d<=max;d++)try{
+   const k=q(O,BigInt(d));
+   add(scale(row.L.p,k),scale(row.R.p,k),k,d,'Vydělíme obě strany číslem '+d+' a jednotlivé členy zkrátíme.',true);
+  }catch{}
+  // If the original is too simple to create interesting fractions, first
+  // redistribute genuine members and add a common small polynomial, then
+  // divide and reduce. Integer parts can coexist with fractions on either
+  // side. A common residual check guarantees equivalence.
+  for(let i=0;i<100;i++)try{
+   const d=randomInt(rng,min,max),g=i%4===0?1:randomInt(rng,Math.max(1,limits.min),Math.min(limits.max,Math.max(5,limits.min+3)));
+   const p=scale(primitive.p,q(BigInt(g))),fac=times(primitive.scale,q(BigInt(g),BigInt(d)));
+   let L=new Map(),R=new Map();
+   for(const [k,c] of p){const right=k===constantKey?rng()<.75:rng()<.3;(right?R:L).set(k,right?neg(c):c);}
+   if(linearKey){
+    const c=BigInt(d*randomInt(rng,Math.max(1,limits.min),Math.min(limits.max,Math.max(3,limits.min+1)))*(rng()<.35?-1:1));
+    L=addTerm(L,linearKey,q(c));R=addTerm(R,linearKey,q(c));
+   }
+   const shift=sampleSigned(rng,limits);if(shift!==null){
+    const c=q(BigInt(shift));L=addTerm(L,constantKey,c);R=addTerm(R,constantKey,c);
+   }
+   // Sometimes put a noninteger linear member on both sides while keeping
+   // another integer term, rather than only adding a fractional constant.
+   if(i%3===0&&linearKey){const n=sampleSigned(rng,limits);if(n!==null){const c=q(BigInt(n));L=addTerm(L,linearKey,c);R=addTerm(R,linearKey,c);}}
+   const k=q(O,BigInt(d));
+   add(scale(L,k),scale(R,k),fac,d,'Převedeme členy, upravíme obě strany a vydělíme číslem '+d+'; zlomky zkrátíme po jednotlivých členech.');
+  }catch{}
+  return out;
+ }
  function generateNatural(row,rng,limits,mode){
   const out=[],srcScore=score(row),orig=row.raw;
   function add(left,right,k,label,kind){
@@ -550,7 +626,7 @@
      if(calc!==row.raw)baseline.push({calc,label:'Odstraníme dělení jedničkou a upravíme znaménko zlomku.',kind:'cleanDenominator',scale:1,force:'cleanDenominator'});
     }
     let all=baseline.concat(mixedShapes(row,limits,mode));
-    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode));
+    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode),productShapes(row,rng,limits,mode),fractionShapes(row,rng,limits,mode));
     if(mode==='harder'&&(!row.L.p||!row.R.p))all=all.concat(hardNonPolynomial(row,rng,limits));
     const valid=[];
     for(const v of all){
@@ -563,11 +639,11 @@
      }else if(mode==='harder'){
       // Do not increase complexity merely by multiplying both sides. A
       // genuinely harder example adds useful algebraic structure or terms.
-      if(v.force!=='harder'||delta<1.5||delta>(v.kind==='rewriteProducts'?30:14)||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
+      if(v.force!=='harder'||delta<1.5||delta>(['rewriteProducts','rewriteFractions'].includes(v.kind)?30:14)||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
       if(isZero(r.l)||isZero(r.r))continue;
       if(m.groups===0&&m.fractions===0&&v.kind==='rewrite'&&schoolWork(r)<schoolWork(row)+2)continue;
       const loneFrac=n=>isOp(n,'/')&&!isSum(n.a)&&!isOp(n.a,'^');
-      if(m.groups===0&&m.fractions===1&&(loneFrac(r.L.node)||loneFrac(r.R.node)))continue;
+      if(m.groups===0&&m.fractions===1&&(loneFrac(r.L.node)||loneFrac(r.R.node))&&!(v.kind==='rewriteFractions'&&(isSum(r.L.node)||isSum(r.R.node))))continue;
      }else{
       if(v.force||Math.abs(delta)>(mirroredWrapper(row)?5.5:3.5))continue;
       if(Math.abs(m.groups-originalStats.groups)>1||Math.abs(m.fractions-originalStats.fractions)>1)continue;
@@ -583,6 +659,7 @@
      if(mode==='same'&&v.kind.startsWith('rewrite'))priority+=1.2;
      if(v.kind==='mixed')priority+=2.2;
      if(mode==='harder'&&v.kind==='rewriteProducts')priority+=2.2;
+     if(mode==='harder'&&v.kind==='rewriteFractions')priority+=2+(v.twoSided?1:0)+(v.differentDenominators?.6:0);
      if(mode==='same')priority-=1.5*Math.abs(m.groups-originalStats.groups)+2*Math.abs(m.fractions-originalStats.fractions);
      if(mode==='harder')priority+=m.groups>0?1:0;
      if(mode==='harder'&&v.kind==='factor')priority+=1;
@@ -612,7 +689,16 @@
    // product of binomials, sometimes ordinary rearrangement, not the same
    // recipe on every click. If one family is impossible, use the other.
    let pool=options;
-   if(mode==='harder'){const products=options.filter(v=>v.kind==='rewriteProducts'),other=options.filter(v=>v.kind!=='rewriteProducts');if(products.length&&other.length)pool=rng()<.45?products:other;}
+   if(mode==='harder'){
+    const families=[
+     {weight:.38,items:options.filter(v=>v.kind==='rewriteFractions')},
+     {weight:.30,items:options.filter(v=>v.kind==='rewriteProducts')},
+     {weight:.32,items:options.filter(v=>v.kind!=='rewriteProducts'&&v.kind!=='rewriteFractions')}
+    ].filter(f=>f.items.length);
+    let pick=rng()*families.reduce((sum,f)=>sum+f.weight,0);
+    for(const f of families){pool=f.items;pick-=f.weight;if(pick<0)break;}
+    if(pool.every(v=>v.kind==='rewriteFractions')){const direct=pool.filter(v=>v.direct),rearranged=pool.filter(v=>!v.direct);if(direct.length&&rearranged.length)pool=rng()<.45?direct:rearranged;}
+   }
    if(mode==='same'){const mixed=options.filter(v=>v.kind==='mixed');if(mixed.length&&rng()<.35)pool=mixed;}
    pool.sort((a,b)=>b.priority-a.priority);
    const top=pool.filter(v=>v.priority>=pool[0].priority-1.6).slice(0,28);
