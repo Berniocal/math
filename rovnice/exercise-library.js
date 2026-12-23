@@ -2,7 +2,7 @@
    požadovaných kořenů, nikoli odhadnuté z náhodné rovnice. */
 ((host,factory)=>{const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else host.EquationExerciseLibrary=api;})(globalThis,()=>{
  'use strict';
- const chapters=[['linear','Lineární rovnice'],['quadratic','Kvadratické rovnice'],['linearSystems','Soustavy lineárních rovnic'],['mixedSystems','Soustavy lineární a kvadratické rovnice']];
+ const chapters=[['linear','Lineární rovnice'],['linearSystems','Soustavy lineárních rovnic'],['quadratic','Kvadratické rovnice'],['mixedSystems','Soustavy lineární a kvadratické rovnice']];
  const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1;};
  const rat=(p,q=1)=>{if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q)||q===0)throw Error('Zadej platný zlomek.');if(q<0){p=-p;q=-q;}const g=gcd(p,q);return {p:p/g,q:q/g};};
  const parse=(input)=>{
@@ -25,6 +25,9 @@
  const quad=(a,b,c,v='x')=>terms([[a,v+'^2'],[b,v],[c,'']]);
  const xy=(a,b,c=0)=>terms([[a,'x'],[b,'y'],[c,'']]);
  const xyz=(a,b,c,d=0)=>terms([[a,'x'],[b,'y'],[c,'z'],[d,'']]);
+ const plus=n=>n<0?String(n):'+'+n;
+ const plusLin=n=>n===0?'':(n>0?'+':'')+lin(n,0);
+ const mul=(a,b)=>a===1?b:a+'*'+b;
  const product=(a,b,v='x')=>'('+lin(a.q,-a.p,v)+')*('+lin(b.q,-b.p,v)+')';
  const eq=(l,r)=>l+'='+r;
  const s=(text,calc)=>({text,calc});const t=(text,tex)=>({text,tex});
@@ -68,6 +71,11 @@
  add('lin-both','linear','2 · Znaménka a členy na obou stranách','Neznámá na obou stranách',['x'],['5'],([r],rng)=>{
   const A=r.q*small(rng),c=small(rng),a=A+c,b=signed(rng),d=A*r.p/r.q+b;return lres(eq(lin(a,b),lin(c,d)),combineLinear(A,d-b,r),r);
  });
+ add('lin-many-terms','linear','2 · Znaménka a členy na obou stranách','Více členů s neznámou i čísly na obou stranách',['x'],['-4'],([r],rng)=>{
+  const a=small(rng),b=signed(rng),c=small(rng),d=small(rng),e=signed(rng),f=signed(rng),g=signed(rng),A=r.q*small(rng),h=a+c+d+A,K=A*r.p/r.q+b+e-f-g;
+  const left=terms([[h,'x'],[b,''],[-c,'x'],[e,'']]),right=terms([[a,'x'],[f,''],[d,'x'],[g+K,'']]);
+  return lres(eq(left,right),[s('Sečteme podobné členy na obou stranách.',eq(lin(h-c,b+e),lin(a+d,f+g+K))),...combineLinear(A,K+f+g-b-e,r)],r);
+ });
  add('lin-bracket','linear','3 · Závorky','Roznásobení závorky',['x'],['-2'],([r],rng)=>{
   const a=r.q*small(rng),b=signed(rng),c=signed(rng),d=a*r.p/r.q+a*b+c;
   return lres(eq(a+'*('+lin(1,b)+')'+terms([[c,'']]).replace(/^([0-9])/,'+$1'),d),[s('Roznásobíme závorku a sečteme čísla.',eq(lin(a,a*b+c),d)),...combineLinear(a,d-a*b-c,r)],r);
@@ -80,6 +88,21 @@
   const A=r.q*(small(rng)+3),a=2,b=signed(rng),c=A-a,p=signed(rng),d=-A*r.p/r.q+p-b;
   return lres(eq(p+'-('+lin(a,b)+')',lin(c,d)),[s('Změníme znaménka všech členů v odčítané závorce.',eq(lin(-a,p-b),lin(c,d))),...combineLinear(-A,d-p+b,r)],r);
  });
+ add('lin-nested-brackets','linear','3 · Závorky','Vnořené závorky se záporným znaménkem',['x'],['3/2'],([r],rng)=>{
+  const a=small(rng),c=small(rng),k=choose(rng,2,4),b=c+r.q*k,e=signed(rng),f=signed(rng),h=choose(rng,1,3),d=r.q*h,A=r.q*(a*k-h),g=A*r.p/r.q-a*e+f;
+  const calc=eq(a+'*('+lin(b,0)+'-('+lin(c,e)+'))'+plus(f),lin(d,g));
+  return lres(calc,[s('Zrušíme vnitřní závorku a upravíme znaménka.',eq(a+'*('+lin(b-c,-e)+')'+plus(f),lin(d,g))),s('Roznásobíme vnější závorku.',eq(lin(a*(b-c),-a*e+f),lin(d,g))),...combineLinear(A,g+a*e-f,r)],r);
+ });
+ add('lin-fraction-bracket','linear','4 · Zlomky a složitější úpravy','Jeden zlomek a jedna závorka na opačných stranách',['x'],['3/2'],([r],rng)=>{
+  const d=choose(rng,2,5),c=small(rng),k=choose(rng,1,4),e=signed(rng),j=signed(rng),a=d*c+r.q*k,b=d*j-k*r.p,f=j-c*e;
+  const calc=eq(frac(lin(a,b),d),c+'*('+lin(1,e)+')'+plus(f));
+  return lres(calc,[s('Vynásobíme celou rovnici číslem '+d+'.',eq(lin(a,b),(d*c)+'*('+lin(1,e)+')'+plus(d*f))),s('Roznásobíme závorku.',eq(lin(a,b),lin(d*c,d*c*e+d*f))),...combineLinear(r.q*k,d*c*e+d*f-b,r)],r);
+ });
+ add('lin-frac-plus-bracket','linear','4 · Zlomky a složitější úpravy','Jeden zlomek a jedna závorka na stejné straně',['x'],['-2'],([r],rng)=>{
+  const d=choose(rng,2,5),m=choose(rng,1,4),k=choose(rng,1,4),a=r.q*m,c=r.q*k,b=signed(rng),j=signed(rng),e=d*j-k*r.p,N=m*r.p+a*b+j,A=d*a+c;
+  const calc=eq(mul(a,'('+lin(1,b)+')')+'+'+frac(lin(c,e),d),N);
+  return lres(calc,[s('Vynásobíme rovnici jmenovatelem '+d+'.',eq((d*a)+'*('+lin(1,b)+')+('+lin(c,e)+')',d*N)),s('Roznásobíme závorku a sečteme stejné členy.',eq(lin(A,d*a*b+e),d*N)),...combineLinear(A,d*N-d*a*b-e,r)],r);
+ });
  add('lin-fractions','linear','4 · Zlomky a složitější úpravy','Zlomky s různými jmenovateli',['x'],['3/2'],([r],rng)=>{
   const d=choose(rng,2,4),f=d+1,a=r.q*small(rng),c=r.q*choose(rng,1,3),b=signed(rng),e=signed(rng),A=f*a+d*c,N=A*r.p/r.q+f*b+d*e;
   return lres(eq(frac(lin(a,b),d)+'+'+frac(lin(c,e),f),frac(N,d*f)),[s('Vynásobíme celou rovnici společným jmenovatelem '+d*f+'.',eq(f+'*('+lin(a,b)+')+'+d+'*('+lin(c,e)+')',N)),s('Roznásobíme a sečteme podobné členy.',eq(lin(A,f*b+d*e),N)),...combineLinear(A,N-f*b-d*e,r)],r);
@@ -88,12 +111,27 @@
   const d=choose(rng,2,4),f=d+1,a=r.q*choose(rng,3,5),c=r.q,b=signed(rng),e=signed(rng),A=f*a-d*c,N=A*r.p/r.q+f*b-d*e;
   return lres(eq(frac(lin(a,b),d)+'-'+frac(lin(c,e),f),frac(N,d*f)),[s('Vynásobíme společným jmenovatelem '+d*f+'.',eq(f+'*('+lin(a,b)+')-'+d+'*('+lin(c,e)+')',N)),s('Roznásobíme, včetně záporného znaménka.',eq(lin(A,f*b-d*e),N)),...combineLinear(A,N-f*b+d*e,r)],r);
  });
+ add('lin-frac-brackets-both','linear','4 · Zlomky a složitější úpravy','Závorka a odčítaný zlomek proti jinému zlomku',['x'],['-3'],([r],rng)=>{
+  const d=choose(rng,2,4),h=d+1,m=choose(rng,3,5),k=choose(rng,1,3),n=choose(rng,1,3),a=r.q*m,c=r.q*k,f=r.q*n,b=signed(rng),j=signed(rng),e=d*j-k*r.p,g=h*(m*r.p+a*b-j)-n*r.p;
+  const A=d*h*a-h*c-d*f,N=d*g-d*h*a*b+h*e;
+  const calc=eq(a+'*('+lin(1,b)+')-'+frac(lin(c,e),d),frac(lin(f,g),h));
+  return lres(calc,[s('Vynásobíme rovnici společným jmenovatelem '+d*h+'.',eq((d*h*a)+'*('+lin(1,b)+')-'+h+'*('+lin(c,e)+')',d+'*('+lin(f,g)+')')),s('Roznásobíme všechny závorky a zachováme minus před odčítaným výrazem.',eq(lin(d*h*a-h*c,d*h*a*b-h*e),lin(d*f,d*g))),...combineLinear(A,N,r)],r);
+ });
  add('lin-squares','linear','4 · Zlomky a složitější úpravy','Dvě druhé mocniny, kvadratické členy se odečtou',['x'],['-2'],([r],rng)=>{
   const c=signed(rng),b=c+r.q*choose(rng,1,3),A=2*(b-c),C=b*b-c*c,N=A*r.p/r.q+C;
   return lres(eq('('+lin(1,b)+')^2-('+lin(1,c)+')^2',N),[s('Umocníme obě závorky.',eq('('+quad(1,2*b,b*b)+')-('+quad(1,2*c,c*c)+')',N)),s('Kvadratické členy se navzájem odečtou.',eq(lin(A,C),N)),...combineLinear(A,N-C,r)],r);
  });
+ add('lin-cancel-products','linear','4 · Zlomky a složitější úpravy','Rozdíl dvou součinů – kvadratické členy se odečtou',['x'],['-2'],([r],rng)=>{
+  const b=signed(rng),c=signed(rng),d=signed(rng),A=r.q*choose(rng,1,4),a=c+d-b+A,C=a*b-c*d,N=A*r.p/r.q+C;
+  const calc=eq('('+lin(1,a)+')*('+lin(1,b)+')-('+lin(1,c)+')*('+lin(1,d)+')',N);
+  return lres(calc,[s('Roznásobíme oba součiny a druhý celý odečteme.',eq('('+quad(1,a+b,a*b)+')-('+quad(1,c+d,c*d)+')',N)),s('Členy x² se odečtou a zůstane lineární rovnice.',eq(lin(A,C),N)),...combineLinear(A,N-C,r)],r);
+ });
  add('quad-product','quadratic','1 · Součinový tvar','Dvě závorky – součin rovný nule',['x₁','x₂'],['-2','3'],([r,u],rng)=>{
   const k=choose(rng,1,4),p=product(r,u);return qres(eq((k===1?'':k+'*')+p,0),[s('Nenulový číselný koeficient můžeme vydělit.',eq(p,0)),t('Součin je nulový, když je alespoň jeden činitel nula.',lin(r.q,-r.p).replaceAll('*','')+'=0\\quad\\text{nebo}\\quad '+lin(u.q,-u.p).replaceAll('*','')+'=0'),t('Vyřešíme obě lineární rovnice.','x_1='+texRat(r)+',\\quad x_2='+texRat(u))],[r,u]);
+ });
+ add('quad-common-factor','quadratic','1 · Součinový tvar','Společný činitel na obou stranách',['x₁','x₂'],['-2','3'],([r,u],rng)=>{
+  const c=small(rng),F='('+lin(r.q,-r.p)+')',G='('+lin(u.q,c-u.p)+')',calc=eq(F+'*'+G,c+'*'+F);
+  return qres(calc,[s('Převedeme pravou stranu doleva; nevydělujeme výraz obsahující neznámou.',eq(F+'*'+G+'-'+c+'*'+F,0)),s('Vytkneme společný činitel.',eq(product(r,u),0)),t('Součin je nulový, je-li alespoň jeden činitel nula.','x_1='+texRat(r)+',\\quad x_2='+texRat(u))],[r,u]);
  });
  add('quad-pure','quadratic','2 · Neúplné kvadratické rovnice','Ryze kvadratická rovnice',['|x|'],['3'],([r],rng)=>{
   if(r.p===0)throw Error('Zvol nenulovou velikost kořene; nulový kořen je v samostatné úloze.');
@@ -116,6 +154,14 @@
  add('quad-factor','quadratic','3 · Úplné kvadratické rovnice','Rozklad úplné rovnice na součin',['x₁','x₂'],['2','5'],([r,u],rng)=>{
   fullRoots(r,u);const k=choose(rng,1,4),[A,B,C]=coefs(r,u,k);return qres(eq(quad(A,B,C),0),[s('Vydělíme společným koeficientem, pokud je větší než jedna.',eq(quad(A/k,B/k,C/k),0)),s('Rozložíme levý výraz na součin lineárních činitelů.',eq(product(r,u),0)),t('Nulový součin určí oba kořeny.','x_1='+texRat(r)+',\\quad x_2='+texRat(u))],[r,u]);
  });
+ add('quad-full-noreal','quadratic','3 · Úplné kvadratické rovnice','Úplná rovnice se záporným diskriminantem',[],[],([],rng)=>{
+  const a=choose(rng,1,4),b=signed(rng),c=small(rng),A=a*a,B=2*a*b,C=b*b+c,D=B*B-4*A*C;
+  return qres(eq(quad(A,B,C),0),[t('Spočítáme diskriminant.','D=('+B+')^2-4\\cdot'+A+'\\cdot'+C+'='+D),t('Záporný diskriminant znamená, že rovnice nemá reálné řešení.','K=\\varnothing')],[]);
+ });
+ add('quad-both-sides','quadratic','3 · Úplné kvadratické rovnice','Kvadratické i lineární členy na obou stranách',['x₁','x₂'],['-3','2'],([r,u],rng)=>{
+  const [A,B,C]=coefs(r,u,choose(rng,1,3)),d=small(rng),e=signed(rng),f=signed(rng);
+  return qres(eq(quad(A+d,B+e,C+f),quad(d,e,f)),quadraticSteps(A,B,C,r,u),[r,u]);
+ });
  add('quad-double','quadratic','3 · Úplné kvadratické rovnice','Dvojnásobný kořen',['x'],['-3'],([r],rng)=>{
   const k=small(rng),[A,B,C]=coefs(r,r,k);return qres(eq(quad(A,B,C),0),[t('Diskriminant je nulový.','D=('+B+')^2-4\\cdot'+A+'\\cdot'+C+'=0'),t('Vychází jeden dvojnásobný kořen.','x=\\frac{'+(-B)+'}{'+(2*A)+'}='+texRat(r))],[r]);
  });
@@ -124,9 +170,20 @@
   const calc=eq((A===1?'':A+'*')+'('+lin(1,d)+')^2'+(e===0?'':(e<0?'-':'+')+terms([[Math.abs(e),'x']])),f);
   return qres(calc,[s('Použijeme vzorec pro druhou mocninu dvojčlenu.',eq(quad(A,2*A*d+e,A*d*d),f)),...quadraticSteps(A,B,C,r,u)],[r,u]);
  });
+ add('quad-product-nonzero','quadratic','4 · Závorky a zlomky','Součin dvou závorek rovný nenulovému číslu',['x₁','x₂'],['-2','4'],([r,u],rng)=>{
+  const [A,B,C]=coefs(r,u);let j=choose(rng,1,4),b=-r.p+r.q*j,d=-u.p-u.q*j,N=b*d-C;
+  if(N===0){j++;b=-r.p+r.q*j;d=-u.p-u.q*j;N=b*d-C;}
+  const calc=eq('('+lin(r.q,b)+')*('+lin(u.q,d)+')',N);
+  return qres(calc,[s('Roznásobíme závorky.',eq(quad(A,B,b*d),N)),...quadraticSteps(A,B,C,r,u)],[r,u]);
+ });
  add('quad-fractions','quadratic','4 · Závorky a zlomky','Kvadratická rovnice se zlomkovými členy',['x₁','x₂'],['-1/2','3/2'],([r,u],rng)=>{
   fullRoots(r,u);const [a,b,c]=coefs(r,u,choose(rng,1,2));const A=6*a,B=6*b,C=6*c;const calc=eq(frac(quad(A/3,0,0),2)+'+'+frac(lin(B/2,0),3),frac(-C,6));
   return qres(calc,[s('Vynásobíme celou rovnici šesti a převedeme členy na levou stranu.',eq(quad(A,B,C),0)),s('Vydělíme rovnici šesti.',eq(quad(a,b,c),0)),...quadraticSteps(a,b,c,r,u).slice(1)],[r,u]);
+ });
+ add('quad-fraction-bracket','quadratic','4 · Závorky a zlomky','Druhá mocnina ve zlomku proti lomenému výrazu',['x₁','x₂'],['-1/2','3/2'],([r,u],rng)=>{
+  const [A,B,C]=coefs(r,u),m=choose(rng,2,5),d=signed(rng),e=signed(rng),N=2*A*d+m*e-B,K=A*d*d-C;
+  const squared=mul(A,'('+lin(1,d)+')^2'),calc=eq(frac(squared,m)+plusLin(e),frac(lin(N,K),m));
+  return qres(calc,[s('Celou rovnici vynásobíme jmenovatelem '+m+'.',eq(squared+plusLin(m*e),lin(N,K))),s('Roznásobíme druhou mocninu dvojčlenu.',eq(quad(A,2*A*d+m*e,A*d*d),lin(N,K))),...quadraticSteps(A,B,C,r,u)],[r,u]);
  });
  const ints=rr=>rr.map(r=>{if(r.q!==1)throw Error('U této soustavy zvol celé hodnoty neznámých.');return r.p;});
  const valpair=(x,y)=>[rat(x),rat(y)];
@@ -141,6 +198,10 @@
   const [x,y]=ints(rr),a=small(rng),b=small(rng),d=small(rng),c=a*x+b*y,e=d*x-b*y;
   const calc=system(eq(xy(a,b),c),eq(xy(d,-b),e));
   return sysres(calc,[s('Sečteme obě rovnice; členy s y zmizí.',eq(lin(a+d,0),c+e)),s('Vydělíme a určíme x.','x='+x),s('Dosadíme do první rovnice a vyjádříme y.',eq(lin(b,0,'y'),c-a*x)),sol2(x,y)],[valpair(x,y)]);
+ });
+ add('sl-subtract','linearSystems','1 · Dvě neznámé','Odčítací metoda – stejné koeficienty u jedné neznámé',['x','y'],['-3','4'],(rr,rng)=>{
+  const [x,y]=ints(rr),a=small(rng),b=choose(rng,1,4),d=b+small(rng),c=a*x+b*y,e=a*x+d*y;
+  return sysres(system(eq(xy(a,b),c),eq(xy(a,d),e)),[s('Od druhé rovnice odečteme první.',eq(lin(d-b,0,'y'),e-c)),s('Vypočteme y.','y='+y),s('Dosadíme do první rovnice a vyjádříme člen s x.',eq(lin(a,0),c-b*y)),sol2(x,y)],[valpair(x,y)]);
  });
  add('sl-multiply','linearSystems','2 · Úpravy soustav','Sčítací metoda – násobení obou rovnic',['x','y'],['-2','4'],(rr,rng)=>{
   const [x,y]=ints(rr),a=choose(rng,2,5),b=2,d=choose(rng,2,5),f=-3,c=a*x+b*y,e=d*x+f*y;
@@ -157,10 +218,24 @@
   const calc=system(eq(frac('x+y',d),frac(c,d)),eq(frac('x-y',f),frac(e,f)));
   return sysres(calc,[s('První rovnici vynásobíme '+d+', druhou '+f+'.',system(eq('x+y',c),eq('x-y',e))),s('Sečteme upravené rovnice.',eq('2*x',2*x)),s('Určíme x.','x='+x),s('Dosadíme do první upravené rovnice.',eq('y',y)),sol2(x,y)],[valpair(x,y)]);
  });
+ add('sl-both-sides','linearSystems','2 · Úpravy soustav','Obě neznámé na obou stranách rovnítka',['x','y'],['2','-3'],(rr,rng)=>{
+  const [x,y]=ints(rr),a=small(rng),b=small(rng),d=small(rng),e=small(rng),f=small(rng),g=small(rng),h=signed(rng),j=signed(rng),C=a*x+b*y,E=d*x-b*y;
+  const calc=system(eq(xy(a+e,b+f),xy(e,f,C)),eq(xy(d+g,-b+h,j),xy(g,h,E+j)));
+  return sysres(calc,[s('V každé rovnici převedeme členy s neznámými na levou stranu a čísla doprava.',system(eq(xy(a,b),C),eq(xy(d,-b),E))),s('Sečteme rovnice.',eq(lin(a+d,0),C+E)),s('Určíme x.','x='+x),s('Dosadíme a určíme člen s y.',eq(lin(b,0,'y'),C-a*x)),sol2(x,y)],[valpair(x,y)]);
+ });
+ add('sl-fraction-bracket','linearSystems','2 · Úpravy soustav','Soustava s jednou závorkou a odčítaným zlomkem',['x','y'],['-2','3'],(rr,rng)=>{
+  const [x,y]=ints(rr),a=small(rng),d=choose(rng,2,5),b=small(rng),c=small(rng),F=d*a*(x+y)-(x-y),G=b*x-c*y,A=d*a-1,B=d*a+1;
+  const calc=system(eq(a+'*(x+y)-'+frac('x-y',d),frac(F,d)),eq(xy(b,-c),G));
+  return sysres(calc,[s('První rovnici vynásobíme jmenovatelem '+d+' a roznásobíme závorky.',system(eq(xy(A,B),F),eq(xy(b,-c),G))),s('První rovnici vynásobíme '+c+', druhou '+B+'.',system(eq(xy(c*A,c*B),c*F),eq(xy(B*b,-B*c),B*G))),s('Sečteme rovnice.',eq(lin(c*A+B*b,0),c*F+B*G)),s('Určíme x.','x='+x),s('Dosadíme do druhé rovnice.',eq(lin(-c,0,'y'),G-b*x)),sol2(x,y)],[valpair(x,y)]);
+ });
  add('sl-three','linearSystems','3 · Tři neznámé','Soustava tří lineárních rovnic',['x','y','z'],['1','-2','3'],(rr,rng)=>{
   const [x,y,z]=ints(rr),a=small(rng),b=small(rng),m=x+y+z,n=x-y+z,p=a*y+b*z;
   const calc=system(eq(xyz(1,1,1),m),eq(xyz(1,-1,1),n),eq(xyz(0,a,b),p));
   return sysres(calc,[s('Od první rovnice odečteme druhou.',eq('2*y',m-n)),s('Určíme y.','y='+y),s('Dosadíme do třetí rovnice.',eq(lin(b,0,'z'),p-a*y)),s('Určíme z.','z='+z),s('Dosadíme y a z do první rovnice.',eq('x',m-y-z)),t('Zapíšeme výslednou trojici.','x='+x+',\\quad y='+y+',\\quad z='+z)],[[rat(x),rat(y),rat(z)]]);
+ });
+ add('sl-three-full','linearSystems','3 · Tři neznámé','Tři rovnice se všemi třemi neznámými',['x','y','z'],['-2','3','1'],(rr,rng)=>{
+  const [x,y,z]=ints(rr),a=small(rng),b=small(rng),m=x+y+z,n=a*x+y+z,p=x+b*y+z;
+  return sysres(system(eq(xyz(1,1,1),m),eq(xyz(a,1,1),n),eq(xyz(1,b,1),p)),[s('Od druhé rovnice odečteme první.',eq(lin(a-1,0),n-m)),s('Od třetí rovnice odečteme první.',eq(lin(b-1,0,'y'),p-m)),s('Vyjádříme x.','x='+x),s('Vyjádříme y.','y='+y),s('Dosadíme do první rovnice.',eq('z',m-x-y)),t('Zapíšeme výslednou trojici.','x='+x+',\\quad y='+y+',\\quad z='+z)],[[rat(x),rat(y),rat(z)]]);
  });
  function parabolaSystem(rr,rng,swap){
   const [x1,y1,x2,y2]=ints(rr),u1=swap?y1:x1,u2=swap?y2:x2,v1=swap?x1:y1,v2=swap?x2:y2;requireDifferent(u1,u2);
@@ -171,6 +246,13 @@
  }
  add('sm-parabola','mixedSystems','1 · Dosazovací metoda','Přímka a parabola – kvadratický člen x²',['x₁','y₁','x₂','y₂'],['-2','1','3','6'],(r,rng)=>parabolaSystem(r,rng,false));
  add('sm-parabola-y','mixedSystems','1 · Dosazovací metoda','Přímka a parabola – kvadratický člen y²',['x₁','y₁','x₂','y₂'],['2','-1','-2','3'],(r,rng)=>parabolaSystem(r,rng,true));
+ add('sm-parabola-fraction-bracket','mixedSystems','1 · Dosazovací metoda','Přímka a parabola – zlomky a druhá mocnina závorky',['x₁','y₁','x₂','y₂'],['-2','1','3','6'],(rr,rng)=>{
+  const [r,y1,u,y2]=ints(rr);requireDifferent(r,u);
+  let A=-(y2-y1),B=u-r,C=A*r+B*y1,g=gcd(gcd(A,B),C);A/=g;B/=g;C/=g;if(B<0){A=-A;B=-B;C=-C}
+  const k=choose(rng,1,3),S=r+u,P=r*u,d=signed(rng),m=choose(rng,2,5),E=-k*S-A-2*k*d,F=C+k*P-k*d*d;
+  const squared=mul(k,'('+lin(1,d)+')^2'),calc=system(eq(xy(A,B),C),eq(frac(squared,m),frac(xy(-E,B,-F),m)));
+  return sysres(calc,[s('Druhou rovnici vynásobíme jmenovatelem '+m+'.',eq(squared,xy(-E,B,-F))),s('Z první rovnice vyjádříme člen s y.',eq(lin(B,0,'y'),lin(-A,C))),s('Dosadíme do druhé rovnice.',eq(squared,lin(-E-A,C-F))),s('Roznásobíme závorku a převedeme všechny členy na jednu stranu.',eq(quad(k,-k*S,k*P),0)),s('Vydělíme nenulovým koeficientem a rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny.','x_1='+r+',\\quad x_2='+u),t('Dosadíme do lineární rovnice.','y_1=\\frac{'+C+'-('+A+')\\cdot('+r+')}{'+B+'}='+y1+',\\quad y_2=\\frac{'+C+'-('+A+')\\cdot('+u+')}{'+B+'}='+y2)],[valpair(r,y1),valpair(u,y2)]);
+ });
  add('sm-product','mixedSystems','2 · Součin a druhé mocniny','Součet a součin dvou neznámých',['x₁','x₂'],['2','5'],(rr,rng)=>{
   const [r,u]=ints(rr),S=r+u,P=r*u,k=choose(rng,1,3);const calc=system(eq(xy(1,1),S),eq(k===1?'x*y':k+'*x*y',k*P));
   return sysres(calc,[s('Z první rovnice vyjádříme y.',eq('y',lin(-1,S))),s('Dosadíme do druhé rovnice.',eq((k===1?'':k+'*')+'x*('+lin(-1,S)+')',k*P)),s('Roznásobíme, vydělíme nenulovým koeficientem a upravíme.',eq(quad(1,-S,P),0)),s('Rozložíme kvadratický výraz na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny.','x_1='+r+',\\quad x_2='+u),t('Dosadíme jednotlivé kořeny do lineární rovnice.','y_1='+S+'-('+r+')='+u+',\\quad y_2='+S+'-('+u+')='+r)],[valpair(r,u),valpair(u,r)].filter((v,i,a)=>i===0||r!==u));
@@ -180,6 +262,23 @@
   const calc=system(eq(xy(1,-1),S),eq(terms([[k,'x^2'],[k,'y^2']]),k*Q));
   return sysres(calc,[s('Z lineární rovnice vyjádříme y.',eq('y',lin(1,-S))),s('Dosadíme do druhé rovnice a vydělíme nenulovým koeficientem.',eq('x^2+('+lin(1,-S)+')^2',Q)),s('Roznásobíme závorku.',eq(quad(2,-2*S,S*S),Q)),s('Upravíme na základní tvar a vydělíme dvěma.',eq(quad(1,-S,r*u),0)),s('Rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny.','x_1='+r+',\\quad x_2='+u),t('Dosadíme do lineární rovnice.','y_1='+r+'-('+S+')='+(-u)+',\\quad y_2='+u+'-('+S+')='+(-r))],[valpair(r,-u),valpair(u,-r)].filter((v,i)=>i===0||r!==u));
  });
+ add('sm-product-difference','mixedSystems','2 · Součin a druhé mocniny','Rozdíl a součin dvou neznámých',['x₁','x₂'],['-2','5'],(rr,rng)=>{
+  const [r,u]=ints(rr),D=r+u,P=-r*u,k=small(rng),calc=system(eq(xy(1,-1),D),eq(k+'*x*y',k*P));
+  return sysres(calc,[s('Z první rovnice vyjádříme y.',eq('y',lin(1,-D))),s('Dosadíme do druhé rovnice a vydělíme koeficientem '+k+'.',eq('x*('+lin(1,-D)+')',P)),s('Roznásobíme a upravíme na základní tvar.',eq(quad(1,-D,-P),0)),s('Rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny a dosadíme je do lineární rovnice.','x_1='+r+',\\quad y_1='+(-u)+',\\quad x_2='+u+',\\quad y_2='+(-r))],[valpair(r,-u),valpair(u,-r)].filter((v,i)=>i===0||r!==u));
+ });
+ add('sm-circle-shift','mixedSystems','2 · Součin a druhé mocniny','Přímka a posunutá kružnice – závorky na druhou',['x₁','x₂'],['-2','4'],(rr,rng)=>{
+  const [r,u]=ints(rr);let a=signed(rng);if(a===r&&a===u)a+=a>0?1:-1;const b=signed(rng),S=r+u-a+b,v1=S-r,v2=S-u,Q=(r-a)*(r-a)+(v1-b)*(v1-b),C=S-b;
+  const calc=system(eq(xy(1,1),S),eq('('+lin(1,-a)+')^2+('+lin(1,-b,'y')+')^2',Q));
+  return sysres(calc,[s('Z první rovnice vyjádříme y.',eq('y',lin(-1,S))),s('Dosadíme do druhé rovnice.',eq('('+lin(1,-a)+')^2+('+lin(-1,C)+')^2',Q)),s('Roznásobíme obě závorky.',eq(quad(2,-2*(a+C),a*a+C*C),Q)),s('Upravíme a vydělíme dvěma.',eq(quad(1,-r-u,r*u),0)),s('Rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny a dosadíme do první rovnice.','x_1='+r+',\\quad y_1='+v1+',\\quad x_2='+u+',\\quad y_2='+v2)],[valpair(r,v1),valpair(u,v2)].filter((v,i)=>i===0||r!==u));
+ });
+ add('sm-cross-products','mixedSystems','3 · Složitější úpravy','Soustava se smíšeným členem xy a druhou mocninou x',['x₁','x₂'],['-3','2'],(rr,rng)=>{
+  const [r,u]=ints(rr),m=choose(rng,1,3),b=signed(rng),k=small(rng),a=k*m+small(rng),L=a-k*m,E=-a*(r+u)-k*b,F=a*r*u;
+  const calc=system(eq('y',lin(m,b)),eq(terms([[k,'x*y'],[L,'x^2'],[E,'x'],[F,'']]),0));
+  return sysres(calc,[s('Dosadíme vyjádření y z první rovnice do druhé.',eq(k+'*x*('+lin(m,b)+')'+plus(L)+'*x^2'+plus(E)+'*x'+plus(F),0)),s('Roznásobíme a sečteme stejné členy.',eq(quad(a,-a*(r+u),a*r*u),0)),s('Vydělíme nenulovým koeficientem a rozložíme na součin.',eq(product(rat(r),rat(u)),0)),t('Určíme kořeny.','x_1='+r+',\\quad x_2='+u),t('Dosadíme kořeny do lineární rovnice.','y_1='+m+'\\cdot('+r+')'+plus(b)+'='+(m*r+b)+',\\quad y_2='+m+'\\cdot('+u+')'+plus(b)+'='+(m*u+b))],[valpair(r,m*r+b),valpair(u,m*u+b)].filter((v,i)=>i===0||r!==u));
+ });
+ // Stejné pořadí při výběru kapitol i při přístupu k katalogu.
+ const chapterOrder=new Map(chapters.map(([id],i)=>[id,i]));
+ families.sort((a,b)=>chapterOrder.get(a.chapter)-chapterOrder.get(b.chapter));
  const publicList=families.map(({build,...rest})=>rest);
  function create(id,values,rng=Math.random){
   const p=families.find(x=>x.id===id);if(!p)throw Error('Neznámý typ rovnice.');

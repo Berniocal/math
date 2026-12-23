@@ -1,0 +1,20 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
+const html=fs.readFileSync(require.resolve('./index.html'),'utf8');const main=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1].replace('loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);','');
+const elements={minCoeff:{value:'1'},maxCoeff:{value:'20'}};const ctx=vm.createContext({document:{addEventListener(){},getElementById(id){return elements[id]??null;}},window:{},performance,console});vm.runInContext(main,ctx);const run=code=>vm.runInContext(code,ctx);
+test('implicit coefficients are independent mutation tokens, not powers or already-explicit coefficients',()=>{
+ for(const [raw,expected] of [['x+2=6',1],['-x+7=3',1],['x+y=3',2],['(x)^(2)+x=1',2],['3*(x)^(2)+2*x=8',0],['((x+1)/(2))+3*(x-1)=9',2],['2x+3=4',0]]){
+  const tokens=run(`polynomialMutationTokens(${JSON.stringify(raw)}).filter(t=>t.implicit)`);assert.equal(tokens.length,expected,raw);
+  const expanded=run(`polynomialShapeRaw(${JSON.stringify(raw)})`);assert.equal(run(`equationLineValueAt(${JSON.stringify(raw)},['x','y','z'],[3,4,5])`),run(`equationLineValueAt(${JSON.stringify(expanded)},['x','y','z'],[3,4,5])`),raw);
+ }
+ assert.equal(run(`polynomialMutationTokens('logbase(2,x)=3').filter(t=>t.implicit).length`),0);
+});
+test('generated math, copied LaTeX and editor use algebraic implicit multiplication but keep numeric multiplication',()=>{
+ for(const raw of ['6*x-5=4*(x-1)','-2*x^2+3*x=1','2*(x+1)*(x-3)=0','((3*x-2)/(5))+4*(x+2)=0','((3)/(2))*x=1'])assert.doesNotMatch(run(`calcToLatexSimple(${JSON.stringify(raw)})`),/\\cdot/,raw);
+ for(const raw of ['2*3=6','2*(3)=6'])assert.match(run(`calcToLatexSimple(${JSON.stringify(raw)})`),/\\cdot/,raw);
+ assert.equal(run(`latexA(calcTextToNodes('6*x-5=4*(x-1)'))`),'6x-5=4(x-1)');
+ assert.equal(run(`calcA(calcTextToNodes('6*x-5=4*(x-1)'))`),'6*x-5=4*(x-1)');
+ assert.equal(run(`prettifyUnitCoefficientsCalc('0.1*x+2/1*x')`),'0.1*x+2/1*x');
+});
+test('system-line generator changes implicit coefficients and satisfies target values',()=>{
+ let changed=0;for(let i=0;i<30;i++){const c=run(`generateEquationLinePreserveShape('x+y=8',['x','y'],[3,2],8)`);assert.ok(c);assert.ok(Math.abs(run(`equationLineValueAt(${JSON.stringify(c)},['x','y'],[3,2])`))<1e-8);if(/\d\*x|\d\*y/.test(c))changed++;}assert.ok(changed>25);
+});

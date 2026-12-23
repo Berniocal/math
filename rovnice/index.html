@@ -26,6 +26,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 .panel{margin:12px;background:white;border-radius:24px;padding:14px;box-shadow:0 2px 12px #0001;display:grid;gap:12px}.title{font-weight:900;font-size:22px}.row{display:grid;grid-template-columns:1fr auto;gap:8px}.row3{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.targetGrid{display:flex;flex-wrap:wrap;gap:8px}.coeffGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.labeledInput{display:flex;align-items:center;gap:6px;background:#f7f7f7;border:1px solid #ddd;border-radius:16px;padding:6px 8px}.labeledInput label{font-weight:900;white-space:nowrap}.labeledInput input{min-width:90px;flex:1}.editorActions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}input,select,button{border:1px solid #ccc;background:#f9f9f9;border-radius:14px;padding:11px 12px;font-size:16px;font-weight:750}button{cursor:pointer;transition:transform .08s,background .12s}.keepNumberBtn.active{background:#fee2e2!important;border-color:#dc2626;color:#b91c1c}.keepNum{color:#dc2626;font-weight:900}button:active{transform:scale(.94);background:#dfe8ff!important}.out{min-height:60px;background:#f7f7f7;border:1px solid #ddd;border-radius:16px;padding:12px;font-size:18px;overflow:auto}.muted{color:#777;font-size:14px}.small{font-size:13px;color:#777;word-break:break-all}
 .keyboard{position:fixed;left:0;right:0;bottom:0;background:#f7f7f7;border-top-left-radius:28px;border-top-right-radius:28px;box-shadow:0 -8px 30px #0002;transform:translateY(110%);transition:.25s;z-index:20}.keyboard.show{transform:translateY(0)}
 .kTop{display:grid;grid-template-columns:repeat(6,1fr);padding:10px;gap:8px}.kTop button{border:0;background:none;font-size:28px}.pills{display:flex;gap:10px;overflow:auto;padding:0 10px 10px}.pill{min-width:120px;border-radius:999px;border:2px solid #ccc;background:white;font-size:18px;line-height:1.15;padding:10px 18px}.pill.active{background:#000;color:#fff;border-color:#000}.keys{display:grid;grid-template-columns:repeat(6,1fr)}.key{height:68px;border:1px solid #ddd;border-radius:0;background:#f8f8f8;font-size:28px;display:flex;align-items:center;justify-content:center;position:relative}.key.dark{background:#ececec}.key.small{font-size:21px}.key.tiny{font-size:16px;line-height:1.05}.dot:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#d10038;bottom:10px;right:12px}
+.generatorChanges{display:flex;flex-wrap:wrap;gap:8px}.generatorChanges button{flex:1 1 auto}.generatorChanges button:first-child{background:#e2ebff;border-color:#a6baf2}
 .popover{position:fixed;display:none;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 4px 16px #0002;z-index:50;overflow:hidden}
 .popover.show{display:flex}
 .popOpt{min-width:76px;height:68px;display:flex;align-items:center;justify-content:center;font-size:27px;border-right:1px solid #eee;background:#fff}
@@ -52,7 +53,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
     <div class="labeledInput"><label for="minCoeff">Min. |koeficient|:</label><input id="minCoeff" type="number" value="1" min="0" max="999" placeholder="Min. |koeficient|"></div>
     <div class="labeledInput"><label for="maxCoeff">Max. |koeficient|:</label><input id="maxCoeff" type="number" value="20" min="1" max="999" placeholder="Max. |koeficient|"></div>
   </div>
-  <div><button onclick="generateSimilar()">Vytvořit</button></div>
+  <div class="generatorChanges"><button type="button" onclick="generateSimilar()">Vytvořit</button><button type="button" onclick="transformEquivalent('simpler')">Jednodušší tvar</button><button type="button" onclick="transformEquivalent('same')">Jiný tvar</button><button type="button" onclick="transformEquivalent('harder')">Těžší tvar</button></div>
   <div id="generated" class="out"><div class="muted">U soustav zadáš hodnoty x, y, z; u kvadratické rovnice kořeny x₁, x₂.</div></div>
   <button onclick="copyLatex()">Kopírovat LaTeX do Wordu</button>
   <div class="small" id="debugLatex" style="display:none"></div>
@@ -76,6 +77,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 
 <script>
 let root=[],path=[],cursor=0,history=[],panel='basic',lastGeneratedCalc='',lastGeneratedLatex='',keepNumberMode=false;
+let generatedFromRaw='';
 let generatorRecentBySignature={};
 let generatorRecentFullBySignature={};
 const panels={
@@ -509,7 +511,20 @@ async function pasteClipboard(){
 }
 
 function render(){const ed=document.getElementById('editor');ed.innerHTML='';ed.classList.toggle('empty',root.length===0);renderArr(root,ed,[])}
-function renderArr(a,parent,p){for(let i=0;i<=a.length;i++){if(JSON.stringify(p)===JSON.stringify(path)&&i===cursor){const c=document.createElement('span');c.className='cur';parent.appendChild(c)}if(i===a.length)break;parent.appendChild(nodeEl(a[i],p.concat(i)))}}
+function isImplicitTimesNode(a,i){
+ const n=a[i],left=a[i-1],right=a[i+1];
+ if(n?.type!=='text'||n.v!=='*'||!left||!right)return false;
+ const digit=left.type==='text'&&/\d$/.test(left.v)||left.type==='frac'&&/^[+-]?\d+(?:\.\d+)?$/.test(calcA(left.top))&&/^[+-]?\d+(?:\.\d+)?$/.test(calcA(left.bottom));
+ const grouped=['paren','bracket'].includes(left.type);
+ const symbolic=node=>node?.type==='text'&&/^[a-zA-Z]$/.test(node.v) ||
+   node?.type==='sup'&&node.base.length===1&&symbolic(node.base[0]) ||
+   node?.type==='sub'&&node.base.length===1&&symbolic(node.base[0]);
+ const group=node=>['paren','bracket'].includes(node?.type)&&
+   !/^[+-]?\d+(?:\.\d+)?$/.test(calcA(node.body)) ||
+   node?.type==='sup'&&node.base.length===1&&group(node.base[0]);
+ return (digit&&(symbolic(right)||group(right)))||(grouped&&group(right));
+}
+function renderArr(a,parent,p){for(let i=0;i<=a.length;i++){if(JSON.stringify(p)===JSON.stringify(path)&&i===cursor){const c=document.createElement('span');c.className='cur';parent.appendChild(c)}if(i===a.length)break;if(!isImplicitTimesNode(a,i))parent.appendChild(nodeEl(a[i],p.concat(i)))}}
 function click(el,p){el.onclick=e=>{e.stopPropagation();if(keepNumberMode&&toggleKeepNumberAtPath(p))return;showKb();path=p.slice(0,-1);cursor=p.at(-1)+1;render()};return el}
 function nodeEl(n,p){
 if(n.type==='newline'){const br=document.createElement('span');br.className='lineBreak';return br}
@@ -619,7 +634,7 @@ function calc(n){
  if(n.type==='exp')return 'e^('+calcA(n.body)+')';
  return '';
 }
-function latexA(a){return a.map(latexN).join('')}
+function latexA(a){return a.map((n,i)=>isImplicitTimesNode(a,i)?'':latexN(n)).join('')}
 function latexN(n){
  if(n.type==='newline')return '\\\\';
  if(n.type==='menuText')return n.latex;
@@ -2016,6 +2031,7 @@ function logBaseValue(base,arg){
 }
 function evalJS(s,x){
  s=normalizeExpr(String(s))
+   .replace(/(^|[+\-*/(])-(?=[xyz]\^|\([^()]*\)\^)/g,'$1-1*')
    .replace(/\^/g,'**')
    .replace(/\bpi\b/g,'Math.PI')
    .replace(/\blogbase\(/g,'logBaseValue(')
@@ -2031,6 +2047,29 @@ function evalJS(s,x){
 function linearFallback(l,r){function f(x){return evalJS(l,x)-evalJS(r,x)}const b=f(0),a=f(1)-b;if(Math.abs(a)<1e-12)throw Error('not linear');return -b/a}
 function fmt(n){const r=Math.round(n*1e9)/1e9;return Math.abs(r-Math.round(r))<1e-9?String(Math.round(r)):String(r).replace('.',',')}
 function toks(raw){const out=[],re=/-?\d+(?:\.\d+)?/g;let m,idx=0;const preserved=preservedTokenIndexesForRaw(raw);while((m=re.exec(raw))){const bef=raw.slice(Math.max(0,m.index-3),m.index);if(bef.includes('^')){idx++;continue;}out.push({start:m.index,end:m.index+m[0].length,value:m[0],keep:preserved.has(idx)});idx++;}return out}
+// The bare variable has a coefficient of 1 (or -1). Represent it as a
+// zero-width mutation token so the original expression and kept numbers stay intact.
+function polynomialMutationTokens(raw){
+ const explicit=toks(raw);
+ if(!/^[\dxyz+\-*/().^=;<>\s]+$/.test(raw))return explicit;
+ const implicit=[],re=/\([xyz]\)|[xyz]/g;let m;
+ while((m=re.exec(raw))){
+  let start=m.index;const end=start+m[0].length;
+  const before=raw.slice(0,start).trimEnd();const prev=before.at(-1)||'';
+  if(/[a-zA-Z0-9._)*/^]/.test(prev))continue;
+  if(/[a-zA-Z0-9_]/.test(raw[end]||'')&&m[0].length===1)continue;
+  // A grouped bare base such as (x)^(2) has already been consumed above.
+  // Never insert a factor immediately in an exponent.
+  if(/\^\s*\(\s*$/.test(before))continue;
+  let value='1';
+  if(prev==='-'){start=before.length-1;value='-1';}
+  implicit.push({start,end:start+(value==='-1'?1:0),value,implicit:true});
+ }
+ return explicit.concat(implicit).sort((a,b)=>a.start-b.start);
+}
+function polynomialShapeRaw(raw){
+ return repl(raw,polynomialMutationTokens(raw).filter(t=>t.implicit).map(t=>({t,v:t.value})));
+}
 function repl(raw,rs){
   let o=raw;
   rs.sort((a,b)=>b.t.start-a.t.start).forEach(r=>{
@@ -2046,7 +2085,7 @@ function repl(raw,rs){
       if(/[0-9a-zA-Z)\]]/.test(prev)) v='+'+v;
     }
 
-    o=o.slice(0,r.t.start)+v+o.slice(r.t.end);
+    o=o.slice(0,r.t.start)+v+(r.t.implicit?'*':'')+o.slice(r.t.end);
   });
   return o;
 }
@@ -2187,6 +2226,7 @@ function coefficientRowsForTargets(raw,tokens,adjustIdxs,fixedValues,targets){
 
 function evalJSVars(s,vars,values){
   s=normalizeExpr(String(s))
+    .replace(/(^|[+\-*/(])-(?=[xyz]\^|\([^()]*\)\^)/g,'$1-1*')
     .replace(/\^/g,'**')
     .replace(/\bpi\b/g,'Math.PI')
     .replace(/\blogbase\(/g,'logBaseValue(')
@@ -2206,12 +2246,13 @@ function equationLineValueAt(eq,vars,values){
   return evalJSVars(l,vars,values)-evalJSVars(r,vars,values);
 }
 function sameTokenCountAndOperators(original,candidate){
+  original=polynomialShapeRaw(original);candidate=polynomialShapeRaw(candidate);
   if(toks(original).length!==toks(candidate).length)return false;
   const mask=s=>String(s).replace(/-?\d+(?:\.\d+)?/g,'#');
   return mask(original).replace(/\s+/g,'')===mask(candidate).replace(/\s+/g,'');
 }
 function generateEquationLinePreserveShape(eq,vars,values,d){
-  const tokens=toks(eq);
+  const tokens=polynomialMutationTokens(eq);
   if(tokens.length>GENERATOR_MAX_TOKENS || tokens.length<1)return null;
   const started=nowMs();
   for(let attempt=0; attempt<GENERATOR_MAX_ATTEMPTS; attempt++){
@@ -2278,7 +2319,7 @@ function generatorStoppedMessage(){
 async function generateFactorableHigher(){
   const box=document.getElementById('generated');
   const raw=calcA(root);
-  const tokens=toks(raw);
+  const tokens=polynomialMutationTokens(raw);
   if(tokens.length>GENERATOR_MAX_TOKENS){
     box.innerHTML='<div class="muted">Příklad je pro bezpečné generování příliš složitý. Zkus jednodušší tvar nebo méně čísel.</div>';
     return;
@@ -2333,6 +2374,9 @@ async function generateFactorableHigher(){
       const [l,r]=cand.split('=');
       const allOk=targets.every(x=>isValidEquationRoot(l,r,x));
       if(!allOk) continue;
+      if(canonicalGeneratedCalc(cand)===canonicalGeneratedCalc(raw)||isRepeatedGeneratedCandidate(cand))continue;
+      // Reject identities (all sample points satisfy the equation), even when roots were specified.
+      if([-7,-3,0,2,7].every(x=>isValidEquationRoot(l,r,x)))continue;
       const roots=findNumericRoots(l,r);
       const fact=factorLatexOfEquation(l,r,'x');
       best={cand,roots,fact};
@@ -2345,6 +2389,7 @@ async function generateFactorableHigher(){
   }
 
   lastGeneratedCalc=prettifyUnitCoefficientsCalc(best.cand);
+  rememberGeneratedCandidate(lastGeneratedCalc);
   lastGeneratedLatex=calcToLatexSimple(lastGeneratedCalc);
   let info='';
   if(best.roots && best.roots.length){
@@ -2450,7 +2495,7 @@ function refreshGeneratorTargets(force=true){
  else if(mode.type==='logarithmic')hint.textContent='Rozpoznána logaritmická rovnice: zadej výsledek x. Generátor nezmění základ logaritmu, změní jen čísla v argumentu logaritmu a čísla/koeficienty mimo logaritmus.';
  else if(mode.type==='system')hint.textContent=`Rozpoznána soustava ${mode.count} rovnic: zadej ${mode.labels.join(', ')}. Prázdné hodnoty program zvolí.`;
  else if(mode.type==='quadratic')hint.textContent='Rozpoznána kvadratická rovnice: zadej jeden nebo oba kořeny. Generátor zachová stejný tvar rovnice, stejné strany i pořadí členů; změní jen čísla.';
- else if(mode.type==='higher')hint.textContent='Rozpoznána rovnice vyššího stupně: zadej kořen nebo kořeny. Generátor změní pouze čísla a znaménka, strany a mocniny nechá beze změny.';
+ else if(mode.type==='higher')hint.textContent='Rozpoznána rovnice vyššího stupně: zadej kořen nebo kořeny. Generátor zachová tvar a mocniny, mění čísla i skryté koeficienty 1 u neznámých.';
  else if(mode.type==='absEquation')hint.textContent='Rozpoznána rovnice s absolutní hodnotou: zadej jeden požadovaný výsledek / kontrolní bod x. Výsledek může být kořen, interval nebo sjednocení intervalů.';
  else hint.textContent='Rozpoznána jedna rovnice: zadej požadovaný výsledek x.';
 }
@@ -2570,17 +2615,18 @@ function generateSystemPreserveShape(lines, count){
    if(values[i]===null)values[i]=randNonZero(-6,6);
  }
 
- const generated=[];
- for(const eq of lines.slice(0,count)){
-   const g=generateEquationPreservingPowers(eq, vars, values);
-   if(!g){
-     const box=document.getElementById('generated');
-     box.innerHTML=generatorStoppedMessage();
-     return;
+ let generated=null;
+ const source=lines.slice(0,count);
+ const linear=source.every(eq=>vars.every(v=>getMaxPowerInRaw(eq,v)<=1)&&!/[a-z]\s*\*\s*[a-z]/.test(eq)&&!(/\/[^=]*[xyz]/.test(eq)));
+ for(let attempt=0;attempt<15;attempt++){
+   const trial=source.map(eq=>generateEquationPreservingPowers(eq,vars,values));
+   if(trial.some(g=>!g))break;
+   if(linear){
+     try{const A=trial.map(g=>parseLinearEquationCoeffs(g.calc,vars).coeffs);const determinant=count===2?det2(A):det3(A);if(!Number.isFinite(determinant)||Math.abs(determinant)<1e-8)continue;}catch(e){continue;}
    }
-   generated.push(g);
+   generated=trial;break;
  }
-
+ if(!generated){document.getElementById('generated').innerHTML=generatorStoppedMessage();return;}
  lastGeneratedCalc=generated.map(g=>g.calc).join('\n');
  lastGeneratedLatex='\\left\\{\\begin{aligned}'+generated.map(g=>g.latex).join('\\\\')+'\\end{aligned}\\right.';
 
@@ -3264,6 +3310,7 @@ async function generateSimilar(){
  refreshGeneratorTargets(true);
  const box=document.getElementById('generated'),raw=calcA(root),d=getMutationDelta();
  const mode=detectGeneratorMode();
+ generatedFromRaw=raw;lastGeneratedCalc='';lastGeneratedLatex='';
  if(mode.type==='inequality'){await generateInequalitySimilar();return}
  if(mode.type==='logarithmic'){await generateLogarithmicSimilar();return}
  if(mode.type==='absEquation'){await generateAbsSimilar();return}
@@ -3274,7 +3321,7 @@ async function generateSimilar(){
 
  const target=readTarget(0);
  if(target===null){box.innerHTML='<div class="muted">Zadej požadovaný výsledek x.</div>';return}
- const ts=toks(raw);
+ const ts=polynomialMutationTokens(raw);
  if(ts.length>GENERATOR_MAX_TOKENS){box.innerHTML='<div class="muted">Příklad je pro bezpečné generování příliš složitý. Zkus jednodušší tvar nebo méně čísel.</div>';return}
  if(ts.length<2){box.innerHTML='<div class="muted">Málo čísel k obměně.</div>';return}
  const vals=[];
@@ -3282,28 +3329,29 @@ async function generateSimilar(){
  for(let i=-maxCoeff;i<=maxCoeff;i++){
    if(i && Math.abs(i)>=minCoeff) vals.push(String(i));
  }
- ['1/2','-1/2','3/2','-3/2','2/3','-2/3'].forEach(v=>{
-   if(coefficientAllowedValue(parseSimpleCoeffValue(v))) vals.push(v);
- });
+ // Integers preserve the existing equation's form; fractional templates
+ // already run through the higher-degree/fraction path.
  lastGeneratedCalc='';
  const started=nowMs();
  for(let a=0;a<GENERATOR_SINGLE_ROOT_MAX_ATTEMPTS&&!lastGeneratedCalc;a++){
    if(await generatorShouldStop(started,a)) break;
    const adj=Math.floor(Math.random()*ts.length),rs=[];
    for(let i=0;i<ts.length;i++) if(i!==adj) rs.push({t:ts[i],v:mutate(ts[i].value,d)});
-   const base=repl(raw,rs),nt=toks(base);
-   if(nt.length!==ts.length) continue;
    for(const c of vals){
      if(generatorTimedOut(started)) break;
-     const t=nt[adj],cand=base.slice(0,t.start)+c+base.slice(t.end);
+     const cand=repl(raw,rs.concat({t:ts[adj],v:c}));
      try{
        const [l,r]=cand.split('=');
        if(Math.abs(evalJS(l,target)-evalJS(r,target))<1e-9){
+         if(/^[\dxyz+\-*/().^=;<>\s]+$/.test(raw)){
+           const a=evalJS(l,target+1)-evalJS(r,target+1),b=evalJS(l,target-1)-evalJS(r,target-1);
+           if(!Number.isFinite(a)||!Number.isFinite(b)||(Math.abs(a)<1e-8&&Math.abs(b)<1e-8))continue;
+         }
          if(hasAbsExpr(cand)){
            const sol=solveEquationSetSmart(l,r,'x');
            if(!solutionSetContainsValue(sol,target)) continue;
          }
-         if(isRepeatedGeneratedCandidate(cand)) continue;
+         if(canonicalGeneratedCalc(cand)===canonicalGeneratedCalc(raw)||isRepeatedGeneratedCandidate(cand)) continue;
          lastGeneratedCalc=cand;
          lastGeneratedLatex=calcToLatexSimple(cand);
          break;
@@ -3485,12 +3533,19 @@ function exprToLatexGenerated(expr, context="normal") {
 
   const factors=splitTopLevelFactors(expr);
   if(factors.length>1){
-    const rendered=factors.map(f=>{
+    let rendered='';
+    factors.forEach((f,i)=>{
       const part=exprToLatexGenerated(f);
-      // Záporný činitel za násobením má být čitelně v závorce: 5\cdot \left(-2\right), ne 5\cdot -2.
-      const plainFactor=stripOuterParens(String(f).trim());
-      return plainFactor.startsWith('-') ? '\\left('+part+'\\right)' : part;
-    }).join('\\cdot ');
+      const plain=stripOuterParens(String(f).trim());
+      const previous=i?stripOuterParens(factors[i-1].trim()):'';
+      const scalar=/^[+-]?\d+(?:\.\d+)?$/.test(previous)||/^\(?[+-]?\d+\)?\/\(?[+-]?\d+\)?$/.test(previous);
+      const algebraic=/^[a-zA-Z](?:\^|$)/.test(plain);
+      const group=f.trim().startsWith('(')&&!/^[+-]?\d+(?:\.\d+)?$/.test(plain);
+      const previousGroup=i&&factors[i-1].trim().startsWith('(')&&!/^[+-]?\d+(?:\.\d+)?$/.test(previous);
+      const omit=i&&((scalar&&(algebraic||group))||(previousGroup&&group));
+      if(i&&!omit)rendered+='\\cdot ';
+      rendered+=i&&plain.startsWith('-')&&!part.startsWith('\\left(')?'\\left('+part+'\\right)':part;
+    });
     return (wasWrapped && context!=='suppressWrap') ? '\\left('+rendered+'\\right)' : rendered;
   }
 
@@ -3523,7 +3578,7 @@ function prettifyUnitCoefficientsCalc(s){
   return String(s||'')
     // 1x, 1*x, 1x^2, 1*x^(2) -> x, x^2; stejně pro -1x -> -x.
     // Nezasahuje do čísel typu 10x, protože před jedničkou nesmí být číslice.
-    .replace(/(^|[^0-9A-Za-z_])(-?)1\*?([a-zA-Z](?:_\d+)?(?:\^\(?\d+\)?)?)/g,(m,p,sg,v)=>p+(sg?'-':'')+v)
+    .replace(/(^|[+\-=<(,;\n])(-?)1\*?([a-zA-Z](?:_\d+)?(?:\^\(?\d+\)?)?)/g,(m,p,sg,v)=>p+(sg?'-':'')+v)
     .replace(/\+\-/g,'-')
     .replace(/--/g,'+');
 }
@@ -3558,14 +3613,30 @@ function calcToLatexSimpleKeepUnitCoeff(s){
   // Zachováno jen kvůli případným starším voláním; i tady už se jednotkový koeficient nemaže výjimkou.
   return calcToLatexSimple(s);
 }
+async function transformEquivalent(mode){
+ const raw=calcA(root),box=document.getElementById('generated');
+ const input=lastGeneratedCalc&&generatedFromRaw===raw?lastGeneratedCalc:raw;
+ const next=window.EquationEquivalentForms?.transform(input,mode);
+ box.querySelector('.equivalentNotice')?.remove();
+ if(!next){const notice=document.createElement('div');notice.className='muted equivalentNotice';notice.textContent=mode==='simpler'?'Další vhodné zjednodušení není k dispozici.':'Tento tvar se nepodařilo bezpečně upravit.';box.append(notice);return;}
+ lastGeneratedCalc=next.calc;generatedFromRaw=raw;
+ const lines=next.calc.split(/\n|;/).filter(Boolean);
+ lastGeneratedLatex=lines.length>1?'\\left\\{\\begin{aligned}'+lines.map(l=>calcToLatexSimple(l).replace('=','&=')).join('\\\\')+'\\end{aligned}\\right.':calcToLatexSimple(lines[0]);
+ box.replaceChildren();const math=document.createElement('div');math.textContent='\\['+lastGeneratedLatex+'\\]';
+ const info=document.createElement('div');info.className='muted';info.textContent=next.label+' · Stejné řešení.';
+ const insert=document.createElement('button');insert.type='button';insert.textContent='Vložit do editoru';insert.onclick=useGenerated;
+ box.append(math,info,insert);if(window.MathJax?.typesetPromise)await MathJax.typesetPromise([box]);
+}
 function useGenerated(){
  if(!lastGeneratedCalc)return;
+ save();
  lastGeneratedCalc=prettifyUnitCoefficientsCalc(lastGeneratedCalc);
  root=calcTextToNodes(lastGeneratedCalc);
  path=[];
  cursor=root.length;
  render();
  updateDebug();
+ generatedFromRaw=calcA(root);
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -4233,6 +4304,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="exercise-library.js?v=1"></script><script src="exercise-library-ui.js?v=2"></script>
+<script src="equivalent-forms.js?v=1"></script><script src="exercise-library.js?v=2"></script><script src="exercise-library-ui.js?v=3"></script>
 </body>
 </html>
