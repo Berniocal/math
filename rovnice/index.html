@@ -34,6 +34,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 @media(max-width:700px){.row,.row3{grid-template-columns:1fr}.editorActions{grid-template-columns:1fr 1fr}.editor{min-height:220px;font-size:30px}.key{height:66px;font-size:24px}.top{font-size:32px}}
 </style>
 <link rel="stylesheet" href="exercise-library.css?v=2">
+<link rel="stylesheet" href="manual-transform.css?v=1">
 </head>
 <body>
 <div class="top"><span>Matematický editor</span><div class="eq-ex-top-actions"><button type="button" class="eq-ex-launch" id="equationExercisesLaunch">Řešené úlohy</button><a href="../geometry/" style="font-size:13px;color:#426ee8">Geometry ↗</a></div></div>
@@ -53,7 +54,30 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
     <div class="labeledInput"><label for="minCoeff">Min. |koeficient|:</label><input id="minCoeff" type="number" value="1" min="0" max="999" placeholder="Min. |koeficient|"></div>
     <div class="labeledInput"><label for="maxCoeff">Max. |koeficient|:</label><input id="maxCoeff" type="number" value="20" min="1" max="999" placeholder="Max. |koeficient|"></div>
   </div>
-  <div class="generatorChanges"><button type="button" onclick="generateSimilar()">Vytvořit</button><button type="button" onclick="transformEquivalent('simpler')">Jednodušší tvar</button><button type="button" onclick="transformEquivalent('same')">Jiný tvar</button><button type="button" onclick="transformEquivalent('harder')">Těžší tvar</button></div>
+  <div class="generatorChanges"><button type="button" onclick="generateSimilar()">Vytvořit</button><button type="button" onclick="transformEquivalent('simpler')">Jednodušší tvar</button><button type="button" onclick="transformEquivalent('same')">Jiný tvar</button><button type="button" onclick="transformEquivalent('harder')">Těžší tvar</button><button type="button" id="manualTransformToggle" class="manual-transform-toggle" aria-expanded="false" aria-controls="manualTransformPanel">Rozšířená úprava</button></div>
+  <section id="manualTransformPanel" class="manual-transform" hidden aria-labelledby="manualTransformTitle">
+    <div class="manual-transform-head"><h3 id="manualTransformTitle">Rozšířená úprava</h3><button type="button" id="manualTransformClose" class="manual-transform-close" aria-label="Zavřít rozšířenou úpravu">×</button></div>
+    <div class="manual-transform-current"><div class="manual-transform-caption">Aktuální tvar</div><div id="manualTransformCurrent"></div></div>
+    <p class="muted" style="margin:0">Vyber přesnou úpravu. Rovnice dostane nový tvar, ale množina řešení zůstane stejná.</p>
+    <div id="manualTransformControls" class="manual-transform-choice-grid">
+      <label id="manualTransformRowField" class="manual-transform-field" hidden>Řádek soustavy<select id="manualTransformRow"></select></label>
+      <label class="manual-transform-field">Úprava<select id="manualTransformAction">
+        <option value="add">Přičíst k oběma stranám</option><option value="subtract">Odečíst od obou stran</option>
+        <option value="multiply">Vynásobit obě strany</option><option value="divide">Vydělit obě strany</option>
+        <option value="move">Převést člen na druhou stranu</option><option value="swapSides">Prohodit strany</option>
+        <option value="swapTerms">Prohodit dva členy</option><option value="factor">Vytknout společný činitel</option>
+        <option value="expand">Roznásobit závorku</option><option value="collect">Sloučit podobné členy</option>
+      </select></label>
+      <label id="manualTransformSideField" class="manual-transform-field" hidden>Strana<select id="manualTransformSide"><option value="left">Levá</option><option value="right">Pravá</option></select></label>
+      <label id="manualTransformOperandField" class="manual-transform-field"><span id="manualTransformOperandLabel">Výraz</span><input id="manualTransformOperand" type="text" autocomplete="off" spellcheck="false" maxlength="160" placeholder="např. 3x nebo 5"></label>
+      <label id="manualTransformTermField" class="manual-transform-field" hidden>Člen<select id="manualTransformTerm"></select></label>
+      <label id="manualTransformTargetField" class="manual-transform-field" hidden>Prohodit s členem<select id="manualTransformTarget"></select></label>
+      <div id="manualTransformMembersField" class="manual-transform-field" hidden><span>Členy k vytknutí</span><div id="manualTransformMembers" class="manual-transform-members"></div></div>
+    </div>
+    <div id="manualTransformSuggestField"><div class="manual-transform-caption">Doporučené úpravy</div><div id="manualTransformSuggestions" class="manual-transform-suggestions"></div></div>
+    <div class="manual-transform-preview"><div class="manual-transform-caption">Náhled po úpravě</div><div id="manualTransformPreview"></div><div id="manualTransformMessage" class="manual-transform-message" role="status" aria-live="polite"></div></div>
+    <div class="manual-transform-actions"><button type="button" id="manualTransformUndo" disabled>Vrátit poslední úpravu</button><button type="button" id="manualTransformApply" class="primary" disabled>Použít úpravu</button></div>
+  </section>
   <div id="generated" class="out"><div class="muted">U soustav zadáš hodnoty x, y, z; u kvadratické rovnice kořeny x₁, x₂.</div></div>
   <button onclick="copyGeneratedEquationToWord()">Kopírovat rovnici do Wordu</button>
   <div id="generatedCopyStatus" class="small" role="status" aria-live="polite"></div>
@@ -4405,6 +4429,6 @@ if(editorPasteTarget){
 
 loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);
 </script>
-<script src="equivalent-forms.js?v=9"></script><script src="exercise-library.js?v=4"></script><script src="exercise-library-ui.js?v=4"></script>
+<script src="equivalent-forms.js?v=10"></script><script src="manual-transform.js?v=1"></script><script src="exercise-library.js?v=4"></script><script src="exercise-library-ui.js?v=4"></script>
 </body>
 </html>
