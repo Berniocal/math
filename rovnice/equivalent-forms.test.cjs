@@ -44,6 +44,9 @@ test('all catalogue families checked under strict coefficient ranges; unsatisfia
  assert.equal(eq.respectsLimits('x=2',{min:2,max:5}),false);assert.equal(eq.respectsLimits('2*x^2=4',{min:2,max:4}),true);
  assert.equal(eq.respectsLimits('2*x=8',{min:2,max:4}),false);assert.equal(eq.respectsLimits('((2*x)/(5))=4',{min:1,max:4}),false);
  assert.equal(eq.respectsLimits('2*x=0',{min:2,max:4}),true);
+ assert.equal(eq.respectsLimits('2*x*y=4',{min:2,max:10}),true);assert.equal(eq.respectsLimits('x*y=4',{min:2,max:10}),false);
+ assert.equal(eq.respectsLimits('2*(x*y)=4',{min:2,max:10}),true);assert.equal(eq.respectsLimits('((2*x)/(3))*y=4',{min:2,max:10}),true);
+ const multi=eq.transform('2*x*y=4','same',rng(47),{min:2,max:10});assert(multi);verify('2*x*y=4',multi,points);independentBounds(multi.calc,2,10);
 });
 test('simple shapes genuinely simplify and never merely multiply whole sides repeatedly',()=>{
  for(let i=1;i<=40;i++){
