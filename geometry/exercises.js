@@ -224,7 +224,7 @@
  }
  const focusPlot=()=>$('plot').focus({preventScroll:true});
  function exerciseUrl(id,mode,variant=0){
-  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');u.searchParams.delete('ulohy');u.searchParams.delete('varianta');
+  const u=new URL(location.href);u.searchParams.delete('cviceni');u.searchParams.delete('reseni');u.searchParams.delete('ulohy');u.searchParams.delete('varianta');u.searchParams.delete('zadane');const given=board().current();if(given?.givensAvailable)u.searchParams.set('zadane',given.showGivens?'1':'0');
   u.searchParams.set(mode,id);if(V.seedOf(variant))u.searchParams.set('varianta',V.seedOf(variant));
   u.hash=new URLSearchParams({nastaveni:JSON.stringify(board().preferences())});return u.href;
  }
@@ -234,7 +234,7 @@
  }
  function detail(focusHeading=false){
   if(!selected)return;
-  const p=selected;
+  const p=V.prepare(selected,0,window.GeometryBasicExercises);
   $('exercisesTitle').textContent='Řešené úlohy';
   content.replaceChildren(button('← Zpět na seznam',list,'btn exercise-back'));
   const prompt=node('section','','exercise-statement');
@@ -284,6 +284,12 @@
    const p=await find(cur.id.split('-')[0],cur.id);if(ticket!==activeTicket)return;
    if(!p)throw Error('Zadání nebylo nalezeno.');
    active=p;
+   if(practice&&cur.givensAvailable===undefined){
+    const legacy=cur.variantSeed?V.prepare(p,cur.variantSeed,window.GeometryBasicExercises):p;
+    const input=window.GeometryExerciseGivens.available(legacy)?await guideFor(legacy):{exercise:legacy,frames:null};
+    if(ticket!==activeTicket)return;
+    board().attachPracticeGivens(input.exercise,input.frames);
+   }
    if(cur.catalogue){
     const position=await chapterPosition(cur.id,p);if(ticket!==activeTicket)return;
     nav={...position,id:cur.id,mode:cur.mode,variantSeed:cur.variantSeed||0};
@@ -305,8 +311,9 @@
   const kind=practiceId.split('-')[0];
   find(kind,practiceId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
-   board().open(V.prepare(p,seed,window.GeometryBasicExercises),null,focusPlot,{isolated:true});
-  }).catch(bannerError);
+   const prepared=V.prepare(p,seed,window.GeometryBasicExercises);
+   return window.GeometryExerciseGivens.available(prepared)?guideFor(prepared):{exercise:prepared,frames:null};
+  }).then(({exercise,frames})=>board().open(exercise,null,focusPlot,{isolated:true,practiceFrames:frames})).catch(bannerError);
  }else if(!practiceId&&!location.hash.startsWith('#g2=')&&Object.hasOwn(families,requestedList)){
   choose(requestedList);roll();open($('exerciseList'));list();
  }

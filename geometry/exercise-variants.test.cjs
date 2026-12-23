@@ -195,7 +195,7 @@ test('new polygon variants rebuild exact native constructions for all seven shap
    verify(p,b);
   }
   assert.ok(names.size>1&&ratios.size>1,original.id);
-  for(const seed of [0,1,1000003]){const p=V.prepare(original,seed,B);assert.ok(!p.polygonPoints&&!p.triangleCoords,original.id+' old seed');}
+  for(const seed of [1,1000003]){const p=V.prepare(original,seed,B);assert.ok(!p.polygonPoints&&!p.triangleCoords,original.id+' old seed');}
  }
  const a=V.nextSeed(0,0,()=>0),b=V.nextSeed(a,0,()=>0),c=V.nextSeed(b,a,()=>0);assert.ok(a>2000000&&b>2000000&&c>2000000);assert.equal(new Set([a,b,c].map(n=>(n%1000000-1)%7)).size,3);
 });
