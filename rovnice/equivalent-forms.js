@@ -197,30 +197,278 @@
     const left=render(L.p),right=render(R.p);
     if(left!==l||right!==r)add(left,right,'Roznásobíme závorky a sečteme podobné členy.','simplify',1,'simpler');
    }catch{}}
-  // Harder always introduces real structure, retaining every original term.
-  const harderV=available.length?available[chooseIndex(rng,available.length)]:null;
-  const extra=harderV?`${n}*(${harderV}+${k})`:`${n}*(${k}+1)`;
-  const suffix=(s,tail)=>isZero(s)?tail:s+'+'+tail;
-  add(suffix(l,extra),suffix(r,extra),'Přičteme stejný výraz se závorkou k oběma stranám.','add',1,'harder');
-  add(isZero(l)?l:k+'*'+wrap(l),isZero(r)?r:k+'*'+wrap(r),`Vynásobíme obě strany číslem ${k}, závorky neroznásobujeme.`,'multiply',k,'harder');
-  add(isZero(l)?l:fraction(l,k),isZero(r)?r:fraction(r,k),`Vydělíme obě strany číslem ${k}.`,'divide',1/k,'harder');
   return out;
  }
- function transform(raw,mode='same',rng=Math.random){
+ // Numeric range means all visible nonzero numbers (also numerator/denominator)
+ // and implicit unit variable coefficients. Exponents are structural and zero
+ // is allowed for missing terms and a zero right-hand side.
+ function getLimits(limits={}){let min=Number(limits.minCoeff??limits.min??0),max=Number(limits.maxCoeff??limits.max??999);
+  min=Number.isFinite(min)?Math.max(0,Math.floor(Math.abs(min))):0;
+  max=Number.isFinite(max)?Math.max(1,Math.floor(Math.abs(max))):999;
+  if(min>max)[min,max]=[max,min];return {min,max};}
+ function withinNode(n,limits,explicit=false){
+  if(n.kind==='number'){const v=Math.abs(Number(n.v));return Number.isFinite(v)&&(v===0||v>=limits.min&&v<=limits.max);}
+  if(n.kind==='variable')return explicit||!vars.includes(n.v)||limits.min<=1&&limits.max>=1;
+  if(n.kind==='function')return n.args.every(a=>withinNode(a,limits));
+  if(n.kind==='unary')return withinNode(n.a,limits,explicit);
+  if(n.op==='^')return withinNode(n.a,limits,explicit); // exponent is not a coefficient
+  if(n.op==='+'||n.op==='-')return withinNode(n.a,limits)&&withinNode(n.b,limits);
+  if(n.op==='*'){
+   const a=nodeConstant(n.a),b=nodeConstant(n.b);
+   // A coefficient can itself be a fraction, or be written after a monomial.
+   return withinNode(n.a,limits,explicit||!!b)&&withinNode(n.b,limits,explicit||!!a);
+  }
+  return withinNode(n.a,limits,explicit)&&withinNode(n.b,limits);
+ }
+ function withinRow(row,limits){return withinNode(row.L.node,limits)&&withinNode(row.R.node,limits);}
+ function respectsLimits(raw,limits){try{const rows=String(raw).split(/[\n;]/).filter(Boolean);return rows.length>0&&rows.map(splitRow).every(row=>withinRow(row,getLimits(limits)));}catch{return false;}}
+ const isOp=(n,op)=>n?.kind==='binary'&&n.op===op;
+ const isSum=n=>isOp(n,'+')||isOp(n,'-');
+ function stats(n,depth=0){
+  if(n.kind==='number'||n.kind==='variable')return {groups:0,fractions:0,depth};
+  if(n.kind==='unary')return stats(n.a,depth);
+  if(n.kind==='function'){const all=n.args.map(a=>stats(a,depth));return {groups:all.reduce((s,v)=>s+v.groups,0),fractions:all.reduce((s,v)=>s+v.fractions,0),depth:Math.max(depth,...all.map(v=>v.depth))};}
+  const groupA=(n.op==='*'&&isSum(n.a)||n.op==='^'&&n.a.kind==='binary')?1:0;
+  const groupB=n.op==='*'&&isSum(n.b)?1:0;
+  const frac=n.op==='/'?1:0,a=stats(n.a,depth+groupA+frac),b=stats(n.b,depth+groupB+frac);
+  return {groups:a.groups+b.groups+groupA+groupB,fractions:a.fractions+b.fractions+frac,depth:Math.max(a.depth,b.depth)};
+ }
+ function rowStats(row){const a=stats(row.L.node),b=stats(row.R.node);return {groups:a.groups+b.groups,fractions:a.fractions+b.fractions,depth:Math.max(a.depth,b.depth)};}
+ // Schoolwork effort counts the actual operations rather than the number
+ // of digits or unary signs. Moving a variable to each side adds an actual
+ // step; merely changing + to - does not make an exercise harder.
+ function workNode(n){
+  if(n.kind==='number'||n.kind==='variable')return 0;
+  if(n.kind==='unary')return workNode(n.a);
+  if(n.kind==='function')return 2+n.args.reduce((sum,a)=>sum+workNode(a),0);
+  const a=workNode(n.a),b=workNode(n.b);
+  const op=n.op==='/'?2:n.op==='+'||n.op==='-'?1:n.op==='*'&& (isSum(n.a)||isSum(n.b))?1.5:n.op==='^'&&n.a.kind==='binary'?1:0;
+  return op+a+b;
+ }
+ function schoolWork(r){return workNode(r.L.node)+workNode(r.R.node)+(r.L.seen.size&&r.R.seen.size?1.5:0);}
+ function sameQ(a,b){return !!a&&!!b&&a.n===b.n&&a.d===b.d;}
+ function mirroredWrapper(row){
+  const a=row.L.node,b=row.R.node;
+  if(isOp(a,'/')&&isOp(b,'/')&&sameQ(nodeConstant(a.b),nodeConstant(b.b)))return true;
+  if(isOp(a,'*')&&isOp(b,'*')&&isSum(a.b)&&isSum(b.b)&&sameQ(nodeConstant(a.a),nodeConstant(b.a)))return true;
+  return false;
+ }
+ function naturalLooking(row){const m=rowStats(row);return row.raw.length<=250&&m.groups<=2&&m.fractions<=3&&m.depth<=2&&!mirroredWrapper(row);}
+ function samePoly(a,b){return a.size===b.size&&[...a].every(([k,v])=>sameQ(v,b.get(k)));}
+ const equalResidual=(before,after,k)=>!!before.L.p&&!!before.R.p&&!!after.L.p&&!!after.R.p&&samePoly(scale(combine(before.L.p,before.R.p,-1),k),combine(after.L.p,after.R.p,-1));
+ const lcm=(a,b)=>a*b/gcd(a,b);
+ function integerPrimitive(p){
+  let den=O;for(const c of p.values()){den=lcm(den,c.d);if(den>MAX)throw Error('large denominator');}
+  const integer=scale(p,q(den));let g=Z;for(const c of integer.values())g=g===Z?abs(c.n):gcd(g,c.n);
+  if(!g)return {p:integer,scale:one};return {p:scale(integer,q(O,g)),scale:q(den,g)};
+ }
+ function randomInt(rng,a,b){return a+chooseIndex(rng,b-a+1);}
+ function sampleSigned(rng,limits,allowZero=false){
+  const max=Math.min(999,limits.max),min=Math.max(1,limits.min);
+  if(min>max)return allowZero?0:null;
+  if(allowZero&&rng()<.1)return 0;
+  const upper=Math.min(max,Math.max(min+6,10));return randomInt(rng,min,upper)*(rng()<.5?-1:1);
+ }
+ function addTerm(p,k,c){return combine(p,new Map(c.n?[[k,c]]:[]));}
+ function appendTerm(a,b){return isZero(a)?b:isZero(b)?a:a+(b.startsWith('-')?b:'+'+b);}
+ function joinForm(a,b){return appendTerm(a,b);}
+ function commonDen(p){let d=O;for(const c of p.values()){d=lcm(d,c.d);if(d>MAX)throw Error('denominator');}return d;}
+ function groupedFraction(p){const d=commonDen(p);return d===O?render(p):fraction(render(scale(p,q(d))),String(d));}
+ // Split a polynomial into a genuine factored part and a remainder. The
+ // bracket is not copied to the other side: one side is rearranged, the other
+ // is represented by its own terms. Keep all arithmetic exact.
+ function bracketPart(p,varKey,rng,limits){
+  if(!varKey||p.size===0)return null;
+  const g=Math.max(2,Math.max(1,limits.min));if(g>limits.max)return null;
+  const factorValue=randomInt(rng,g,Math.min(limits.max,g+4));
+  const a=sampleSigned(rng,limits),b=sampleSigned(rng,limits);
+  if(a===null||b===null||!a||!b)return null;
+  const inside=new Map([[varKey,q(BigInt(a))],[constantKey,q(BigInt(b))]]);
+  const remainder=combine(p,scale(inside,q(BigInt(factorValue))),-1);
+  // A single bracket is fine, but a trivial whole-side wrapper is not the
+  // only change. Put any remaining terms on the same side.
+  const insideText=render(inside),part=factorValue+'*('+insideText+')';
+  return rng()<.5?joinForm(part,groupedFraction(remainder)):joinForm(groupedFraction(remainder),part);
+ }
+ function generateNatural(row,rng,limits,mode){
+  const out=[],srcScore=score(row),orig=row.raw;
+  function add(left,right,k,label,kind){
+   if(left===undefined||right===undefined||left===null||right===null)return;
+   const calc=left+row.op+right;if(calc===orig||out.some(v=>v.calc===calc))return;
+   try{const parsed=splitRow(calc);if(!naturalLooking(parsed)||!withinRow(parsed,limits)||!equalResidual(row,parsed,k))return;
+    const delta=score(parsed)-srcScore;
+    if(mode!=='simpler'&&kind==='rewrite'&&samePoly(scale(row.L.p,k),parsed.L.p)&&samePoly(scale(row.R.p,k),parsed.R.p))return;
+    out.push({calc,label,kind,scale:Number(k.n)/Number(k.d),delta,force:mode==='harder'?'harder':null});
+   }catch{}
+  }
+  if(!row.L.p||!row.R.p)return out;
+  const residual=combine(row.L.p,row.R.p,-1);if(!residual.size)return out;
+  const primitive=integerPrimitive(residual);
+  const keys=[...primitive.p.keys()].filter(k=>k!==constantKey);
+  if(!keys.length)return out;
+  const varKeys=keys.filter(k=>exps(k).reduce((a,b)=>a+b,0)===1);
+  // Introduce only variables that were already present. Do not turn a linear
+  // exercise into a quadratic one merely to change its visual difficulty.
+  const available=[...new Set([...row.L.seen,...row.R.seen])];
+  const pickVar=available[chooseIndex(rng,available.length)];const linearKey=pickVar?key(vars.map(v=>v===pickVar?1:0)):keys[0];
+  const vkey=varKeys.length?varKeys[chooseIndex(rng,varKeys.length)]:keys[0];
+  const min=Math.max(1,limits.min),max=Math.min(limits.max,999);
+  if(min>max)return out;
+  const upper=Math.min(max,Math.max(min+5,8));
+  for(let i=0;i<130;i++){
+   try{
+    const r=primitive.p;
+    let scaleK=q(BigInt(i%4===0?1:randomInt(rng,min,upper)));
+    // A genuine fractional term on one side, with a non-fractional other
+    // side, is better practice than dividing both whole sides by one number.
+    if(mode!=='simpler'&&i%5===3&&limits.max>=2){
+     const d=randomInt(rng,Math.max(2,Math.min(limits.min,limits.max)),Math.min(limits.max,Math.max(2,limits.min+4,6)));
+     scaleK=q(scaleK.n,BigInt(d));
+    }
+    const originalScale=i%6===1?one:null;
+    const p=originalScale?residual:scale(r,scaleK),totalScale=originalScale||times(primitive.scale,scaleK);
+    // Distribute the residual's members between sides in multiple natural
+    // ways; next add the *same* small polynomial to both sides.
+    let L=new Map(),R=new Map();
+    for(const [k,c] of p){
+     const putRight=k===constantKey?(rng()<.85):rng()<.2;
+     (putRight?R:L).set(k,putRight?neg(c):c);
+    }
+    if(i%5!==0){const c=sampleSigned(rng,limits,true);if(c===null)continue;const k= i%3===0?vkey:constantKey;
+     L=addTerm(L,k,q(BigInt(c)));R=addTerm(R,k,q(BigInt(c)));
+    }
+    if(i%4===0&&mode==='harder'){
+     const c=sampleSigned(rng,limits);if(c===null)continue;
+     L=addTerm(L,linearKey,q(BigInt(c)));R=addTerm(R,linearKey,q(BigInt(c)));
+    }
+    // A fractional residual is placed mainly on one side. Make the other
+    // side whole by transferring its fractional terms to the first.
+    if(commonDen(p)!==O){
+     const keepRight=rng()<.5;const side=keepRight?R:L;let whole=new Map();
+     for(const [k,c] of side)if(c.d===O)whole.set(k,c);
+     if(keepRight){L=combine(L,combine(R,whole,-1),-1);R=whole;}
+     else{R=combine(R,combine(L,whole,-1),-1);L=whole;}
+    }
+    if(!L.size&&!R.size)continue;
+    const left=groupedFraction(L),right=groupedFraction(R);
+    add(left,right,totalScale,'Převedeme členy, upravíme koeficienty a sečteme podobné členy.','rewrite');
+    const chosen=commonDen(L)!==O&&commonDen(R)===O?R:commonDen(R)!==O&&commonDen(L)===O?L:rng()<.5?L:R;
+    // Factoring just part of a side or introducing a meaningful distribution
+    // bracket gives several operations in one result, while remaining tidy.
+    const shaped=bracketPart(chosen,vkey,rng,limits);
+    if(shaped)add(chosen===L?shaped:left,chosen===R?shaped:right,totalScale,'Převedeme členy a část výrazu zapíšeme pomocí závorky.','rewriteBracket');
+    if(commonDen(chosen)===O){
+     const f=factor(chosen);
+     if(f)add(chosen===L?f:left,chosen===R?f:right,totalScale,'Převedeme členy a vytkneme společný činitel.','factor');
+    }
+   }catch{}
+  }
+  // A second kind of reverse construction: add a bracketed polynomial
+  // to one side and combine its expanded members with the other side.
+  // This retains a useful original fraction or bracket while creating real
+  // work, instead of copy-pasting an identical expression on both sides.
+  if(mode==='harder'){
+   for(let i=0;i<42;i++){
+    try{
+     const lo=Math.max(2,min),hi=Math.min(max,lo+3);if(lo>hi)break;
+     const g=randomInt(rng,lo,hi),a=sampleSigned(rng,limits),b=sampleSigned(rng,limits);
+     if(a===null||b===null||!a||!b)continue;
+     const inner=new Map([[vkey,q(BigInt(a))],[constantKey,q(BigInt(b))]]),extra=scale(inner,q(BigInt(g)));
+     const bracket=g+'*('+render(inner)+')';
+     const L=combine(row.L.p,extra),R=combine(row.R.p,extra);
+     add(appendTerm(row.l,bracket),groupedFraction(R),one,'Přičteme výraz a na druhé straně jej roznásobíme a sloučíme členy.','rewriteBracket');
+     add(groupedFraction(L),appendTerm(row.r,bracket),one,'Přičteme výraz a na první straně jej roznásobíme a sloučíme členy.','rewriteBracket');
+    }catch{}
+   }
+  }
+  return out;
+ }
+ function hardNonPolynomial(row,rng,limits){
+  const out=[],v=[...new Set([...row.L.seen,...row.R.seen])][0];if(!v)return out;
+  // Preserve the original domain-sensitive expression verbatim. Add the
+  // same polynomial in two different forms, not mirrored wrappers.
+  for(let i=0;i<24;i++){
+   const k=randomInt(rng,Math.max(2,Math.min(limits.min,limits.max)),Math.min(limits.max,Math.max(2,limits.min+4,6)));
+   const a=sampleSigned(rng,limits),b=sampleSigned(rng,limits);if(a===null||b===null||!a||!b)continue;
+   const keyV=key(vars.map(name=>name===v?1:0)),p=new Map([[keyV,q(BigInt(a*k))],[constantKey,q(BigInt(b*k))]]);
+   const bracket=k+'*('+render(new Map([[keyV,q(BigInt(a))],[constantKey,q(BigInt(b))]]))+')',flat=render(p);
+   for(const flip of [false,true]){
+    const calc=appendTerm(row.l,flip?flat:bracket)+row.op+appendTerm(row.r,flip?bracket:flat);
+    try{const r=splitRow(calc);if(naturalLooking(r)&&withinRow(r,limits)){out.push({calc,label:'Přičteme stejný výraz v rozvinutém a závorkovém tvaru.',kind:'rewriteBracket',scale:1,delta:score(r)-score(row),force:'harder'});}}catch{}
+   }
+  }return out;
+ }
+ function transform(raw,mode='same',rng=Math.random,limits={},recent=[]){
   if(typeof mode==='function'){rng=mode;mode='same';}
-  try{raw=String(raw??'').trim();if(!raw||raw.length>3000||typeof rng!=='function'||!['simpler','same','harder'].includes(mode))return null;
+  try{
+   raw=String(raw??'').trim();if(!raw||raw.length>3000||typeof rng!=='function'||!['simpler','same','harder'].includes(mode))return null;
+   limits=getLimits(limits);
    const rows=raw.split(/[\n;]/).filter(s=>s.trim());if(!rows.length||rows.length>3)return null;
-   const parsed=rows.map(splitRow);const options=parsed.map((row,i)=>{
-    const all=variants(row,rng),select=mode==='simpler'?all.filter(v=>v.force==='simpler'&&v.delta<-.35||v.force==='factorZero'):
-      mode==='harder'?all.filter(v=>v.delta>1.5&&v.force==='harder'):
-      all.filter(v=>!v.force&&Math.abs(v.delta)<=2.5);
-    // 'Same' should not fall back to a stricter or more difficult operation.
-    if(mode==='same'&&!select.length&&row.l!==row.r){const inverse={'<':'>','>':'<','<=':'>=','>=':'<='}[row.op]||'=';select.push({calc:row.r+inverse+row.l,label:'Prohodíme obě strany.',kind:'swap',scale:-1,delta:0,force:null});}
-    return {i,variants:select};
-   }).filter(a=>a.variants.length);
-   if(!options.length)return null;const o=options[chooseIndex(rng,options.length)],sel=o.variants[chooseIndex(rng,o.variants.length)];const updated=parsed.map((p,i)=>i===o.i?sel.calc:p.raw).join('\n');
-   if(updated.length>3000)return null;return {...sel,calc:updated,row:o.i,label:rows.length===1?sel.label:`${o.i+1}. rovnice: ${sel.label}`};
+   const parsed=rows.map(splitRow);const options=[];
+   for(let i=0;i<parsed.length;i++){
+    const row=parsed[i];if(parsed.some((r,j)=>j!==i&&!withinRow(r,limits)))continue;
+    const originalStats=rowStats(row),originalScore=score(row);
+    const baseline=variants(row,rng);
+    let all=baseline;
+    if(mode!=='simpler')all=all.concat(generateNatural(row,rng,limits,mode));
+    if(mode==='harder'&&(!row.L.p||!row.R.p))all=all.concat(hardNonPolynomial(row,rng,limits));
+    const valid=[];
+    for(const v of all){
+     if(!v.calc||v.calc===row.raw)continue;
+     const r=splitRow(v.calc);if(!withinRow(r,limits)||!naturalLooking(r))continue;
+     const m=rowStats(r),delta=score(r)-originalScore;
+     if(mode==='simpler'){
+      // Only a genuinely simpler step, or a zero-product factorization.
+      if(!((v.force==='simpler'&&delta<-.35)||(v.force==='factorZero')))continue;
+     }else if(mode==='harder'){
+      // Do not increase complexity merely by multiplying both sides. A
+      // genuinely harder example adds useful algebraic structure or terms.
+      if(v.force!=='harder'||delta<1.5||delta>14||score(r)>48||schoolWork(r)<schoolWork(row)+.9)continue;
+      if(isZero(r.l)||isZero(r.r))continue;
+      if(m.groups===0&&m.fractions===0&&v.kind==='rewrite'&&schoolWork(r)<schoolWork(row)+2)continue;
+      const loneFrac=n=>isOp(n,'/')&&!isSum(n.a)&&!isOp(n.a,'^');
+      if(m.groups===0&&m.fractions===1&&(loneFrac(r.L.node)||loneFrac(r.R.node)))continue;
+     }else{
+      if(v.force||Math.abs(delta)>(mirroredWrapper(row)?5.5:3.5))continue;
+      if(Math.abs(m.groups-originalStats.groups)>1||Math.abs(m.fractions-originalStats.fractions)>1)continue;
+     }
+     const updated=parsed.map((p,j)=>j===i?v.calc:p.raw).join('\n');
+     if(updated.length>3000||recent.includes(updated))continue;
+     const label=rows.length===1?v.label:`${i+1}. rovnice: ${v.label}`;
+     // Prefer real rearrangements over repeated pure scaling.
+     let priority=mode==='simpler'?-(Math.abs(delta+2.6)):(mode==='harder'?(m.groups+m.fractions>0?5:1)-Math.abs(delta-6)/5:-Math.abs(delta));
+     if(mode==='simpler'&&v.kind==='multiply'&&originalStats.fractions===0)priority-=8;
+     if(mode==='same'&&(v.kind==='multiply'||v.kind==='divide'))priority-=3;
+     if(mode==='same'&&v.kind.startsWith('rewrite'))priority+=1.2;
+     if(mode==='same')priority-=1.5*Math.abs(m.groups-originalStats.groups)+2*Math.abs(m.fractions-originalStats.fractions);
+     if(mode==='harder')priority+=m.groups>0?1:0;
+     if(mode==='harder'&&v.kind==='factor')priority+=1;
+     valid.push({...v,delta,calc:updated,row:i,label,priority});
+    }
+    // If a strict range rules out all familiar simple steps, try a bounded
+    // primitive equation arrangement. Never claim a harder form is simpler.
+    if(mode==='simpler'&&!valid.length&&row.L.p&&row.R.p){
+     const alternatives=generateNatural(row,rng,limits,mode);
+     for(const v of alternatives){
+      const r=splitRow(v.calc),delta=score(r)-originalScore;
+      if(delta>=-.35||!naturalLooking(r)||!withinRow(r,limits))continue;
+      const updated=parsed.map((p,j)=>j===i?v.calc:p.raw).join('\n');
+      if(recent.includes(updated))continue;
+      valid.push({...v,delta,calc:updated,row:i,label:rows.length===1?v.label:`${i+1}. rovnice: ${v.label}`,priority:-Math.abs(delta+3)-3});
+     }
+    }
+    if(mode==='same'&&!valid.length&&row.l!==row.r){
+     const inverse={'<':'>','>':'<','<=':'>=','>=':'<='}[row.op]||'=',calc=row.r+inverse+row.l;
+     const r=splitRow(calc),updated=parsed.map((p,j)=>j===i?calc:p.raw).join('\n');
+     if(naturalLooking(r)&&respectsLimits(updated,limits)&&!recent.includes(updated))valid.push({calc:updated,label:rows.length===1?'Prohodíme obě strany.':`${i+1}. rovnice: Prohodíme obě strany.`,kind:'swap',scale:-1,delta:0,row:i,priority:-10});
+    }
+    options.push(...valid);
+   }
+   if(!options.length)return null;
+   options.sort((a,b)=>b.priority-a.priority);
+   const top=options.filter(v=>v.priority>=options[0].priority-1.6).slice(0,28);
+   const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
- return {transform};
+ return {transform,respectsLimits};
 });
