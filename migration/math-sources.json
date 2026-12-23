@@ -5061,7 +5061,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "atlas-numbering.js",
-      "target": "3A8/atlas-numbering.js",
+      "target": "geometry/archiv/3A8/atlas-numbering.js",
       "sha256": "143b7d46b2cd8c7712ee7dc6583cc62041f32fc1711785ebc6d595129d1f5e15",
       "size": 263
     },
@@ -5069,7 +5069,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-audit.js",
-      "target": "3A8/cty-audit.js",
+      "target": "geometry/archiv/3A8/cty-audit.js",
       "sha256": "1a1bbc283f64530bcd63de256e7f9f11a109f49ac07597e09fda6062351984fb",
       "size": 18473
     },
@@ -5077,7 +5077,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core1.js",
-      "target": "3A8/cty-core1.js",
+      "target": "geometry/archiv/3A8/cty-core1.js",
       "sha256": "8bf79f3ef28744ed8ef01f78abf64e5c55733e41024754456acfe560cd45c694",
       "size": 5834
     },
@@ -5085,7 +5085,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core2.js",
-      "target": "3A8/cty-core2.js",
+      "target": "geometry/archiv/3A8/cty-core2.js",
       "sha256": "e7db222483c275cc47399d15f2473c6ff6abb4557ccf2d2b9408158042f0cc2e",
       "size": 6446
     },
@@ -5093,7 +5093,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core3.js",
-      "target": "3A8/cty-core3.js",
+      "target": "geometry/archiv/3A8/cty-core3.js",
       "sha256": "c631bad408807abc7d5a8afeb045b6861af1568abdc9d0faec8cf5c80b3cb72f",
       "size": 1423
     },
@@ -5101,7 +5101,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core4.js",
-      "target": "3A8/cty-core4.js",
+      "target": "geometry/archiv/3A8/cty-core4.js",
       "sha256": "ef88bcb92ad81ce220a4726a5874774e701c4bb96641a457e5f851c8d166eacc",
       "size": 3942
     },
@@ -5109,7 +5109,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core5.js",
-      "target": "3A8/cty-core5.js",
+      "target": "geometry/archiv/3A8/cty-core5.js",
       "sha256": "88ef68bb761a401014fa94f605fdd71479bace9aa02acdc87e693cbddd223a88",
       "size": 7666
     },
@@ -5117,7 +5117,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-core6.js",
-      "target": "3A8/cty-core6.js",
+      "target": "geometry/archiv/3A8/cty-core6.js",
       "sha256": "d4f2cfbc8db1bdb06ece48cd2a05cbee40a876faacbb3115c2cdcaabd5a9868e",
       "size": 5178
     },
@@ -5125,7 +5125,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-data0.js",
-      "target": "3A8/cty-data0.js",
+      "target": "geometry/archiv/3A8/cty-data0.js",
       "sha256": "18d8f24f26c411a7e6e78f9befddf844467461b6ddb38b71bc47bedc89a7c085",
       "size": 12
     },
@@ -5133,7 +5133,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-data1.js",
-      "target": "3A8/cty-data1.js",
+      "target": "geometry/archiv/3A8/cty-data1.js",
       "sha256": "a34805e1823cb57098e0a7e56935fc318baf9bd1276d8b9f1a9a772e0a78b48c",
       "size": 6628
     },
@@ -5141,7 +5141,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-data2.js",
-      "target": "3A8/cty-data2.js",
+      "target": "geometry/archiv/3A8/cty-data2.js",
       "sha256": "812e1d58ec7fe335346b14269011380e2d62d24849fb7c6ad12a7562899e2308",
       "size": 7352
     },
@@ -5149,7 +5149,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-data3.js",
-      "target": "3A8/cty-data3.js",
+      "target": "geometry/archiv/3A8/cty-data3.js",
       "sha256": "f87546397905d0a30ace4aaee75c648edc49846714a7fb39c732a8b9099072b5",
       "size": 8772
     },
@@ -5157,7 +5157,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-data4.js",
-      "target": "3A8/cty-data4.js",
+      "target": "geometry/archiv/3A8/cty-data4.js",
       "sha256": "057981161365887ea9fba172321ea9ed18b714363b36733247e0b4f9aa405293",
       "size": 9045
     },
@@ -5165,7 +5165,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-ui1.js",
-      "target": "3A8/cty-ui1.js",
+      "target": "geometry/archiv/3A8/cty-ui1.js",
       "sha256": "51bfe4a39ae4efbaeb7d8aa299d58a5a42aae1797fad4f3450f8a9d69937170a",
       "size": 7474
     },
@@ -5173,7 +5173,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty-ui2.js",
-      "target": "3A8/cty-ui2.js",
+      "target": "geometry/archiv/3A8/cty-ui2.js",
       "sha256": "6d91e0879bc20faf23c2e9d3620aba6464639ea7409402ffffe0f4cfe207ac68",
       "size": 1877
     },
@@ -5181,7 +5181,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "cty.css",
-      "target": "3A8/cty.css",
+      "target": "geometry/archiv/3A8/cty.css",
       "sha256": "6d7715e6636e0d27234890a20df7c91672214e886d9c7ae8216c0ec7f79153b9",
       "size": 8400
     },
@@ -5189,7 +5189,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "ctyruhelniky.html",
-      "target": "3A8/ctyruhelniky.html",
+      "target": "geometry/archiv/3A8/ctyruhelniky.html",
       "sha256": "c8c797ffbd0aff126c64e1c91af69674a8fd5e98739afb30671412e45ffc6070",
       "size": 1690
     },
@@ -5206,14 +5206,16 @@
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "index.html",
       "target": "3A8/index.html",
-      "sha256": "66c0fd69f769cf17da451f1bd084a181cdbd3c7584d0c19b3491305f64c9658b",
-      "size": 5553
+      "sha256": "312b272008715018d29016213af194c2ae07f77989e284ec3cb565479152392a",
+      "size": 4999,
+      "sourceSha256": "66c0fd69f769cf17da451f1bd084a181cdbd3c7584d0c19b3491305f64c9658b",
+      "transformation": "Replace duplicate atlas cards with direct Geometry chapter links; retain all other 3A8 apps."
     },
     {
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-cviceni-3.html",
-      "target": "3A8/mnoziny-cviceni-3.html",
+      "target": "geometry/archiv/3A8/mnoziny-cviceni-3.html",
       "sha256": "d69460e080ea563fe62ef745fb21063fd54b9a65d7f0f725c610bb07d4b3a1b7",
       "size": 43913
     },
@@ -5221,7 +5223,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-ulohy-data-1.txt",
-      "target": "3A8/mnoziny-ulohy-data-1.txt",
+      "target": "geometry/archiv/3A8/mnoziny-ulohy-data-1.txt",
       "sha256": "bcbe9da394575baada30b83efbe8da151992a7eb991c45c72321d3dd4e0fc4da",
       "size": 5904
     },
@@ -5229,7 +5231,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-ulohy-data-2.txt",
-      "target": "3A8/mnoziny-ulohy-data-2.txt",
+      "target": "geometry/archiv/3A8/mnoziny-ulohy-data-2.txt",
       "sha256": "6b4b4cf29b4e7bacf930b90785170174f53bd3cc64e0b4f7bdf2a0db0f4e2e7a",
       "size": 5904
     },
@@ -5237,7 +5239,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-ulohy-data-3.txt",
-      "target": "3A8/mnoziny-ulohy-data-3.txt",
+      "target": "geometry/archiv/3A8/mnoziny-ulohy-data-3.txt",
       "sha256": "ee0107d0a9e6d8f73ba8dbf9409e3efd43580b7bc5c99c328d5ed48d408c785d",
       "size": 5904
     },
@@ -5245,7 +5247,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-ulohy-data-4.txt",
-      "target": "3A8/mnoziny-ulohy-data-4.txt",
+      "target": "geometry/archiv/3A8/mnoziny-ulohy-data-4.txt",
       "sha256": "bf8d42b0987a649fbbbc89f328260be4c9eca5202c95e2330066d005d392cac4",
       "size": 5896
     },
@@ -5253,7 +5255,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny-ulohy.html",
-      "target": "3A8/mnoziny-ulohy.html",
+      "target": "geometry/archiv/3A8/mnoziny-ulohy.html",
       "sha256": "85d5c98156b966087d52e355fc035fc31eff0f10728297486062b734246eba58",
       "size": 9309
     },
@@ -5261,7 +5263,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "mnoziny.html",
-      "target": "3A8/mnoziny.html",
+      "target": "geometry/archiv/3A8/mnoziny.html",
       "sha256": "258929bb69842d7a3386e687bed91e8ec8c41c859178196f8edec97679226437",
       "size": 23211
     },
@@ -5277,7 +5279,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-audit.js",
-      "target": "3A8/tri-audit.js",
+      "target": "geometry/archiv/3A8/tri-audit.js",
       "sha256": "dc2105843b51f16211371fa760ed9c04a4d51ec87c8c128bf579b44068b34e72",
       "size": 12163
     },
@@ -5285,7 +5287,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-cz.js",
-      "target": "3A8/tri-cz.js",
+      "target": "geometry/archiv/3A8/tri-cz.js",
       "sha256": "0e1600638458ccfafc0c84d1b4225f330847e65fecf20ba1f0e0b656962371c9",
       "size": 9521
     },
@@ -5293,7 +5295,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-data0.js",
-      "target": "3A8/tri-data0.js",
+      "target": "geometry/archiv/3A8/tri-data0.js",
       "sha256": "18d8f24f26c411a7e6e78f9befddf844467461b6ddb38b71bc47bedc89a7c085",
       "size": 12
     },
@@ -5301,7 +5303,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-scale1.js",
-      "target": "3A8/tri-scale1.js",
+      "target": "geometry/archiv/3A8/tri-scale1.js",
       "sha256": "3b469ecbec7660865c29729c612ca83878857666fd7ae8518b24d3f85215ead9",
       "size": 8577
     },
@@ -5309,7 +5311,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-scale2.js",
-      "target": "3A8/tri-scale2.js",
+      "target": "geometry/archiv/3A8/tri-scale2.js",
       "sha256": "0e347208c4c2674b6ef740245a2d9742403c412110f191f891efcc31ac15513a",
       "size": 3435
     },
@@ -5317,7 +5319,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "tri-scale3.js",
-      "target": "3A8/tri-scale3.js",
+      "target": "geometry/archiv/3A8/tri-scale3.js",
       "sha256": "6792e5d1cd9e835055d46e60e0107c68851a429164a0650c32216f9a77355c66",
       "size": 8161
     },
@@ -5325,7 +5327,7 @@
       "repo": "3A8",
       "commit": "176e6c5c527dd2fba545ea9f93170a39413a167f",
       "source": "trojuhelniky.html",
-      "target": "3A8/trojuhelniky.html",
+      "target": "geometry/archiv/3A8/trojuhelniky.html",
       "sha256": "83632b302448ab16aa43d2a3490cd2fb99f78afd1c97f6f015bd3bd90658c6d7",
       "size": 858,
       "sourceSha256": "c76a8c401e1145da6ba62112c62685cc15d97be75ec0bac953c3871c8b837d41",
@@ -5423,7 +5425,7 @@
       "repo": "3A8",
       "commit": "58b56a26fbcbe870cb30530b5807b9c405f9cbb0",
       "source": "trojuhelniky.html",
-      "target": "3A8/atlas-trojuhelniku-pinned.html",
+      "target": "geometry/archiv/3A8/atlas-trojuhelniku-pinned.html",
       "sha256": "65ec93c523ec4f3ee6194a93b51be5161d9e10a9d6777dd9b1d2c78af12c8250",
       "size": 96296
     }
