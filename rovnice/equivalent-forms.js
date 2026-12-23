@@ -46,7 +46,7 @@
   let i=0,depth=0,seen=new Set();const look=()=>tokens[i]?.kind;const eat=k=>{if(look()!==k)throw Error('syntax');return tokens[i++];};
   function atom(){if(++depth>50)throw Error('depth');let a;
    if(look()==='number')a=eat('number');
-   else if(look()==='('){eat('(');a=sum();eat(')');}
+   else if(look()==='('){eat('(');a={...sum(),grouped:true};eat(')');}
    else if(look()==='name'){const v=eat('name').v;if(['x','y','z','pi','e'].includes(v)||displayOnly&&/^[A-Za-z]$/.test(v)){if(vars.includes(v))seen.add(v);a={kind:'variable',v};}
     else{eat('(');const args=[sum()];if(look()===','){eat(',');args.push(sum());}eat(')');if(args.length!==(v==='logbase'?2:1))throw Error('arity');a={kind:'function',v,args};}}
    else throw Error('syntax');depth--;return a;
@@ -862,15 +862,30 @@
   if(!rows.length||rows.length>3)throw Error('rows');
   return rows.map(splitRow);
  }
+ function manualMembers(node,sign=1,out=[]){
+  if(!node.grouped&&isOp(node,'+')){manualMembers(node.a,sign,out);manualMembers(node.b,sign,out);}
+  else if(!node.grouped&&isOp(node,'-')){manualMembers(node.a,sign,out);manualMembers(node.b,-sign,out);}
+  else if(node.kind==='unary')manualMembers(node.a,node.op==='-'?-sign:sign,out);
+  else out.push({node,sign});
+  return out;
+ }
+ function manualTermText(t){
+  if(t.node.grouped&&isSum(t.node))return (t.sign<0?'-':'')+wrap(writeNode(t.node));
+  return signedText(t.node,t.sign);
+ }
  function manualInspect(raw){
-  try{return manualRows(raw).map(row=>({calc:row.raw,op:row.op,left:signedMembers(row.L.node).map(t=>signedText(t.node,t.sign)),right:signedMembers(row.R.node).map(t=>signedText(t.node,t.sign))}));}catch{return null;}
+  try{return manualRows(raw).map(row=>{
+   const info=side=>manualMembers(side.node).map(t=>({calc:manualTermText(t),fraction:!!fractionParts(t),grouped:!!(t.node.grouped&&isSum(t.node))}));
+   const leftInfo=info(row.L),rightInfo=info(row.R);
+   return {calc:row.raw,op:row.op,left:leftInfo.map(t=>t.calc),right:rightInfo.map(t=>t.calc),leftInfo,rightInfo};
+  });}catch{return null;}
  }
  function manualOperand(raw){const sup='⁰¹²³⁴⁵⁶⁷⁸⁹';return parseSide(String(raw??'').trim().replace(/,/g,'.').replace(/[−–]/g,'-').replace(/[·⋅×]/g,'*').replace(/[÷⁄]/g,'/').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,d=>'^('+[...d].map(c=>sup.indexOf(c)).join('')+')'));}
  function manualAppend(side,node,sign){
   const operand=polynomial(node),text=writeNode(node);
   // Merge only the like members touched by this operation. Keep other
   // brackets and terms in place. Domain-sensitive terms are never cancelled.
-  const list=signedMembers(side.node);
+  const list=manualMembers(side.node);
   if(operand&&!operand.size)return writeNode(side.node);
   if(operand?.size===1&&!structured(text)){
    const [[termKey,coeff]]=[...operand];let sum=sign<0?neg(coeff):coeff,at=-1;const out=[];
@@ -879,17 +894,17 @@
     if(value?.size===1&&value.has(termKey)&&!structured(writeNode(t.node))){
      sum=plus(sum,t.sign<0?neg(value.get(termKey)):value.get(termKey));
      if(at<0){at=out.length;out.push('');}
-    }else out.push(signedText(t.node,t.sign));
+    }else out.push(manualTermText(t));
    }
    const result=render(new Map([[termKey,sum]]));
    if(at>=0)out[at]=result;else out.push(result);
    return joinMembers(out);
   }
-  return joinMembers([...list,...signedMembers(node,sign)].map(t=>signedText(t.node,t.sign)));
+  return joinMembers([...list,...manualMembers(node,sign)].map(t=>manualTermText(t)));
  }
  function manualScaled(side,k){
   if(side.p&&!structured(writeNode(side.node)))return render(scale(side.p,k));
-  return joinMembers(signedMembers(side.node).map(t=>{
+  return joinMembers(manualMembers(side.node).map(t=>{
    const p=polynomial(t.node),factor=times(k,q(BigInt(t.sign)));
    if(p&&!structured(writeNode(t.node)))return render(scale(p,factor));
    return writeNode(scaleMembers(t.node,factor));
@@ -904,7 +919,7 @@
     const [[k,c]]=[...p],v=t.sign<0?neg(c):c;
     if(terms.has(k)){const x=terms.get(k);x.coeff=plus(x.coeff,v);}
     else{const x={key:k,coeff:v};terms.set(k,x);out.push(x);}
-   }else out.push(signedText(t.node,t.sign));
+   }else out.push(manualTermText(t));
   }
   return joinMembers(out.map(t=>typeof t==='string'?t:render(new Map([[t.key,t.coeff]]))));
  }
@@ -936,9 +951,205 @@
   const set=new Set(selected),at=Math.min(...selected),out=[];
   for(let i=0;i<members.length;i++){
    if(i===at)out.push(f);
-   if(!set.has(i))out.push(signedText(members[i].node,members[i].sign));
+   if(!set.has(i))out.push(manualTermText(members[i]));
   }
   return joinMembers(out);
+ }
+ function memberPolynomial(t){const p=polynomial(t.node);return p?scale(p,q(BigInt(t.sign))):null;}
+ function fractionParts(t){
+  // The visible whole term may be a bare fraction or a numerical/monomial
+  // factor times a fraction. Pull that multiplier into the numerator only.
+  const n=t.node;if(isOp(n,'/'))return {num:n.a,den:n.b,sign:t.sign};
+  if(isOp(n,'*')){
+   const f=isOp(n.a,'/')?n.a:isOp(n.b,'/')?n.b:null;
+   if(f){const a=f===n.a?n.b:n.a;if(polynomial(a))return {num:bin('*',a,f.a),den:f.b,sign:t.sign};}
+  }
+  return null;
+ }
+ function signedFraction(num,den,sign){return (sign<0?'-':'')+fraction(num,den);}
+ function replaceMembers(members,selected,replacement){
+  const indices=new Set(selected),at=Math.min(...selected),out=[];
+  for(let i=0;i<members.length;i++){
+   if(i===at)out.push(replacement);
+   if(!indices.has(i))out.push(manualTermText(members[i]));
+  }
+  return joinMembers(out);
+ }
+ function commonFactorFor(parts){
+  if(parts.some(p=>!p?.size))return null;
+  let divisor=Z;let powers=[Infinity,Infinity,Infinity];
+  for(const p of parts)for(const [k,c] of p){
+   if(c.d!==O)return null;divisor=divisor===Z?abs(c.n):gcd(divisor,c.n);
+   powers=powers.map((v,i)=>Math.min(v,exps(k)[i]));
+  }
+  if(divisor<=O&&!powers.some(Boolean))return null;
+  return render(new Map([[key(powers),q(divisor)]]));
+ }
+ function combineSelected(members,selected){
+  let sum=new Map(),termKey=null;
+  for(const j of selected){
+   const p=memberPolynomial(members[j]);
+   if(!p||p.size!==1)return null;
+   const k=[...p.keys()][0];if(termKey!==null&&termKey!==k)return null;termKey=k;sum=combine(sum,p);
+  }
+  return replaceMembers(members,selected,render(sum));
+ }
+ function combineFractions(members,selected){
+  const parts=selected.map(j=>fractionParts(members[j]));if(parts.some(x=>!x))return null;
+  const den=parts.map(f=>nodeConstant(f.den));
+  if(den.every(d=>d?.n&&d.d===O)){
+   let common=O;for(const d of den){common=lcm(common,abs(d.n));if(common>MAX)return null;}
+   let numerator=new Map();
+   for(let i=0;i<parts.length;i++){
+    const p=polynomial(parts[i].num);if(!p)return null;
+    numerator=combine(numerator,scale(p,q(BigInt(parts[i].sign)*common,den[i].n)));
+   }
+   if(!numerator.size)return replaceMembers(members,selected,'0');
+   let g=common;for(const [,c] of numerator){if(c.d!==O){g=O;break;}g=gcd(g,c.n);}
+   if(g>O){common/=g;numerator=scale(numerator,q(O,g));}
+   return replaceMembers(members,selected,common===O?render(numerator):fraction(render(numerator),String(common)));
+  }
+  // With an identical variable denominator retain that denominator, even
+  // for a zero numerator: cancelling it would change the definition domain.
+  if(parts.every(f=>writeNode(f.den)===writeNode(parts[0].den))){
+   let numerator=new Map();
+   for(const f of parts){const p=polynomial(f.num);if(!p)return null;numerator=combine(numerator,p,f.sign);}
+   return replaceMembers(members,selected,fraction(render(numerator),writeNode(parts[0].den)));
+  }
+  // Distinct polynomial denominators: use their product as the common
+  // denominator, without cancelling any variable factor or zero numerator.
+  const numerators=parts.map(f=>polynomial(f.num)),denominators=parts.map(f=>polynomial(f.den));
+  if(numerators.some(p=>!p)||denominators.some(p=>!p?.size))return null;
+  let common=pconst(one),sum=new Map();
+  for(const d of denominators)common=product(common,d);
+  for(let i=0;i<parts.length;i++){
+   let extra=pconst(one);for(let j=0;j<parts.length;j++)if(i!==j)extra=product(extra,denominators[j]);
+   sum=combine(sum,product(numerators[i],extra),parts[i].sign);
+  }
+  return replaceMembers(members,selected,fraction(render(sum),render(common)));
+ }
+ function fractionChange(members,j,action,operand){
+  const f=fractionParts(members[j]);if(!f)return null;
+  const np=polynomial(f.num),dp=polynomial(f.den);if(!np||!dp||!dp.size)return null;
+  let num=writeNode(f.num),den=writeNode(f.den),sign=f.sign;
+  if(action==='fractionExpand'){
+   const v=manualOperand(operand).p,n=v?pval(v):null;
+   if(!n||n.d!==O||n.n<=O)return null;
+   num=render(scale(np,n));den=render(scale(dp,n));
+  }else if(action==='fractionReduce'){
+   if([...np.values(),...dp.values()].some(c=>c.d!==O))return null;
+   let g=Z;for(const c of [...np.values(),...dp.values()])if(c.n)g=g===Z?abs(c.n):gcd(g,c.n);
+   if(g<=O)return null;
+   const n=scale(np,q(O,g)),d=scale(dp,q(O,g)),constant=pval(d);
+   if(constant?.n===O&&constant.d===O)return replaceMembers(members,[j],render(scale(n,q(BigInt(sign)))));
+   if(constant?.n===-O&&constant.d===O)return replaceMembers(members,[j],render(scale(n,q(BigInt(-sign)))));
+   num=render(n);den=render(d);
+  }else if(action==='fractionMinus'){
+   if(!np.size||sorted(np)[0][1].n>=Z)return null;
+   num=render(scale(np,q(-O)));sign=-sign;
+  }else if(action==='fractionFactor'){
+   const factorText=String(operand||'').trim()||commonFactorFor([np]);
+   if(!factorText)return null;
+   const numeratorMembers=manualMembers(f.num),parts=numeratorMembers.map((_,i)=>i);
+   const reshaped=manualFactor(numeratorMembers,parts,factorText);
+   if(!reshaped)return null;
+   num=reshaped;
+  }else return null;
+  return replaceMembers(members,[j],signedFraction(num,den,sign));
+ }
+ function splitMember(members,j,operand,target=null){
+  const p=memberPolynomial(members[j]),part=manualOperand(operand).p;
+  if(!p||!part||p.size!==1||part.size!==1||[...p.keys()][0]!==[...part.keys()][0])return null;
+  const rest=combine(p,part,-1);if(!rest.size||!part.size)return null;
+  if(target===null)return replaceMembers(members,[j],joinMembers([render(part),render(rest)]));
+  const other=memberPolynomial(members[target]);if(!other)return null;
+  const common=commonFactorFor([part,other]);if(!common)return null;
+  // Factor the split part and the targeted term; retain the split remainder
+  // at its original position, without expanding an unselected expression.
+  const local=[{node:parseSide(render(part)).node,sign:1},members[target]];
+  const factored=manualFactor(local,[0,1],common);if(!factored)return null;
+  const out=[];
+  for(let i=0;i<members.length;i++){
+   if(i===j)out.push(render(rest),factored);
+   else if(i!==target)out.push(manualTermText(members[i]));
+  }
+  return joinMembers(out);
+ }
+ function manualInteractiveOperation(raw,row,typed,limits={}){
+  const m=String(typed??'').trim().match(/^([+\-−:/*×·÷])\s*(.+)$/);
+  if(!m)return manualError('Zadej např. +5, −3x, :2 nebo ×3.');
+  const action={'+':'add','-':'subtract','−':'subtract',':':'divide','/':'divide','÷':'divide','*':'multiply','×':'multiply','·':'multiply'}[m[1]];
+  return manualTransform(raw,{row,action,operand:m[2]},limits);
+ }
+ function interactiveOptions(raw,selection,limits={}){
+  try{
+   const rows=manualRows(raw),rowIndex=Number(selection.row),side=selection.side==='right'?'right':'left',row=rows[rowIndex];
+   const members=manualMembers((side==='left'?row.L:row.R).node);
+   const selected=[...new Set(selection.indices.map(Number))].sort((a,b)=>a-b);
+   if(!selected.length||selected.some(i=>!members[i]))return {actions:[],targets:[]};
+   const actions=[],targets=[],seen=new Set();
+   function offer(dest,choice,title){
+    const c={row:rowIndex,side,...choice},r=manualTransform(raw,c,limits);if(r.error||seen.has(dest===actions?'action:'+r.calc:'target:'+choice.target+':'+choice.indices+':'+r.calc))return false;
+    seen.add(dest===actions?'action:'+r.calc:'target:'+choice.target+':'+choice.indices+':'+r.calc);dest.push({...r,choice:c,title});return true;
+   }
+   offer(actions,{action:'moveSelected',indices:selected},'Převést na druhou stranu');
+   if(selected.length===1){
+    const j=selected[0],member=members[j],f=fractionParts(member),p=memberPolynomial(member);
+    offer(actions,{action:'expand',term:j},'Roznásobit závorku');
+    if(f){
+     offer(actions,{action:'fractionReduce',term:j},'Zkrátit zlomek');
+     const own=nodeConstant(f.den),preferred=[];
+     if(own?.n>O&&own.d===O)for(const other of members){
+      const frac=fractionParts(other),d=frac?nodeConstant(frac.den):null;
+      if(d?.n>O&&d.d===O){const multiple=lcm(own.n,d.n)/own.n;if(multiple>O&&multiple<=999n)preferred.push(Number(multiple));}
+     }
+     for(const n of [...new Set([...preferred,2,3,4,5])])offer(actions,{action:'fractionExpand',term:j,operand:String(n)},'Rozšířit × '+n);
+     offer(actions,{action:'fractionFactor',term:j},'Vytknout z čitatele');
+     offer(actions,{action:'fractionMinus',term:j},'Vytknout minus před zlomek');
+    }
+    if(p?.size===1){
+     const [[k,c]]=[...p];
+     const sign=c.n<Z?-O:O;
+     if(c.d===O&&abs(c.n)>O)for(const a of [O,2n,abs(c.n)/2n]){
+      if(a<=Z||a>=abs(c.n))continue;
+      const operand=render(new Map([[k,q(sign*a)]]));
+      offer(actions,{action:'split',term:j,operand},'Rozdělit člen');
+     }
+    }
+   }else{
+    offer(actions,{action:'combineSelected',indices:selected},'Sečíst / odečíst vybrané členy');
+    offer(actions,{action:'combineFractions',indices:selected},'Sečíst / odečíst vybrané zlomky');
+    const f=commonFactorFor(selected.map(i=>memberPolynomial(members[i])));
+    if(f)offer(actions,{action:'factor',indices:selected,operand:f},'Vytknout '+f);
+   }
+   offer(actions,{action:'collect'},'Sloučit podobné členy na straně');
+   for(let j=0;j<members.length;j++){
+    if(selected.includes(j))continue;const options=[],indices=[...selected,j].sort((a,b)=>a-b);
+    offer(options,{action:'combineFractions',indices,target:j},'Sečíst / odečíst zlomky');
+    offer(options,{action:'combineSelected',indices,target:j},'Sečíst / odečíst členy');
+    const factor=commonFactorFor(indices.map(i=>memberPolynomial(members[i])));
+    if(factor)offer(options,{action:'factor',indices,target:j,operand:factor},'Vytknout '+factor);
+    if(!options.length&&selected.length===1){
+     for(const [i,t] of [[selected[0],j],[j,selected[0]]]){
+      if(options.length)break;
+      const p=memberPolynomial(members[i]),other=memberPolynomial(members[t]);
+      if(p?.size===1&&other?.size){
+       const [[k,c]]=[...p];if(c.d===O&&abs(c.n)>O){
+        const divisors=[2n,3n,4n,5n,6n,7n,8n,9n],sign=c.n<Z?-O:O;
+        for(const d of divisors)if(d<abs(c.n)){
+         const operand=render(new Map([[k,q(sign*d)]]));
+         if(offer(options,{action:'splitFactor',term:i,target:t,indices,operand},'Rozdělit člen a vytknout'))break;
+        }
+       }
+      }
+     }
+    }
+    const kind=options.some(o=>o.kind==='combineSelected'||o.kind==='combineFractions')?'combine':options.length?'factor':null;
+    if(selected.length===1)offer(options,{action:'swapTerms',term:selected[0],target:j},'Prohodit členy');
+    if(options.length)targets.push({index:j,kind,options});
+   }
+   return {actions,targets};
+  }catch{return {actions:[],targets:[]};}
  }
  function manualTransform(raw,choice={},limits={}){
   try{
@@ -946,7 +1157,7 @@
    if(!Number.isInteger(i)||!row)return manualError('Vyber řádek soustavy.');
    const {L,R}=row;let l=row.l,r=row.r,op=row.op,k=one,label='';
    const action=choice.action,side=choice.side==='right'?'right':'left',source=side==='left'?L:R,other=side==='left'?R:L;
-   const members=signedMembers(source.node),original=members.map(t=>signedText(t.node,t.sign)),sideName=side==='left'?'levé':'pravé';
+   const members=manualMembers(source.node),original=members.map(t=>manualTermText(t)),sideName=side==='left'?'levé':'pravé';
    const selected=Array.isArray(choice.indices)?[...new Set(choice.indices.map(Number))].sort((a,b)=>a-b):members.map((_,j)=>j);
    const termIndex=Number(choice.term??0),term=members[termIndex];
    const setSide=text=>{if(side==='left')l=text;else r=text;};
@@ -967,6 +1178,26 @@
     label=(action==='multiply'?'Vynásobit':'Vydělit')+' obě strany číslem '+scalar(c)+'.'+(k.n<Z&&row.op!=='='?' Otočí se znaménko nerovnosti.':'');
    }else if(action==='swapSides'){
     [l,r]=[r,l];op=inverseRelation(op);k=q(-O);label='Prohodit levou a pravou stranu.'+(row.op!=='='?' Otočí se znaménko nerovnosti.':'');
+   }else if(action==='moveSelected'){
+    if(!selected.length||selected.some(j=>!Number.isInteger(j)||!members[j]))return manualError('Vyber členy k převedení.');
+    let changedOther=other,transferred=side==='left'?row.r:row.l;
+    for(const j of selected){transferred=manualAppend(changedOther,members[j].node,-members[j].sign);changedOther=parseSide(transferred);}
+    const rest=joinMembers(original.filter((_,j)=>!selected.includes(j)));
+    if(side==='left'){l=rest;r=transferred;}else{r=rest;l=transferred;}label='Převést vybrané členy na druhou stranu.';
+   }else if(action==='combineSelected'||action==='combineFractions'){
+    if(selected.length<2||selected.some(j=>!members[j]))return manualError('Vyber alespoň dva členy.');
+    const expr=action==='combineSelected'?combineSelected(members,selected):combineFractions(members,selected);
+    if(expr===null)return manualError('Vybrané členy nelze bezpečně sloučit.');
+    setSide(expr);label=action==='combineSelected'?'Sečíst nebo odečíst vybrané členy.':'Sečíst nebo odečíst vybrané zlomky.';
+   }else if(['fractionExpand','fractionReduce','fractionFactor','fractionMinus'].includes(action)){
+    if(!term)return manualError('Vyber zlomek.');
+    const expr=fractionChange(members,termIndex,action,choice.operand);if(expr===null)return manualError('Tuto úpravu zlomku nelze bezpečně provést.');
+    setSide(expr);label=({fractionExpand:'Rozšířit zlomek.',fractionReduce:'Zkrátit zlomek.',fractionFactor:'Vytknout společný činitel z čitatele.',fractionMinus:'Vytknout minus před zlomek.'})[action];
+   }else if(action==='split'||action==='splitFactor'){
+    if(!term||action==='splitFactor'&&(!members[Number(choice.target)]||Number(choice.target)===termIndex))return manualError('Vyber člen k rozdělení.');
+    const expr=splitMember(members,termIndex,choice.operand,action==='splitFactor'?Number(choice.target):null);
+    if(expr===null)return manualError('Tímto způsobem nelze člen rozdělit.');
+    setSide(expr);label=action==='split'?'Rozdělit člen na dva.':'Rozdělit člen a vytknout s druhým členem.';
    }else if(action==='move'){
     if(!Number.isInteger(termIndex)||!term)return manualError('Vyber člen k převedení.');
     const t=original[termIndex];
@@ -987,7 +1218,7 @@
     setSide(f);label='Vytknout či rozložit vybrané členy na '+sideName+' straně.';
    }else if(action==='expand'){
     if(!term||!Number.isInteger(termIndex))return manualError('Vyber člen se závorkou.');
-    const p=polynomial(term.node);if(!p||!expandable(term.node))return manualError('Vyber bezpečně roznásobitelnou závorku nebo mocninu.');
+    const p=polynomial(term.node);if(!p||!expandable(term.node)&&!(term.node.grouped&&isSum(term.node)))return manualError('Vyber bezpečně roznásobitelnou závorku nebo mocninu.');
     const expression=render(scale(p,q(BigInt(term.sign))));
     setSide(joinMembers(original.map((t,j)=>j===termIndex?expression:t)));label='Roznásobit vybraný člen na '+sideName+' straně.';
    }else if(action==='collect'){
@@ -1003,6 +1234,8 @@
    if(changed===row.raw)return manualError('Tato úprava nic nezmění.');
    if(changed.length>1500)return manualError('Výsledný zápis je příliš dlouhý.');
    const after=splitRow(changed);
+   const visual=s=>manualMembers(s.node).map(manualTermText).join('|');
+   if(after.op===row.op&&visual(after.L)===visual(row.L)&&visual(after.R)===visual(row.R))return manualError('Tato úprava nic nezmění.');
    if(row.L.p&&row.R.p&&!equalResidual(row,after,k))return manualError('Úprava neprošla kontrolou ekvivalence.');
    if(after.op!==(k.n<Z?inverseRelation(row.op):row.op))return manualError('Nesouhlasí znaménko nerovnosti.');
    if(!naturalDenominatorRow(after))return manualError('Výsledný zlomek má nepřípustný jmenovatel.');
@@ -1087,5 +1320,5 @@
    return {rows,interval};
   }catch{return null;}
  }
- return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo,manualInspect,manualTransform,manualSuggestions};
+ return {transform,respectsLimits,hasNaturalDenominators,latexExpression,linearInequalityInfo,manualInspect,manualTransform,manualSuggestions,interactiveOptions,manualInteractiveOperation};
 });
