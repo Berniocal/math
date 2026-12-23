@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Opakování na písemku – trojúhelníky | 6A8</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--surface:#fff;--text:#1c263c;--muted:#5d697b;--border:#d8e1ed;--brand:#125b80;--soft:#ecf6fc;--accent:#a65812}
+[data-theme=dark]{color-scheme:dark;--bg:#101720;--surface:#192431;--text:#ebf3fc;--muted:#aebdd0;--border:#344456;--brand:#66c7ea;--soft:#17374a;--accent:#ffbd69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,Arial,sans-serif}header{background:linear-gradient(135deg,#113c5a,#167394);color:white;padding:28px max(18px,calc((100% - 950px)/2)) 32px}header a{color:white;text-decoration:none;font-weight:650}h1{font-size:clamp(1.8rem,5vw,2.7rem);line-height:1.15;margin:15px 0 8px}header p{margin:0;color:#e0f5fa}main{max-width:950px;margin:auto;padding:16px}.controls{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border-bottom:1px solid var(--border);padding:10px max(16px,calc((100% - 950px)/2))}button{font:inherit;cursor:pointer;background:var(--surface);color:var(--brand);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-weight:650}.status{margin-left:auto;color:var(--brand);font-weight:bold}.intro{background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:13px 17px;margin:6px 0 20px}.card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:20px;margin-bottom:16px;box-shadow:0 6px 26px #1b32470d}.heading{display:flex;gap:12px;align-items:center}.num{background:var(--brand);color:var(--surface);border-radius:8px;padding:3px 11px;font-size:1.3rem;font-weight:850}h2{font-size:1.23rem;line-height:1.3;margin:0}p{margin:12px 0}ol{padding-left:24px}li{padding:2px 0}details{margin-top:10px}summary{cursor:pointer;list-style:none;background:var(--soft);color:var(--brand);border-radius:9px;padding:10px 13px;font-weight:750;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:'▾'}details[open]>summary::after{content:'▴'}.answer{padding:8px 4px;overflow-wrap:anywhere}.mathline{overflow-x:auto}.diagram{margin:12px 0 2px;border:1px solid var(--border);border-radius:9px;padding:7px}.diagram svg{width:100%;max-width:620px;display:block;margin:auto;height:auto;max-height:340px}.geom{stroke:var(--text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;fill:none}.aux{stroke:var(--muted);stroke-dasharray:6 5}.mark{stroke:var(--accent);stroke-width:2;fill:none}.dot{fill:var(--text)}svg text{font:600 16px Arial,sans-serif;fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:4;stroke-linejoin:round}.known{fill:var(--brand)}.angle{fill:var(--accent)}.result{background:var(--soft);padding:10px 13px;border-radius:8px}.done-label{display:flex;align-items:center;gap:7px;color:var(--muted);margin-top:13px;font-size:.92rem}.done{accent-color:#18865a;width:18px;height:18px}footer{text-align:center;color:var(--muted);padding:18px}@media(max-width:600px){.card{padding:13px}.status{margin-left:0}button{font-size:.88rem}}@media print{.controls,footer,.done-label,header a{display:none}body{background:white;color:black}header{background:white;color:black;padding:0}header p{color:black}main{padding:0}.card{box-shadow:none;break-inside:avoid}.diagram svg{max-height:65mm}body.assignments .solution{display:none!important}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head>
+<body><header><a href="index.html">← Matematika 6A8</a><h1>Opakování na písemku – trojúhelníky</h1><p>8 úloh · Vlastnosti, podobnost, Pythagorova věta, Euklidovy věty, goniometrie, obvod a obsah.</p></header>
+<nav class="controls"><button id="close">Sbalit vše</button><button id="drawings">Zobrazit náčrtky</button><button id="theme">Světlý / tmavý</button><button id="print">Tisk zadání</button><span class="status" id="status">0 / 8 hotovo</span></nav>
+<main><div class="intro">Řeš úlohy samostatně. Pokud potřebuješ, rozbal náčrtek. Výsledky zaokrouhluj na dvě desetinná místa, během výpočtu používej nezaokrouhlené hodnoty. Pravý úhel je označen obloučkem s tečkou.</div>
+<article class="card"><div class="heading"><span class="num">1</span><h2>Vlastnosti trojúhelníků – vnitřní úhly</h2></div>
+<p>Trojúhelník \(ABC\) je rovnoramenný se základnou \(AB\). Bod \(D\) leží na straně \(AB\) a bod \(E\) na straně \(BC\). Platí \(|AC|=|BC|\), \(|CE|=|DE|\), \(|\angle BAC|=65^\circ\) a \(|\angle ACD|=20^\circ\).</p>
+<p>Vypočítej všechny vnitřní úhly trojúhelníků \(ACD\), \(CDE\) a \(DBE\).</p>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig1"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Úhly při základně rovnoramenného trojúhelníku jsou shodné.</p>
+<div class="mathline">\[\angle ABC=65^\circ,\quad\angle ACB=180^\circ-2\cdot65^\circ=50^\circ\]</div>
+<p>V trojúhelníku ACD dopočítáme třetí úhel.</p>\[\angle ADC=180^\circ-65^\circ-20^\circ=95^\circ\]
+<p>Trojúhelník CDE je rovnoramenný se základnou CD.</p>
+\[\angle DCE=50^\circ-20^\circ=30^\circ\]
+\[\angle CDE=30^\circ,\quad\angle CED=120^\circ\]
+<p>Body A, D, B leží na jedné přímce. Body C, E, B také.</p>
+\[\angle BDE=180^\circ-95^\circ-30^\circ=55^\circ\]
+\[\angle DEB=180^\circ-120^\circ=60^\circ\]
+<p class="result"><strong>Výsledky:</strong> ACD: A = 65°, C = 20°, D = 95°; CDE: C = 30°, D = 30°, E = 120°; DBE: D = 55°, B = 65°, E = 60°.</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">2</span><h2>Podobnost trojúhelníků</h2></div>
+<p>Platí \(\triangle ABC\sim\triangle RQP\). Dále \(|AB|=18\,\mathrm{cm}\), \(|BC|=24\,\mathrm{cm}\), \(|QP|=16\,\mathrm{cm}\) a \(|PR|=14\,\mathrm{cm}\).</p>
+<ol type="a"><li>Urči dvojice odpovídajících stran.</li><li>Urči koeficient podobnosti při přechodu z ABC na RQP.</li><li>Vypočítej délky AC a RQ.</li></ol>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig2"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Pořadí vrcholů v zápisu podobnosti určuje odpovídající vrcholy: A ↔ R, B ↔ Q, C ↔ P.</p>
+\[AB\leftrightarrow RQ,\quad BC\leftrightarrow QP,\quad AC\leftrightarrow RP\]
+\[k=\frac{|QP|}{|BC|}=\frac{16}{24}=\frac23\]
+\[|AC|=\frac{|RP|}{k}=\frac{14}{2/3}=21\,\mathrm{cm}\]
+\[|RQ|=k\,|AB|=\frac23\cdot18=12\,\mathrm{cm}\]
+<p class="result"><strong>Výsledky:</strong> \(k=\frac23\); AC = 21 cm; RQ = 12 cm.</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">3</span><h2>Pythagorova věta a goniometrie</h2></div>
+<p>Trojúhelník \(XYZ\) je pravoúhlý při vrcholu \(Z\). Platí \(|XY|=17\,\mathrm{cm}\) a \(|XZ|=8\,\mathrm{cm}\).</p>
+<ol type="a"><li>Vypočítej délku YZ.</li><li>Urči velikosti obou ostrých úhlů.</li></ol>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig3"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Nejprve použijeme Pythagorovu větu.</p>\[|YZ|=\sqrt{17^2-8^2}=15\,\mathrm{cm}\]
+<p>Pro úhel při vrcholu X použijeme například kosinus.</p>
+\[\cos\angle YXZ=\frac8{17}\]
+\[\angle YXZ=\arccos\frac8{17}\approx61{,}93^\circ\]
+\[\angle XYZ=90^\circ-\angle YXZ\approx28{,}07^\circ\]
+<p class="result"><strong>Výsledky:</strong> YZ = 15 cm; X ≈ 61,93°; Y ≈ 28,07°.</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">4</span><h2>Složený pravoúhlý trojúhelník</h2></div>
+<p>Trojúhelník \(KLM\) je pravoúhlý při vrcholu \(M\). Bod \(N\) leží na straně \(KM\). Platí \(|NM|=6\,\mathrm{cm}\), \(|LN|=10\,\mathrm{cm}\) a \(|\angle LKM|=35^\circ\).</p>
+<ol type="a"><li>Vypočítej délky LM, KM, KN a KL.</li><li>Urči velikost úhlu KLN.</li></ol>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig4"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>V menším pravoúhlém trojúhelníku NML použijeme Pythagorovu větu.</p>
+\[|LM|=\sqrt{10^2-6^2}=8\,\mathrm{cm}\]
+<p>Ve velkém trojúhelníku využijeme tangens zadaného úhlu.</p>
+\[\tan35^\circ=\frac8{|KM|}\]
+\[|KM|=\frac8{\tan35^\circ}\approx11{,}43\,\mathrm{cm}\]
+\[|KN|=|KM|-6\approx5{,}43\,\mathrm{cm}\]
+\[|KL|=\frac8{\sin35^\circ}\approx13{,}95\,\mathrm{cm}\]
+\[\angle KLM=55^\circ\]
+\[\angle NLM=\arctan\frac68\approx36{,}87^\circ\]
+\[\angle KLN=55^\circ-\angle NLM\approx18{,}13^\circ\]
+<p class="result"><strong>Výsledky:</strong> LM = 8 cm; KM ≈ 11,43 cm; KN ≈ 5,43 cm; KL ≈ 13,95 cm; KLN ≈ 18,13°.</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">5</span><h2>Obvod a obsah rovnoramenného trojúhelníku</h2></div>
+<p>Rovnoramenný trojúhelník \(ABC\) má základnu \(AB\) dlouhou 14 cm. Úhly při základně mají velikost 52°.</p>
+<ol type="a"><li>Vypočítej délku ramene a výšku na základnu AB.</li><li>Vypočítej obvod a obsah trojúhelníku.</li></ol>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig5"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Výška na základnu ji rozdělí na dvě stejně dlouhé části po 7 cm. Vzniknou dva shodné pravoúhlé trojúhelníky.</p>
+\[\cos52^\circ=\frac7{|AC|}\]
+\[|AC|=\frac7{\cos52^\circ}\approx11{,}37\,\mathrm{cm}\]
+\[v_c=7\tan52^\circ\approx8{,}96\,\mathrm{cm}\]
+\[o=14+2\cdot\frac7{\cos52^\circ}\approx36{,}74\,\mathrm{cm}\]
+\[S=\frac{14\cdot7\tan52^\circ}{2}\approx62{,}72\,\mathrm{cm^2}\]
+<p class="result"><strong>Výsledky:</strong> Rameno ≈ 11,37 cm; výška ≈ 8,96 cm; o ≈ 36,74 cm; S ≈ 62,72 cm².</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">6</span><h2>Obvod a obsah tupoúhlého trojúhelníku</h2></div>
+<p>V trojúhelníku \(ABC\) známe \(|AB|=12\,\mathrm{cm}\), \(|AC|=8\,\mathrm{cm}\) a \(|\angle BAC|=125^\circ\).</p>
+<ol type="a"><li>Vypočítej výšku na stranu AB a délku strany BC.</li><li>Vypočítej obvod a obsah trojúhelníku.</li></ol>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig6"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Pata výšky D leží na prodloužení základny za bodem A. Úhel CAD je vedlejší k úhlu BAC.</p>
+\[\angle CAD=180^\circ-125^\circ=55^\circ\]
+\[|CD|=8\sin55^\circ\approx6{,}55\,\mathrm{cm}\]
+\[|AD|=8\cos55^\circ\approx4{,}59\,\mathrm{cm}\]
+<p>V pravoúhlém trojúhelníku BCD použijeme Pythagorovu větu.</p>
+\[|BC|=\sqrt{(12+8\cos55^\circ)^2+(8\sin55^\circ)^2}\]
+\[|BC|\approx17{,}84\,\mathrm{cm}\]
+\[o=12+8+|BC|\approx37{,}84\,\mathrm{cm}\]
+\[S=\frac{12\cdot8\sin55^\circ}{2}\approx39{,}32\,\mathrm{cm^2}\]
+<p class="result"><strong>Výsledky:</strong> Výška ≈ 6,55 cm; BC ≈ 17,84 cm; o ≈ 37,84 cm; S ≈ 39,32 cm².</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">7</span><h2>Pythagorova věta, Euklidovy věty a goniometrie I</h2></div>
+<p>Trojúhelník \(ABC\) je pravoúhlý při vrcholu \(C\). Pata výšky z vrcholu \(C\) na přeponu \(AB\) je bod \(P\). Platí \(|AP|=5\,\mathrm{cm}\) a \(|AC|=13\,\mathrm{cm}\).</p>
+<ol type="a"><li>Vypočítej délku výšky CP.</li><li>Urči délku PB.</li><li>Vypočítej délku přepony AB a odvěsny BC.</li><li>Urči oba ostré úhly.</li></ol><p>Při řešení použij Pythagorovu větu, Euklidovy věty a goniometrické funkce.</p>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig7"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Začneme Pythagorovou větou v pravoúhlém trojúhelníku APC.</p>
+\[|CP|=\sqrt{|AC|^2-|AP|^2}=\sqrt{169-25}=12\,\mathrm{cm}\]
+<p>Euklidova věta o výšce:</p>
+\[|CP|^2=|AP|\cdot|PB|\]
+\[|PB|=\frac{12^2}{5}=28{,}8\,\mathrm{cm}\]
+\[|AB|=5+28{,}8=33{,}8\,\mathrm{cm}\]
+<p>Euklidova věta o odvěsně BC:</p>
+\[|BC|=\sqrt{|AB|\cdot|PB|}=\sqrt{33{,}8\cdot28{,}8}=31{,}2\,\mathrm{cm}\]
+\[\tan\angle BAC=\frac{12}{5}\]
+\[\angle BAC=\arctan\frac{12}{5}\approx67{,}38^\circ\]
+\[\angle ABC=90^\circ-\angle BAC\approx22{,}62^\circ\]
+<p class="result"><strong>Výsledky:</strong> CP = 12 cm; PB = 28,8 cm; AB = 33,8 cm; BC = 31,2 cm; A ≈ 67,38°; B ≈ 22,62°.</p></div></details></article>
+<article class="card"><div class="heading"><span class="num">8</span><h2>Pythagorova věta, Euklidovy věty a goniometrie II</h2></div>
+<p>Trojúhelník \(KLM\) je pravoúhlý při vrcholu \(L\). Výška z vrcholu \(L\) protíná přeponu \(KM\) v bodě \(N\). Platí \(|KN|=16\,\mathrm{cm}\) a \(|LN|=12\,\mathrm{cm}\).</p>
+<ol type="a"><li>Vypočítej délku KL.</li><li>Urči délku přepony KM.</li><li>Vypočítej délky NM a LM.</li><li>Urči oba ostré úhly.</li></ol><p>Při řešení použij Pythagorovu větu, Euklidovy věty a goniometrické funkce.</p>
+<details class="sketch"><summary>Náčrtek</summary><div class="diagram" id="fig8"></div></details>
+<details class="solution"><summary>Vzorové řešení</summary><div class="answer">
+<p>Pythagorova věta v pravoúhlém trojúhelníku KNL:</p>
+\[|KL|=\sqrt{16^2+12^2}=20\,\mathrm{cm}\]
+<p>Euklidova věta o odvěsně KL:</p>
+\[|KL|^2=|KM|\cdot|KN|\]
+\[|KM|=\frac{20^2}{16}=25\,\mathrm{cm}\]
+\[|NM|=25-16=9\,\mathrm{cm}\]
+<p>Euklidova věta o odvěsně LM:</p>
+\[|LM|=\sqrt{|KM|\cdot|NM|}=\sqrt{25\cdot9}=15\,\mathrm{cm}\]
+<p>Ve velkém trojúhelníku použijeme například sinus.</p>
+\[\sin\angle LKM=\frac{15}{25}=0{,}6\]
+\[\angle LKM=\arcsin0{,}6\approx36{,}87^\circ\]
+\[\angle KML=90^\circ-\angle LKM\approx53{,}13^\circ\]
+<p class="result"><strong>Výsledky:</strong> KL = 20 cm; KM = 25 cm; NM = 9 cm; LM = 15 cm; K ≈ 36,87°; M ≈ 53,13°.</p></div></details></article>
+</main><footer>6A8 · Geometrie · Samostatné procvičování</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), rad=d=>d*Math.PI/180;
+const unit=(a,b)=>{let x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);return [x/l,y/l]};
+const off=(a,u,d)=>[a[0]+u[0]*d,a[1]+u[1]*d];
+const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+function draw(id,P,edges,labels,angles=[],ticks=[]){
+ const xy=a=>a.map(v=>v.toFixed(2)).join(' ');
+ const line=(a,b,cl='geom')=>'<path class="'+cl+'" d="M'+xy(a)+' L'+xy(b)+'"/>';
+ const text=(x,y,s,cl='')=>'<text x="'+x+'" y="'+y+'" class="'+cl+'" text-anchor="middle" dominant-baseline="middle">'+s+'</text>';
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 310" role="img" aria-label="Geometrický náčrtek úlohy">';
+ edges.forEach(([a,b,aux])=>out+=line(P[a],P[b],'geom'+(aux?' aux':'')));
+ ticks.forEach(([a,b,n])=>{let A=P[a],B=P[b],u=unit(A,B),v=[-u[1],u[0]],mid=[(A[0]+B[0])/2,(A[1]+B[1])/2];for(let j=0;j<n;j++){let q=off(mid,u,(j-(n-1)/2)*7);out+=line(off(q,v,-6),off(q,v,6));}});
+ angles.forEach(([a,b,c,rr,s,dx=0,dy=0])=>{let V=P[b],u=unit(V,P[a]),v=unit(V,P[c]),A=off(V,u,rr),B=off(V,v,rr),bis=[u[0]+v[0],u[1]+v[1]],l=Math.hypot(...bis);bis=bis.map(x=>x/l);out+='<path class="mark" d="M'+xy(A)+' A'+rr+' '+rr+' 0 0 '+(cross(u,v)>0?1:0)+' '+xy(B)+'"/>';if(s==='right'){let D=off(V,bis,rr*.48);out+='<circle class="dot" cx="'+D[0]+'" cy="'+D[1]+'" r="2"/>';}else if(s){let D=off(V,bis,rr+17);out+=text(D[0]+dx,D[1]+dy,s,'angle');}});
+ Object.values(P).forEach(A=>out+='<circle class="dot" cx="'+A[0]+'" cy="'+A[1]+'" r="2.6"/>');
+ labels.forEach(([x,y,s,cl])=>out+=text(x,y,s,cl));$(id).innerHTML=out+'</svg>';
+}
+const A=[170,267],B=[390,267],C=[280,267-110*Math.tan(rad(65))],D=[280-(267-C[1])/Math.tan(rad(85)),267],ce=Math.hypot(D[0]-C[0],D[1]-C[1])/(2*Math.cos(rad(30))),E=off(C,unit(C,B),ce);
+draw('fig1',{A,B,C,D,E},[['A','B'],['A','C'],['C','B'],['C','D'],['D','E']],[[A[0]-13,282,'A'],[B[0]+13,282,'B'],[C[0],C[1]-14,'C'],[D[0],284,'D'],[E[0]+15,E[1],'E']],[['B','A','C',23,'65°',5,0],['A','C','D',37,'20°',-15,10]],[['A','C',1],['B','C',1],['C','E',2],['D','E',2]]);
+const xx=(18*18+21*21-24*24)/(2*18),yy=Math.sqrt(21*21-xx*xx),P2={A:[62,242],B:[206,242],C:[62+xx*8,242-yy*8],R:[487,220],Q:[487,124],P:[487-yy*8*2/3,220-xx*8*2/3]};
+draw('fig2',P2,[['A','B'],['B','C'],['C','A'],['R','Q'],['Q','P'],['P','R']],[[48,257,'A'],[219,257,'B'],[P2.C[0],P2.C[1]-15,'C'],[134,260,'18 cm','known'],[P2.C[0]/2+119,145,'24 cm','known'],[50,148,'?'],[501,234,'R'],[501,111,'Q'],[P2.P[0]-14,P2.P[1],'P'],[507,172,'?'],[(P2.Q[0]+P2.P[0])/2-9,(P2.Q[1]+P2.P[1])/2-15,'16 cm','known'],[(P2.R[0]+P2.P[0])/2-5,(P2.R[1]+P2.P[1])/2+18,'14 cm','known']]);
+draw('fig3',{Y:[100,240],Z:[430,240],X:[430,64]},[['Y','Z'],['Z','X'],['X','Y']],[[86,255,'Y'],[444,255,'Z'],[442,50,'X'],[265,258,'?'],[462,152,'8 cm','known'],[243,132,'17 cm','known']],[['Y','Z','X',19,'right']]);
+const k4=8/Math.tan(rad(35)),s4=27,K=[100,252],M4=[100+k4*s4,252],N=[M4[0]-6*s4,252],L4=[M4[0],36];
+draw('fig4',{K,L:L4,M:M4,N},[['K','M'],['M','L'],['L','K'],['N','L']],[[87,269,'K'],[M4[0]+15,269,'M'],[N[0],269,'N'],[L4[0]+15,24,'L'],[(N[0]+M4[0])/2,270,'6 cm','known'],[(N[0]+L4[0])/2+25,144,'10 cm','known']],[['K','M','L',17,'right'],['M','K','L',25,'35°']]);
+const h5=7*Math.tan(rad(52)),c5=248-h5*320/14;
+draw('fig5',{A:[120,248],B:[440,248],C:[280,c5]},[['A','B'],['B','C'],['C','A']],[[105,264,'A'],[455,264,'B'],[280,c5-15,'C'],[280,267,'14 cm','known']],[['B','A','C',25,'52°'],['A','B','C',25,'52°']],[['A','C',1],['B','C',1]]);
+const h6=8*Math.sin(rad(55)),x6=8*Math.cos(rad(55)),s6=23;
+draw('fig6',{A:[180,240],B:[456,240],C:[180-x6*s6,240-h6*s6],D:[180-x6*s6,240]},[['A','B'],['B','C'],['C','A'],['A','D',true],['C','D',true]],[[180,257,'A'],[470,257,'B'],[61,73,'C'],[75,257,'D'],[318,258,'12 cm','known'],[112,147,'8 cm','known']],[['B','A','C',28,'125°'],['A','D','C',15,'right']]);
+const s7=12,a7=[76,251],b7=[76+33.8*s7,251],p7=[76+5*s7,251],c7=[p7[0],251-12*s7];
+draw('fig7',{A:a7,B:b7,C:c7,P:p7},[['A','B'],['A','C'],['B','C'],['C','P',true]],[[62,267,'A'],[b7[0]+14,267,'B'],[c7[0],c7[1]-15,'C'],[p7[0],269,'P'],[106,284,'5 cm','known'],[78,175,'13 cm','known']],[['A','C','B',17,'right'],['A','P','C',15,'right']]);
+const s8=17,k8=[60,250],m8=[60+25*s8,250],n8=[60+16*s8,250],l8=[n8[0],250-12*s8];
+draw('fig8',{K:k8,M:m8,L:l8,N:n8},[['K','M'],['K','L'],['L','M'],['L','N',true]],[[46,267,'K'],[m8[0]+14,267,'M'],[l8[0],l8[1]-15,'L'],[n8[0],267,'N'],[196,269,'16 cm','known'],[359,148,'12 cm','known']],[['K','L','M',17,'right'],['K','N','L',15,'right']]);
+const cards=[...document.querySelectorAll('.card')],key='6a8-triangle-review-v1';let completed=[];try{completed=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(completed))completed=[];}catch{}
+completed=[...new Set(completed.filter(i=>Number.isInteger(i)&&i>=0&&i<cards.length))];
+function refresh(){$('status').textContent=completed.length+' / '+cards.length+' hotovo';try{localStorage.setItem(key,JSON.stringify(completed));}catch{}}
+cards.forEach((card,i)=>{card.id='u'+(i+1);const label=document.createElement('label');label.className='done-label';label.innerHTML='<input class="done" type="checkbox"> Mám vyřešeno';const input=label.firstElementChild;input.checked=completed.includes(i);input.addEventListener('change',()=>{completed=completed.filter(x=>x!==i);if(input.checked)completed.push(i);refresh();});card.append(label);});refresh();
+$('close').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=false);
+$('drawings').onclick=()=>document.querySelectorAll('.sketch').forEach(d=>d.open=true);
+let theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';try{theme=localStorage.getItem('6a8-review-theme')||theme;}catch{}document.documentElement.dataset.theme=theme;
+$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('6a8-review-theme',theme);}catch{}};
+$('print').onclick=()=>{const old=[...document.querySelectorAll('details')].map(d=>[d,d.open]);document.body.classList.add('assignments');old.forEach(([d])=>d.open=d.classList.contains('sketch'));window.print();old.forEach(([d,o])=>d.open=o);document.body.classList.remove('assignments');};
+</script></body></html>
