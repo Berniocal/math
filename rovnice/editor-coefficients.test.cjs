@@ -1,6 +1,6 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
 const html=fs.readFileSync(require.resolve('./index.html'),'utf8');const main=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1].replace('loadEditorFromUrl();renderKeys();render();updateDebug();refreshGeneratorTargets(true);','');
-const elements={minCoeff:{value:'1'},maxCoeff:{value:'20'}};const ctx=vm.createContext({document:{addEventListener(){},getElementById(id){return elements[id]??null;}},window:{},performance,console});vm.runInContext(main,ctx);const run=code=>vm.runInContext(code,ctx);
+const elements={minCoeff:{value:'1'},maxCoeff:{value:'20'}};const ctx=vm.createContext({document:{addEventListener(){},getElementById(id){return elements[id]??null;}},window:{EquationEquivalentForms:require("./equivalent-forms.js")},performance,console});vm.runInContext(main,ctx);const run=code=>vm.runInContext(code,ctx);
 test('implicit coefficients are independent mutation tokens, not powers or already-explicit coefficients',()=>{
  for(const [raw,expected] of [['x+2=6',1],['-x+7=3',1],['x+y=3',2],['(x)^(2)+x=1',2],['3*(x)^(2)+2*x=8',0],['((x+1)/(2))+3*(x-1)=9',2],['2x+3=4',0]]){
   const tokens=run(`polynomialMutationTokens(${JSON.stringify(raw)}).filter(t=>t.implicit)`);assert.equal(tokens.length,expected,raw);
@@ -17,4 +17,10 @@ test('generated math, copied LaTeX and editor use algebraic implicit multiplicat
 });
 test('system-line generator changes implicit coefficients and satisfies target values',()=>{
  let changed=0;for(let i=0;i<30;i++){const c=run(`generateEquationLinePreserveShape('x+y=8',['x','y'],[3,2],8)`);assert.ok(c);assert.ok(Math.abs(run(`equationLineValueAt(${JSON.stringify(c)},['x','y'],[3,2])`))<1e-8);if(/\d\*x|\d\*y/.test(c))changed++;}assert.ok(changed>25);
+});
+test('ordinary editor generator rejects unit denominator before accepting a new equation',()=>{
+ for(const raw of ['((x+2)/(1))=3','x/(-1)=2','((y)/(0))=2','x/(-5)=2'])assert.equal(run('candidateHasNaturalDenominators('+JSON.stringify(raw)+')'),false,raw);
+ for(const raw of ['((x+2)/(2))=3','x/(x-1)=2','x=1'])assert.equal(run('candidateHasNaturalDenominators('+JSON.stringify(raw)+')'),true,raw);
+ let made=0;for(let i=0;i<18;i++){const raw='((x+2)/(3))+y=8';const out=run('generateEquationLinePreserveShape('+JSON.stringify(raw)+',["x","y"],[3,2],8)');if(!out)continue;made++;assert.equal(run('candidateHasNaturalDenominators('+JSON.stringify(out)+')'),true,out);assert.ok(Math.abs(run('equationLineValueAt('+JSON.stringify(out)+',["x","y"],[3,2])'))<1e-8);}
+ assert(made>10,made);
 });
