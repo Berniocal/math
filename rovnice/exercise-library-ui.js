@@ -22,7 +22,7 @@
   const el=node('div','',cls);const raw=alreadyTex?calc:tex(calc);
   el.textContent=(display?'\\[':'\\(')+raw+(display?'\\]':'\\)');
   // The actual math notation is visible even if the existing external MathJax is unavailable.
-  el.dataset.plain=alreadyTex?calc:calc.replaceAll('*','·').replaceAll('\n','; ');
+  el.dataset.plain=alreadyTex?calc:prettifyUnitCoefficientsCalc(calc).replace(/(\d)\*(?=[xyz]|\((?![+-]?\d+\)))/g,'$1').replaceAll('*','·').replaceAll('\n','; ');
   return el;
  }
  function fallback(container){for(const e of container.querySelectorAll('[data-plain]'))if(!e.querySelector('mjx-container')){e.textContent=e.dataset.plain;}}

@@ -36,7 +36,7 @@ function check(task){
  assert.ok(task.steps.length>=1);
 }
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
-test('31 families, all four ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,31);assert.equal(lib.chapters.length,4);for(const p of lib.catalogue)check(lib.create(p.id,p.defaults,rng(15)));});
+test('50 families, all four ordered chapters and default examples',()=>{assert.equal(lib.catalogue.length,50);assert.deepEqual(lib.chapters.map(c=>c[0]),['linear','linearSystems','quadratic','mixedSystems']);assert.deepEqual(lib.chapters.map(([c])=>lib.catalogue.filter(p=>p.chapter===c).length),[17,10,15,8]);assert.equal(new Set(lib.catalogue.map(p=>p.id)).size,50);for(const p of lib.catalogue)check(lib.create(p.id,p.defaults,rng(15)));});
 test('all families independently solved across thousands of variants and all applicable equivalent steps',()=>{
  let total=0;for(let j=0;j<lib.catalogue.length;j++){const p=lib.catalogue[j],r=rng(j+1);let ok=0;
  for(let i=0;i<150;i++){let vals=p.labels.map((_,k)=>{let n=Math.floor(r()*17)-8;return k%2===0&&i%4===0&&p.chapter!=='linearSystems'&&p.chapter!=='mixedSystems'?n+'/2':String(n)});
@@ -46,3 +46,5 @@ test('all families independently solved across thousands of variants and all app
  }console.log(total+' validated generated equations/systems');
 });
 test('invalid roots are rejected without generating false exercises',()=>{assert.throws(()=>lib.create('lin-add',['1/0']));assert.throws(()=>lib.create('quad-full',['1','-1']));assert.throws(()=>lib.create('sm-parabola',['1','2','1','3']));assert.throws(()=>lib.create('sl-add',['1/2','2']));});
+
+test('new single-fraction and bracket patterns keep their requested structure and exact roots',()=>{for(const id of ['lin-fraction-bracket','lin-frac-plus-bracket']){const p=lib.create(id,['-5/2'],rng(22));assert.equal((p.calc.match(/\//g)||[]).length,1);assert.match(p.calc,/\d+\*\(x[+-]\d+\)/);check(p);}});
