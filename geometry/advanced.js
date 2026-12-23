@@ -56,7 +56,7 @@ function microPatches(step){
 // A construction is a list of surviving creation steps, not an edit log.
 function reconcileConstruction(construction,current,describe,splitPoint=()=>false){
  const entries=[...current.points,...current.objects],ids=new Set(entries.map(e=>e.id)),birth=new Map();
- const byId=new Map(entries.map(e=>[e.id,e])),sketch=e=>!!(e.sketch||e.sketchAuto);
+ const byId=new Map(entries.map(e=>[e.id,e])),sketch=e=>!!(e.sketch||e.sketchAuto||e.type==='stroke');
  for(const e of entries)if(sketch(e))birth.set(e.id,0);
  const take=(items,index)=>{for(const e of items||[])if(ids.has(e.id)&&!birth.has(e.id)&&(!sketch(e)||sketch(byId.get(e.id))))birth.set(e.id,index);};
  const steps=construction?.steps||[];

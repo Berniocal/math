@@ -260,3 +260,5 @@
 .exercise-practice-nav{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}.exercise-practice-nav>button{flex:none}
 
 .given-checkbox{display:inline-flex;align-items:center;gap:6px;min-height:27px;font-size:13px;font-weight:600;color:#233652;padding:3px 7px;background:#fff;border:1px solid #dfe6ef;border-radius:7px;cursor:pointer;white-space:nowrap}.given-checkbox input{margin:0;cursor:pointer;width:16px;height:16px}#exerciseGivenToggle{position:absolute;z-index:6;touch-action:manipulation}
+
+.settings-menu{width:34px;min-width:34px;padding:4px;line-height:1;font-size:19px;background:white;color:#233652;flex:none}#plot.pencil{cursor:crosshair}

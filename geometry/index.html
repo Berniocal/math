@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7fb">
   <title>Geometry – rýsovací plocha</title>
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=49">
   <link rel="stylesheet" href="mobile.css?v=6">
 </head>
 <body>
 <div id="app">
   <nav class="tool-dock" aria-label="Rychlé rýsovací nástroje">
-    <button class="dock-btn" id="showTools" aria-controls="toolDrawer" aria-expanded="false" aria-label="Další nástroje a nastavení" title="Další nástroje a nastavení">☰</button>
     <button class="dock-btn active" data-tool="select" aria-pressed="true" aria-label="Vybrat a upravit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button>
+    <button class="dock-btn" data-tool="pencil" aria-pressed="false" aria-label="Tužka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m4 20 1.8-6L16.9 2.9l4.2 4.2L10 18.2 4 20zM14.8 5l4.2 4.2M5.8 14l4.2 4.2"/></svg></button>
     <button class="dock-btn" data-tool="point" aria-pressed="false" aria-label="Bod">×</button>
     <button class="dock-btn" id="dockSegment" data-tool="segment" aria-pressed="false" aria-label="Úsečka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button>
     <button class="dock-btn" data-tool="line" aria-pressed="false" aria-label="Přímka"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l17-17"/></svg></button>
@@ -63,6 +63,7 @@
     <div class="section select-section"><button class="tool active wide full" data-tool="select"><span>↖ Vybrat a upravit</span><small>Vrchol mění rozměry · vnitřek posouvá útvar</small></button></div>
     <section class="section drawing-defaults"><label class="field">Barva nové kresby<input id="newColor" type="color" value="#000000"></label><span class="hint">Platí pro všechny další body a útvary.</span></section>
     <details class="section accordion" id="basicSection"><summary>Základní rýsování</summary><div class="tools" id="tools">
+      <button class="tool" data-tool="pencil"><span>✎ Tužka</span><small>Kreslení od ruky</small></button>
       <button class="tool" data-tool="point"><span>× Bod</span><small>Kliknutí do plochy</small></button><button class="tool" data-tool="segment"><span>╱ Úsečka</span><small>Dva body</small></button>
       <button class="tool" data-tool="line"><span>↗ Přímka</span><small>Dva body</small></button><button class="tool" data-tool="parallel"><span>∥ Rovnoběžka</span><small>Přímka a bod</small></button>
       <button class="tool" data-tool="perp"><span>⊥ Kolmice</span><small>Přímka a bod</small></button><button class="tool" data-tool="circle"><span>◯ Kružnice</span><small>Střed a poloměr</small></button>
@@ -150,6 +151,7 @@
         <div class="topbar-group" data-action-group="share" role="group" aria-label="Sdílení">
           <button class="btn" id="share">Sdílet odkaz</button>
         </div>
+        <button class="btn settings-menu" id="showTools" type="button" aria-controls="toolDrawer" aria-expanded="false" aria-label="Nastavení" title="Nastavení">☰</button>
         <button class="btn" id="markSketch" type="button" hidden>Označit jako náčrtek</button>
         <div id="exercisePracticeNav" class="exercise-practice-nav" role="group" aria-label="Navigace úloh" hidden><button class="btn" id="practiceExercisePrev" type="button" aria-label="Předchozí úloha">|◀</button><button class="btn primary" id="exerciseShowSolution" type="button" hidden>Podívat se na řešení</button><button class="btn" id="practiceExerciseNext" type="button" aria-label="Další úloha">▶|</button></div>
       </div>
@@ -236,6 +238,6 @@
 </dialog>
 <script src="notes.js?v=34"></script>
 <script src="pictures.js?v=33"></script>
-<script src="core.js?v=34"></script><script src="advanced.js?v=36"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=19"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=13"></script><script src="regular-exercises.js?v=12"></script><script src="basic-loci.js?v=9"></script><script src="basic-triangle-circles.js?v=5"></script><script src="locus-combinations.js?v=6"></script><script src="locus-challenges.js?v=5"></script><script src="circle-exercises.js?v=8"></script><script src="axis-symmetry-exercises.js?v=7"></script><script src="central-symmetry-exercises.js?v=5"></script><script src="translation-exercises.js?v=7"></script><script src="rotation-exercises.js?v=8"></script><script src="homothety-exercises.js?v=9"></script><script src="basic-exercises.js?v=32"></script><script src="share-shortener.js?v=2"></script><script src="exercise-results.js?v=6"></script><script src="exercise-variants.js?v=6"></script><script src="exercise-givens.js?v=1"></script><script src="app.js?v=93"></script><script src="exercises.js?v=30"></script>
+<script src="core.js?v=34"></script><script src="advanced.js?v=37"></script><script src="shapes.js?v=33"></script><script src="drawings.js?v=33"></script><script src="exercise-replay.js?v=19"></script><script src="dashes.js?v=1"></script><script src="replay-demo.js?v=13"></script><script src="regular-exercises.js?v=12"></script><script src="basic-loci.js?v=9"></script><script src="basic-triangle-circles.js?v=5"></script><script src="locus-combinations.js?v=6"></script><script src="locus-challenges.js?v=5"></script><script src="circle-exercises.js?v=8"></script><script src="axis-symmetry-exercises.js?v=7"></script><script src="central-symmetry-exercises.js?v=5"></script><script src="translation-exercises.js?v=7"></script><script src="rotation-exercises.js?v=8"></script><script src="homothety-exercises.js?v=9"></script><script src="basic-exercises.js?v=32"></script><script src="share-shortener.js?v=2"></script><script src="exercise-results.js?v=6"></script><script src="exercise-variants.js?v=6"></script><script src="exercise-givens.js?v=1"></script><script src="app.js?v=94"></script><script src="exercises.js?v=30"></script>
 </body>
 </html>
