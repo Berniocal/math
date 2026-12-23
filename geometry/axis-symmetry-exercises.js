@@ -73,7 +73,7 @@
   }
   function protractorRay(A,V,deg,name,note=''){
    const direction=Math.atan2(A.y-V.y,A.x-V.x)+deg*Math.PI/180;
-   const helper=point(G.radial(V,3.2,direction),'',{kind:'angle',vertex:V.id,arm:A.id,angle:deg*Math.PI/180,radius:3.2});
+   const helper=point(G.radial(V,3.6,direction),'',{kind:'angle',vertex:V.id,arm:A.id,angle:deg*Math.PI/180,radius:3.6});
    const X=point(G.radial(V,3.6,direction),name,{kind:'angle',vertex:V.id,arm:A.id,angle:deg*Math.PI/180,radius:3.6});
    helper.protractorGuide={vertex:V.id,arm:A.id,angle:deg*Math.PI/180,untilPoint:X.id};
    step('|∡'+A.label+V.label+name+'| = '+Math.abs(deg)+'°'+(note?'; '+note:''),[helper]);

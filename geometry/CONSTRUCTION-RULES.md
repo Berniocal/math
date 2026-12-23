@@ -113,6 +113,11 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - Kružnice a oblouk mají volný i pevný **poloměr**, ne průměr. Pevný poloměr lze vyplnit v centimetrech; prázdné pole znamená odměření ve výkrese. V jedné sérii konstrukcí drž stejnou vzdálenost, při novém výběru nástroje má jít nastavit znovu. Volný oblouk: střed, počátek a konec; mezi posledními dvěma kroky se kružítko otáčí bez držení tlačítka. Pravítko má při měření nulu na počátku.
 - Sdílený odkaz otevře samostatný plnohodnotný postup s původním výkresem a nastavením. Příjemci nepřepiš jeho vlastní rozpracovanou úlohu. Dlouhý samostatný odkaz je výchozí; zkrácení je volitelné tlačítko a do schránky se kopíruje právě zobrazená hodnota.
 
+## Rýsování úhlu a úhloměr
+
+- Při konstrukci daného úhlu vždy nejdřív narýsuj nebo využij existující výchozí rameno, přilož úhloměr středem do vrcholu a nulou k rameni, teprve poté tužkou označ požadovaný počet stupňů na jeho stupnici. Přilož pravítko k vrcholu a značce, narýsuj nové rameno a označ bod na něm; nakonec vyznač oblouček úhlu. Bod nového ramene nesmí být před odměřením již nakreslený ani viditelný. Je-li již daný úhel zapsaný v opačném pořadí písmen (např. XPM), přilož úhloměr k již známému rameni PM, ne k dosud nesestrojenému PX.
+- Rozliš skutečné odměřování úhlu od pouhého vyznačení či popisu již sestrojeného úhlu. U úhlů sestrojených kružítkem nebo kolmicí už úhloměr znovu nepřikládej. Při měření předem daného úhlu oba body samozřejmě existují. Pravidlo platí i uvnitř společného symbolického kroku zobrazení a při přehrávání sdíleného nákresu.
+
 ## Shoda popisků náčrtku a konstrukce
 
 - Skutečný bod musí mít v náčrtku, výkrese i zápisu a animaci stejné označení, včetně dolních indexů, čárek a čísla řešení. Porovnej geometrickou roli, ne jen seznam písmen. Pata výšky z A je A₀, nikoli ortocentrum H. Středy stran jsou S s dolním indexem krajních bodů, například S_{BC}. Splývá-li pata nebo střed s již pojmenovaným vrcholem, nevytvářej druhý bod. Jestliže dvě role téhož bodu vyplynou až v pozdějším kroku, druhé jméno (například S_{BC}) přidej až po zjištění odpovídajících krajních bodů.
