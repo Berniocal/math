@@ -26,8 +26,14 @@
   return el;
  }
  function fallback(container){for(const e of container.querySelectorAll('[data-plain]'))if(!e.querySelector('mjx-container')){e.textContent=e.dataset.plain;}}
- function typeset(container){if(window.MathJax?.typesetPromise){MathJax.typesetPromise([container]).catch(()=>fallback(container));}
-  else if(window.MathJax?.startup?.promise){MathJax.startup.promise.then(()=>typeset(container)).catch(()=>fallback(container));}
+ // The shared chapter can open before the deferred MathJax script runs.
+ function typeset(container){
+  if(!container.isConnected)return;
+  if(window.MathJax?.startup?.promise){
+   MathJax.startup.promise.then(()=>{if(container.isConnected){if(MathJax.typesetPromise)return MathJax.typesetPromise([container]);fallback(container);}}).catch(()=>fallback(container));
+  }else if(window.MathJax?.typesetPromise){MathJax.typesetPromise([container]).catch(()=>fallback(container));}
+  else if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>typeset(container),{once:true});
+  else if(document.readyState!=='complete')window.addEventListener('load',()=>typeset(container),{once:true});
   else fallback(container);
  }
  function chapterUrl(kind){const u=new URL('./',location.href);u.searchParams.set('ulohy',kind);return u.href;}
