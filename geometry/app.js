@@ -12,13 +12,13 @@ const fingers=new Map();
 let thumbPending=null,pinch=null,blockTouchCommit=false;
 const touchForDrawing=()=>onMobile()&&boardPointer==='touch';
 const rawPractice=new URLSearchParams(location.search).get('cviceni')||'';
-const practiceKey=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
+const practiceKey=/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot|hom)-[a-z0-9][a-z0-9-]{0,62}$/.test(rawPractice)?STORAGE+'.cviceni.'+rawPractice:null;
 function draftStore(){
  if(sharedMode==='copy')return [sessionStorage,COPY_STORAGE];
  if(practiceKey)return [sessionStorage,practiceKey];
  return [localStorage,STORAGE];
 }
-const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
+const exerciseReview=typeof URLSearchParams!=='undefined'&&/^(?:tri|quad|reg|bas|circ|axis|cen|pos|rot|hom)-[a-z0-9][a-z0-9-]{0,62}$/.test(new URLSearchParams(location.search).get('reseni')||'');
 let sharedMode=location.hash===COPY_HASH?'copy':exerciseReview?'view':null;
 const segmentFractions=[2,3,4,5,6,8],measurementLabels=new Map(),DEFAULT_STROKE=1.5;
 const initial=()=>({version:1,appearanceVersion:4,labelPolicyVersion:1,strokeDefaultsVersion:1,nextId:1,points:[],objects:[],notes:[],pictures:[],defaults:{color:'#000000',width:DEFAULT_STROKE,dash:'solid',labelVisible:true,hideSideNames:true,pointLabelsVisible:true,fill:false},settings:{showGrid:true,snapGrid:true,snapPoints:true,snapParts:true,snapObjects:true,snapArcFractions:true,compassMode:"free",compassRadius:3,compassHasRadius:false,showInstruments:true,autoNames:true,gridStep:1,parts:[...segmentFractions],snapLength:true,lengthStep:.1,angleStep:1},construction:{base:{points:[],objects:[]},steps:[]}});
@@ -2074,7 +2074,7 @@ function nameWorksheetMidpoints(p,baked){
   steps:baked.construction.steps.map(step=>({...step,patch:{...step.patch,p:step.patch.p.map(relabel),o:step.patch.o.map(objects)}}))}};
 }
 function buildExercise(p,frames,base,nextId){
- const baked=/^(bas|circ|axis|cen|pos|rot)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
+ const baked=/^(bas|circ|axis|cen|pos|rot|hom)-/.test(p.id)?window.GeometryBasicExercises.build(p,base,nextId):
   p.id.startsWith("reg-")?window.GeometryRegularExercises.build(p,base,nextId):
    nativeExerciseSteps(nameWorksheetMidpoints(p,window.GeometryExerciseReplay.build(p,frames,base,A.diff,nextId,A.angleObject,exerciseNames)));
  return window.GeometryExerciseResults.addStep(p,baked);

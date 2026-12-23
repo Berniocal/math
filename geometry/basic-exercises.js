@@ -1,9 +1,9 @@
 /* Classical constructions using the same editable objects and replay as the board. */
 ((root,factory)=>{
  const cjs=typeof module==='object'&&module.exports;
- const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges,cjs?require('./circle-exercises.js'):root.GeometryCircleExercises,cjs?require('./axis-symmetry-exercises.js'):root.GeometryAxisSymmetryExercises,cjs?require('./central-symmetry-exercises.js'):root.GeometryCentralSymmetryExercises,cjs?require('./translation-exercises.js'):root.GeometryTranslationExercises,cjs?require('./rotation-exercises.js'):root.GeometryRotationExercises);
+ const api=factory(cjs?require('./core.js'):root.Geometry,cjs?require('./advanced.js'):root.GeometryAdvanced,cjs?require('./basic-loci.js'):root.GeometryBasicLoci,cjs?require('./basic-triangle-circles.js'):root.GeometryBasicTriangleCircles,cjs?require('./locus-combinations.js'):root.GeometryLocusCombinations,cjs?require('./locus-challenges.js'):root.GeometryLocusChallenges,cjs?require('./circle-exercises.js'):root.GeometryCircleExercises,cjs?require('./axis-symmetry-exercises.js'):root.GeometryAxisSymmetryExercises,cjs?require('./central-symmetry-exercises.js'):root.GeometryCentralSymmetryExercises,cjs?require('./translation-exercises.js'):root.GeometryTranslationExercises,cjs?require('./rotation-exercises.js'):root.GeometryRotationExercises,cjs?require('./homothety-exercises.js'):root.GeometryHomothetyExercises);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.GeometryBasicExercises=api;
-})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges,CircleChapter,AxisChapter,CentralChapter,TranslationChapter,RotationChapter)=>{
+})(globalThis,(G,Native,Loci,Circles,Combinations,Challenges,CircleChapter,AxisChapter,CentralChapter,TranslationChapter,RotationChapter,HomothetyChapter)=>{
  'use strict';
  const entries=[
   ['midpoint','Osa a střed úsečky','Osy','Sestrojte osu úsečky AB dlouhé 6 cm a označte její střed.'],
@@ -127,7 +127,7 @@
    'Je dána polopřímka VA. Úhloměrem narýsujte ostrý úhel AVB o velikosti '+value+'°. Potom pravítkem a kružítkem sestrojte jeho osu.';
   return {...base,id:'bas-'+key+'-'+value,value,prompt,sketch:sketchFor(key,undefined,value)};
  }
- const nativeChapter=id=>id.startsWith('circ-')?CircleChapter:id.startsWith('axis-')?AxisChapter:id.startsWith('cen-')?CentralChapter:id.startsWith('pos-')?TranslationChapter:id.startsWith('rot-')?RotationChapter:null;
+ const nativeChapter=id=>id.startsWith('circ-')?CircleChapter:id.startsWith('axis-')?AxisChapter:id.startsWith('cen-')?CentralChapter:id.startsWith('pos-')?TranslationChapter:id.startsWith('rot-')?RotationChapter:id.startsWith('hom-')?HomothetyChapter:null;
  function find(id){
   const chapter=nativeChapter(id);if(chapter)return chapter.catalogue.find(x=>x.id===id)||null;
   const measured=/^bas-(angle-bisector|midpoint)-(\d+)$/.exec(id);
@@ -411,7 +411,7 @@
  function circleData(p){
   if(circleRows.has(p.id))return circleRows.get(p.id);
   const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
-  const symmetry=/^(axis|cen|pos|rot)-/.test(p.id);
+  const symmetry=/^(axis|cen|pos|rot|hom)-/.test(p.id);
   const byId=new Map(points.map(q=>[q.id,q])),byObject=new Map(objects.map(o=>[o.id,o]));
   const sketch={points:[],edges:[],circles:[],arcs:[],angles:[]},mapped=new Set();
   const addP=(q,label=q.label,given=q.circleSketchRole==='given')=>{
@@ -486,7 +486,7 @@
  }
  const circleFraming=p=>circleData(p).framing;
  const circleCatalogue=(locus=false)=>CircleChapter.catalogue.filter(p=>(p.locusGroup!==undefined)===locus).map(p=>circleData(p).exercise);
- const symmetryCatalogue=kind=>(kind==='axis'?AxisChapter:kind==='cen'?CentralChapter:kind==='pos'?TranslationChapter:kind==='rot'?RotationChapter:null)?.catalogue.map(p=>circleData(p).exercise)||[];
+ const symmetryCatalogue=kind=>(kind==='axis'?AxisChapter:kind==='cen'?CentralChapter:kind==='pos'?TranslationChapter:kind==='rot'?RotationChapter:kind==='hom'?HomothetyChapter:null)?.catalogue.map(p=>circleData(p).exercise)||[];
  const starter=p=>{
   if(!['find-center','through-three'].includes(p.key)||!p.id.startsWith('circ-'))return null;
   const {construction:{base},nextId}=build(p,{points:[],objects:[]},1);
