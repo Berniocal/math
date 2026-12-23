@@ -46,13 +46,13 @@ test('stejnolehlost catalogue is ordered, native, chronological, serializable an
   assert.ok(sketch.points.some(x=>x[4]===true),p.id);
  }
 });
-test('all elementary images preserve signed scale and actual ratio-parallel intersection dependencies',()=>{
+test('all elementary images preserve signed scale and actual equal-radius compass intersections',()=>{
  for(const [key,names,n,d] of [['point-enlarge',['A'],2,1],['point-reduce',['A'],2,3],['point-negative',['A'],-3,2],['segment',['A','B'],3,2],['ray',['A','B'],2,3],['angle',['A','V','B'],-2,1],['triangle',['A','B'],-1,2],['quadrilateral',['A','B','C','D'],3,2],['circle',['S_1','A'],-2,3],['line',['X'],-1,2]]){
   const {scene}=solve(key),S=by(scene,key==='triangle'?'C':'S');
   for(const name of names){
    const X=by(scene,name+'′');scaled(S,by(scene,name),X,n,d);
    assert.equal(X.dep.kind,'intersection');
-   assert.ok(scene.objects.some(o=>o.id===X.dep.b&&o.type==='parallel'));
+   assert.ok(scene.objects.some(o=>o.id===X.dep.b&&o.type==='arc'));
   }
   if(key==='circle'){same(curve(scene,obj(scene,'k')).r,1.5);same(curve(scene,obj(scene,'k′')).r,1);}
   if(key==='line'){onLine(scene,by(scene,'X'),'p');onLine(scene,by(scene,'X′'),'p′');}
@@ -72,7 +72,7 @@ test('advanced grouped transformations preserve chronology and animated compass/
   let current=N.at(b.construction,b.construction.steps.indexOf(s)),items=[];
   for(const patch of N.microPatches(s)){let next=N.apply(N.scene(current),patch);items.push(...D.plan(current,next));current=next;}
   assert.ok(items.some(x=>x.type==='line'||x.type==='ray'),s.text+' no ruler animation');
-  if(i===0)assert.ok(items.some(x=>x.type==='arc'),s.text+' no compass animation');
+  assert.ok(items.some(x=>x.type==='arc'),s.text+' no compass animation');
  }
  for(const key of ['triangle-height','inscribed-square','common-tangents']){
   const b=solve(key),groups=b.construction.steps.filter(x=>x.text.includes('H('));
@@ -102,4 +102,48 @@ test('advanced constraints and all solution branches: similar triangle, inscribe
    }
   }
  }
+});
+
+test('integer enlargement and negative integers use successive compass arcs, not length-ratio parallels',()=>{
+ const b=solve('point-enlarge'),s=b.scene,S=by(s,'S'),A=by(s,'A'),A1=by(s,'A′');
+ assert.equal(s.objects.filter(o=>o.type==='parallel').length,0);
+ const arcs=s.objects.filter(o=>o.type==='arc');assert.equal(arcs.length,1);
+ assert.equal(arcs[0].center,A.id);same(curve(s,arcs[0]).r,G.dist(S,A));assert.equal(A1.dep.b,arcs[0].id);
+ assert.ok(s.objects.some(o=>o.type==='ray'&&o.a===S.id&&o.b===A.id));
+ const a=solve('angle').scene;
+ for(const n of ['A','V','B']){
+  const X=by(a,n),Y=by(a,n+'′'),S=by(a,'S'),l2=a.objects.find(o=>o.id===Y.dep.b),
+    U=a.points.find(p=>p.id===l2.center),l1=a.objects.find(o=>o.id===U.dep.b);
+  assert.equal(l1.center,S.id);same(curve(a,l1).r,G.dist(S,X));same(curve(a,l2).r,G.dist(S,X));
+  same(G.dot(G.sub(U,S),G.sub(X,S)),-(G.dist(S,X)**2));
+ }
+ assert.equal(a.objects.filter(o=>o.type==='parallel').length,0);
+});
+test('half-unit is constructed by compass arcs and a midpoint tick then reused in the image transfer',()=>{
+ for(const [key,names,k] of [['point-negative',['A'],-3],['segment',['A','B'],3],['line',['X'],-1],['triangle',['A','B'],-1],['quadrilateral',['A','B','C','D'],3]]){
+  const b=solve(key),s=b.scene,S=by(s,key==='triangle'?'C':'S');
+  for(const name of names){
+   const X=by(s,name),Y=by(s,name+'′'),M=by(s,G.midpointLabel(S.label,X.label));
+   assert.ok(M.rulerTick&&M.rulerGuide.arcs.length===2);same(G.dist(S,M),G.dist(S,X)/2);
+   const midpointArcs=M.rulerGuide.arcs.map(id=>s.objects.find(o=>o.id===id));
+   assert.deepEqual(new Set(midpointArcs.map(o=>o.center)),new Set([S.id,X.id]));
+   same(curve(s,midpointArcs[0]).r,curve(s,midpointArcs[1]).r);
+   let Y0=Y;
+   for(let j=0;j<(k>0?1:Math.abs(k));j++){
+    const a=s.objects.find(o=>o.id===Y0.dep.b);same(curve(s,a).r,G.dist(S,M));
+    Y0=s.points.find(q=>q.id===a.center);
+   }
+   assert.equal(Y0.id,k>0?X.id:S.id);
+  }
+  assert.equal(s.objects.filter(o=>o.type==='parallel').length,key==='line'?1:0);
+  assert.ok(b.construction.steps.some(step=>step.patch.p.some(p=>p.rulerGuide?.arcs?.length===2)));
+ }
+});
+test('thirds are built on an auxiliary ray with two repeated compass transfers and only one projection per point',()=>{
+ const b=solve('point-reduce'),s=b.scene,S=by(s,'S'),A=by(s,'A'),A1=by(s,'A′'),arcs=s.objects.filter(o=>o.type==='arc');
+ assert.equal(arcs.length,3);assert.equal(s.objects.filter(o=>o.type==='parallel').length,1);
+ const finalArc=s.objects.find(o=>o.id===A1.dep.b),D=s.points.find(q=>q.id===finalArc.center);
+ same(G.dist(S,D),G.dist(S,A)/3);same(curve(s,finalArc).r,G.dist(S,D));
+ assert.equal(s.objects.find(o=>o.id===D.dep.b).type,'parallel');
+ same(curve(s,arcs[0]).r,curve(s,arcs[1]).r);
 });

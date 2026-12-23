@@ -64,32 +64,76 @@
    step(label+'; ('+S.label+'; '+(through?len(S,through):cm(r))+')',[S,handle].filter(p=>!scene.points.includes(p)),[o]);
    return {type:'circle',c:S,r,key:o.id,name:label};
   }
-  // Rational signed scale: construct two measured lengths on an arbitrary
-  // auxiliary carrier. Every later image follows by a parallel to the joining
-  // line and a true intersection. Reuse this construction for every vertex.
-  const scales=new Map();
-  function scaleBasis(S,n,d,heading=-.72){
-   const code=S.id+':'+n+'/'+d,prev=scales.get(code);if(prev)return prev;
-   const inverse=scales.get(S.id+':'+Math.sign(n)*d+'/'+Math.abs(n));
-   if(inverse){const reuse={U:inverse.V,V:inverse.U,carrier:inverse.carrier};scales.set(code,reuse);return reuse;}
-   const j=++helperNo,name=fresh(),U=point(G.radial(S,d,heading),'U_'+j,{kind:'distance',from:S.id,length:d,angle:heading});
-   const carrier=line(S,U,name,'line',false,name+' = ↔'+S.label+U.label+'; '+len(S,U)+' = '+cm(d),'solid',guide);
-   const v=G.radial(S,Math.abs(n),heading+(n<0?Math.PI:0)),l=arc(S,Math.abs(n),v,cm(Math.abs(n)));
-   const V=meet(carrier,l,'V_'+j,q=>G.near(q,v,1e-6),len(S,{label:'V_'+j})+' : '+len(S,U)+' = '+Math.abs(n)+' : '+d,guide);
-   const basis={U,V,carrier};scales.set(code,basis);return basis;
-  }
+  // The drawing follows the way a pupil actually uses a compass. On the
+  // image ray the radius is the original distance (integer coefficient), or
+  // an exact fraction of it. One compass arc transfers one elementary unit.
+  // An existing endpoint already supplies its unit; never redraw that unit.
   function carrier(a,b){
    const existing=scene.objects.find(o=>o.type==='line'&&(o.a===a.id&&o.b===b.id||o.a===b.id&&o.b===a.id));
    return existing?{type:'line',a,b,key:existing.id,name:existing.label}:namedLine(a,b,fresh());
   }
+  function baseRay(S,X,n,d){
+   // For a positive proper fraction the existing segment is sufficient.
+   if(n>0&&n<=d){
+    const existing=scene.objects.find(o=>o.type==='segment'&&(o.a===S.id&&o.b===X.id||o.a===X.id&&o.b===S.id));
+    if(existing){
+     const a=existing.a===S.id?S:X,b=existing.b===X.id?X:S;
+     return {type:'segment',a,b,key:existing.id,name:a.label+b.label};
+    }
+   }
+   if(n<0)return carrier(S,X); // opposite half-line lies on this support
+   const existing=scene.objects.find(o=>o.type==='ray'&&o.a===S.id&&o.b===X.id);
+   return existing?{type:'ray',a:S,b:X,key:existing.id,name:'↦'+S.label+X.label}:ray(S,X,guide);
+  }
+  const freshPoint=()=> 'U_'+(++helperNo);
+  function halfUnit(S,X,sx,finalLabel=null,finalRole=guide,suffix=''){
+   const r=.62*G.dist(S,X),v=G.sub(X,S);
+   const hits=G.intersections({type:'circle',c:S,r},{type:'circle',c:X,r});
+   // Outward direction relative to the teaching ray. The ruler aligns the
+   // central mark to this crossing; no superfluous entire bisector is drawn.
+   const aim=hits.find(q=>G.cross(v,G.sub(q,S))<0);
+   const a=arc(S,r,aim,cm(r),.31),b=arc(X,r,aim,cm(r),.31);
+   const lab=finalLabel||G.midpointLabel(S.label,X.label),m=G.mul(G.add(S,X),.5);
+   const t=G.project(m,sx.a,sx.b).t;
+   const q={...point(m,lab,{kind:'ratio',edge:sx.key,t}),rulerTick:true,rulerGuide:{edge:sx.key,arcs:[a.key,b.key]},...finalRole};
+   step(lab+'; '+lab+' – střed úsečky '+S.label+X.label+(suffix?'; '+suffix:''),[q]);
+   return q;
+  }
+  function fractionalUnit(S,X,sx,d,finalLabel=null,finalRole=guide,suffix=''){
+   if(d===1)return X;
+   if(d===2)return halfUnit(S,X,sx,finalLabel,finalRole,suffix);
+   // Divide just the original distance into d equal units: a convenient
+   // auxiliary ray, successive compass transfers, and one parallel.
+   // Return the first division point on SX, not the desired n/d image.
+   const r=Math.min(1.3,G.dist(S,X)/2.4),initial=Math.atan2(X.y-S.y,X.x-S.x),heading=initial+Math.PI/3;
+   const T=point(G.radial(S,r,heading),freshPoint(),{kind:'distance',from:S.id,length:r,angle:heading});
+   const ax=ray(S,T,guide);let previous=T;
+   for(let i=2;i<=d;i++){
+    const aim=G.radial(S,i*r,heading),l=arc(previous,r,aim,len(S,T));
+    previous=meet(ax,l,freshPoint(),p=>G.near(p,aim,1e-6),'',guide);
+   }
+   const join=segment(previous,X,guide),p=derived('parallel',join,T,fresh());
+   const aim=target(X,S,1,d),name=finalLabel||freshPoint();
+   return meet(sx,p,name,p=>G.near(p,aim,1e-6),len(S,{label:name})+' = '+len(S,X)+' / '+d+(suffix?'; '+suffix:''),finalRole);
+  }
   function scale(X,S,n,d,label=X.label+'′',role=image,explain=false){
    if(G.dist(X,S)<1e-8){step(X.label+'′; '+X.label+'′ = '+X.label);return X;}
-   const basis=scaleBasis(S,n,d);
-   // An auxiliary carrier is never collinear with any selected input ray.
-   if(Math.abs(G.cross(G.sub(X,S),G.sub(basis.U,S)))<1e-7)throw Error('Pomocný směr je souběžný se zobrazovaným paprskem.');
-   const sx=carrier(S,X),xu=carrier(X,basis.U),q=derived('parallel',xu,basis.V,fresh());
-   const aim=target(X,S,n,d);
-   return meet(sx,q,label,T=>G.near(T,aim,1e-6),len(S,{label})+' : '+len(S,X)+' = '+Math.abs(n)+' : '+d+(explain?'; '+(n>0?'stejná':'opačná')+' polopřímka vzhledem ke středu':''),role);
+   const sx=baseRay(S,X,n,d),count=Math.abs(n);
+   const ratio=len(S,{label})+' : '+len(S,X)+' = '+count+' : '+d;
+   const mapping='H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label;
+   const finish=ratio+'; '+mapping+(explain?'; '+(n>0?'stejná':'opačná')+' polopřímka vzhledem ke středu':'');
+   // On the positive side the first unit D and the d-th unit X are
+   // already marked. Skip them rather than unnecessarily re-marking them.
+   if(n===1&&d>1)return fractionalUnit(S,X,sx,d,label,role,finish);
+   const D=fractionalUnit(S,X,sx,d),r=G.dist(S,D);
+   let previous=n>0?D:S,first=n>0?2:1;
+   if(n>0&&count>=d&&d>first-1){previous=X;first=d+1;}
+   if(n>0&&count===d){step(label+'; '+label+' = '+X.label+'; '+mapping);return X;}
+   for(let i=first;i<=count;i++){
+    const aim=target(X,S,n<0?-i:i,d),last=i===count,name=last?label:freshPoint(),l=arc(previous,r,aim,len(S,D));
+    previous=meet(sx,l,name,p=>G.near(p,aim,1e-6),last?finish:len(previous,{label:name})+' = '+len(S,D),last?role:guide);
+   }
+   return previous;
   }
   const mapPoint=(X,S,n,d,label=X.label+'′',role=image)=>group(label+'; H('+S.label+'; '+coef(n,d)+'): '+X.label+' → '+label,()=>scale(X,S,n,d,label,role));
   function mapLine(p,S,n,d,label=p.name+'′',grouped=true,role=guide){
