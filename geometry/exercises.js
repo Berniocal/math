@@ -284,11 +284,12 @@
    const p=await find(cur.id.split('-')[0],cur.id);if(ticket!==activeTicket)return;
    if(!p)throw Error('Zadání nebylo nalezeno.');
    active=p;
-   if(practice&&cur.givensAvailable===undefined){
-    const legacy=cur.variantSeed?V.prepare(p,cur.variantSeed,window.GeometryBasicExercises):p;
-    const input=window.GeometryExerciseGivens.available(legacy)?await guideFor(legacy):{exercise:legacy,frames:null};
+   if(practice){
+    const legacy=V.prepare(p,cur.variantSeed||0,window.GeometryBasicExercises);
+    const input=await guideFor(legacy);
     if(ticket!==activeTicket)return;
-    board().attachPracticeGivens(input.exercise,input.frames);
+    if(cur.givensAvailable===undefined)board().attachPracticeGivens(input.exercise,input.frames);
+    board().attachPracticeCheck(input.exercise,input.frames);
    }
    if(cur.catalogue){
     const position=await chapterPosition(cur.id,p);if(ticket!==activeTicket)return;
@@ -312,7 +313,7 @@
   find(kind,practiceId).then(p=>{
    if(!p)throw Error('Zadání nebylo nalezeno.');
    const prepared=V.prepare(p,seed,window.GeometryBasicExercises);
-   return window.GeometryExerciseGivens.available(prepared)?guideFor(prepared):{exercise:prepared,frames:null};
+   return guideFor(prepared);
   }).then(({exercise,frames})=>board().open(exercise,null,focusPlot,{isolated:true,practiceFrames:frames})).catch(bannerError);
  }else if(!practiceId&&!location.hash.startsWith('#g2=')&&Object.hasOwn(families,requestedList)){
   choose(requestedList);roll();open($('exerciseList'));list();

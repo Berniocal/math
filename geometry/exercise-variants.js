@@ -307,7 +307,7 @@
  function baked(b,v){
   if(!v)return b;
   const lookup=index([...b.construction.base.points,...b.construction.steps.flatMap(s=>s.patch.p),...b.scene.points],[...b.construction.base.objects,...b.construction.steps.flatMap(s=>s.patch.o),...b.scene.objects],v);
-  return {...b,scene:scene(b.scene,v,lookup),construction:{...b.construction,base:scene(b.construction.base,v,lookup),steps:b.construction.steps.map(s=>({...s,text:text(s.text,v),patch:{...s.patch,p:s.patch.p.map(p=>newPoint(p,v,lookup.objects,lookup.points)),o:s.patch.o.map(o=>newObject(o,v))}}))}};
+  return {...b,scene:scene(b.scene,v,lookup),construction:{...b.construction,base:scene(b.construction.base,v,lookup),steps:b.construction.steps.map(s=>({...s,text:text(s.text,v),...(s.microtexts?{microtexts:s.microtexts.map(t=>text(t,v))}:{}),...(s.transformGroup?{transformGroup:{...s.transformGroup,text:text(s.transformGroup.text,v)}}:{}),patch:{...s.patch,p:s.patch.p.map(p=>newPoint(p,v,lookup.objects,lookup.points)),o:s.patch.o.map(o=>newObject(o,v))}}))}};
  }
  function sketch(s,v){
   if(!v)return s;
