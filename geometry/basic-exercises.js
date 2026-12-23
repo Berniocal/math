@@ -38,10 +38,10 @@
  };
  const measureSets={'angle-bisector':Array.from({length:41},(_,i)=>40+i),midpoint:[4,5,6,7,8]};
  const defaults={'angle-bisector':68,midpoint:6};
- const sketchFor=(key,values=ratioSets[key]?.[0],value=defaults[key])=>{
+ const sketchFor=(key,values=ratioSets[key]?.[0],value=defaults[key],coords=triangle)=>{
   if(Challenges.specs[key])return Challenges.sketchFor(key);
   if(Combinations.cases[key])return Combinations.sketchFor(key);
-  if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key);
+  if(Circles.entries.some(r=>r[0]===key))return Circles.sketchFor(key,coords===triangle?undefined:coords);
   if(Loci.entries.some(r=>r[0]===key))return Loci.sketchFor(key);
   const sketch={points:[],edges:[],circles:[],angles:[]};
   const point=(key,x,y,label=key,given=false)=>sketch.points.push([key,x,y,label,given]);
@@ -59,16 +59,22 @@
     sketch.angles.push(['A','V','B',Number(key.slice(6))]);
    }
   }else if(['altitude','median','midline'].includes(key)){
-   const {A,B,C}=triangle,put=(key,p,label=key,given=false)=>point(key,p.x/5,p.y/5,label,given);
+   const {A,B,C}=coords,put=(key,p,label=key,given=false)=>point(key,p.x/5,p.y/5,label,given);
    put('A',A,'A',true);put('B',B,'B',true);put('C',C,'C',true);
    edge('A','B',true,'c');edge('B','C',true,'a',6);edge('C','A',true,'b');
    const Sa=middle(B,C),Sb=middle(A,C),Sc=middle(A,B);
    if(key==='altitude'){
-    const F=G.project(A,B,C),J=G.project(B,A,C);
-    put('fa',F,'A_0');put('fb',J,'B_0');edge('A','fa',false,'v_a');edge('B','fb',false,'v_b');
-    sketch.angles.push(['A','fa','C',null,false],['B','fb','C',null,false]);
-    const [H]=G.intersections({type:'segment',a:A,b:F},{type:'segment',a:B,b:J});
-    put('H',H);
+    const F=G.project(A,B,C),J=G.project(B,A,C),rightAtB=coords!==triangle&&G.near(F,B,1e-8);
+    if(rightAtB){
+     sketch.points.find(p=>p[0]==='B')[3]='B = A_0 = H';
+     sketch.edges.find(e=>e[0]==='A'&&e[1]==='B')[4]='v_a';
+    }else{put('fa',F,'A_0');edge('A','fa',false,'v_a');}
+    put('fb',J,'B_0');edge('B','fb',false,'v_b');
+    sketch.angles.push(['A',rightAtB?'B':'fa','C',null,false],['B','fb','C',null,false]);
+    if(!rightAtB){const [H]=G.intersections({type:'line',a:A,b:F},{type:'line',a:B,b:J});put('H',H);}
+    if(coords!==triangle){
+     for(const [id,X,Y,Z] of [['fa','B','C',F],['fb','A','C',J]]){const t=G.project(Z,coords[X],coords[Y]).t;if(t< -1e-8||t>1+1e-8)edge(id,t<0?X:Y);}
+    }
    }else if(key==='median'){
     put('sa',Sa,G.midpointLabel('B','C'));put('sb',Sb,G.midpointLabel('A','C'));
     edge('A','sa',false,'t_a');edge('B','sb',false,'t_b');
@@ -105,6 +111,7 @@
     }
    }
   }
+  if(coords!==triangle){const bound=Math.max(1,...sketch.points.flatMap(p=>[Math.abs(p[1]),Math.abs(p[2])]));if(bound>1)sketch.points=sketch.points.map(([k,x,y,...rest])=>[k,x/bound,y/bound,...rest]);}
   return sketch;
  };
  const catalogue=entries.map(([key,title,cat,prompt])=>{
@@ -148,7 +155,7 @@
   });
  }
  function framing(p){
-  if(p?.id&&nativeChapter(p.id))return circleFraming(p);
+  if(p?.id&&nativeChapter(p.id)||p?.triangleCoords)return circleFraming(p);
   const bounds=Circles.framing(p?.key)|| (Challenges.specs[p?.key]?Challenges.bounds:Combinations.cases[p?.key]?Combinations.framing(p.key):p?.ratio?[[-6,-9],[9,5.5]]:Loci.entries.some(r=>r[0]===p?.key)?[[-8,-8],[8,8]]:p?.key?.startsWith('angle-')?[[-8,-7],[6,4]]:[[-6,-6],[8,5.5]]);
   return [{points:bounds,edges:[],circles:[],arcs:[]}];
  }
@@ -327,7 +334,7 @@
    const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints});
+   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints,polygonPoints:problem.polygonPoints,triangleCoords:problem.triangleCoords});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){
@@ -362,11 +369,27 @@
    break;
   }
   case 'altitude':case 'median':case 'midline':{
-   const {A,B,C,ab,bc,ac}=givenTriangle(triangle);
+   const {A,B,C,ab,bc,ac}=givenTriangle(problem.triangleCoords||triangle);
    if(key==='altitude'){
-    const p=derived('perp',bc,A,'p'),F=meet(bc,p,'A_0'),va=namedSegment(A,F,'v_a');
-    const q=derived('perp',ac,B,'q'),J=meet(ac,q,'B_0'),vb=namedSegment(B,J,'v_b');
-    meet(va,vb,'H');
+    const support=(edge,X)=>{const t=G.project(X,edge.a,edge.b).t;return problem.triangleCoords&&(t< -1e-8||t>1+1e-8)?line(edge.a,edge.b,edge===bc?'r_1':'r_2','line',false,null):edge;};
+    if(problem.triangleCoords&&G.near(G.project(A,B,C),B,1e-8)){
+     // AB already is the altitude v_a at the right angle B. Do not redraw
+     // the same segment or create two coincident points for its foot and H.
+     const alias=(p,n,answer=false)=>({...p,aliases:[...(p.aliases||[]),n],...(answer?{locusAnswer:true}:{})});
+     const update=(text,p,o=[])=>{
+      for(const q of p)scene.points[scene.points.findIndex(x=>x.id===q.id)]=q;
+      for(const q of o)scene.objects[scene.objects.findIndex(x=>x.id===q.id)]=q;
+      steps.push({text,patch:{p,o,r:[]}});
+     };
+     const b0=alias(B,'A_0'),height={...scene.objects.find(o=>o.id===ab.key),label:'v_a',labelOverride:true};
+     update('v_a; v_a = AB; A_0 = B',[b0],[height]);
+     const q=derived('perp',ac,B,'q'),J=meet(ac,q,'B_0');namedSegment(B,J,'v_b');
+     update('H; H = B',[alias(b0,'H',true)]);
+    }else{
+     const a=support(bc,A),p=derived('perp',a,A,'p'),F=meet(a,p,'A_0'),va=namedSegment(A,F,'v_a');
+     const b=support(ac,B),q=derived('perp',b,B,'q'),J=meet(b,q,'B_0'),vb=namedSegment(B,J,'v_b');
+     if(problem.triangleCoords)meet(p,q,'H');else meet(va,vb,'H');
+    }
    }else if(key==='median'){
     const Sa=markedMidpoint(B,C,bc,A),ta=namedSegment(A,Sa,'t_a');
     const Sb=markedMidpoint(A,C,ac,B),tb=namedSegment(B,Sb,'t_b');
@@ -419,7 +442,7 @@
 
  const circleRows=new Map();
  function circleData(p){
-  const cacheKey=p.id+'|'+(p.givenAngle??60)+'|'+(p.rotationDegrees??35)+'|'+(p.riverPoints?.join(',')||'');
+  const cacheKey=p.id+'|'+(p.givenAngle??60)+'|'+(p.rotationDegrees??35)+'|'+(p.riverPoints?.join(',')||'')+'|'+JSON.stringify(p.polygonPoints||p.triangleCoords||null);
   if(circleRows.has(cacheKey))return circleRows.get(cacheKey);
   const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
   const symmetry=/^(axis|cen|pos|rot|hom)-/.test(p.id);
@@ -504,5 +527,5 @@
   // Only the givens, never the constructed centre, are copied into practice.
   return {points:base.points,objects:base.objects,nextId};
  };
- return {catalogue,find,vary,framing,build,circleCatalogue,symmetryCatalogue,starter,nativeData:circleData};
+ return {catalogue,find,vary,framing,build,circleCatalogue,symmetryCatalogue,starter,nativeData:circleData,variantSketch:p=>sketchFor(p.key,undefined,undefined,p.triangleCoords)};
 });

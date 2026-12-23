@@ -98,7 +98,7 @@
    move(B,v,'B′',result,true);return;
   }
   if(key==='triangle-target'){
-   const A=P(-5,-1,'A'),B=P(-2,-1,'B'),C=P(-3.2,1.3,'C'),D=P(2.5,2,'D');
+   const [A,B,C]=h.polygonPoints?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABC'[i])):[P(-5,-1,'A'),P(-2,-1,'B'),P(-3.2,1.3,'C')],D=P(2.5,2,'D');
    outline([A,B,C],given);put(D);
    const v=vector(C,D,guide);
    const X=move(A,v,'A′',image),Y=move(B,v,'B′',image);
@@ -176,7 +176,7 @@
   }
   if(key==='triangle'||key==='quadrilateral'){
    const A=P(-5,-1,'A'),B=P(-2,-1,'B'),C=P(-3,2.6,'C');
-   const vs=key==='triangle'?[A,B,C]:[A,B,C,P(-5.4,1.6,'D')];
+   const vs=h.polygonPoints?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABCD'[i])):key==='triangle'?[A,B,C]:[A,B,C,P(-5.4,1.6,'D')];
    outline(vs,given);outline(vs.map(p=>move(p,v)),result);return;
   }
   if(key==='circle'){

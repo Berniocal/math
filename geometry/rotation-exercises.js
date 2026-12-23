@@ -135,7 +135,7 @@
    ray(W,X,result);ray(W,Y,result);markAngle(X,W,Y,result,h.givenAngleDegrees);markAngle(A,S,X,{circleSketchRole:'given'},90,true);return;
   }
   if(key==='triangle'||key==='quadrilateral'){
-   const v=[P(-4.1,-3,'A'),P(-1.1,-3,'B'),P(-1.5,-.65,'C')];if(key==='quadrilateral')v.push(P(-4.3,-1.3,'D'));
+   const v=h.polygonPoints?h.polygonPoints.map(([x,y],i)=>P(x,y,'ABCD'[i])):[P(-4.1,-3,'A'),P(-1.1,-3,'B'),P(-1.5,-.65,'C')];if(!h.polygonPoints&&key==='quadrilateral')v.push(P(-4.3,-1.3,'D'));
    segment(v[0],v[1],given,'|AB| = 3 cm');for(let i=2;i<v.length;i++){addP(v[i]);segment(v[i-1],v[i]);}segment(v.at(-1),v[0]);
    const S=center(),n=key==='triangle'?60:-90,w=v.map(q=>rotation(q,S,n));outline(w,result);markAngle(v[0],S,w[0],{circleSketchRole:'given'},n,true);return;
   }
