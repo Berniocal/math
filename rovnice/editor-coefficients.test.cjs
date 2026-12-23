@@ -38,3 +38,10 @@ test('negative fractions and multivariate products render as proper stacked frac
  assert.equal(run("equationLineValueAt('xy=6',['x','y'],[2,3])"),0);
  assert.equal(run("equationLineValueAt('2xyz=48',['x','y','z'],[2,3,4])"),0);
 });
+test('Word copy uses one aligned equation for a system and proper mathematical syntax',()=>{
+ assert.equal(run("wordEquationLatex('-((x*y)/(9))=3')"),'-\\frac{xy}{9}=3');
+ assert.equal(run("wordEquationLatex('x+y=3\\nx-y=1')"),'\\left\\{\\begin{aligned}x+y&=3\\\\x-y&=1\\end{aligned}\\right.');
+ assert.equal(run("wordEquationLatex('')"),'');
+ assert.match(html,/copyGeneratedEquationToWord\(\).*Kopírovat rovnici do Wordu/);
+ assert.match(html,/copyEditorEquationToWord\(\).*Kopírovat do Wordu/);
+});

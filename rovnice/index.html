@@ -38,7 +38,7 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
 <body>
 <div class="top"><span>Matematický editor</span><div class="eq-ex-top-actions"><button type="button" class="eq-ex-launch" id="equationExercisesLaunch">Řešené úlohy</button><a href="../geometry/" style="font-size:13px;color:#426ee8">Geometry ↗</a></div></div>
 <div class="editorWrap"><div id="editor" class="editor empty" tabindex="0" onclick="focusRoot()"></div>
-  <div class="editorActions"><button onclick="solveEquation()">Spočítat</button><button id="keepNumberBtn" class="keepNumberBtn" onclick="toggleKeepNumberMode()">Zachovat číslo</button><button onclick="copyEditorLink()">Zkopírovat odkaz</button><button onclick="copyEditorLatex()">Kopírovat LaTeX</button></div>
+  <div class="editorActions"><button onclick="solveEquation()">Spočítat</button><button id="keepNumberBtn" class="keepNumberBtn" onclick="toggleKeepNumberMode()">Zachovat číslo</button><button onclick="copyEditorLink()">Zkopírovat odkaz</button><button onclick="copyEditorEquationToWord()">Kopírovat do Wordu</button></div>
   <div id="result" class="out" style="margin-top:10px"></div>
   <div id="editorLinkStatus" class="small"></div>
   <input id="vars" value="x,y,z" style="display:none">
@@ -55,7 +55,8 @@ body{margin:0;background:#f3f3f3;font-family:system-ui,-apple-system,"Segoe UI",
   </div>
   <div class="generatorChanges"><button type="button" onclick="generateSimilar()">Vytvořit</button><button type="button" onclick="transformEquivalent('simpler')">Jednodušší tvar</button><button type="button" onclick="transformEquivalent('same')">Jiný tvar</button><button type="button" onclick="transformEquivalent('harder')">Těžší tvar</button></div>
   <div id="generated" class="out"><div class="muted">U soustav zadáš hodnoty x, y, z; u kvadratické rovnice kořeny x₁, x₂.</div></div>
-  <button onclick="copyLatex()">Kopírovat LaTeX do Wordu</button>
+  <button onclick="copyGeneratedEquationToWord()">Kopírovat rovnici do Wordu</button>
+  <div id="generatedCopyStatus" class="small" role="status" aria-live="polite"></div>
   <div class="small" id="debugLatex" style="display:none"></div>
 </section>
 
@@ -3696,24 +3697,69 @@ async function copyGenerated(){
  const ok=await copyTextSmart(text);
  showCopyResult(ok,text);
 }
-async function copyLatex(){
- const lx=lastGeneratedLatex || (lastGeneratedCalc ? calcToLatexSimple(lastGeneratedCalc) : latexA(root));
- const text=cleanupCopiedLatex(lx);
- const ok=await copyTextSmart(text);
- if(!ok) alert('Kopírování se nepodařilo. Text: '+text);
+// Microsoft desktop Word imports presentation MathML from Unicode text
+// and HTML clipboard formats. Do not copy LaTeX or bitmap images here.
+// For systems, supply a single fenced, aligned equation rather than
+// concatenating several unrelated <math> elements.
+function wordEquationLatex(raw){
+ const lines=String(raw||'').split(/[\n;]/).map(s=>s.trim()).filter(Boolean);
+ if(!lines.length)return '';
+ const formulas=lines.map(calcToLatexSimple);
+ if(formulas.length===1)return formulas[0];
+ return '\\left\\{\\begin{aligned}'+formulas.map(s=>s.replace(/(\\le\s*|\\ge\s*|=|<|>)/,'&$1')).join('\\\\')+'\\end{aligned}\\right.';
 }
-
-async function copyEditorLatex(){
- const raw=prettifyUnitCoefficientsCalc(calcA(root));
- const text=calcToLatexSimple(raw);
- if(!text)return;
- const ok=await copyTextSmart(text);
- const status=document.getElementById('editorLinkStatus');
- if(status){
-   status.textContent=ok?'LaTeX z editoru zkopírován.':'Kopírování se nepodařilo.';
-   setTimeout(()=>{status.textContent=''},2500);
+async function equationMathML(tex){
+ if(!tex)return null;
+ try{
+  if(window.MathJax?.startup?.promise)await MathJax.startup.promise;
+  if(!window.MathJax?.tex2mmlPromise&&!window.MathJax?.tex2mml)return null;
+  let mml;
+  if(typeof MathJax.tex2mml==='function'){
+   try{mml=MathJax.tex2mml(tex,{display:true});}catch{}
+  }
+  if(!mml&&MathJax.tex2mmlPromise)mml=await MathJax.tex2mmlPromise(tex,{display:true});
+  if(!mml)return null;
+  const doc=new DOMParser().parseFromString(mml,'application/xml'),m=doc.documentElement;
+  if(m.localName!=='math'||m.namespaceURI!=='http://www.w3.org/1998/Math/MathML'||doc.querySelector('parsererror,merror'))return null;
+  // XMLSerializer retains the MathML namespace, numeric/Unicode characters
+  // and a well-formed single root for Word's Unicode-text importer.
+  return new XMLSerializer().serializeToString(m);
+ }catch(e){return null;}
+}
+async function copyMathToWord(tex){
+ if(!tex)return false;
+ const converted=equationMathML(tex);
+ // Start clipboard writing during the click, not after an asynchronous
+ // conversion: some browsers enforce transient user activation.
+ if(window.isSecureContext&&navigator.clipboard?.write&&typeof ClipboardItem==='function'){
+  try{
+   const make=async type=>{
+    const math=await converted;if(!math)throw Error('MathML conversion failed');
+    return new Blob([type==='text/html'?'<html><body>'+math+'</body></html>':math],{type});
+   };
+   await navigator.clipboard.write([new ClipboardItem({'text/plain':make('text/plain'),'text/html':make('text/html')})]);
+   return true;
+  }catch(e){}
  }
- if(!ok) alert('Kopírování se nepodařilo. Text: '+text);
+ const math=await converted;
+ if(!math)return false;
+ return copyTextSmart(math);
+}
+function reportWordCopy(status,ok){
+ if(status){
+  status.textContent=ok?'Rovnice zkopírována. Ve Wordu stiskni Ctrl+V.':'Rovnici se nepodařilo zkopírovat. Zkus znovu po načtení matematického editoru.';
+  setTimeout(()=>{if(status.textContent.startsWith('Rovnice zkopírována.'))status.textContent=''},4000);
+ }
+}
+async function copyGeneratedEquationToWord(){
+ const tex=wordEquationLatex(lastGeneratedCalc||calcA(root));
+ if(!tex)return;
+ reportWordCopy(document.getElementById('generatedCopyStatus'),await copyMathToWord(tex));
+}
+async function copyEditorEquationToWord(){
+ const tex=wordEquationLatex(calcA(root));
+ if(!tex)return;
+ reportWordCopy(document.getElementById('editorLinkStatus'),await copyMathToWord(tex));
 }
 async function copyCalc(){
  const text=prettifyUnitCoefficientsCalc(lastGeneratedCalc || calcA(root));
