@@ -327,7 +327,7 @@
    const given=native?.seed?.(key,{point,obj})||null;
    if(given){scene.points.push(...given.points);scene.objects.push(...given.objects);}
    const start=given?{...base,points:scene.points.slice(),objects:scene.objects.slice()}:base;
-   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees});
+   extension.build(key,{G,scene,step,group,point,free,obj,line,angle,measure,fmt,arc,meet,derived,midpoint,oneSidedAxis,markedMidpoint,namedSegment,givenSegment,givenTriangle,measuredArm,givenAngle,givenAngleDegrees:problem.givenAngle??60,rotationDegrees:problem.rotationDegrees,riverPoints:problem.riverPoints});
    return {scene,construction:{base:start,steps},nextId};
   }
   switch(key){
@@ -419,7 +419,7 @@
 
  const circleRows=new Map();
  function circleData(p){
-  const cacheKey=p.id+'|'+(p.givenAngle??60)+'|'+(p.rotationDegrees??35);
+  const cacheKey=p.id+'|'+(p.givenAngle??60)+'|'+(p.rotationDegrees??35)+'|'+(p.riverPoints?.join(',')||'');
   if(circleRows.has(cacheKey))return circleRows.get(cacheKey);
   const {scene}=build(p,{points:[],objects:[]},1),{points,objects}=scene;
   const symmetry=/^(axis|cen|pos|rot|hom)-/.test(p.id);

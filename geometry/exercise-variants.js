@@ -3,23 +3,30 @@
  'use strict';
  const letters='ABCDEFGIJKLMNPQRUWXYZ'; // H, O, S, T, V retain their geometric roles.
  const factors=[1.2,.8,1.1,.9,1.3,.7,1.5];
- const angles=[49,73,56,81,67,44,58];
- const seedOf=s=>/^\d{1,6}$/.test(String(s??''))&&Number(s)>0?Number(s):0;
+ const legacyAngles=[49,73,56,81,67,44,58],angles=[49,73,112,81,137,44,105,58,124,151,67,96];
+ const VERSION=1000000; // Old links and existing practice drafts retain their exact worksheet.
+ const seedOf=s=>/^\d{1,7}$/.test(String(s??''))&&Number(s)>0&&Number(s)<2*VERSION&&Number(s)!==VERSION?Number(s):0;
  const nextSeed=(current,last=0,random=Math.random)=>{
   const prior=new Set([seedOf(current),seedOf(last)].filter(Boolean).map(n=>(n-1)%140));
-  let n=1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
-  while(prior.has((n-1)%140))n=n%999999+1;
+  let n=VERSION+1+Math.min(999998,Math.max(0,Math.floor(random()*999999)));
+  while(prior.has((n-1)%140))n=VERSION+(n-VERSION)%999999+1;
   return n;
  };
  const fmt=n=>Number(n.toFixed(3)).toString().replace('.',',');
  const spec=(p,seed)=>{
   seed=seedOf(seed);if(!seed)return null;
-  const i=seed-1,shift=(i*7+5)%(letters.length-1)+1;
+  const legacy=seed<VERSION,i=seed%VERSION-1,shift=(i*7+5)%(letters.length-1)+1;
   const names=Object.fromEntries([...letters].map((c,k)=>[c,letters[(k+shift)%letters.length]]));
   const triangle=/^(tri|quad)-/.test(p.id)||/trojúhelník|čtyřúhelník|čtverec|kosočtverec|lichoběžník|rovnoběžník/i.test(p.prompt);
   const freeOrientation=/^(axis|cen|pos|rot|hom)-(?:point|point-negative|point-measured|point-on-line|segment|ray|angle|triangle|quadrilateral|line|fixed-line|fixed-lines|circle)$/.test(p.id)||['bas-locus-crossing-lines','circ-find-center'].includes(p.id);
-  const rotation=freeOrientation&&!/(?:vodorovn|svisl|sever|jih)/i.test(p.prompt)?[12,-20,7,-12,20,-7,15][i%7]*Math.PI/180:0;
-  return {seed,scale:factors[i%factors.length],rotation,names,triangle};
+  // Reflections are isometries, but an explicitly prescribed handedness
+  // (notably a directed rotation) must stay unchanged.
+  const fixedDirection=(legacy?/(?:vodorovn|svisl|sever|jih)/i:/(?:vodorovn|svisl|sever|jih|vlevo|vpravo|nahoře|dole)/i).test(p.prompt);
+  const handed=/^rot-/.test(p.id)||/(?:směr[u]? hodinových|kladném směru|záporném směru|orientovaného úhlu)/i.test(p.prompt);
+  const flip=i%4,mirrorX=flip===1||flip===3?-1:1,mirrorY=flip>=2?-1:1;
+  const sx=legacy||fixedDirection?1:mirrorX,sy=legacy||fixedDirection?1:handed?mirrorX:mirrorY;
+  const rotation=freeOrientation&&!fixedDirection?(legacy?[12,-20,7,-12,20,-7,15]:[12,-30,65,-12,90,-40,15])[i%7]*Math.PI/180:0;
+  return {seed,scale:factors[i%factors.length],rotation,names,triangle,sx,sy,hand:sx*sy,legacy};
  };
  const replaceLetters=(s,v)=>String(s).replace(/[A-Z]/g,c=>v.names[c]||c);
  const endpoints=s=>s.match(/[A-Z](?:_[0-9]+|[₀₁₂₃₄₅₆₇₈₉]+)?[′']?/g)||[];
@@ -69,14 +76,18 @@
    const choices=B.vary({[key]:previous},()=>v.seed*.618033988749895%1).find(q=>q.key===key);
    if(choices&&choices.id!==p.id){source={...choices,id:p.id,sourceId:choices.id,title:p.title,number:p.number};if(key==='angle-bisector'||key==='midpoint')v.scale=1;}
   }
-  const i=v.seed-1;
+  const i=v.seed%VERSION-1,degree=(v.legacy?legacyAngles:angles)[i%(v.legacy?legacyAngles:angles).length];
   if(/^(axis|cen|pos|rot|hom)-angle$/.test(p.id)){
-   source={...source,givenAngle:angles[i%angles.length],prompt:source.prompt.replace(/AVB o velikosti \d+°/,'AVB o velikosti '+angles[i%angles.length]+'°')};
+   source={...source,givenAngle:degree,prompt:source.prompt.replace(/AVB o velikosti \d+°/,'AVB o velikosti '+degree+'°')};
   }
-  if(p.id==='rot-fixed-point'){source={...source,prompt:source.prompt.replace('60°',angles[i%angles.length]+'°')};}
+  if(!v.legacy&&p.id==='pos-shortest-bridge'){
+   const locations=[[-3,2.4,4,-4.4],[2.5,3.2,-4,-3.6],[-4,3.4,-.8,-5.1],[3.6,1.8,1.2,-3.8],[-1.6,4.1,4.5,-2.9],[4.2,2.1,-2.9,-4.8]];
+   source={...source,riverPoints:locations[Math.floor(i/4)%locations.length]};
+  }
+  if(p.id==='rot-fixed-point'){source={...source,prompt:source.prompt.replace('60°',degree+'°')};}
   if(p.id==='hom-fixed-point'){source={...source,prompt:source.prompt.replace('koeficient 3','koeficient '+[-2,2,4,-3,1.5,2.5][i%6].toString().replace('.',','))};}
   if(p.id==='rot-point-measured'){
-   const n=angles[i%angles.length];
+   const n=degree;
    source={...source,rotationDegrees:n,prompt:source.prompt.replace(/35°/,n+'°')};
   }
   return {...source,variantSpec:v,variantSeed:v.seed};
@@ -88,16 +99,52 @@
  }
  const transform=(x,y,v)=>{
   const c=Math.cos(v.rotation||0),s=Math.sin(v.rotation||0);
+  x*=v.sx??1;y*=v.sy??1;
   return {x:v.scale*(x*c-y*s),y:v.scale*(x*s+y*c)};
  };
- const newPoint=(p,v,objects)=>{
+ const turn=(a,v)=>{if(v.legacy)return a+(v.rotation||0);const u=transform(Math.cos(a),Math.sin(a),{...v,scale:1});return Math.atan2(u.y,u.x);};
+ const handedness=v=>v.hand??1;
+ // Use the actually transformed geometry to recover branch indices. A
+ // reflection reverses circle intersections and perpendicular carriers;
+ // a single surviving arc intersection must retain branch zero.
+ function rawCurve(key,points,objects,seen=new Set()){
+  if(!key||seen.has(key))return null;seen.add(key);
+  const [id,index]=key.split(':'),o=objects.get(id),p=i=>points.get(i);
+  if(!o)return null;let a,b;
+  if(o.type==='angle'){a=p(o.vertex);b=p(index==='arm'?o.arm:o.end);return a&&b?{type:'ray',a,b}:null;}
+  if(o.type==='polygon'){if(index===undefined)return null;const i=Number(index);a=p(o.vertices[i]);b=p(o.vertices[(i+1)%o.vertices.length]);return a&&b?{type:'segment',a,b}:null;}
+  if(o.type==='arc'||o.type==='circle'){
+   const c=p(o.center),q=p(o.through);return c&&q?{type:o.type,c,r:G.dist(c,q),start:o.startFromThrough?Math.atan2(q.y-c.y,q.x-c.x):o.start||0,sweep:o.sweep??G.TAU}:null;
+  }
+  if(o.type==='parallel'||o.type==='perp'){
+   const base=rawCurve(o.base,points,objects,seen);a=p(o.through);
+   if(!base?.a||!a)return null;
+   const d=G.sub(base.b,base.a);b=G.add(a,o.type==='perp'?{x:-d.y,y:d.x}:d);return {type:'line',a,b};
+  }
+  a=p(o.a);b=p(o.b);return a&&b?{type:o.type,a,b}:null;
+ }
+ const newPoint=(p,v,objects,points)=>{
   if(!v||p.sketch||p.sketchAuto)return p;
   const out={...p,...transform(p.x,p.y,v),label:label(p.label,v)};
   if(p.aliases)out.aliases=p.aliases.map(q=>label(q,v));
+  if(p.protractorGuide)out.protractorGuide={...p.protractorGuide,angle:p.protractorGuide.angle*handedness(v)};
   if(p.dep){
    out.dep={...p.dep};for(const k of ['length','radius'])if(Number.isFinite(out.dep[k]))out.dep[k]*=v.scale;
-   if(out.dep.kind==='distance')out.dep.angle+=v.rotation||0;
-   if(out.dep.kind==='curveAngle'&&objects.get(out.dep.edge.split(':')[0])?.type==='circle')out.dep.t+=v.rotation||0;
+   const d=out.dep;
+   if(d.kind==='distance')d.angle=turn(d.angle,v);
+   if(d.kind==='angle')d.angle*=handedness(v);
+   if(d.kind==='curveAngle'&&objects.get(d.edge.split(':')[0])?.type==='circle')d.t=turn(d.t,v);
+   if(points&&d.kind==='ratio'&&handedness(v)<0){
+    const c=rawCurve(d.edge,points,objects);
+    if(c?.a)d.t=G.project(out,c.a,c.b).t;
+   }
+   if(!v.legacy&&points&&d.kind==='intersection'){
+    const a=rawCurve(d.a,points,objects),b=rawCurve(d.b,points,objects);
+    if(a&&b){
+     const hits=G.intersections(a,b),i=hits.reduce((best,q,k)=>best<0||G.dist(q,out)<G.dist(hits[best],out)?k:best,-1);
+     if(i>=0&&G.dist(hits[i],out)<.02)d.branch=i;
+    }
+   }
   }
   return out;
  };
@@ -105,7 +152,8 @@
   if(!v||o.sketch||o.sketchAuto)return o;
   const out={...o};
   for(const k of ['fixedLength','circleSketchLength','worksheetRayLimit','radius','length'])if(Number.isFinite(out[k]))out[k]*=v.scale;
-  if(out.type==='arc'&&Number.isFinite(out.start))out.start+=v.rotation||0;
+  if(out.type==='arc'&&Number.isFinite(out.start)){out.start=turn(out.start,v);out.sweep*=handedness(v);}
+  if(out.type==='angle'&&Number.isFinite(out.angle))out.angle*=handedness(v);
   if((out.type==='segment'||out.type==='polygon'||/^[vto]_[abcd]/.test(out.label))&&out.label)out.label=/^[A-Z]/.test(out.label)?label(out.label,v):side(out.label,v);
   if(out.circleSketchLabel)out.circleSketchLabel=/^[A-Z]/.test(out.circleSketchLabel)?label(out.circleSketchLabel,v):side(out.circleSketchLabel,v);
   if(out.sideLabels)out.sideLabels=out.sideLabels.map(n=>side(n,v));
@@ -113,15 +161,19 @@
   if(out.measureLabels)out.measureLabels=Object.fromEntries(Object.entries(out.measureLabels).map(([k,a])=>[k,{...a,...(typeof a.text==='string'?{text:text(a.text,v)}:{})}]));
   return out;
  };
- const scene=(s,v,objects=new Map(s.objects.map(o=>[o.id,o])))=>!v?s:{...s,points:s.points.map(p=>newPoint(p,v,objects)),objects:s.objects.map(o=>newObject(o,v))};
+ const index=(ps,os,v)=>({points:new Map(ps.map(p=>[p.id,p.sketch||p.sketchAuto?p:{...p,...transform(p.x,p.y,v)}])),objects:new Map(os.map(o=>[o.id,newObject(o,v)]))});
+ const scene=(s,v,lookup=v?index(s.points,s.objects,v):null)=>!v?s:{...s,points:s.points.map(p=>newPoint(p,v,lookup.objects,lookup.points)),objects:s.objects.map(o=>newObject(o,v))};
  function baked(b,v){
   if(!v)return b;
-  const objects=new Map([...b.scene.objects,...b.construction.steps.flatMap(s=>s.patch.o)].map(o=>[o.id,o]));
-  return {...b,scene:scene(b.scene,v,objects),construction:{...b.construction,base:scene(b.construction.base,v,objects),steps:b.construction.steps.map(s=>({...s,text:text(s.text,v),patch:{...s.patch,p:s.patch.p.map(p=>newPoint(p,v,objects)),o:s.patch.o.map(o=>newObject(o,v))}}))}};
+  const lookup=index([...b.construction.base.points,...b.construction.steps.flatMap(s=>s.patch.p),...b.scene.points],[...b.construction.base.objects,...b.construction.steps.flatMap(s=>s.patch.o),...b.scene.objects],v);
+  return {...b,scene:scene(b.scene,v,lookup),construction:{...b.construction,base:scene(b.construction.base,v,lookup),steps:b.construction.steps.map(s=>({...s,text:text(s.text,v),patch:{...s.patch,p:s.patch.p.map(p=>newPoint(p,v,lookup.objects,lookup.points)),o:s.patch.o.map(o=>newObject(o,v))}}))}};
  }
  function sketch(s,v){
   if(!v)return s;
-  return {...s,points:s.points.map(p=>{const q=transform(p[1],p[2],{...v,scale:1});return [p[0],q.x,q.y,label(p[3],v),...p.slice(4)];}),
+  const pts=s.points.map(p=>{const q=transform(p[1],p[2],{...v,scale:1});return [p[0],q.x,q.y,label(p[3],v),...p.slice(4)];});
+  const norm=Math.max(1,...pts.flatMap(p=>[Math.abs(p[1]),Math.abs(p[2])]));
+  return {...s,points:pts.map(p=>[p[0],p[1]/norm,p[2]/norm,...p.slice(3)]),
+   ...(s.arcs?{arcs:s.arcs.map(([a,b,sweep,...rest])=>[a,b,sweep*handedness(v),...rest])}:{}),
    edges:s.edges.map(e=>{const out=e.slice();if(out[4])out[4]=/^[A-Z]/.test(out[4])?label(out[4],v):side(out[4],v);if(Number.isFinite(out[5]))out[5]*=v.scale;return out;}),
    ...(s.pointBindings?{pointBindings:s.pointBindings.map(p=>({...p,label:label(p.label,v)}))}:{}),
    ...(s.unmatchedWitnesses?{unmatchedWitnesses:s.unmatchedWitnesses.map(p=>({...p,label:label(p.label,v)}))}:{})};
@@ -133,7 +185,7 @@
   if(f.points.length===2&&f.edges.length===0&&f.circles.length===0){
    const [[a,b],[c,d]]=f.points;pts.push(xy(a,d),xy(c,b));
   }
-  return {...f,points:pts,edges:f.edges.map(([a,b,c,d,...rest])=>[...xy(a,b),...xy(c,d),...rest]),circles:f.circles.map(([x,y,r,...rest])=>[...xy(x,y),r*v.scale,...rest]),arcs:(f.arcs||[]).map(([x,y,r,start,...rest])=>[...xy(x,y),r*v.scale,start+(v.rotation||0),...rest])};
+  return {...f,points:pts,edges:f.edges.map(([a,b,c,d,...rest])=>[...xy(a,b),...xy(c,d),...rest]),circles:f.circles.map(([x,y,r,...rest])=>[...xy(x,y),r*v.scale,...rest]),arcs:(f.arcs||[]).map(([x,y,r,start,sweep,...rest])=>[...xy(x,y),r*v.scale,turn(start,v),sweep*handedness(v),...rest])};
  });
  return {seedOf,nextSeed,spec,label,side,text,sourceProblem,prepare,scene,baked,sketch,framing,transform};
 });

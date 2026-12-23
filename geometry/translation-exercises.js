@@ -140,7 +140,8 @@
    put(P0,'P; P ∈ p');const n=derived('perp',p,P0,'n');
    const l=arc(P0,2,{x:-5,y:-2},'2 cm'),Q=meet(n,l,'Q',u=>u.y<0,'',given);
    const q=derived('parallel',p,Q,'q',false,given),v=vector(P0,Q,guide,'|PQ| = 2 cm');
-   const A=put(P(-3,2.4,'A')),B=put(P(4,-4.4,'B'));
+   const [ax,ay,bx,by]=h.riverPoints||[-3,2.4,4,-4.4];
+   const A=put(P(ax,ay,'A')),B=put(P(bx,by,'B'));
    const B1=mapPoint(B,reverse(v),'B′',guide);
    const r=namedLine(A,B1,'r'),X=meet(p,r,'X',undefined,'',image),Y=mapPoint(X,v,'Y',image);
    seg(A,X,result);seg(X,Y,result);seg(Y,B,result);return;
