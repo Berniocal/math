@@ -284,6 +284,18 @@
    }
    if(!found)return null;source.push(found);
   }
+  // A correctly transformed rhombus is not a solution to a square task.
+  // For fully specified quadrilaterals, the four sides alone do not
+  // determine the given shape. Check both named diagonals as well, without
+  // imposing the reference drawing's position, rotation or handedness.
+  // Older variant URLs can describe a generic or under-specified input.
+  if(key==='quadrilateral'&&p.shapeType&&(!p.variantSpec||p.variantSpec.specifiedGeometry)){
+   for(const [x,y] of [['A','C'],['B','D']]){
+    const u=r(x),v=r(y),au=a(x),av=a(y);
+    if(!u||!v||!au||!av)return null;
+    if(Math.abs(G.dist(u,v)-G.dist(au,av))>LEN)return fail('Zkontroluj tvar a úhly zadaného čtyřúhelníku.');
+   }
+  }
   if(key==='angle'&&source.length===2){
    const [u,v]=source,expected=g.curves.filter(c=>c.type==='ray');
    if(expected.length>=2&&Math.abs(angle(u.b,u.a,v.b)-angle(expected[0].b,expected[0].a,expected[1].b))>ANG)return fail('Velikost zadaného úhlu nesouhlasí.');
