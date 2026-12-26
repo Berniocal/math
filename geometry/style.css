@@ -274,3 +274,8 @@
 .transform-details ol li{margin:3px 0}
 
 .plot-status:has(#exerciseCheckStatus:not([hidden])) #status{visibility:hidden}
+
+/* Upright parallel sign even when a fallback font has a slanted glyph. */
+.parallel-symbol{display:inline-block;position:relative;width:.55em;height:.84em;vertical-align:-.08em;font-style:normal}
+.parallel-symbol::before{content:'';position:absolute;inset:0 .13em;border-inline:max(1px,.065em) solid currentColor}
+.parallel-symbol>span{position:absolute;inset:0;opacity:0}

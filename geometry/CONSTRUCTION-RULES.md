@@ -40,6 +40,7 @@ Jakmile Jan řekne nové pravidlo pro rýsovací aplikaci, doplň ho sem. Pokud 
 - **Kružnicový oblouk:** `l₁; (A; |AB|)`
 - **Průsečík:** `C; C ∈ k₁ ∩ p`
 - **Rovnoběžka v dané vzdálenosti:** `q; q ∥ p; |pq| = 3 cm` nebo `p; p ∥ AB; |ABp| = 4 cm`. Mezi označeními uvnitř svislých čar se nepíše čárka ani mezera.
+- Symbol rovnoběžnosti ∥ má vždy dvě svislé čárky bez sklonu, nezávisle na písmu zařízení. Kurzíva je pouze pro názvy objektů, nikoli pro matematické operátory.
 - **Kolmice:** `q; q ⟂ p` nebo `q; q ⟂ p; A ∈ q`, pokud byl A už narýsovaný
 - **Střed vybraný přichycením k polovině:** S<sub>AC</sub>; S<sub>AC</sub> – střed strany AC.
 - **Přímá kolmice vedená středem úsečky:** `o; o – osa úsečky AC`. Platí v každé kapitole, pokud je osa vytvořena přímo nástrojem Kolmice ve středu. Při konstrukci oblouky ponech jednotlivé oblouky, průsečíky a přímku přes ně; nepřepisuj ji na zkratku pro přímou kolmici. Jinou kolmici zapiš symbolem ⟂, bez slov.
