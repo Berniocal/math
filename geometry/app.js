@@ -448,20 +448,30 @@ function labelVisible(d){
 // Parse the tiny notation without treating labels as HTML. Nested midpoint indices
 // can occur when the construction uses a half of a median.
 function appendNotation(parent,text,{svgText=false,italic=new Set(),joined=new Map(),legacy=false}={}){
+ // Some Android serif fonts draw U+2225 as slashes. Draw two upright
+ // strokes independently of the font, while retaining the original text.
+ function symbols(node,value){
+  if(svgText||!value.includes('∥')){node.appendChild(document.createTextNode(value));return;}
+  const parts=value.split('∥');
+  for(let i=0;i<parts.length;i++){
+   if(i){const symbol=document.createElement('span');symbol.className='parallel-symbol';const glyph=document.createElement('span');glyph.textContent='∥';symbol.appendChild(glyph);node.appendChild(symbol);}
+   if(parts[i])node.appendChild(document.createTextNode(parts[i]));
+  }
+ }
  function plain(node,value){
-  if(!italic.size||svgText){node.appendChild(document.createTextNode(value));return;}
+  if(!italic.size||svgText){symbols(node,value);return;}
   let cursor=0;
   for(const m of value.matchAll(/[\p{L}][\p{L}\p{N}_]*/gu)){
    const parts=joined.get(m[0]);
    if(!parts&&!italic.has(m[0]))continue;
-   node.appendChild(document.createTextNode(value.slice(cursor,m.index)));
+   symbols(node,value.slice(cursor,m.index));
    for(const part of parts||[m[0]]){
     if(italic.has(part)){const em=document.createElement('i');em.textContent=part;node.appendChild(em);}
     else node.appendChild(document.createTextNode(part));
    }
    cursor=m.index+m[0].length;
   }
-  node.appendChild(document.createTextNode(value.slice(cursor)));
+  symbols(node,value.slice(cursor));
  }
  function write(node,value,depth=0){
   let at=0;
