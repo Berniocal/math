@@ -740,6 +740,80 @@ button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:360px){.topbar .action-group.share button{font-size:11px;padding:5px}.topbar .task button{font-size:11px;padding:5px}}
 
 </style>
+<style>
+#exerciseCatalogButton{background:#e6f4f2;border-color:#cfe4dc}
+#exerciseHeader{flex:0 0 auto;background:white;border:1px solid #dfe7f3;border-radius:11px;padding:8px 11px;color:#17263e;max-height:24dvh;overflow:auto}
+#exerciseNumber{font-size:12px;color:#46648b;font-weight:700}
+#exerciseStatement{font-size:14px;line-height:1.45;margin:4px 0 0;white-space:normal}
+#exerciseStatement sub,#exerciseStepTitle sub,#exerciseAnswer sub,.step-list sub{font-size:.72em}
+#exerciseNote{display:flex;align-items:flex-start;gap:8px;min-width:0;flex-wrap:wrap;background:#f8faff;border-bottom:1px solid #dfe7f3;padding:6px 11px}
+#exerciseStepTitle{font:600 15px Cambria,Georgia,serif;color:#17263e}
+#exerciseExplanation{font-size:12px;line-height:1.35;color:#657b98;flex:1;min-width:140px}
+#exerciseAnswer{color:#2457b7;background:#eaf1ff;padding:5px 9px;border-radius:7px;line-height:1.35;font-weight:700;font-size:13px;width:100%}
+#exerciseNavigation{display:flex;align-items:center;gap:6px;flex-shrink:0;overflow:auto}
+#exerciseNavigation button,#exerciseNavigation a{flex:none;padding:6px 9px;min-height:31px;border:1px solid #dfe7f3;border-radius:8px;background:#fff;color:#2d4161;font:600 12px system-ui;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}
+#exerciseNavigation #exerciseShowSolution{background:#e5edff;border-color:#7896ed;color:#2547ae}
+#exerciseCompare{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;padding:3px}
+#exerciseCompare input{accent-color:#426ee8}
+#exerciseDialog{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #dbe5f1;border-radius:15px;box-shadow:0 18px 70px #17263e44;color:#17263e;overflow:auto;background:white}
+#exerciseDialog::backdrop{background:#17263e88}
+.exercise-dialog-head{position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #edf1f7;padding:15px 16px 10px}
+.exercise-dialog-title{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.exercise-dialog-title h2{margin:0;font:700 19px system-ui}
+.exercise-dialog-title button{min-height:32px;width:32px;flex:none;padding:0;font-size:22px}
+#exerciseCategory{display:block;width:100%;margin-top:12px;font-weight:600;min-height:38px;border-color:#dbe5f1}
+#chapterHint{font-size:12px;color:#657b98;margin:7px 0 0}
+#exerciseList{padding:8px 12px 12px;display:grid;gap:6px}
+.exercise-row{border:1px solid #dfe7f3;border-radius:10px;background:#fbfcff}
+.exercise-row summary{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:12px;cursor:pointer;list-style:none;font-size:13px;font-weight:650}
+.exercise-row summary::before{content:'›';font-size:19px;color:#6682b3;line-height:1}
+.exercise-row[open] summary::before{transform:rotate(90deg)}
+.exercise-row summary span{flex:1}
+.exercise-row summary small{font-size:10px;color:#58718f;background:#edf2f8;padding:4px 6px;border-radius:99px;white-space:nowrap}
+.exercise-row p{margin:0;padding:0 12px 12px;line-height:1.45;font-size:13px}
+.exercise-modes{display:flex;gap:6px;padding:0 12px 12px;flex-wrap:wrap}
+.exercise-modes a{flex:1;text-align:center;border:1px solid #dbe5f1;border-radius:8px;padding:9px 5px;text-decoration:none;color:#2d4161;font-size:12px;font-weight:650;background:white}
+.exercise-modes a:last-child{background:#e5edff;border-color:#9bb2f1;color:#2547ae}
+.exercise-sources{font-size:11px;line-height:1.45;color:#657b98;padding:0 16px 16px}
+.exercise-sources a{color:#4569c4}
+#exerciseSketchBox{border:1px solid #e1e7f0;border-radius:9px;padding:6px;margin-bottom:8px;background:#fbfcff}
+#exerciseSketchBox summary{cursor:pointer;font-size:12px;font-weight:700;color:#46648b;padding:4px}
+#exerciseSketch{height:160px;width:100%;display:block}
+#exerciseSketch .exercise-label{font-size:10px}
+#exerciseMarks{pointer-events:none}
+#exerciseMarks text,.exercise-point-label{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;fill:#17263e}
+#exerciseMarks text{font:italic 13px Cambria,Georgia,serif}
+.exercise-solution #stepList{max-height:52dvh}
+.exercise-solution .lesson-player-top{border:1px solid #dfe7f3;border-radius:10px}
+.exercise-solution #section-fill polygon{stroke:none!important}
+.exercise-solution .construction.result,.exercise-solution .edge.result{stroke:#2563eb;stroke-width:2.5}
+.exercise-solution .construction.auxiliary{stroke-width:.9}
+.exercise-solution[data-steps-open] #drawer{max-height:calc(100% - 16px)}
+.exercise-practice [data-panel=body],.exercise-practice #lessonPanel,.exercise-practice #previewLesson,.exercise-practice [data-drawer=steps]>.vpp-help{display:none!important}
+.exercise-solution #exerciseCatalogButton{display:block}
+@media(min-width:1051px){
+ #vpp-tool.exercise-solution[data-steps-open]{grid-template-columns:52px min(316px,26vw) minmax(0,1fr)}
+ #vpp-tool.exercise-solution[data-steps-open] .tool-dock{grid-column:1;grid-row:1}
+ #vpp-tool.exercise-solution[data-steps-open] .workspace{grid-column:3;grid-row:1}
+ #vpp-tool.exercise-solution[data-steps-open] #drawer{grid-column:2;grid-row:1;position:relative;inset:auto;width:auto;height:calc(100% - 16px);max-height:none;align-self:start;margin:8px 5px 8px 0;box-shadow:none}
+}
+@media(max-width:760px){
+ #exerciseHeader{max-height:28dvh;padding:6px 9px}
+ #exerciseStatement{font-size:12px;line-height:1.35}
+ #exerciseNumber{font-size:11px}
+ #exerciseExplanation{font-size:11px;min-width:120px}
+ #exerciseNote{padding:5px 8px}
+ #exerciseNavigation button,#exerciseNavigation a{font-size:11px;padding:5px}
+ .exercise-row summary{font-size:12px;padding:10px}
+ #exerciseDialog{max-height:calc(100dvh - 12px)}
+ .exercise-dialog-head{padding:12px 10px 8px}
+ .exercise-dialog-title h2{font-size:16px}
+ .exercise-solution[data-steps-open] #drawer{max-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}
+}
+.exercise-solution [data-drawer=steps]>.vpp-help{display:none!important}
+#exerciseNavigation #exerciseBack[hidden]{display:none!important}
+
+</style>
 </head>
 <body>
   
@@ -750,19 +824,23 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="title"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></span><div><strong>Prostorové rýsování</strong><small>Volné rovnoběžné promítání · TEST</small></div></div>
   <div class="actions">
     <div class="action-group history edit-only"><button id="undo" aria-label="Zpět" title="Zpět">↶</button><button id="redo" aria-label="Vpřed" title="Vpřed" disabled>↷</button></div>
-    <div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button><button data-panel="body" aria-expanded="false">Tělesa</button></div>
+    <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button><button data-panel="body" aria-expanded="false">Tělesa</button></div>
     <div class="action-group files"><button id="saveImageBtn">Uložit obrázek</button><button id="downloadHtmlBtn">Stáhnout HTML</button></div>
     <div class="action-group share edit-only"><button data-panel="steps" aria-expanded="false">Sdílet odkaz</button></div>
     <button class="menu-btn" data-panel="menu" aria-label="Nabídka" aria-expanded="false">☰</button>
   </div>
 </header>
 <div class="viewbar"><div class="viewtabs" role="group" aria-label="Zobrazená plocha"><button data-view="canvas" aria-pressed="true">Výkres</button><button data-view="ortho" aria-pressed="false">Pravoúhlý pohled</button><button data-view="split" aria-pressed="false" class="desktop-only">Oba pohledy</button></div><div class="context"><span id="shapeCaption">Krychle</span><span id="viewCaption">Pravý nadhled</span></div></div>
-<div class="vpp-layout"><div class="vpp-stage-stack">
-  <div class="vpp-stage vpp-stage-main"><div id="lessonPlayer" class="lesson-player lesson-player-top" hidden>
+<div id="exerciseHeader" hidden><div id="exerciseNumber"></div><p id="exerciseStatement"></p></div>
+<div id="exerciseNavigation" hidden><button id="taskPrev" aria-label="Předchozí úloha" title="Předchozí úloha">|◀︎</button><button id="exerciseBack" hidden>Řešené úlohy</button><a id="exerciseShowSolution" hidden target="_blank" rel="noopener">Podívat se na řešení</a><button id="exerciseAnimate" hidden>Přehrát animaci</button><button id="taskNext" aria-label="Další úloha" title="Další úloha">▶︎|</button><label id="exerciseCompare" hidden><input type="checkbox"> Zobrazit předlohu</label></div>
+<div id="lessonPlayer" class="lesson-player lesson-player-top" hidden>
           <button type="button" id="lessonPrev">← Předchozí</button>
           <span id="lessonCounter" class="lesson-counter">1 / 1</span>
           <button type="button" id="lessonNext">Další →</button>
-        </div><div class="drawing-area"><svg id="vpp-svg" viewBox="0 0 720 520" role="img" aria-label="Interaktivní prostorové těleso a rýsovací plocha">
+        </div>
+<div id="exerciseNote" hidden><span id="exerciseStepTitle"></span><span id="exerciseExplanation"></span><output id="exerciseAnswer" hidden></output></div>
+<div class="vpp-layout"><div class="vpp-stage-stack">
+  <div class="vpp-stage vpp-stage-main"><div class="drawing-area"><svg id="vpp-svg" viewBox="0 0 720 520" role="img" aria-label="Interaktivní prostorové těleso a rýsovací plocha">
           <g id="grid"></g>
           <g id="object-hidden"></g>
           <g id="section-fill"></g>
@@ -771,7 +849,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
           <g id="points"></g>
           <g id="labels"></g>
           <g id="anaglyph"></g>
-          <g id="overlay"></g>
+          <g id="overlay"></g><g id="exerciseMarks"></g>
           <text x="16" y="500" class="axis-hint">Výchozí školní pohled: hloubkové hrany 45° · zkrácení 1/2</text>
         </svg></div><div id="pointRenameBox" class="point-rename-inline" hidden>
           <input id="pointNameInput" type="text" maxlength="8" autocomplete="off" spellcheck="false" aria-label="Název bodu">
@@ -865,7 +943,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
         </div>
         <div class="top-inline-help">Stačí 3 body roviny. Můžeš použít vrcholy tělesa i body P1, P2, …</div>
       </section><button id="openPlaneView" class="wide">Otevřít pravoúhlý pohled</button></section>
-  <section data-drawer="steps" class="drawer-section"><section class="vpp-group" id="lessonPanel">
+  <section data-drawer="steps" class="drawer-section"><details id="exerciseSketchBox" hidden open><summary>Náčrtek</summary><svg id="exerciseSketch" viewBox="0 0 260 160" aria-label="Náčrtek výsledného útvaru"></svg></details><section class="vpp-group" id="lessonPanel">
         <div class="vpp-label">Postup pro žáky</div>
         <div class="vpp-row">
           <button type="button" id="recordBtn">● Nahrávat</button>
@@ -887,11 +965,12 @@ button:disabled{opacity:.42;cursor:not-allowed}
             <button type="button" class="color-swatch" data-color="#2563eb" style="--swatch:#2563eb;background:#2563eb" aria-label="Modrá"></button>
             <button type="button" class="color-swatch" data-color="#7c3aed" style="--swatch:#7c3aed;background:#7c3aed" aria-label="Fialová"></button>
           </div><p class="vpp-help">Barva se použije pro novou konstrukci nebo vybranou čáru.</p></section>
-  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Původní aplikace</a></div><p class="vpp-help">Testovací rozložení. Původní verze a odkazy zůstávají beze změny.</p></section>
+  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-exercises>Řešené úlohy</button><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Původní aplikace</a></div><p class="vpp-help">Testovací rozložení. Původní verze a odkazy zůstávají beze změny.</p></section>
 </aside>
 <nav class="mobile-nav" aria-label="Pohled rýsovací aplikace">
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
 </nav>
+<dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><select id="exerciseCategory" aria-label="Kapitola"></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
   <script>
@@ -960,6 +1039,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function cameraVector(){ return [state.depthX,-1,-state.depthY]; }
     const DEFAULT_SCHOOL_VIEW={cameraRx:0,cameraRy:0,cameraRz:0};
 
+    let exerciseActive=null,exerciseMode=null,exerciseFrame=null,exerciseAnimationToken=0;
     const state={
       shape:'cube',
       cameraRx:DEFAULT_SCHOOL_VIEW.cameraRx,
@@ -2162,7 +2242,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
       const data=shapes[state.shape];
       const pv=projectedVertices();
 
-      data.edges.forEach(edge=>{
+      data.edges.forEach((edge,edgeIndex)=>{
+        if(exerciseFrame?.edges!==null&&Array.isArray(exerciseFrame?.edges)&&!exerciseFrame.edges.includes(edgeIndex))return;
         const [a,b]=edge;
         const visible=edgeIsVisible(edge);
         const line=el('line',{
@@ -2170,7 +2251,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
           y1:pv[a].y,
           x2:pv[b].x,
           y2:pv[b].y,
-          class:visible ? 'edge' : (DASH_HIDDEN_EDGES ? 'edge hidden' : 'edge')
+          class:(visible ? 'edge' : (DASH_HIDDEN_EDGES ? 'edge hidden' : 'edge'))+(exerciseMode==='reseni'&&exerciseFrame?.highlightEdges?.includes(edgeIndex)?' result':''),
+          'data-base-edge':edgeIndex
         });
 
         if(visible || !DASH_HIDDEN_EDGES) gVisible.append(line);
@@ -2189,6 +2271,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
       pv.forEach((p,i)=>{
         if(!SHOW_LABELS) return;
+        if(Array.isArray(exerciseFrame?.edges)&&!exerciseFrame.edges.some(e=>data.edges[e].includes(i))&&!exerciseFrame.visibleVertices?.includes(i))return;
         let ox=p.x-center.x, oy=p.y-center.y;
         const OL=Math.hypot(ox,oy)||1;
         ox/=OL; oy/=OL;
@@ -2394,9 +2477,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
         if(d.hidden) continue;
         const stroke=d.color||state.currentColor;
         for(const part of drawingVisibleParts(d)){
-          const cls='construction'+(part.occluded?' occluded':'')+(state.selectedDrawings.includes(i)?' selected':'');
+          const cls='construction'+(part.occluded?' occluded':'')+(state.selectedDrawings.includes(i)?' selected':'')+(exerciseActive&&d.aux?' auxiliary':'')+(exerciseMode==='reseni'&&d.color==='#2563eb'?' result':'');
           gDraw.append(el('line',{
-            x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,class:cls,style:`stroke:${stroke}`
+            x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,class:cls,'data-drawing-index':i,style:`stroke:${stroke}`
           }));
         }
       }
@@ -2759,6 +2842,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       renderAnaglyph();
       renderOverlay();
       renderOrthoView();
+      renderExerciseMarks();
       positionPointRenameEditor();
       refreshPreviewUi();
     }
@@ -3479,6 +3563,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
       clone.querySelector('#lessonPlayer').hidden=true;
       clone.querySelector('#lessonLinkWrap').hidden=true;
       clone.querySelector('#pointRenameBox').hidden=true;
+      const testRoot=clone.querySelector('#vpp-tool');testRoot.classList.remove('exercise-active','exercise-solution','exercise-practice');testRoot.removeAttribute('data-steps-open');
+      clone.querySelector('#exerciseHeader').hidden=true;clone.querySelector('#exerciseNavigation').hidden=true;clone.querySelector('#exerciseNote').hidden=true;clone.querySelector('#exerciseSketchBox').hidden=true;clone.querySelector('#exerciseDialog').removeAttribute('open');clone.querySelector('#exerciseCategory').replaceChildren();clone.querySelector('#exerciseList').replaceChildren();
       const html='<!doctype html>\n'+clone.outerHTML;
       const blob=new Blob([html],{type:'text/html;charset=utf-8'});
       const url=URL.createObjectURL(blob);
@@ -3578,6 +3664,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       status.textContent='Konstrukce obnovena.';
     });
     root.querySelector('#clear').addEventListener('click',()=>{
+      if(exerciseActive&&exerciseMode==='sam'){applyLessonSnapshot(exerciseActive.steps[0]);setTool(null);root.querySelector('#exerciseCompare input').checked=false;status.textContent='Úloha obnovena v původním zadání.';return;}
       if(state.drawings.length || state.freePoints.length || state.pending.length){
         pushHistory();
       }
@@ -3747,7 +3834,13 @@ button:disabled{opacity:.42;cursor:not-allowed}
     });
 
     document.addEventListener('keydown',e=>{
-      if(lessonState.playback) return;
+      if(lessonState.playback){
+        if(exerciseActive&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'&&!root.querySelector('#exerciseDialog').open){
+          if(e.key==='ArrowRight'){e.preventDefault();showLessonStep(lessonState.playbackIndex+1);}
+          if(e.key==='ArrowLeft'){e.preventDefault();showLessonStep(lessonState.playbackIndex-1);}
+        }
+        return;
+      }
       if(e.key!=='Escape') return;
       const hadAction=state.pending.length || state.tool!==null || state.sectionMode;
       state.pending=[];
@@ -4058,10 +4151,20 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
     }
     function applyLessonSnapshot(s){
+      setExerciseStepMeta(s);
       stopAutoRotation();state.shape=s.sh||'cube';shapeSel.value=state.shape;state.cameraRx=Number(s.crx)||0;state.cameraRy=Number(s.cry)||0;state.cameraRz=Number(s.crz)||0;state.objectRx=Number(s.orx)||0;state.objectRy=Number(s.ory)||0;state.objectRz=Number(s.orz)||0;state.depthX=Number.isFinite(Number(s.dx))?Number(s.dx):DEPTH;state.depthY=Number.isFinite(Number(s.dy))?Number(s.dy):-DEPTH;state.zoom=Number.isFinite(Number(s.z))?Number(s.z):1;state.activeFixedView=s.fv||null;state.drawings=deepCloneLesson(s.d||[]);state.freePoints=deepCloneLesson(s.p||[]);state.sectionHighlight=deepCloneLesson(s.s||null);state.orthoPlaneSpec=s.op||'';state.orthoShowBehind=!(s.ob===0);state.orthoViewFlip=Boolean(s.os);state.anaglyph=Boolean(s.ag);orthoPlaneInput.value=state.orthoPlaneSpec;state.pending=[];state.selectedDrawings=[];state.selectedPointIndex=null;state.sectionMode=false;state.hover=null;state.hoverDirection=null;state.history=[];state.redoHistory=[];if(fixedViewSelect) fixedViewSelect.value=state.activeFixedView||'rightTop';updateSelectionUi();render();
     }
     function updateLessonPlayer(){ const n=lessonState.playbackSteps.length,i=lessonState.playbackIndex;lessonCounter.textContent=(i+1)+' / '+n;lessonPrev.disabled=i<=0;lessonNext.disabled=i>=n-1; }
-    function showLessonStep(i){ if(!lessonState.playbackSteps.length)return;lessonState.playbackIndex=Math.max(0,Math.min(lessonState.playbackSteps.length-1,i));applyLessonSnapshot(lessonState.playbackSteps[lessonState.playbackIndex]);updateLessonPlayer();refreshStepList();status.textContent='Postup: krok '+(lessonState.playbackIndex+1)+' z '+lessonState.playbackSteps.length+'.'; }
+    function showLessonStep(i){
+      if(!lessonState.playbackSteps.length)return;
+      const before=lessonState.playbackSteps[lessonState.playbackIndex],previousIndex=lessonState.playbackIndex;
+      exerciseAnimationToken++;
+      lessonState.playbackIndex=Math.max(0,Math.min(lessonState.playbackSteps.length-1,i));
+      const current=lessonState.playbackSteps[lessonState.playbackIndex];
+      applyLessonSnapshot(current);updateLessonPlayer();refreshStepList();updateTaskCaption();
+      if(exerciseActive&&lessonState.playbackIndex===previousIndex+1)animateNewStep(before,current);
+      status.textContent='Postup: krok '+(lessonState.playbackIndex+1)+' z '+lessonState.playbackSteps.length+'.';
+    }
     function enterLessonPlayback(steps){ lessonState.playback=true;lessonState.playbackSteps=steps;lessonState.playbackIndex=0;lessonState.recording=false;stopAutoRotation();state.mouseRotate=false;state.dragging=false;state.dragMoved=false;state.last=null;svg.dataset.orbit='false';svg.dataset.dragging='false';root.classList.add('lesson-playback');lessonPlayer.hidden=false;closeDrawer();showLessonStep(0); }
     async function loadLessonFromHash(){ const m=location.hash.match(/^#(?:p|postup)=(.+)$/);if(!m)return;try{const data=JSON.parse(await decodeLesson(m[1]));let steps;if(Array.isArray(data)&&data[0]===2)steps=expandCompactLesson(data);else if(data?.v===1&&Array.isArray(data.steps))steps=data.steps;else throw new Error('bad');if(!steps.length)throw new Error('empty');enterLessonPlayback(steps);}catch(_){status.textContent='Sdílený postup se nepodařilo načíst.';} }
 
@@ -4099,6 +4202,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
     function openDrawer(key){
       if(panel===key&&!drawer.hidden){closeDrawer();return;}
+      if(exerciseActive&&exerciseMode==='reseni'&&key==='steps')root.setAttribute('data-steps-open','');else root.removeAttribute('data-steps-open');
       if(lessonState.playback&&!['menu','steps','plane'].includes(key))return;
       panel=key;drawer.hidden=false;
       root.querySelector('#drawerTitle').textContent=panels[key];
@@ -4107,7 +4211,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       drawer.scrollTop=0;
     }
     function closeDrawer(){
-      drawer.hidden=true;panel=null;
+      drawer.hidden=true;panel=null;root.removeAttribute('data-steps-open');
       root.querySelectorAll('[data-panel]').forEach(x=>x.setAttribute('aria-expanded','false'));
     }
     function viewPage(page){
@@ -4127,7 +4231,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     orthoPlaneInput.addEventListener('keydown',e=>{if(e.key==='Enter')viewPage(matchMedia('(max-width:760px)').matches?'ortho':'split');});
     root.querySelector('#menuSave').addEventListener('click',()=>saveImageBtn.click());
     root.querySelector('#menuHtml').addEventListener('click',()=>downloadHtmlBtn.click());
-    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!e.target.closest('[data-panel]'))closeDrawer();});
+    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!e.target.closest('[data-panel]')&&!(exerciseMode==='reseni'&&panel==='steps'))closeDrawer();});
     window.addEventListener('resize',()=>{if(root.dataset.page==='split'&&matchMedia('(max-width:760px)').matches)viewPage('canvas');});
     function refreshPreviewUi(){
       root.querySelector('#shapeCaption').textContent=shapeSel.options[shapeSel.selectedIndex]?.textContent||'Těleso';
@@ -4137,6 +4241,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
     // Only list actual recorded snapshots; no fabricated construction steps.
     function describeStep(s,prev){
+      if(s.caption)return s.caption;
       if(!prev)return 'Výchozí těleso';
       if(s.sh!==prev.sh)return 'Změna tělesa';
       if(s.p.length>prev.p.length)return 'Bod '+pointDisplayName(s.p[s.p.length-1],s.p.length-1);
@@ -4154,7 +4259,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
         const li=document.createElement('li');
         if(lessonState.playback){
           const button=document.createElement('button');
-          button.type='button';button.textContent=describeStep(s,steps[i-1]);
+          button.type='button';formatMath(button,describeStep(s,steps[i-1]));
           button.addEventListener('click',()=>showLessonStep(i));
           li.append(button);
         }else li.textContent=describeStep(s,steps[i-1]);
@@ -4172,6 +4277,539 @@ button:disabled{opacity:.42;cursor:not-allowed}
       window.open(link,'_blank','noopener');
     });
 
+/* Original practice tasks. Topics follow Realisticky 050102–050212; see catalog links.
+   Geometry stays in the same 3D coordinate model as the drawing application. */
+function buildVppCatalog(shapes) {
+  const EPS=1e-7, BLACK='#111827', BLUE='#2563eb';
+  const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,t)=>a.map(v=>v*t);
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm=a=>Math.hypot(...a), near=(a,b)=>norm(sub(a,b))<EPS, mix=(a,b,t)=>add(a,mul(sub(b,a),t));
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const plane=(a,b,c)=>{const n=cross(sub(b,a),sub(c,a));if(norm(n)<EPS)throw Error('Degenerate plane');return {a,n}};
+  const side=(p,q)=>dot(sub(q,p.a),p.n);
+  const on=(p,q)=>Math.abs(side(p,q))<EPS*norm(p.n);
+  const linePlane=(a,b,p)=>{const den=dot(sub(b,a),p.n);if(Math.abs(den)<EPS) return null;return mix(a,b,-side(p,a)/den)};
+  const lineLine=(a,b,c,d)=>{const u=sub(b,a),v=sub(d,c),w=sub(c,a),n=cross(u,v),n2=dot(n,n);if(n2<EPS||Math.abs(dot(w,n))>EPS*norm(n))return null;return add(a,mul(u,dot(cross(w,v),n)/n2))};
+  const foot=(p,a,b)=>add(a,mul(sub(b,a),dot(sub(p,a),sub(b,a))/dot(sub(b,a),sub(b,a))));
+  const angle=(a,b,c)=>Math.acos(Math.max(-1,Math.min(1,dot(sub(a,b),sub(c,b))/(norm(sub(a,b))*norm(sub(c,b))))))*180/Math.PI;
+  const edgeRef=(shape,a,b,t=.5)=>{
+    const sh=shapes[shape],i=sh.labels.indexOf(a), j=sh.labels.indexOf(b);
+    const idx=sh.edges.findIndex(e=>e.includes(i)&&e.includes(j));if(idx<0)throw Error('Not edge '+a+b);
+    return {kind:'edgeFraction',edgeIndex:idx,t:sh.edges[idx][0]===i?t:1-t};
+  };
+  const views={rightTop:'pravém nadhledu',leftTop:'levém nadhledu',leftBottom:'levém podhledu',rightBottom:'pravém podhledu'};
+  const names={cube:'krychle ABCDEFGH',cuboid:'kvádr ABCDEFGH',pyramid:'čtyřboký jehlan ABCDV',irregularPrism:'nepravidelný čtyřboký hranol ABCDEFGH'};
+  const categories=[
+    {id:'projection',title:'Volné rovnoběžné promítání',sub:'Obrazy těles a viditelnost'},
+    {id:'position',title:'Polohové vlastnosti',sub:'Body, přímky a roviny'},
+    {id:'sections',title:'Řezy těles rovinou',sub:'Od jednoduchých řezů k rovnoběžným stopám'},
+    {id:'planes',title:'Průsečnice rovin',sub:'Dva společné body'},
+    {id:'intersections',title:'Průsečík přímky s rovinou a tělesem',sub:'Pomocné roviny a průniky'},
+    {id:'transversals',title:'Příčky mimoběžek',sub:'Přímka procházející zadaným bodem a protínající dvě mimoběžky'},
+    {id:'angles',title:'Odchylky přímek a rovin',sub:'Metrické vlastnosti'},
+    {id:'distances',title:'Vzdálenosti v prostoru',sub:'Kolmice, paty a délky'}
+  ];
+  const tasks=[];
+  function builder(id,cat,title,shape,statement,level='Základní',view='rightTop'){
+    const sh=shapes[shape], coords=new Map(sh.labels.map((x,i)=>[x,sh.verts[i]]));
+    const refs=new Map(sh.labels.map((x,i)=>[x,{kind:'vertex',index:i}]));
+    const s={sh:shape,fv:view,dx:(view.startsWith('left')?-1:1)*.5*Math.SQRT1_2,dy:(view.endsWith('Bottom')?1:-1)*.5*Math.SQRT1_2,z:1,crx:0,cry:0,crz:0,orx:0,ory:0,orz:0,d:[],p:[],s:null,op:'',ob:1,os:0,ag:0};
+    const steps=[],notes=[];
+    const meta={edges:null,angle:null,right:null,result:null,givens:[],highlightEdges:[],visibleVertices:[]};
+    function xyz(n){const p=coords.get(n);if(!p)throw Error(id+' missing point '+n);return p}
+    function ref(n){const p=refs.get(n);if(!p)throw Error(id+' unknown ref '+n);return clone(p)}
+    function push(text,note=''){steps.push({...clone(s),exercise:clone(meta),caption:text,explanation:note});notes.push(text)}
+    function point(n,q,reference=null,given=false){
+      if(coords.has(n))throw Error(id+' duplicate point '+n);
+      coords.set(n,q);const p=reference?{...reference,name:n,color:BLACK}:{kind:'free3d',local:q,name:n,color:BLACK};
+      refs.set(n,p);s.p.push(clone(p));if(given)meta.givens.push(n)
+    }
+    function mid(n,a,b,given=false,t=.5){
+      const p=mix(xyz(a),xyz(b),t);
+      let r;try{r=edgeRef(shape,a,b,t)}catch(_){r=null}
+      point(n,p,r,given)
+    }
+    function segment(a,b,opts={}){if(near(xyz(a),xyz(b)))throw Error(id+' degenerate '+a+b);s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||''});}
+    function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||''})}
+    function start(text='Zadané těleso',note=''){push(text,note)}
+    function end(text,note='',highlight=[]){meta.result=text;if(!highlight.length&&!meta.angle&&!meta.right&&!meta.highlightEdges.length){const last=s.p.at(-1);if(last&&!meta.givens.includes(last.name)&&text.startsWith(last.name))meta.resultPoint=last.name;else if(!s.s){for(const d of s.d.filter(d=>!d.aux&&!d.hidden))d.color=BLUE;}}for(const [a,b] of highlight){const d=s.d.find(d=>d.type==='segment'&&!d.aux&&((near(local(d.a),xyz(a))&&near(local(d.b),xyz(b)))||(near(local(d.a),xyz(b))&&near(local(d.b),xyz(a)))));if(d)d.color=BLUE;else segment(a,b,{color:BLUE})}push('Zvýraznění výsledku',note||text)}
+    function local(p){if(p.kind==='vertex')return sh.verts[p.index];if(p.kind==='edgeFraction'){const e=sh.edges[p.edgeIndex];return mix(sh.verts[e[0]],sh.verts[e[1]],p.t)}return p.local}
+    function finish(){if(steps.length<2)throw Error('Missing steps '+id);const task={id,cat,title,shape,statement,level,steps};tasks.push(task);return task}
+    return {id,sh,s,meta,xyz,ref,point,mid,segment,direction,push,start,end,finish,coords,steps,local}
+  }
+  // Body edges are real native edges, revealed in a conventional order. No hidden final drawing at step zero.
+  function body(shape,view,level){
+    const type=names[shape],b=builder('vpp-'+shape+'-'+view,'projection',type.split(' ')[0].replace(/^./,x=>x.toUpperCase())+' – '+views[view],shape,'Ve volném rovnoběžném promítání sestrojte '+({cube:'krychli ABCDEFGH',cuboid:'kvádr ABCDEFGH',pyramid:'čtyřboký jehlan ABCDV',irregularPrism:'čtyřboký hranol ABCDEFGH'})[shape]+' v '+views[view]+'. '+({cube:'Hrana měří 4 cm.',cuboid:'Hrany AB, AD a AE měří postupně 5,4 cm, 3,2 cm a 3,4 cm.',pyramid:'Podstava je obdélník se stranami 4,8 cm a 4 cm. Vrchol je 4 cm nad středem podstavy.',irregularPrism:'Tvar podstavy ABCD je zakreslen v zadání; boční hrany jsou kolmé k podstavě a měří 4 cm.'})[shape]+' Hloubkový směr svírá s vodorovným směrem úhel 45°, hloubky zkraťte na polovinu.',level,view);
+    const labels=b.sh.labels,edges=b.sh.edges,used=[];
+    b.meta.edges=shape==='irregularPrism'?[0,1,2,3]:[];if(shape==='irregularPrism')used.push(0,1,2,3);b.start('Zadání',shape==='irregularPrism'?'Zadaná dolní podstava.':'Těleso zatím není sestrojeno.');
+    const order=shape==='pyramid'?[0,1,2,3,4,5,6,7]:[0,9,4,8,1,3,5,7,2,6,10,11];
+    const actualOrder=shape==='pyramid'?order:[0,9,4,8,1,3,5,7,2,6,10,11];
+    // For irregular prism first front edge then whole lower polygon, then upper/vertical.
+    const finalOrder=shape==='irregularPrism'?[0,1,2,3,8,9,10,11,4,5,6,7]:actualOrder;
+    finalOrder.forEach((i,k)=>{if(!edges[i]||used.includes(i))return;if(shape==='pyramid'&&i===4){b.segment('A','C',{aux:true});b.push('AC');b.segment('B','D',{aux:true});b.push('BD');b.point('S',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));b.push('S; S = AC ∩ BD');b.meta.visibleVertices=[4];b.segment('S','V',{aux:true});b.push('SV; |SV| = 4 cm; SV ⟂ (ABC)');}used.push(i);b.meta.edges=[...used];const [x,y]=edges[i],n=labels[x]+labels[y];let note='';
+      if(k===0)note='První hranu narýsuj ve skutečné délce v rovině rovnoběžné s průmětnou.';
+      else if(shape==='pyramid'&&i===4)note='Vrchol V leží nad středem podstavy; spoj jej s A.';
+      else if(shape==='irregularPrism')note='Zachovej směry a poměry hran podstavy a rovnoběžnost bočních hran.';
+      else if([1,3,5,7].includes(i))note='Hloubková hrana má v obrazu poloviční délku a směr daného pohledu.';
+      else note='Doplň odpovídající hranu; neviditelné hrany se zobrazují čárkovaně.';
+      b.push(n,note);
+    });
+    b.meta.highlightEdges=[...used];b.end('Obraz '+type,'Viditelné hrany plnou čarou, skryté čárkovaně.');b.finish();
+  }
+  Object.keys(views).forEach(v=>body('cube',v,'Základní'));
+  body('cuboid','rightTop','Základní');body('cuboid','leftBottom','Střední');
+  body('pyramid','rightTop','Střední');body('irregularPrism','leftTop','Střední');
+
+  // Native point/line cases, named and symbolically written.
+  function pos(id,title,statement,fn,shape='cube',level='Základní'){const b=builder(id,'position',title,shape,statement,level);b.start();fn(b);b.finish()}
+  pos('mid-edge','Střed hrany','Je dána krychle ABCDEFGH. Sestrojte střed hrany BF.',b=>{b.mid('S_BF','B','F');b.push('S_BF; S_BF – střed úsečky BF');b.end('S_BF ∈ BF','Střed dělí hranu BF na dvě stejně dlouhé části.')});
+  pos('face-center','Střed stěny','Je dána krychle ABCDEFGH. Sestrojte střed stěny ABFE pomocí úhlopříček.',b=>{b.segment('A','F',{aux:true});b.push('AF');b.segment('B','E',{aux:true});b.push('BE');b.point('S',lineLine(b.xyz('A'),b.xyz('F'),b.xyz('B'),b.xyz('E')));b.push('S; S = AF ∩ BE');b.end('S – střed stěny ABFE')});
+  pos('body-center','Střed krychle','Je dána krychle ABCDEFGH. Sestrojte její střed jako průsečík dvou tělesových úhlopříček.',b=>{b.segment('A','G',{aux:true});b.push('AG');b.segment('B','H',{aux:true});b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');b.end('S – střed krychle')});
+  pos('parallel-lines','Rovnoběžné přímky','Je dána krychle ABCDEFGH. Sestrojte přímky AB a HG a určete jejich vzájemnou polohu.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('H','G',{line:true,mark:'q'});b.push('q; q = ↔HG');b.end('p ∥ q','Obě přímky mají stejný směr, ale nesplývají.')});
+  pos('crossing-lines','Různoběžné přímky','Je dána krychle ABCDEFGH. Určete průsečík stěnových úhlopříček EG a FH.',b=>{b.segment('E','G');b.push('EG');b.segment('F','H');b.push('FH');b.point('S',lineLine(b.xyz('E'),b.xyz('G'),b.xyz('F'),b.xyz('H')));b.push('S; S = EG ∩ FH');b.end('S – průsečík')});
+  pos('skew-lines','Mimoběžné přímky','Je dána krychle ABCDEFGH. Určete vzájemnou polohu přímek AB a CG.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('C','G',{line:true,mark:'q'});b.push('q; q = ↔CG');if(lineLine(b.xyz('A'),b.xyz('B'),b.xyz('C'),b.xyz('G')))throw Error('Not skew');b.end('p, q – mimoběžky','Přímky nemají společný bod ani stejný směr. Křížení průmětů není průsečík v prostoru.')});
+  pos('line-in-plane','Přímka v rovině','Je dán kvádr ABCDEFGH. Rozhodněte, zda úhlopříčka AF leží v rovině ABE.',b=>{b.segment('A','F',{line:true,mark:'p'});b.push('p; p = ↔AF');b.push('A, F ∈ (ABE)','Oba body přímky leží v téže rovině.');b.end('p ⊂ (ABE)','Přímka leží v rovině.')},'cuboid');
+  pos('line-parallel-plane','Přímka rovnoběžná s rovinou','Je dána krychle ABCDEFGH. Určete vzájemnou polohu přímky EF a roviny ABC.',b=>{b.segment('E','F',{line:true,mark:'p'});b.push('p; p = ↔EF');b.segment('A','B',{aux:true});b.push('AB; AB ⊂ (ABC)');b.end('p ∥ (ABC)','EF ∥ AB a EF neleží v dolní podstavě.')},'cube','Střední');
+
+  // Cuts: intersection polygon calculated independently from all edges, then a geometric
+  // construction plan derived ONLY from face incidences, known points and parallel faces.
+  function cutVertices(shape,P){
+    const sh=shapes[shape],out=[];
+    for(let i=0;i<sh.edges.length;i++){
+      const e=sh.edges[i],a=sh.verts[e[0]],b=sh.verts[e[1]],fa=side(P,a),fb=side(P,b);
+      if(Math.abs(fa)<EPS||Math.abs(fb)<EPS)return null; // deliberately avoid ambiguous vertex cuts here
+      if(fa*fb<0){const t=fa/(fa-fb);out.push({q:mix(a,b,t),edge:i,t,faces:sh.faces.map((f,j)=>f.includes(e[0])&&f.includes(e[1])?j:-1).filter(j=>j>=0)})}
+    }
+    if(out.length<3)return null;
+    const c=mul(out.reduce((s,x)=>add(s,x.q),[0,0,0]),1/out.length),u=sub(out[0].q,c),v=cross(P.n,u);
+    out.sort((a,b)=>Math.atan2(dot(sub(a.q,c),v)/norm(v),dot(sub(a.q,c),u)/norm(u))-Math.atan2(dot(sub(b.q,c),v)/norm(v),dot(sub(b.q,c),u)/norm(u)));
+    return out;
+  }
+  function cutPlan(shape,poly,indices){
+    const sh=shapes[shape],known=new Set(indices),traces=new Map(),ops=[];
+    const facePlanes=sh.faces.map(f=>plane(...f.slice(0,3).map(i=>sh.verts[i])));
+    const facePoints=sh.faces.map((_,f)=>poly.map((p,i)=>p.faces.includes(f)?i:-1).filter(i=>i>=0));
+    // Each face trace has exactly two cut vertices; one known point plus a trace in
+    // a parallel face determines the second. New points are intersections of that
+    // constructed parallel with the relevant edge, never unexplained coordinates.
+    for(let pass=0;pass<sh.faces.length*2;pass++){
+      let change=false;
+      for(let f=0;f<facePoints.length;f++){
+        if(traces.has(f)||facePoints[f].length!==2)continue;
+        const [i,j]=facePoints[f],ik=known.has(i),jk=known.has(j);
+        if(ik&&jk){traces.set(f,[i,j]);ops.push({type:'join',i,j,f});change=true;continue}
+        if(ik===jk)continue;
+        const g=[...traces.keys()].find(g=>norm(cross(facePlanes[f].n,facePlanes[g].n))<EPS*norm(facePlanes[f].n)*norm(facePlanes[g].n));
+        if(g===undefined){
+          const a=ik?i:j,c=ik?j:i;
+          let ext=null;
+          for(const [h,[u,v]] of traces){
+            const common=sh.faces[f].filter(x=>sh.faces[h].includes(x));
+            if(common.length!==2)continue;
+            const [x,y]=common, X=lineLine(poly[u].q,poly[v].q,sh.verts[x],sh.verts[y]);
+            if(!X||near(X,poly[a].q)||norm(X)>3.5)continue;
+            const E=sh.edges[poly[c].edge],R=lineLine(poly[a].q,X,sh.verts[E[0]],sh.verts[E[1]]);
+            if(R&&near(R,poly[c].q)){ext={type:'extend',a,c,u,v,f,g:h,x,y,X};break}
+          }
+          if(!ext)continue;
+          ops.push(ext);known.add(c);traces.set(f,[a,c]);change=true;continue;
+        }
+        const a=ik?i:j,c=ik?j:i,[u,v]=traces.get(g);
+        const dir=sub(poly[v].q,poly[u].q),edge=sh.edges[poly[c].edge],P=poly[a].q;
+        const hit=lineLine(P,add(P,dir),sh.verts[edge[0]],sh.verts[edge[1]]);
+        if(!hit||!near(hit,poly[c].q))throw Error('Bad parallel trace');
+        ops.push({type:'parallel',a,c,u,v,f,g});known.add(c);traces.set(f,[a,c]);change=true;
+      }
+      if(!change)break;
+    }
+    if(known.size!==poly.length||traces.size!==poly.length)return null;
+    return ops;
+  }
+  function edgeName(shape,i){return shapes[shape].edges[i].map(j=>shapes[shape].labels[j]).join('')}
+  function fractionText(t){const candidates=[[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5]];
+    const f=candidates.find(([a,b])=>Math.abs(t-a/b)<EPS);
+    if(!f)return null;return f[0]===1&&f[1]===2?'střed':f.join('/');
+  }
+  function givenDescription(shape,p,n){const E=edgeName(shape,p.edge),t=fractionText(p.t);if(t==='střed')return 'bod '+n+' je středem hrany '+E;if(t)return 'bod '+n+' leží na hraně '+E+' a |'+E[0]+n+'| = '+t+' · |'+E+'|';return null}
+  // Find original task instances by a deterministic finite search of rational planes.
+  // Constraints: distinct givens (simple fractions), at least one initial shared-face trace,
+  // full constructive solution, no vertex degeneracy, section of requested number of sides.
+  function selectCuts(shape,counts,wanted){
+    const sh=shapes[shape],edgeCandidates=[];
+    for(let e=0;e<sh.edges.length;e++)for(const t of [.5,.25,.75,1/3,2/3])edgeCandidates.push({edge:e,t,q:mix(sh.verts[sh.edges[e][0]],sh.verts[sh.edges[e][1]],t)});
+    const used=new Set(),out=[];
+    for(let i=0;i<edgeCandidates.length;i++)for(let j=i+1;j<edgeCandidates.length;j++)for(let k=j+1;k<edgeCandidates.length;k++){
+      const K=edgeCandidates[i],L=edgeCandidates[j],M=edgeCandidates[k];
+      if(new Set([K.edge,L.edge,M.edge]).size!==3||norm(cross(sub(L.q,K.q),sub(M.q,K.q)))<EPS)continue;
+      const P=plane(K.q,L.q,M.q),poly=cutVertices(shape,P);if(!poly||!counts.includes(poly.length))continue;
+      if((out.filter(x=>x.poly.length===poly.length).length)>=wanted[poly.length])continue;
+      const indices=[K,L,M].map(p=>poly.findIndex(x=>near(x.q,p.q)));if(indices.includes(-1))continue;
+      const ops=cutPlan(shape,poly,indices);if(!ops)continue;
+      const key=poly.map(p=>p.edge).sort((a,b)=>a-b).join(',');if(used.has(key))continue;
+      // avoid near-zero-length cut side and very small corners
+      if(poly.some((p,l)=>norm(sub(p.q,poly[(l+1)%poly.length].q))<.32))continue;
+      used.add(key);out.push({poly,indices,ops});
+      if(counts.every(n=>out.filter(x=>x.poly.length===n).length>=wanted[n]))return out;
+    }
+    return out;
+  }
+  function sectionTask(shape,c,index){
+    const labels=Array(c.poly.length).fill(null),given=['K','L','M'];c.indices.forEach((i,j)=>labels[i]=given[j]);
+    let cursor=0;for(let i=0;i<labels.length;i++)if(!labels[i])labels[i]=['N','P','Q','R','T','U'][cursor++];
+    const d=c.indices.map((i,j)=>givenDescription(shape,c.poly[i],given[j]));
+    if(d.some(x=>!x))throw Error('Invalid given fraction');
+    const startText=({cube:'Je dána krychle ABCDEFGH.',cuboid:'Je dán kvádr ABCDEFGH.',pyramid:'Je dán čtyřboký jehlan ABCDV.',irregularPrism:'Je dán nepravidelný čtyřboký hranol ABCDEFGH.'})[shape];
+    let statement=startText+' '+d.map((x,i)=>i===0?x[0].toUpperCase()+x.slice(1):x).join('; ')+'. Sestrojte řez tělesa rovinou KLM.';
+    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.poly.length===3?'Základní':c.poly.length===4&&!c.ops.some(o=>o.type==='extend')?'Střední':'Pokročilá');
+    const nativePoint=(i,given=false)=>{const p=c.poly[i];b.point(labels[i],p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t},given)};
+    c.indices.forEach(i=>nativePoint(i,true));b.start('Zadané body K, L, M','Všechny tři body určují jedinou rovinu řezu.');
+    for(const o of c.ops){
+      if(o.type==='join'){
+        b.segment(labels[o.i],labels[o.j]);b.push(labels[o.i]+labels[o.j],'Oba body leží ve stejné stěně: spojíme je.');
+      }else if(o.type==='extend'){
+        const a=labels[o.a],n=labels[o.c],u=labels[o.u],v=labels[o.v],X='X'+(b.s.p.length+1),x=b.sh.labels[o.x],y=b.sh.labels[o.y],p='p'+(b.s.d.length+1),q='p'+(b.s.d.length+2),r='p'+(b.s.d.length+3);
+        b.segment(u,v,{line:true,aux:true,mark:p});b.push(p+'; '+p+' = ↔'+u+v,'Prodloužíme již sestrojenou stopu řezu.');
+        b.segment(x,y,{line:true,aux:true,mark:q});b.push(q+'; '+q+' = ↔'+x+y,'Prodloužíme společnou hranu obou stěn.');
+        b.point(X,o.X);b.push(X+'; '+X+' = '+p+' ∩ '+q,'Průsečík leží i v rovině sousední stěny.');
+        b.segment(a,X,{line:true,aux:true,mark:r});b.push(r+'; '+r+' = ↔'+a+X,'Dva body určují stopu řezu v sousední stěně.');
+        nativePoint(o.c);b.push(n+'; '+n+' = '+r+' ∩ ↔'+edgeName(shape,c.poly[o.c].edge));
+        b.segment(a,n);b.push(a+n);
+      }else{
+        const a=labels[o.a],n=labels[o.c],u=labels[o.u],v=labels[o.v],key='p'+(b.s.d.length+1);
+        b.direction(a,add(b.xyz(a),sub(b.xyz(v),b.xyz(u))),{mark:key});
+        b.push(key+'; '+a+' ∈ '+key+'; '+key+' ∥ ↔'+u+v,'Průsečnice roviny řezu s protilehlými rovnoběžnými stěnami jsou rovnoběžné.');
+        nativePoint(o.c);b.push(n+'; '+n+' = '+key+' ∩ ↔'+edgeName(shape,c.poly[o.c].edge));
+        b.segment(a,n);b.push(a+n);
+      }
+    }
+    b.s.s={points:c.poly.map(p=>p.q),color:BLUE};b.s.op='K L M';b.s.ob=0;
+    b.end('Řez '+labels.join(''),'Hranicí řezu je '+({3:'trojúhelník',4:'čtyřúhelník',5:'pětiúhelník',6:'šestiúhelník'})[labels.length]+' '+labels.join('')+'.',labels.map((n,i)=>[n,labels[(i+1)%labels.length]]));
+    b.finish();
+  }
+  for(const [shape,counts,wanted] of [['cube',[3,4,5,6],{3:2,4:3,5:2,6:2}],['cuboid',[3,4,5,6],{3:1,4:1,5:1,6:1}],['pyramid',[3,4],{3:2,4:1}],['irregularPrism',[3,4,5],{3:1,4:2,5:1}]]){
+    const cuts=selectCuts(shape,counts,wanted);cuts.sort((a,b)=>a.poly.length-b.poly.length);
+    cuts.forEach((c,i)=>sectionTask(shape,c,i+1));
+  }
+
+  // Common points of two planes. Here the intersecting traces are shown explicitly.
+  function planeTask(id,title,st,fn,shape='cube',level='Střední'){const b=builder(id,'planes',title,shape,st,level);b.start();fn(b);b.finish()}
+  planeTask('plane-common-edge','Společná hrana','Je dána krychle ABCDEFGH. Sestrojte průsečnici rovin ABF a BCG.',b=>{b.push('B ∈ (ABF) ∩ (BCG)');b.push('F ∈ (ABF) ∩ (BCG)');b.segment('B','F',{line:true,mark:'p'});b.push('p; p = ↔BF');b.end('p = (ABF) ∩ (BCG)','Obě roviny mají společné body B a F.')});
+  planeTask('plane-diagonal','Úhlopříčné roviny','Je dána krychle ABCDEFGH. Sestrojte průsečnici rovin ACG a BDH.',b=>{b.segment('A','C',{aux:true});b.push('AC');b.segment('B','D',{aux:true});b.push('BD');b.point('M',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));b.push('M; M = AC ∩ BD');b.segment('E','G',{aux:true});b.push('EG');b.segment('F','H',{aux:true});b.push('FH');b.point('N',lineLine(b.xyz('E'),b.xyz('G'),b.xyz('F'),b.xyz('H')));b.push('N; N = EG ∩ FH');b.segment('M','N',{line:true,mark:'p'});b.push('p; p = ↔MN');b.end('p = (ACG) ∩ (BDH)','Přímka MN je společná oběma rovinám.')});
+  planeTask('plane-pyramid','Dvě roviny jehlanu','Je dán čtyřboký jehlan ABCDV. Sestrojte průsečnici rovin ACV a BDV.',b=>{b.segment('A','C',{aux:true});b.push('AC');b.segment('B','D',{aux:true});b.push('BD');b.point('S',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));b.push('S; S = AC ∩ BD');b.segment('S','V',{line:true,mark:'p'});b.push('p; p = ↔SV');b.end('p = (ACV) ∩ (BDV)','S i V jsou společné oběma rovinám.')},'pyramid');
+  planeTask('plane-face-diagonal','Stěna a úhlopříčná rovina','Je dán kvádr ABCDEFGH. Sestrojte průsečnici rovin ABC a ACG.',b=>{b.segment('A','C',{line:true,mark:'p'});b.push('p; p = ↔AC','A i C leží v obou rovinách.');b.end('p = (ABC) ∩ (ACG)')},'cuboid','Základní');
+
+  function inter(id,title,st,fn,shape='cube',level='Střední'){const b=builder(id,'intersections',title,shape,st,level);b.start();fn(b);b.finish()}
+  function lineIntersection(id,shape,a,c,top,other1,other2,otherTop){
+    // Auxiliary vertical diagonal plane through the tested space diagonal and its base projection.
+    const b=builder(id,'intersections','Průsečík s šikmou rovinou',shape,'Je dána krychle ABCDEFGH. Sestrojte průsečík přímky '+a+top+' s rovinou '+other1+other2+otherTop+'.','Pokročilá');
+    const sh=b.sh,upperA=sh.labels[sh.labels.indexOf(a)+4];
+    b.start();b.segment(a,top,{line:true,mark:'p'});b.push('p; p = ↔'+a+top);
+    b.segment(a,c,{aux:true});b.push(a+c,'Stopa pomocné roviny v podstavě.');
+    b.segment(other1,other2,{aux:true});b.push(other1+other2,'Stopa zadané roviny v podstavě.');
+    const M=lineLine(b.xyz(a),b.xyz(c),b.xyz(other1),b.xyz(other2));b.point('M',M);b.push('M; M = ↔'+a+c+' ∩ ↔'+other1+other2);
+    // otherTop must be the upper corner on the diagonal plane.
+    if(otherTop!==upperA&&otherTop!==top)throw Error('not in aux plane');
+    b.segment('M',otherTop,{line:true,aux:true,mark:'q'});b.push('q; q = ↔M'+otherTop,'Průsečnice zadané a pomocné roviny.');
+    const X=lineLine(b.xyz(a),b.xyz(top),M,b.xyz(otherTop));
+    if(!X||!on(plane(b.xyz(other1),b.xyz(other2),b.xyz(otherTop)),X))throw Error('invalid X');
+    b.point('X',X);b.push('X; X = p ∩ q');b.end('X = p ∩ ('+other1+other2+otherTop+')','X je hledaný průsečík.');b.finish();
+  }
+  lineIntersection('inter-ag-bde','cube','A','C','G','B','D','E');
+  lineIntersection('inter-bh-acf','cube','B','D','H','A','C','F');
+  inter('inter-ag-top','Průsečík s podstavou','Je dána krychle ABCDEFGH. Sestrojte průsečík přímky AG s rovinou EFG.',b=>{b.segment('A','G',{line:true,mark:'p'});b.push('p; p = ↔AG');b.push('G ∈ p ∩ (EFG)');b.end('G = p ∩ (EFG)')},'cube','Základní');
+  inter('inter-through-body','Průnik přímky s krychlí','Je dána krychle ABCDEFGH. Přímka p prochází středy protilehlých stěn ABFE a DCGH. Sestrojte průnik přímky p s krychlí.',b=>{b.segment('A','F',{aux:true});b.push('AF');b.segment('B','E',{aux:true});b.push('BE');b.point('K',lineLine(b.xyz('A'),b.xyz('F'),b.xyz('B'),b.xyz('E')));b.push('K; K = AF ∩ BE');b.segment('D','G',{aux:true});b.push('DG');b.segment('C','H',{aux:true});b.push('CH');b.point('L',lineLine(b.xyz('D'),b.xyz('G'),b.xyz('C'),b.xyz('H')));b.push('L; L = DG ∩ CH');b.segment('K','L',{line:true,mark:'p'});b.push('p; p = ↔KL');b.segment('K','L');b.push('KL');b.end('p ∩ krychle = KL','K a L jsou vstupní a výstupní body.',[['K','L']])});
+  inter('inter-pyramid-height','Průnik přímky s jehlanem','Je dán čtyřboký jehlan ABCDV, jehož vrchol leží nad středem podstavy. Přímka p prochází vrcholem V a středem podstavy. Sestrojte průnik p s jehlanem.',b=>{b.segment('A','C',{aux:true});b.push('AC');b.segment('B','D',{aux:true});b.push('BD');b.point('S',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));b.push('S; S = AC ∩ BD');b.segment('S','V',{line:true,mark:'p'});b.push('p; p = ↔SV');b.segment('S','V');b.push('SV');b.end('p ∩ jehlan = SV','Hledaným průnikem je výška jehlanu.',[['S','V']])},'pyramid','Střední');
+
+  // Příčka two skew lines through a given exterior point. Auxiliary plane
+  // is determined by first line and P, then its intersection with second line.
+  function transversal(id,pair,second,diag,parallel,hit){
+    const [a,b]=pair,[c,d]=second,[u,v]=diag,[m,n]=parallel;
+    const B=builder(id,'transversals','Příčka mimoběžek '+pair+' a '+second,'cube','Je dána krychle ABCDEFGH. Bod P leží na úhlopříčce '+diag+' a |'+u+'P| = 1/3 · |'+diag+'|. Sestrojte příčku mimoběžek '+pair+' a '+second+', která prochází bodem P.','Pokročilá');
+    B.mid('P',u,v,true,1/3);B.start('Zadaný bod P');
+    B.segment(a,b,{line:true,mark:'p'});B.push('p; p = ↔'+pair);
+    B.segment(c,d,{line:true,mark:'q'});B.push('q; q = ↔'+second);
+    if(lineLine(B.xyz(a),B.xyz(b),B.xyz(c),B.xyz(d)))throw Error('not skew');
+    B.segment(u,v,{aux:true});B.push(diag,'Úhlopříčka prochází bodem P a leží v pomocné rovině určené přímkou p a bodem P.');
+    const aux=plane(B.xyz(a),B.xyz(b),B.xyz('P'));
+    if(!on(aux,B.xyz(m))||!on(aux,B.xyz(n))||!on(aux,B.xyz(hit)))throw Error('bad helper plane');
+    B.push('↔'+parallel+' ∥ p','Rovnoběžka leží v pomocné rovině a protíná přímku q v bodě '+hit+'.');
+    B.segment('P',hit,{line:true,mark:'r'});B.push('r; r = ↔P'+hit);
+    const X=lineLine(B.xyz('P'),B.xyz(hit),B.xyz(a),B.xyz(b));if(!X)throw Error('invalid transversal');
+    B.point('X',X);B.push('X; X = r ∩ p');
+    B.end('r – příčka mimoběžek p, q','r prochází bodem P a protíná p v X a q ve vrcholu '+hit+'.');
+    B.finish();
+  }
+  transversal('cross-ab-cg','AB','CG','AH','HG','G');
+  transversal('cross-ab-dh','AB','DH','BG','GH','H');
+  transversal('cross-cd-ae','CD','AE','CF','FE','E');
+
+  // Metric diagrams use actual local lengths/angles. Projection angle is NEVER used
+  // as the true spatial angle; the arc is sampled in the plane of the two directions.
+  function met(id,cat,title,st,fn,shape='cube',level='Střední'){const b=builder(id,cat,title,shape,st,level);b.start();fn(b);b.finish()}
+  function markAngle(b,a,v,c,result,note){const actual=angle(b.xyz(a),b.xyz(v),b.xyz(c));b.meta.angle={a:b.xyz(a),v:b.xyz(v),c:b.xyz(c),value:actual};b.s.op=a+' '+v+' '+c;b.s.ob=0;b.push('∡'+a+v+c,note);b.end(result)}
+  met('ang-face','angles','Odchylka hrany a stěnové úhlopříčky','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku přímek AB a AC.',b=>{b.segment('A','C');b.push('AC');markAngle(b,'B','A','C','45°','Úhel leží ve čtverci ABCD; úhlopříčka půlí pravý úhel.')},'cube','Základní');
+  met('ang-skew','angles','Odchylka mimoběžek','Je dána krychle ABCDEFGH. Určete odchylku mimoběžek AB a DH.',b=>{b.segment('D','H');b.push('DH');b.push('AE ∥ DH','Přímku DH nahradíme rovnoběžkou AE procházející A.');markAngle(b,'B','A','E','90°','AB ⟂ AE; odchylka mimoběžek je 90°.')},'cube','Základní');
+  met('ang-line-plane','angles','Tělesová úhlopříčka a podstava','Je dána krychle ABCDEFGH. Určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{b.segment('A','G');b.push('AG');b.segment('A','C',{aux:true});b.push('AC; AC – pravoúhlý průmět AG do (ABC)','GC je kolmá na rovinu podstavy.');markAngle(b,'C','A','G','α = arctg(1/√2) ≐ 35,3°','V pravoúhlém trojúhelníku ACG je |CG| = a a |AC| = a√2.')});
+  met('ang-planes','angles','Odchylka dvou rovin','Je dána krychle ABCDEFGH. Určete odchylku rovin ABC a ABG.',b=>{b.segment('B','G');b.push('BG');b.push('BC ⟂ AB','Přímka BC leží v dolní podstavě a je kolmá k průsečnici AB.');markAngle(b,'C','B','G','45°','BG ⟂ AB a BC ⟂ AB. Úhel CBG je hledaná odchylka.')});
+  met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Určete ostrou odchylku přímek AG a BH.',b=>{b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');markAngle(b,'A','S','B','α = arccos(1/3) ≐ 70,5°','|SA| = |SB| = a√3/2, |AB| = a. Použij kosinovou větu v trojúhelníku ASB.')},'cube','Pokročilá');
+  function distEnd(b,p,h,base1,result,note){b.segment(p,h);b.meta.right={a:b.xyz(base1),v:b.xyz(h),c:b.xyz(p)};b.s.op=base1+' '+h+' '+p;b.s.ob=0;b.push(p+h+'; ↔'+p+h+' ⟂ ↔'+h+base1,note);b.end(result,note,[[p,h]])}
+  met('dist-point-line','distances','Vzdálenost bodu od přímky','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost bodu B od přímky AC.',b=>{b.segment('A','C');b.push('AC');const H=foot(b.xyz('B'),b.xyz('A'),b.xyz('C'));b.point('B0',H);b.push('B0; B0 – pata kolmice z B na AC','Pata leží ve středu úhlopříčky AC.');distEnd(b,'B','B0','A','|B(↔AC)| = 2√2 cm ≐ 2,8 cm','V pravoúhlém trojúhelníku ABB0 má přepona AB délku 4 cm a úhel A má 45°.')});
+  met('dist-point-plane','distances','Vzdálenost bodu od roviny','Je dána krychle ABCDEFGH s hranou délky 5 cm. Určete vzdálenost vrcholu G od roviny ABC.',b=>{b.push('C ∈ (ABC); CG ⟂ (ABC)','Pata kolmice je C.');b.end('|G(ABC)| = |GC| = 5 cm','Vzdálenost je délka kolmé úsečky GC.',[['G','C']])},'cube','Základní');
+  met('dist-parallel-lines','distances','Vzdálenost rovnoběžných přímek','Je dána krychle ABCDEFGH s hranou délky 6 cm. Určete vzdálenost přímek AB a GH.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('G','H',{line:true,mark:'q'});b.push('q; q = ↔GH');b.segment('A','H');b.meta.right={a:b.xyz('B'),v:b.xyz('A'),c:b.xyz('H')};b.push('AH; AH ⟂ p; AH ⟂ q');b.end('|pq| = |AH| = 6√2 cm ≐ 8,5 cm','AH je stěnová úhlopříčka a společná kolmice.',[['A','H']])});
+  met('dist-parallel-planes','distances','Vzdálenost rovnoběžných rovin','Je dána krychle ABCDEFGH s hranou délky 3 cm. Určete vzdálenost rovin ABC a EFG.',b=>{b.push('AE ⟂ (ABC)');b.push('AE ⟂ (EFG)');b.end('|(ABC)(EFG)| = |AE| = 3 cm','Roviny jsou rovnoběžné, AE je jejich společná kolmice.',[['A','E']])},'cube','Základní');
+  met('dist-skew','distances','Vzdálenost mimoběžek','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost mimoběžek AB a CG.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('C','G',{line:true,mark:'q'});b.push('q; q = ↔CG');b.segment('B','C');b.meta.right={a:b.xyz('A'),v:b.xyz('B'),c:b.xyz('C')};b.push('BC; BC ⟂ p; BC ⟂ q');b.end('|pq| = |BC| = 4 cm','BC je nejkratší spojnice obou přímek.',[['B','C']])},'cube','Pokročilá');
+  const ranks={'Základní':0,'Střední':1,'Pokročilá':2};
+  for(const cat of categories){
+    const group=tasks.filter(t=>t.cat===cat.id);
+    group.sort((a,b)=>ranks[a.level]-ranks[b.level]);
+    group.forEach((t,i)=>t.number=i+1);
+  }
+  return {categories,tasks,helpers:{plane,lineLine,linePlane,side,on,angle,near,cutVertices,cutPlan,local:(shape,p)=>p.kind==='vertex'?shapes[shape].verts[p.index]:p.kind==='edgeFraction'?mix(...shapes[shape].edges[p.edgeIndex].map(i=>shapes[shape].verts[i]),p.t):p.local}};
+}
+
+    const exerciseCatalog=buildVppCatalog(shapes);
+    const taskDialog=root.querySelector('#exerciseDialog'), taskSelect=root.querySelector('#exerciseCategory'), taskList=root.querySelector('#exerciseList');
+    let chapter=exerciseCatalog.categories[0].id;
+    try{const saved=localStorage.getItem('bernio-vpp-test-chapter');if(exerciseCatalog.categories.some(c=>c.id===saved))chapter=saved}catch(_){}
+    function formatMath(target,value){
+      target.replaceChildren();
+      // Render subscripts as real small lower indices, never literal underscore.
+      let at=0;const text=String(value);
+      for(const match of text.matchAll(/([A-Za-z])(?:_([A-Z]{1,3})|([0-9]{1,2}))/g)){
+        target.append(document.createTextNode(text.slice(at,match.index)+match[1]));const sub=document.createElement('sub');sub.textContent=match[2]||match[3];target.append(sub);at=match.index+match[0].length;
+      }
+      target.append(document.createTextNode(text.slice(at)));
+    }
+    function exerciseUrl(task,mode){
+      const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('uloha',task.id);u.searchParams.set('rezim',mode);return u.href;
+    }
+    for(const c of exerciseCatalog.categories){
+      const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' ('+exerciseCatalog.tasks.filter(t=>t.cat===c.id).length+')';taskSelect.append(o)
+    }
+    taskSelect.value=chapter;
+    function populateExercises(){
+      chapter=taskSelect.value;
+      try{localStorage.setItem('bernio-vpp-test-chapter',chapter)}catch(_){}
+      const cat=exerciseCatalog.categories.find(c=>c.id===chapter);
+      root.querySelector('#chapterHint').textContent=cat.sub;
+      const tasks=exerciseCatalog.tasks.filter(t=>t.cat===chapter).sort((a,b)=>a.number-b.number);
+      taskList.replaceChildren(...tasks.map(t=>{
+        const details=document.createElement('details');details.className='exercise-row';
+        const summary=document.createElement('summary');const title=document.createElement('span');title.textContent=t.number+'. '+t.title;const level=document.createElement('small');level.textContent=t.level;
+        summary.append(title,level);details.append(summary);
+        const desc=document.createElement('p');formatMath(desc,t.statement);details.append(desc);
+        const links=document.createElement('div');links.className='exercise-modes';
+        for(const [mode,label] of [['sam','Zkusit vyřešit sám'],['reseni','Postup krok za krokem']]){
+          const a=document.createElement('a');a.href=exerciseUrl(t,mode);a.target='_blank';a.rel='noopener';a.textContent=label;links.append(a)
+        }
+        details.append(links);return details
+      }));
+    }
+    function openExercises(){closeDrawer();populateExercises();if(!taskDialog.open)taskDialog.showModal()}
+    taskSelect.addEventListener('change',populateExercises);
+    root.querySelectorAll('[data-exercises]').forEach(b=>b.addEventListener('click',openExercises));
+    root.querySelector('#exerciseClose').addEventListener('click',()=>taskDialog.close());
+    root.querySelector('#exerciseBack').addEventListener('click',openExercises);
+    taskDialog.addEventListener('click',e=>{if(e.target===taskDialog){const r=taskDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)taskDialog.close()}});
+    function setExerciseStepMeta(s){exerciseFrame=s?.exercise||null;}
+    function exerciseLines(){
+      return [...gHidden.querySelectorAll('line'),...gVisible.querySelectorAll('line'),...gDraw.querySelectorAll('line')].map(e=>[{x:+e.getAttribute('x1'),y:+e.getAttribute('y1')},{x:+e.getAttribute('x2'),y:+e.getAttribute('y2')}]);
+    }
+    function distanceToLine(p,a,b){
+      const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+      const t=d?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0;
+      return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
+    }
+    function labelPosition(p,lines,used,name,offset=16){
+      const length=Math.max(12,String(name).length*8),candidates=[];
+      for(const r of [offset,offset+9,offset+18])for(let i=0;i<16;i++){
+        const a=i*Math.PI/8,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a);
+        if(x<12||x+length>708||y<12||y>508)continue;
+        const center={x:x+length/2,y:y-5};
+        const clearance=Math.min(35,...lines.map(([a,b])=>distanceToLine(center,a,b)));
+        const gap=Math.min(35,...used.map(q=>Math.hypot(center.x-q.x,center.y-q.y)));
+        candidates.push({x,y,score:clearance+gap*.9-r*.3,center})
+      }
+      const best=candidates.sort((a,b)=>b.score-a.score)[0]||{x:p.x+9,y:p.y-9,center:{x:p.x+9,y:p.y-9}};
+      used.push(best.center);return best
+    }
+    function svgText(name,x,y,attrs={}){
+      const t=el('text',{x,y,class:'exercise-label',...attrs});
+      const match=String(name).match(/^([A-Za-z])(?:_([A-Z]{1,3})|([0-9]{1,2}))$/);const base=match?match[1]:name,index=match&&(match[2]||match[3]);t.textContent=base;
+      if(index){const sub=el('tspan',{'baseline-shift':'sub','font-size':'10'});sub.textContent=index;t.append(sub)}
+      return t
+    }
+    function drawAngleMark(group,m,right=false){
+      if(!m)return;
+      const {a,v,c}=m,u=normalize3(sub(a,v)),w=normalize3(sub(c,v));
+      if(!u||!w)return;
+      const alpha=Math.acos(Math.max(-1,Math.min(1,dot(u,w))));
+      if(alpha<1e-5||alpha>Math.PI-1e-5)return;
+      const radius=Math.min(.29,len3(sub(a,v))*.28,len3(sub(c,v))*.28);
+      let list;
+      if(right)list=[add3(v,scale3(u,radius)),add3(v,scale3(add3(u,w),radius)),add3(v,scale3(w,radius))];
+      else {const orth=normalize3(sub(w,scale3(u,dot(u,w))));if(!orth)return;list=Array.from({length:25},(_,i)=>add3(v,scale3(add3(scale3(u,Math.cos(alpha*i/24)),scale3(orth,Math.sin(alpha*i/24))),radius)))}
+      const q=list.map(p=>project(p));group.append(el('polyline',{points:q.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':'1.5','vector-effect':'non-scaling-stroke'}))
+    }
+    function renderExerciseMarks(){
+      const layer=root.querySelector('#exerciseMarks');layer.replaceChildren();
+      if(!exerciseActive)return;
+      const lines=exerciseLines(),used=[...gLab.querySelectorAll('text')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y')}));
+      for(const t of gPts.querySelectorAll('text[data-point-index]')){
+        const i=+t.dataset.pointIndex,p=state.freePoints[i];if(!p)continue;
+        const q=resolvePoint(p),name=pointDisplayName(p,i),placement=exerciseMode==='reseni'&&fixedPointLabels.get(name)||labelPosition(q,lines,used,name);
+        t.setAttribute('x',placement.x);t.setAttribute('y',placement.y);
+        if(name.includes('_')||/[A-Z][0-9]/.test(name)){const repl=svgText(name,placement.x,placement.y);t.replaceChildren(...[...repl.childNodes]);}
+        t.classList.add('exercise-point-label')
+      }
+      if(!exerciseFrame||exerciseMode!=='reseni')return;
+      // Label only the auxiliary/constructed lines which the symbolic procedure names.
+      for(const d of state.drawings){
+        if(!d.mark||d.hidden)continue;
+        const parts=drawingVisibleParts(d);
+        if(!parts.length)continue;
+        const vb=svg.viewBox.baseVal;
+        const all=parts.flatMap(p=>[p.a,p.b]);const p=all.sort((a,b)=>Math.max(Math.abs(a.x-360),Math.abs(a.y-260))-Math.max(Math.abs(b.x-360),Math.abs(b.y-260))).at(-1);
+        const nearEdge={x:Math.min(vb.x+vb.width-36,Math.max(vb.x+14,p.x)),y:Math.min(vb.y+vb.height-16,Math.max(vb.y+18,p.y))};
+        const q=labelPosition(nearEdge,lines,used,d.mark,12);q.x=Math.max(vb.x+10,Math.min(vb.x+vb.width-30,q.x));q.y=Math.max(vb.y+16,Math.min(vb.y+vb.height-8,q.y));
+        layer.append(svgText(d.mark,q.x,q.y,{'font-style':'italic'}));
+      }
+      if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
+      drawAngleMark(layer,exerciseFrame.angle,false);drawAngleMark(layer,exerciseFrame.right,true);
+    }
+    function createSketch(task){
+      const final=task.steps.at(-1),first=task.steps[0],sh=shapes[task.shape];
+      const pic=root.querySelector('#exerciseSketch');pic.replaceChildren();
+      const P=v=>({x:v[0]+final.dx*v[1],y:-v[2]+final.dy*v[1]});
+      const pts=sh.verts.map(P);
+      const center=scale3(sh.verts.reduce((s,p)=>add3(s,p),[0,0,0]),1/sh.verts.length);
+      const cam=[final.dx,-1,-final.dy];
+      const visible=sh.faces.map(f=>{let n=cross(sub(sh.verts[f[1]],sh.verts[f[0]]),sub(sh.verts[f[2]],sh.verts[f[0]]));if(dot(n,sub(center,sh.verts[f[0]]))>0)n=scale3(n,-1);return dot(n,cam)>0});
+      const parts=[],rawLabels=[];
+      for(const [a,b] of sh.edges){
+        const hidden=!sh.faces.some((f,i)=>f.includes(a)&&f.includes(b)&&visible[i]);
+        parts.push({a:pts[a],b:pts[b],hidden,color:'#334155'})
+      }
+      const L=exerciseCatalog.helpers.local;
+      for(const d of final.d.filter(d=>!d.aux&&!d.hidden&&d.type==='segment'))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#111827',hidden:false});
+      for(let i=0;i<sh.labels.length;i++)rawLabels.push({p:pts[i],name:sh.labels[i],color:'#334155'});
+      for(const p of final.p){
+        if(p.name.startsWith('X')&&!first.p.some(x=>x.name===p.name))continue;
+        rawLabels.push({p:P(L(task.shape,p)),name:p.name,color:first.exercise.givens.includes(p.name)?'#dc2626':'#111827',point:true})
+      }
+      const all=[...pts,...parts.flatMap(x=>[x.a,x.b]),...rawLabels.map(x=>x.p)];
+      const minX=Math.min(...all.map(x=>x.x)),maxX=Math.max(...all.map(x=>x.x)),minY=Math.min(...all.map(x=>x.y)),maxY=Math.max(...all.map(x=>x.y));
+      const scale=Math.min(210/(maxX-minX||1),116/(maxY-minY||1)),map=p=>({x:130+(p.x-(minX+maxX)/2)*scale,y:80+(p.y-(minY+maxY)/2)*scale});
+      if(final.s?.points){const pp=final.s.points.map(v=>map(P(v)));pic.append(el('polygon',{points:pp.map(p=>p.x+','+p.y).join(' '),fill:'#dbeafe',stroke:'none'}))}
+      const mapped=[];
+      for(const l of parts){const a=map(l.a),b=map(l.b);mapped.push([a,b]);pic.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:l.color,'stroke-width':'1.2','stroke-dasharray':l.hidden?'4 3':''}))}
+      const used=[];
+      for(const item of rawLabels){
+        const q=map(item.p);
+        if(item.point){pic.append(el('path',{d:'M'+(q.x-2.5)+' '+(q.y-2.5)+'l5 5m0 -5 -5 5',stroke:item.color,fill:'none','stroke-width':'1.3'}))}
+        let best=null;
+        for(const r of [10,16,22])for(let i=0;i<8;i++){
+          const x=q.x+r*Math.cos(i*Math.PI/4),y=q.y+r*Math.sin(i*Math.PI/4);
+          if(x<7||x>250||y<8||y>153)continue;
+          const clearance=Math.min(15,...mapped.map(([a,b])=>distanceToLine({x,y:y-3},a,b))),gap=Math.min(15,...used.map(p=>Math.hypot(x-p.x,y-p.y)));
+          const score=clearance+gap-r*.2;if(!best||score>best.score)best={x,y,score}
+        }
+        if(!best)best={x:q.x+6,y:q.y-6};used.push(best);
+        const t=svgText(item.name,best.x,best.y,{fill:item.color,'font-size':'10','text-anchor':'middle'});pic.append(t)
+      }
+    }
+    const fixedPointLabels=new Map();
+    function prepareFixedPointLabels(task){
+      fixedPointLabels.clear();
+      const last=task.steps.at(-1),sh=shapes[task.shape],L=exerciseCatalog.helpers.local;
+      const lines=sh.edges.map(([a,b])=>[project(sh.verts[a]),project(sh.verts[b])]);
+      for(const d of last.d){
+        let a=project(L(task.shape,d.a)),b=project(L(task.shape,d.b));
+        if(d.type!=='segment'){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;a={x:a.x-1000*dx/len,y:a.y-1000*dy/len};b={x:b.x+1000*dx/len,y:b.y+1000*dy/len}}
+        lines.push([a,b])
+      }
+      const used=[...gLab.querySelectorAll('text')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y')}));
+      for(const p of last.p){fixedPointLabels.set(p.name,labelPosition(project(L(task.shape,p)),lines,used,p.name))}
+    }
+    let exercisePlaying=null;
+    function stopExercisePlay(){clearInterval(exercisePlaying);exercisePlaying=null;root.querySelector('#exerciseAnimate').textContent='Přehrát animaci';}
+    function updateTaskCaption(){
+      if(!exerciseActive)return;
+      const t=exerciseActive,idx=lessonState.playbackIndex,s=t.steps[idx]||t.steps[0];
+      root.querySelector('#exerciseNumber').textContent=t.number+'. '+t.title;
+      formatMath(root.querySelector('#exerciseStatement'),t.statement);
+      root.querySelector('#exerciseNote').hidden=exerciseMode!=='reseni';
+      if(exerciseMode==='reseni'){
+        formatMath(root.querySelector('#exerciseStepTitle'),s.caption);
+        formatMath(root.querySelector('#exerciseExplanation'),s.explanation||'');
+        const result=root.querySelector('#exerciseAnswer');
+        result.hidden=!s.exercise.result;
+        if(!result.hidden)formatMath(result,s.exercise.result);
+        if(idx===t.steps.length-1)stopExercisePlay();
+      }
+    }
+    function taskNavigator(delta){
+      const list=exerciseCatalog.tasks.filter(t=>t.cat===exerciseActive.cat).sort((a,b)=>a.number-b.number);
+      const next=list[list.findIndex(t=>t.id===exerciseActive.id)+delta];
+      if(next)location.href=exerciseUrl(next,exerciseMode)
+    }
+    root.querySelector('#taskPrev').addEventListener('click',()=>taskNavigator(-1));
+    root.querySelector('#taskNext').addEventListener('click',()=>taskNavigator(1));
+    root.querySelector('#exerciseAnimate').addEventListener('click',()=>{
+      if(exercisePlaying){stopExercisePlay();return}
+      if(lessonState.playbackIndex>=exerciseActive.steps.length-1)showLessonStep(0);
+      root.querySelector('#exerciseAnimate').textContent='Pozastavit animaci';
+      exercisePlaying=setInterval(()=>showLessonStep(lessonState.playbackIndex+1),1100);
+    });
+    function animateNewStep(prev,cur){
+      if(!exerciseActive||exerciseMode!=='reseni'||!prev||!cur||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const oldN=prev.d.length,newN=cur.d.length;
+      const oldEdges=new Set(prev.exercise.edges||[]),newEdges=new Set(cur.exercise.edges||[]);
+      const lines=[...gDraw.querySelectorAll('line')].filter(e=>Number(e.dataset.drawingIndex)>=oldN&&newN>oldN);
+      if(prev.exercise.edges!==null&&cur.exercise.edges!==null)lines.push(...[...gHidden.querySelectorAll('line'),...gVisible.querySelectorAll('line')].filter(e=>newEdges.has(+e.dataset.baseEdge)&&!oldEdges.has(+e.dataset.baseEdge)));
+      if(!lines.length)return;
+      const run=++exerciseAnimationToken,begin=performance.now(),m=lines.map(e=>({e,x0:+e.getAttribute('x1'),y0:+e.getAttribute('y1'),x1:+e.getAttribute('x2'),y1:+e.getAttribute('y2')}));
+      const draw=now=>{
+        if(run!==exerciseAnimationToken)return;
+        const t=Math.min(1,(now-begin)/420);
+        for(const l of m){if(l.e.isConnected){l.e.setAttribute('x2',l.x0+(l.x1-l.x0)*t);l.e.setAttribute('y2',l.y0+(l.y1-l.y0)*t)}}
+        if(t<1)requestAnimationFrame(draw)
+      };
+      draw(begin);requestAnimationFrame(draw)
+    }
+    function initExercise(){
+      const query=new URLSearchParams(location.search),id=query.get('uloha');
+      if(!id)return false;
+      const task=exerciseCatalog.tasks.find(t=>t.id===id);if(!task)return false;
+      exerciseActive=task;exerciseMode=query.get('rezim')==='sam'?'sam':'reseni';
+      taskSelect.value=task.cat;
+      try{localStorage.setItem('bernio-vpp-test-chapter',task.cat)}catch(_){}
+      root.classList.add('exercise-active',exerciseMode==='reseni'?'exercise-solution':'exercise-practice');
+      root.querySelector('#exerciseHeader').hidden=false;
+      root.querySelector('#exerciseNavigation').hidden=false;
+      root.querySelector('#taskPrev').disabled=task.number===1;
+      root.querySelector('#taskNext').disabled=task.number===exerciseCatalog.tasks.filter(t=>t.cat===task.cat).length;
+      const solution=root.querySelector('#exerciseShowSolution');solution.href=exerciseUrl(task,'reseni');solution.hidden=exerciseMode!=='sam';
+      root.querySelector('#exerciseSketchBox').hidden=exerciseMode!=='reseni';
+      if(exerciseMode==='sam')root.querySelector('[data-drawer=steps]').insertAdjacentHTML('beforeend','<p class=practice-hint>Řešení otevřeš tlačítkem Podívat se na řešení. Tvůj výkres zůstane v této záložce.</p>');
+      root.querySelector('#exerciseAnimate').hidden=exerciseMode!=='reseni';
+      root.querySelector('#exerciseCompare').hidden=exerciseMode!=='sam'||task.cat!=='projection';
+      const end=task.steps.at(-1),sh=shapes[task.shape],front=Math.min(...sh.verts.map(p=>p[1]));
+      const local=[...sh.verts,...end.p.map(p=>exerciseCatalog.helpers.local(task.shape,p))];
+      const screen=local.map(([x,y,z])=>({x:345+95*(x+end.dx*(y-front)),y:285+95*(-z+end.dy*(y-front))}));
+      const maxX=Math.max(...screen.map(p=>Math.abs(p.x-360))),maxY=Math.max(...screen.map(p=>Math.abs(p.y-260)));
+      setDrawingZoom(Math.min(compact.matches?1.45:1,720/(2*maxX+60),520/(2*maxY+60)));
+      if(exerciseMode==='sam'){
+        applyLessonSnapshot(task.steps[0]);setTool(null);
+        root.querySelector('#exerciseCompare').addEventListener('change',e=>{exerciseFrame=e.target.checked?{...task.steps[0].exercise,edges:null}:task.steps[0].exercise;render()});
+        updateTaskCaption();status.textContent='Vyber nástroj a zkus úlohu vyřešit samostatně.';
+      }else{
+        enterLessonPlayback(task.steps);prepareFixedPointLabels(task);render();createSketch(task);updateTaskCaption();
+        if(!compact.matches)openDrawer('steps');
+      }
+      return true;
+    }
+
     updateRecordUi();
 
     window.addEventListener('resize',positionPointRenameEditor);
@@ -4181,7 +4819,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     if(fixedViewSelect) fixedViewSelect.value='rightTop';
     root.querySelectorAll('.color-swatch').forEach(b=>b.dataset.active=String(b.dataset.color.toLowerCase()===state.currentColor.toLowerCase()));
     render();
-    loadLessonFromHash();
+    if(!initExercise())loadLessonFromHash();
   })();
   </script>
 </body>
