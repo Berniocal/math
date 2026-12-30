@@ -4339,7 +4339,7 @@ function buildVppCatalog(shapes) {
   }
   // Body edges are real native edges, revealed in a conventional order. No hidden final drawing at step zero.
   function body(shape,view,level){
-    const type=names[shape],b=builder('vpp-'+shape+'-'+view,'projection',type.split(' ')[0].replace(/^./,x=>x.toUpperCase())+' – '+views[view],shape,'Ve volném rovnoběžném promítání sestrojte '+({cube:'krychli ABCDEFGH',cuboid:'kvádr ABCDEFGH',pyramid:'čtyřboký jehlan ABCDV',irregularPrism:'čtyřboký hranol ABCDEFGH'})[shape]+' v '+views[view]+'. '+({cube:'Hrana měří 4 cm.',cuboid:'Hrany AB, AD a AE měří postupně 5,4 cm, 3,2 cm a 3,4 cm.',pyramid:'Podstava je obdélník se stranami 4,8 cm a 4 cm. Vrchol je 4 cm nad středem podstavy.',irregularPrism:'Tvar podstavy ABCD je zakreslen v zadání; boční hrany jsou kolmé k podstavě a měří 4 cm.'})[shape]+' Hloubkový směr svírá s vodorovným směrem úhel 45°, hloubky zkraťte na polovinu.',level,view);
+    const type=names[shape],b=builder('vpp-'+shape+'-'+view,'projection',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Čtyřboký jehlan',irregularPrism:'Nepravidelný čtyřboký hranol'})[shape]+' – v '+views[view],shape,'Ve volném rovnoběžném promítání sestrojte '+({cube:'krychli ABCDEFGH',cuboid:'kvádr ABCDEFGH',pyramid:'čtyřboký jehlan ABCDV',irregularPrism:'čtyřboký hranol ABCDEFGH'})[shape]+' v '+views[view]+'. '+({cube:'Hrana měří 4 cm.',cuboid:'Hrany AB, AD a AE měří postupně 5,4 cm, 3,2 cm a 3,4 cm.',pyramid:'Podstava je obdélník se stranami 4,8 cm a 4 cm. Vrchol je 4 cm nad středem podstavy.',irregularPrism:'Tvar podstavy ABCD je zakreslen v zadání; boční hrany jsou kolmé k podstavě a měří 4 cm.'})[shape]+' Hloubkový směr svírá s vodorovným směrem úhel 45°, hloubky zkraťte na polovinu.',level,view);
     const labels=b.sh.labels,edges=b.sh.edges,used=[];
     b.meta.edges=shape==='irregularPrism'?[0,1,2,3]:[];if(shape==='irregularPrism')used.push(0,1,2,3);b.start('Zadání',shape==='irregularPrism'?'Zadaná dolní podstava.':'Těleso zatím není sestrojeno.');
     const order=shape==='pyramid'?[0,1,2,3,4,5,6,7]:[0,9,4,8,1,3,5,7,2,6,10,11];
@@ -4348,7 +4348,7 @@ function buildVppCatalog(shapes) {
     const finalOrder=shape==='irregularPrism'?[0,1,2,3,8,9,10,11,4,5,6,7]:actualOrder;
     finalOrder.forEach((i,k)=>{if(!edges[i]||used.includes(i))return;if(shape==='pyramid'&&i===4){b.segment('A','C',{aux:true});b.push('AC');b.segment('B','D',{aux:true});b.push('BD');b.point('S',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));b.push('S; S = AC ∩ BD');b.meta.visibleVertices=[4];b.segment('S','V',{aux:true});b.push('SV; |SV| = 4 cm; SV ⟂ (ABC)');}used.push(i);b.meta.edges=[...used];const [x,y]=edges[i],n=labels[x]+labels[y];let note='';
       if(k===0)note='První hranu narýsuj ve skutečné délce v rovině rovnoběžné s průmětnou.';
-      else if(shape==='pyramid'&&i===4)note='Vrchol V leží nad středem podstavy; spoj jej s A.';
+      else if(shape==='pyramid'&&i>=4)note='Spoj již sestrojený vrchol V s vrcholem '+labels[x]+'. Viditelnou hranu narýsuj plnou čarou, skrytou čárkovaně.';
       else if(shape==='irregularPrism')note='Zachovej směry a poměry hran podstavy a rovnoběžnost bočních hran.';
       else if([1,3,5,7].includes(i))note='Hloubková hrana má v obrazu poloviční délku a směr daného pohledu.';
       else note='Doplň odpovídající hranu; neviditelné hrany se zobrazují čárkovaně.';
