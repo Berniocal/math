@@ -439,7 +439,6 @@
     .lesson-counter{min-width:74px;text-align:center;font-weight:700;font-size:14px}
     #vpp-tool.lesson-playback .vpp-side{opacity:.42;pointer-events:none;user-select:none}
     #vpp-tool.lesson-playback .stage-actions{display:none}
-    #recordBtn[data-active="true"]{border-color:#dc2626;background:#fee2e2;color:#991b1b}
     .record-count{margin-top:7px;font-size:13px;color:var(--muted);font-weight:600}
     .edge{
       stroke:var(--text);
@@ -822,11 +821,42 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #exerciseNavigation #exerciseBack[hidden]{display:none!important}
 
 </style>
-</head>
+<style>
+.fixed-view-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fixed-view-grid button{min-height:44px;padding:8px;font-weight:600}.instrument-toggle{display:flex;align-items:center;gap:8px;font-size:13px}.mobile-reset{display:none}
+.tool-dock .dock-btn:nth-child(7){margin-top:0}
+.viewtabs{overflow-x:auto;scrollbar-width:thin}.context{flex-shrink:0}
+.replay-controls{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:2px 0 5px}.replay-controls button{min-width:32px;padding:5px 8px}.replay-controls output,#mobileLessonCounter{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#6f819a}
+#exerciseTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:12px}
+#exerciseTabs button{font:650 12px/1.35 system-ui;min-height:44px;padding:7px 5px;border:1px solid #dfe7f3;background:#fff;border-radius:9px}
+#exerciseTabs button[aria-pressed=true]{background:#e5edff;border-color:#7896ed;color:#2547ae}
+.exercise-group-heading{margin:8px 0 0;padding:7px 9px;border-radius:7px;background:#edf2f8;color:#46648b;font:700 13px/1.4 system-ui}
+.exercise-group-heading small{display:block;color:#657b98;font-weight:500;margin-top:2px}
+@media(max-width:600px){#exerciseTabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#replayPanel{margin-bottom:10px}#replayPanel .wide{margin-top:5px}.step-list button.future{opacity:.45}.step-list button:hover{background:#f1f5fc}
+.exercise-solution #taskPrev,.exercise-solution #taskNext{display:none}
+#vpp-tool.lesson-playback #lessonPlayer{display:none}
+#vpp-tool.lesson-playback[data-steps-open] #drawer{max-height:calc(100% - 16px)}
+#vpp-tool.lesson-playback #stepList{max-height:none}
+#vpp-tool.lesson-playback[data-steps-open] #drawer{display:flex;flex-direction:column;overflow:hidden}
+#vpp-tool.lesson-playback[data-steps-open] .drawer-head{flex:0 0 auto}
+#vpp-tool.lesson-playback[data-steps-open] [data-drawer=steps]{display:flex;flex-direction:column;min-height:0;flex:1}
+#vpp-tool.lesson-playback[data-steps-open] #replayPanel,#vpp-tool.lesson-playback[data-steps-open] #exerciseSketchBox{flex:0 0 auto}
+#vpp-tool.lesson-playback[data-steps-open] #stepList{flex:1;min-height:45px;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+#vpp-tool.exercise-practice #lessonPanel,#vpp-tool.exercise-practice #previewLesson,#vpp-tool.exercise-practice [data-drawer=steps]>.vpp-help{display:revert!important}
+#vpp-tool.exercise-practice [data-drawer=steps][hidden]{display:none!important}
+#vpp-tool.lesson-playback [data-panel=rotation]{display:none!important}
+@media(min-width:761px){
+#vpp-tool.lesson-playback[data-steps-open]{grid-template-columns:52px min(316px,30vw) minmax(0,1fr)}
+#vpp-tool.lesson-playback[data-steps-open] .tool-dock{grid-column:1;grid-row:1}
+#vpp-tool.lesson-playback[data-steps-open] .workspace{grid-column:3;grid-row:1}
+#vpp-tool.lesson-playback[data-steps-open] #drawer{grid-column:2;grid-row:1;position:relative;inset:auto;width:auto;height:calc(100% - 16px);max-height:none;align-self:start;margin:8px 5px 8px 0;box-shadow:none}
+}
+@media(max-width:760px){.context{gap:4px;flex-shrink:1}.context span{overflow:hidden;text-overflow:ellipsis}.mobile-reset{display:block;font-size:10px!important;min-height:27px!important;padding:3px 5px!important}.context #viewCaption{display:none}#vpp-tool.lesson-playback #lessonPlayer:not([hidden]){display:flex;justify-content:center;align-items:center}#vpp-tool.lesson-playback[data-steps-open] #drawer{height:min(640px,calc(100dvh - 84px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}#vpp-tool.lesson-playback #stepList{max-height:40dvh}}
+</style></head>
 <body>
   
 <main id="vpp-tool" class="preview-app" data-page="canvas">
-<nav class="tool-dock" aria-label="Rýsovací nástroje"><button class="dock-btn edit-only" data-tool="none" aria-label="Výběr" title="Výběr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button><button class="dock-btn edit-only" data-tool="point" aria-label="Bod" title="Bod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8 8 8m0-8-8 8"/></svg></button><button class="dock-btn edit-only" data-tool="segment" aria-label="Úsečka" title="Úsečka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button><button class="dock-btn edit-only" data-tool="line" aria-label="Přímka" title="Přímka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l17-17"/></svg></button><button class="dock-btn edit-only" data-tool="parallel" aria-label="Rovnoběžka" title="Rovnoběžka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v16m6-16v16"/></svg></button><button class="dock-btn edit-only" data-tool="perpendicular" aria-label="Kolmice" title="Kolmice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M4 19h16"/></svg></button><button class="dock-btn" data-panel="body" aria-label="Tělesa" title="Tělesa" aria-expanded="false" aria-controls="bodyPicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></button><button class="dock-btn" data-panel="view" aria-label="Pohled a otáčení" title="Pohled a otáčení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg></button><button class="dock-btn" data-panel="section" aria-label="Řez" title="Řez" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 13l9-5 9 5-9 5z"/></svg></button><button class="dock-btn" data-panel="plane" aria-label="Pravoúhlý pohled" title="Pravoúhlý pohled" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 12-3 4 13-12 3zM4 7l16 10M16 4 8 20"/></svg></button><button class="dock-btn" data-panel="steps" aria-label="Postup konstrukce" title="Postup konstrukce" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="2" fill="white"/><circle cx="12" cy="12" r="2" fill="white"/><circle cx="17" cy="19" r="2" fill="white"/></svg></button></nav>
+<nav class="tool-dock" aria-label="Rýsovací nástroje"><button class="dock-btn edit-only" data-tool="none" aria-label="Výběr" title="Výběr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button><button class="dock-btn edit-only" data-tool="point" aria-label="Bod" title="Bod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8 8 8m0-8-8 8"/></svg></button><button class="dock-btn edit-only" data-tool="segment" aria-label="Úsečka" title="Úsečka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button><button class="dock-btn edit-only" data-tool="line" aria-label="Přímka" title="Přímka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l17-17"/></svg></button><button class="dock-btn edit-only" data-tool="parallel" aria-label="Rovnoběžka" title="Rovnoběžka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v16m6-16v16"/></svg></button><button class="dock-btn edit-only" data-tool="perpendicular" aria-label="Kolmice" title="Kolmice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M4 19h16"/></svg></button><button class="dock-btn" data-panel="section" aria-label="Řez" title="Řez" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 13l9-5 9 5-9 5z"/></svg></button><button class="dock-btn" data-panel="body" aria-label="Tělesa" title="Tělesa" aria-expanded="false" aria-controls="bodyPicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></button><button class="dock-btn" data-panel="view" aria-label="Zobrazení" title="Zobrazení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg></button><button class="dock-btn" data-panel="rotation" aria-label="Otáčení tělesa" title="Otáčení tělesa" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5M4 16a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></svg></button><button class="dock-btn" data-panel="plane" aria-label="Pravoúhlý pohled" title="Pravoúhlý pohled" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 12-3 4 13-12 3zM4 7l16 10M16 4 8 20"/></svg></button></nav>
 <div class="workspace">
 <header class="topbar">
   <div class="title"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></span><div><strong>Prostorové rýsování</strong><small>Volné rovnoběžné promítání · TEST</small></div></div>
@@ -834,18 +864,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
     <div class="action-group history edit-only"><button id="undo" aria-label="Zpět" title="Zpět">↶</button><button id="redo" aria-label="Vpřed" title="Vpřed" disabled>↷</button></div>
     <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button></div>
     <div class="action-group files"><button id="saveImageBtn">Uložit obrázek</button><button id="downloadHtmlBtn">Stáhnout HTML</button></div>
-    <div class="action-group share edit-only"><button data-panel="steps" aria-expanded="false">Sdílet odkaz</button></div>
+    <div class="action-group share edit-only"><button id="shareTop" type="button">Sdílet odkaz</button></div>
     <button class="menu-btn" data-panel="menu" aria-label="Nabídka" aria-expanded="false">☰</button>
   </div>
 </header>
-<div class="viewbar"><div class="viewtabs" role="group" aria-label="Zobrazená plocha"><button data-view="canvas" aria-pressed="true">Výkres</button><button data-view="ortho" aria-pressed="false">Pravoúhlý pohled</button><button data-view="split" aria-pressed="false" class="desktop-only">Oba pohledy</button></div><div class="context"><span id="shapeCaption">Krychle</span><span id="viewCaption">Pravý nadhled</span></div></div>
+<div class="viewbar"><div class="viewtabs" role="group" aria-label="Zobrazená plocha"><button data-view="canvas" aria-pressed="true">Volné rovnoběžné promítání</button><button data-view="ortho" aria-pressed="false">Pravoúhlý pohled rovinou</button><button data-view="split" aria-pressed="false" class="desktop-only">Oba pohledy</button><button type="button" class="edit-only" id="resetViewBtn">↺ Výchozí pohled</button></div><div class="context"><span id="shapeCaption">Krychle</span><span id="viewCaption">Pravý nadhled</span><button type="button" class="mobile-reset edit-only" data-reset-view>↺ Výchozí pohled</button></div></div>
 <div id="exerciseHeader" hidden><div id="exerciseNumber"></div><p id="exerciseStatement"></p></div>
-<div id="exerciseNavigation" hidden><button id="taskPrev" aria-label="Předchozí úloha" title="Předchozí úloha">|◀︎</button><button id="exerciseBack" hidden>Řešené úlohy</button><a id="exerciseShowSolution" hidden target="_blank" rel="noopener">Podívat se na řešení</a><button id="exerciseAnimate" hidden>Přehrát animaci</button><button id="taskNext" aria-label="Další úloha" title="Další úloha">▶︎|</button><label id="exerciseCompare" hidden><input type="checkbox"> Zobrazit předlohu</label></div>
-<div id="lessonPlayer" class="lesson-player lesson-player-top" hidden>
-          <button type="button" id="lessonPrev">← Předchozí</button>
-          <span id="lessonCounter" class="lesson-counter">1 / 1</span>
-          <button type="button" id="lessonNext">Další →</button>
-        </div>
+<div id="exerciseNavigation" hidden><button id="taskPrev" aria-label="Předchozí úloha" title="Předchozí úloha">|◀︎</button><button id="exerciseBack" hidden>Řešené úlohy</button><a id="exerciseShowSolution" hidden target="_blank" rel="noopener">Podívat se na řešení</a><button id="taskNext" aria-label="Další úloha" title="Další úloha">▶︎|</button><label id="exerciseCompare" hidden><input type="checkbox"> Zobrazit předlohu</label></div>
+<div id="lessonPlayer" class="lesson-player lesson-player-top" hidden><button type="button" data-replay-proxy="lessonFirst" aria-label="Předchozí úloha nebo první krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M16 5 8 12l8 7z M5 5v14"/></svg></button><button type="button" data-replay-proxy="lessonPrev" aria-label="Předchozí krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M16 5 8 12l8 7z"/></svg></button><output id="mobileLessonCounter">1 / 1</output><button type="button" data-replay-proxy="lessonNext" aria-label="Další krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l8 7-8 7z"/></svg></button><button type="button" data-replay-proxy="lessonLast" aria-label="Další úloha nebo poslední krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l8 7-8 7z M19 5v14"/></svg></button><button type="button" data-replay-proxy="exerciseAnimate" aria-label="Přehrát animaci">▷</button></div>
 <div id="exerciseNote" hidden><span id="exerciseStepTitle"></span><span id="exerciseExplanation"></span><output id="exerciseAnswer" hidden></output></div>
 <div class="vpp-layout"><div class="vpp-stage-stack">
   <div class="vpp-stage vpp-stage-main"><div class="drawing-area"><svg id="vpp-svg" viewBox="0 0 720 520" role="img" aria-label="Interaktivní prostorové těleso a rýsovací plocha">
@@ -857,7 +883,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
           <g id="points"></g>
           <g id="labels"></g>
           <g id="anaglyph"></g>
-          <g id="overlay"></g><g id="exerciseMarks"></g>
+          <g id="overlay"></g><g id="exerciseMarks"></g><g id="instrumentLayer" pointer-events="none"></g>
           <text x="16" y="500" class="axis-hint">Výchozí školní pohled: hloubkové hrany 45° · zkrácení 1/2</text>
         </svg></div><div id="pointRenameBox" class="point-rename-inline" hidden>
           <input id="pointNameInput" type="text" maxlength="8" autocomplete="off" spellcheck="false" aria-label="Název bodu">
@@ -894,7 +920,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
             <button type="button" data-tool="line" aria-label="Přímka"><span class="tool-icon">↔</span><span class="tool-name">Přímka</span></button>
             <button type="button" data-tool="parallel" aria-label="Rovnoběžka"><span class="tool-icon">∥</span><span class="tool-name">Rovnoběžka</span></button>
             <button type="button" data-tool="perpendicular" aria-label="Kolmice"><span class="tool-icon">⊥</span><span class="tool-name">Kolmice</span></button>
-          </div><div class="panel-links"><button data-panel="body" aria-expanded="false" aria-controls="bodyPicker">Tělesa</button><button data-panel="view">Pohled a otáčení</button><button data-panel="section">Řezy těles</button><button data-panel="colors">Barvy</button></div></section>
+          </div><div class="panel-links"><button data-panel="body" aria-expanded="false" aria-controls="bodyPicker">Tělesa</button><button data-panel="section">Řezy těles</button><button data-panel="view">Zobrazení</button><button data-panel="rotation">Otáčení tělesa</button><button data-panel="colors">Barvy</button></div></section>
   <section data-drawer="body" class="drawer-section edit-only" hidden><section class="vpp-group">
         <div class="vpp-label">Těleso</div>
         <select id="shape" aria-label="Volba tělesa">
@@ -906,17 +932,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
       </section><p class="vpp-help">Volbou jiného tělesa zahájíš novou konstrukci.</p></section>
   <section data-drawer="view" class="drawer-section edit-only"><section class="vpp-group">
         <div class="vpp-label">Školní pohled</div>
-        <select id="fixedViewSelect" aria-label="Volba školního pohledu">
+        <div class="fixed-view-grid" role="group" aria-label="Volba školního pohledu"><button type="button" data-fixed-view="leftTop">Levý nadhled</button><button type="button" data-fixed-view="rightTop">Pravý nadhled</button><button type="button" data-fixed-view="leftBottom">Levý podhled</button><button type="button" data-fixed-view="rightBottom">Pravý podhled</button></div><select id="fixedViewSelect" hidden aria-label="Volba školního pohledu">
           <option value="rightTop">Pravý nadhled</option>
           <option value="leftTop">Levý nadhled</option>
           <option value="leftBottom">Levý podhled</option>
           <option value="rightBottom">Pravý podhled</option>
-        </select>
-      </section><div class="vpp-group"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.75" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div><section class="vpp-group" id="rotationPanel">
+        </select><button type="button" class="wide" data-reset-view>↺ Výchozí pohled</button>
+      </section><div class="vpp-group"><label class="instrument-toggle"><input type="checkbox" id="showInstruments" checked> Pravítka a tužka</label></div><div class="vpp-group"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.75" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div></section><section data-drawer="rotation" class="drawer-section edit-only"><section class="vpp-group" id="rotationPanel">
           <div class="vpp-label">Otáčení tělesa</div>
-          <div class="vpp-row" style="margin-bottom:8px">
-            <button type="button" id="resetViewBtn">↺ Výchozí pohled</button>
-          </div>
 
           <div class="control-subtitle" style="margin-top:0">Vlevo / vpravo</div>
           <div class="control-grid">
@@ -951,18 +974,17 @@ button:disabled{opacity:.42;cursor:not-allowed}
         </div>
         <div class="top-inline-help">Stačí 3 body roviny. Můžeš použít vrcholy tělesa i body P1, P2, …</div>
       </section><button id="openPlaneView" class="wide">Otevřít pravoúhlý pohled</button></section>
-  <section data-drawer="steps" class="drawer-section"><details id="exerciseSketchBox" hidden open><summary>Náčrtek</summary><svg id="exerciseSketch" viewBox="0 0 260 160" aria-label="Náčrtek výsledného útvaru"></svg></details><section class="vpp-group" id="lessonPanel">
+  <section data-drawer="steps" class="drawer-section"><div id="replayPanel" hidden><div class="replay-controls"><button type="button" id="lessonFirst" aria-label="Na začátek"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M16 5 8 12l8 7z M5 5v14"/></svg></button><button type="button" id="lessonPrev" aria-label="Předchozí krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M16 5 8 12l8 7z"/></svg></button><output id="lessonCounter" class="lesson-counter">1 / 1</output><button type="button" id="lessonNext" aria-label="Další krok"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l8 7-8 7z"/></svg></button><button type="button" id="lessonLast" aria-label="Na konec"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l8 7-8 7z M19 5v14"/></svg></button></div><button class="wide" type="button" id="exerciseAnimate">Přehrát animaci</button><button class="wide" type="button" id="replayEdit">Upravit celý nákres</button></div><details id="exerciseSketchBox" hidden open><summary>Náčrtek</summary><svg id="exerciseSketch" viewBox="0 0 260 160" aria-label="Náčrtek výsledného útvaru"></svg></details><section class="vpp-group" id="lessonPanel">
         <div class="vpp-label">Postup pro žáky</div>
         <div class="vpp-row">
-          <button type="button" id="recordBtn">● Nahrávat</button>
-          <button type="button" id="copyLessonBtn" disabled>🔗 Sdílet</button>
+          <button type="button" id="copyLessonBtn">Zkopírovat odkaz</button>
         </div>
         <div id="recordCount" class="record-count">Kroky: 0</div>
         <div id="lessonLinkWrap" style="margin-top:6px" hidden>
           <input id="lessonLinkInput" type="text" readonly aria-label="Odkaz na postup"
             style="width:100%;min-height:38px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:12px">
         </div>
-      </section><p class="vpp-help">Nahrávání zachytí jednotlivé změny výkresu. Po ukončení můžeš sdílet postup s žáky.</p><ol id="stepList" class="step-list"></ol><button id="previewLesson" class="wide" disabled>Přehrát zaznamenaný postup</button></section>
+      </section><p class="vpp-help">Kroky se ukládají automaticky při rýsování.</p><ol id="stepList" class="step-list"></ol><button id="previewLesson" class="wide" disabled>Přehrát postup</button></section>
   <section data-drawer="colors" class="drawer-section edit-only"><div class="vpp-label">Barva kreslení</div><div class="color-swatches" aria-label="Rychlá volba barvy">
             <button type="button" class="color-swatch" data-color="#111827" style="--swatch:#111827;background:#111827" aria-label="Černá"></button>
             <button type="button" class="color-swatch" data-color="#dc2626" style="--swatch:#dc2626;background:#dc2626" aria-label="Červená"></button>
@@ -979,7 +1001,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
 </nav>
 <div id="bodyPicker" role="group" aria-label="Vyber těleso" hidden><button type="button" class="body-choice" data-shape-choice="cube" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8 38l11-8V8 M19 30h22" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M8 16h22v22H8z M8 16l11-8h22v22l-11 8 M30 16l11-8"/></svg><span>Krychle</span></button><button type="button" class="body-choice" data-shape-choice="cuboid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 38l10-8V12 M14 30h30" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M4 20h30v18H4z M4 20l10-8h30v18l-10 8 M34 20l10-8"/></svg><span>Kvádr</span></button><button type="button" class="body-choice" data-shape-choice="pyramid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 36l11-9h26 M16 27L24 6" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M5 36L31 36 42 27 24 6 5 36 M24 6l7 30"/></svg><span>Čtyřboký jehlan</span></button><button type="button" class="body-choice" data-shape-choice="irregularPrism" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M22 7v17L6 34 M22 24l21 5" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M6 17L29 21 43 12 22 7 6 17V34l23 4 14-9V12 M29 21v17"/></svg><span>Nepravidelný čtyřboký hranol</span></button></div>
-<dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><select id="exerciseCategory" aria-label="Kapitola"></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
+<dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><div id="exerciseTabs" role="group" aria-label="Kapitoly"></div><select id="exerciseCategory" aria-label="Kapitola" hidden></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
   <script>
@@ -1002,6 +1024,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
     const shapeSel=root.querySelector('#shape');
     const fixedViewSelect=root.querySelector('#fixedViewSelect');
     const resetViewBtn=root.querySelector('#resetViewBtn');
+    const instrumentLayer=root.querySelector('#instrumentLayer');
+    const showInstruments=root.querySelector('#showInstruments');
+    try{showInstruments.checked=localStorage.getItem('bernio-vpp-test-instruments')!=='off'}catch(_){}
+    showInstruments.addEventListener('change',()=>{try{localStorage.setItem('bernio-vpp-test-instruments',showInstruments.checked?'on':'off')}catch(_){};instrumentLayer.replaceChildren();renderOverlay();});
     const drawColorInput=root.querySelector('#drawColor');
     const toggleHideBtn=root.querySelector('#toggleHideBtn');
     const pointRenameBox=root.querySelector('#pointRenameBox');
@@ -1014,7 +1040,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
     const fullscreenBtn=root.querySelector('#fullscreenBtn');
     const autoRotateBtn=root.querySelector('#autoRotateBtn');
     const rotationSpeedInput=root.querySelector('#rotationSpeed');
-    const recordBtn=root.querySelector('#recordBtn');
     const copyLessonBtn=root.querySelector('#copyLessonBtn');
     const recordCount=root.querySelector('#recordCount');
     const lessonLinkWrap=root.querySelector('#lessonLinkWrap');
@@ -2572,9 +2597,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
         const b=resolvePoint(state.hover);
         if(state.tool==='segment'){
           gOver.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'preview'}));
+          constructionInstruments(gOver,a,b,'segment',null,1,a,b);
         }else{
           const seg=lineToBounds(a,b);
-          if(seg) gOver.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:'preview'}));
+          if(seg){gOver.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:'preview'}));constructionInstruments(gOver,seg[0],seg[1],'line',null,1,a,b);}
         }
       }
 
@@ -2593,7 +2619,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
             const a=project(qLocal);
             const b=project(add3(qLocal,dir));
             const seg=lineToBounds(a,b);
-            if(seg) gOver.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:'preview'}));
+            if(seg){gOver.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:'preview'}));constructionInstruments(gOver,seg[0],seg[1],state.tool,projectedGuide(reference),1,a,a);}
           }
         }
       }
@@ -2844,6 +2870,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
 
     function render(){
+      cancelInstrumentAnimation();
       renderGrid();
       renderObject();
       renderSection();
@@ -2960,7 +2987,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       const dir=constructionDirection(reference,q,tool);
       if(!dir) return false;
       const p2={kind:'free3d',local:add3(q,dir),color:state.currentColor};
-      state.drawings.push({a:qPoint,b:p2,type:tool,color:state.currentColor,hidden:false});
+      state.drawings.push({a:qPoint,b:p2,type:tool,color:state.currentColor,hidden:false,guide:[reference.a.slice(),reference.b.slice()]});
       return true;
     }
 
@@ -3300,16 +3327,20 @@ button:disabled{opacity:.42;cursor:not-allowed}
       });
     });
 
-    resetViewBtn.addEventListener('click',()=>{
+    function resetView(){
       stopAutoRotation();
       cancelViewAnimation();
       resetObjectTransform();
       resetViewToSchool();
       state.activeFixedView='rightTop';
       if(fixedViewSelect) fixedViewSelect.value='rightTop';
+      setDrawingZoom(compact.matches?1.45:1);
       render();
       status.textContent='Výchozí pohled obnoven.';
-    });
+    }
+    resetViewBtn.addEventListener('click',()=>{resetView();if(root.dataset.page==='ortho')viewPage('canvas')});
+    root.querySelectorAll('[data-reset-view]').forEach(b=>b.addEventListener('click',resetView));
+    root.querySelectorAll('[data-fixed-view]').forEach(b=>b.addEventListener('click',()=>{stopAutoRotation();applyFixedView(b.dataset.fixedView);}));
 
     drawColorInput.addEventListener('input',()=>{
       state.currentColor=drawColorInput.value;
@@ -3462,7 +3493,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function saveCanvasAsJpg(){
       const clone=svg.cloneNode(true);
       clone.setAttribute('viewBox','0 0 720 520');
-      const overlay=clone.querySelector('#overlay');
+      const overlay=clone.querySelector('#overlay');clone.querySelector('#instrumentLayer')?.remove();
       if(overlay) overlay.replaceChildren();
       clone.setAttribute('xmlns',NS);
       clone.setAttribute('width','720');
@@ -3571,11 +3602,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
       clone.querySelectorAll('[data-panel=body]').forEach(x=>x.setAttribute('aria-expanded','false'));
       clone.querySelector('#vpp-tool').classList.remove('lesson-playback');
       clone.querySelector('#vpp-tool').dataset.page='canvas';
-      clone.querySelector('#lessonPlayer').hidden=true;
+      clone.querySelector('#lessonPlayer').hidden=true;clone.querySelector('#replayPanel').hidden=true;clone.querySelector('#instrumentLayer').replaceChildren();
       clone.querySelector('#lessonLinkWrap').hidden=true;
       clone.querySelector('#pointRenameBox').hidden=true;
       const testRoot=clone.querySelector('#vpp-tool');testRoot.classList.remove('exercise-active','exercise-solution','exercise-practice');testRoot.removeAttribute('data-steps-open');
-      clone.querySelector('#exerciseHeader').hidden=true;clone.querySelector('#exerciseNavigation').hidden=true;clone.querySelector('#exerciseNote').hidden=true;clone.querySelector('#exerciseSketchBox').hidden=true;clone.querySelector('#exerciseDialog').removeAttribute('open');clone.querySelector('#exerciseCategory').replaceChildren();clone.querySelector('#exerciseList').replaceChildren();
+      clone.querySelector('#exerciseHeader').hidden=true;clone.querySelector('#exerciseNavigation').hidden=true;clone.querySelector('#exerciseNote').hidden=true;clone.querySelector('#exerciseSketchBox').hidden=true;clone.querySelector('#exerciseDialog').removeAttribute('open');clone.querySelector('#exerciseCategory').replaceChildren();clone.querySelector('#exerciseTabs').replaceChildren();clone.querySelector('#exerciseList').replaceChildren();
       const html='<!doctype html>\n'+clone.outerHTML;
       const blob=new Blob([html],{type:'text/html;charset=utf-8'});
       const url=URL.createObjectURL(blob);
@@ -3777,7 +3808,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
 
       if(state.pending.length===0) pushHistory();
+      const beforeCount=state.drawings.length;
       addConstruction(chosenPoint(pt));
+      if(state.drawings.length>beforeCount&&showInstruments.checked){
+        const d=state.drawings.at(-1),r=drawingGeometry3D(state.drawings.length-1);
+        if(r){const a=project(r.a),b=project(r.b),bounds=d.type==='segment'?[a,b]:lineToBounds(a,b);
+          if(bounds){const run=++instrumentRun;constructionInstruments(instrumentLayer,bounds[0],bounds[1],d.type,findReplayGuide(r.a,r.b,state.drawings.length-1,d.type,d),1,a,b);setTimeout(()=>{if(run===instrumentRun)instrumentLayer.replaceChildren()},750);}
+        }
+      }
     });
 
     svg.addEventListener('pointermove',e=>{
@@ -3813,6 +3851,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
 
       state.hover=state.tool===null ? null : nearestPoint(pt);
+      if(!state.hover&&state.pending.length&&['segment','line','parallel','perpendicular'].includes(state.tool))state.hover={kind:'free3d',local:screenToLocalPoint(pt),color:state.currentColor};
       if((state.tool==='parallel'||state.tool==='perpendicular') && state.pending.length===0){
         state.hoverDirection=nearestDirectionReference(pt);
       }else{
@@ -3846,9 +3885,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
     document.addEventListener('keydown',e=>{
       if(lessonState.playback){
-        if(exerciseActive&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'&&!root.querySelector('#exerciseDialog').open){
-          if(e.key==='ArrowRight'){e.preventDefault();showLessonStep(lessonState.playbackIndex+1);}
-          if(e.key==='ArrowLeft'){e.preventDefault();showLessonStep(lessonState.playbackIndex-1);}
+        if(e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'&&!root.querySelector('#exerciseDialog').open){
+          if(e.key==='ArrowRight'){e.preventDefault();stopExercisePlay();showLessonStep(lessonState.playbackIndex+1);}
+          if(e.key==='ArrowLeft'){e.preventDefault();stopExercisePlay();showLessonStep(lessonState.playbackIndex-1);}
         }
         return;
       }
@@ -3868,45 +3907,26 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function deepCloneLesson(v){ return v==null?v:JSON.parse(JSON.stringify(v)); }
     function roundLesson(v){ return Math.round((Number(v)||0)*100000)/100000; }
     function makeLessonSnapshot(){
-      return {sh:state.shape,crx:roundLesson(state.cameraRx),cry:roundLesson(state.cameraRy),crz:roundLesson(state.cameraRz),orx:roundLesson(state.objectRx),ory:roundLesson(state.objectRy),orz:roundLesson(state.objectRz),dx:roundLesson(state.depthX),dy:roundLesson(state.depthY),z:roundLesson(state.zoom),fv:state.activeFixedView||null,d:deepCloneLesson(state.drawings),p:deepCloneLesson(state.freePoints),s:deepCloneLesson(state.sectionHighlight),op:state.orthoPlaneSpec||'',ob:state.orthoShowBehind?1:0,os:state.orthoViewFlip?1:0,ag:state.anaglyph?1:0};
+      return {sh:state.shape,crx:roundLesson(state.cameraRx),cry:roundLesson(state.cameraRy),crz:roundLesson(state.cameraRz),orx:roundLesson(state.objectRx),ory:roundLesson(state.objectRy),orz:roundLesson(state.objectRz),dx:roundLesson(state.depthX),dy:roundLesson(state.depthY),z:roundLesson(state.zoom),fv:state.activeFixedView||null,d:deepCloneLesson(state.drawings),p:deepCloneLesson(state.freePoints),s:deepCloneLesson(state.sectionHighlight),op:state.orthoPlaneSpec||'',ob:state.orthoShowBehind?1:0,os:state.orthoViewFlip?1:0,ag:state.anaglyph?1:0,...(exerciseFrame?{exercise:deepCloneLesson(exerciseFrame)}:{})};
     }
     function updateRecordUi(){
-      recordCount.textContent='Kroky: '+lessonState.steps.length;
-      recordBtn.textContent=lessonState.recording?'■ Ukončit':'● Nahrávat';
-      recordBtn.dataset.active=String(lessonState.recording);
-      copyLessonBtn.disabled=lessonState.recording||lessonState.steps.length<2;
+      recordCount.textContent='Kroky: '+Math.max(0,lessonState.steps.length-1);
+      copyLessonBtn.disabled=lessonState.playback;
       refreshStepList();
     }
-    function recordLessonStep(){
-      if(!lessonState.recording||lessonState.playback)return;
+    function recordLessonStep(force=false){
+      if(!lessonState.recording||lessonState.playback||(!force&&(state.autoRotate||state.animating||state.dragging)))return;
       const snap=makeLessonSnapshot(), sig=JSON.stringify(snap);
       if(sig===lessonState.lastSignature)return;
-      lessonState.steps.push(snap); lessonState.lastSignature=sig; lessonState.preparedLink=''; updateRecordUi();
-    }
-    function startLessonRecording(){
-      lessonState.recording=true;
-      lessonState.steps=[];
-      lessonState.lastSignature='';
-      lessonState.preparedLink='';
-      lessonLinkInput.value='';
-      lessonLinkWrap.hidden=true;
-      recordLessonStep();
+      lessonState.steps.push(snap); lessonState.lastSignature=sig; lessonState.preparedLink='';
+      lessonLinkInput.value='';lessonLinkWrap.hidden=true;
       updateRecordUi();
-      status.textContent='Nahrávání postupu spuštěno.';
     }
-    function stopLessonRecording(){
-      if(!lessonState.recording)return;
-      recordLessonStep();
-      lessonState.recording=false;
-      updateRecordUi();
-      if(lessonState.steps.length>1){
-        status.textContent='Nahrávání ukončeno. Připravuji odkaz…';
-        prepareLessonLinkDisplay();
-      }else{
-        lessonLinkInput.value='';
-        lessonLinkWrap.hidden=true;
-        status.textContent='Nahrávání ukončeno. Pro sdílení udělej alespoň jeden krok.';
-      }
+    function restartAutomaticRecording(){
+      if(lessonState.playback)return;
+      lessonState.recording=true;lessonState.steps=[];lessonState.lastSignature='';lessonState.preparedLink='';
+      lessonLinkInput.value='';lessonLinkWrap.hidden=true;
+      recordLessonStep(true);
     }
 
     // Kompaktní formát postupu v2.
@@ -3977,11 +3997,12 @@ button:disabled{opacity:.42;cursor:not-allowed}
         packLessonPoint(d.b),
         packLessonColor(d.color)
       ];
-      if(d.hidden) out.push(1);
+      if(d.hidden||d.guide) out.push(d.hidden?1:0);
+      if(d.guide)out.push(d.guide);
       return out;
     }
     function unpackLessonDrawing(a){
-      return {a:unpackLessonPoint(a[1]),b:unpackLessonPoint(a[2]),type:LESSON_TYPES[a[0]]||'segment',color:unpackLessonColor(a[3]),hidden:Boolean(a[4])};
+      return {a:unpackLessonPoint(a[1]),b:unpackLessonPoint(a[2]),type:LESSON_TYPES[a[0]]||'segment',color:unpackLessonColor(a[3]),hidden:Boolean(a[4]),...(a[5]?{guide:a[5]}:{})};
     }
 
     function packLessonSection(s){
@@ -4105,15 +4126,15 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(mode==='z'){if(!('DecompressionStream'in window))throw new Error('unsupported');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));return new TextDecoder().decode(await new Response(stream).arrayBuffer());}
       if(mode==='r')return new TextDecoder().decode(bytes);throw new Error('format');
     }
-    async function buildLessonLink(){ const compact=compactLessonSteps(lessonState.steps);const payload=await encodeLesson(JSON.stringify(compact));const u=new URL(location.href);u.hash='p='+payload;return u.toString(); }
+    async function buildLessonLink(steps=lessonState.steps,mode='p'){ const data=steps.some(s=>s.exercise)?{v:1,steps}:compactLessonSteps(steps);const payload=await encodeLesson(JSON.stringify(data));const u=new URL(location.href);u.searchParams.delete('uloha');u.searchParams.delete('rezim');u.hash=mode+'='+payload;return u.toString(); }
     async function prepareLessonLinkDisplay(){
-      if(lessonState.steps.length<2)return '';
+      recordLessonStep(true);if(!lessonState.steps.length)return '';
       try{
-        const link=lessonState.preparedLink||await buildLessonLink();
-        lessonState.preparedLink=link;
+        const signature=lessonState.lastSignature;const link=await buildLessonLink(lessonState.steps.slice());
+        if(signature===lessonState.lastSignature)lessonState.preparedLink=link;
         lessonLinkInput.value=link;
         lessonLinkWrap.hidden=false;
-        status.textContent='Nahrávání ukončeno. Odkaz je připraven.';
+        status.textContent='Odkaz na postup je připraven.';
         return link;
       }catch(_){
         lessonLinkInput.value='';
@@ -4123,16 +4144,17 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
     }
 
-    async function copyCompat(value){ if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);return;}const ta=document.createElement('textarea');ta.value=value;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove(); }
-    async function copyLessonLink(){
-      if(lessonState.steps.length<2)return;
+    async function copyCompat(value){ if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(value);return}catch(_){}}const ta=document.createElement('textarea');ta.value=value;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}finally{ta.remove()}if(!ok)throw new Error('clipboard'); }
+    async function copyLessonLink(forceCopy=false){
+      if(lessonState.playback)return;
+      recordLessonStep(true);
       try{
         copyLessonBtn.disabled=true;
         copyLessonBtn.textContent='Sdílím…';
-        const link=lessonLinkInput.value||lessonState.preparedLink||await prepareLessonLinkDisplay();
+        const link=await prepareLessonLinkDisplay();
         if(!link)throw new Error('no link');
 
-        if(navigator.share && location.protocol!=='file:'){
+        if(!forceCopy && navigator.share && location.protocol!=='file:'){
           try{
             await navigator.share({
               title:'Postup – prostorová geometrie',
@@ -4157,7 +4179,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }catch(_){
         status.textContent='Odkaz se nepodařilo sdílet ani zkopírovat.';
       }finally{
-        copyLessonBtn.textContent='🔗 Sdílet';
+        copyLessonBtn.textContent='Zkopírovat odkaz';
         updateRecordUi();
       }
     }
@@ -4165,32 +4187,52 @@ button:disabled{opacity:.42;cursor:not-allowed}
       setExerciseStepMeta(s);
       stopAutoRotation();state.shape=s.sh||'cube';shapeSel.value=state.shape;state.cameraRx=Number(s.crx)||0;state.cameraRy=Number(s.cry)||0;state.cameraRz=Number(s.crz)||0;state.objectRx=Number(s.orx)||0;state.objectRy=Number(s.ory)||0;state.objectRz=Number(s.orz)||0;state.depthX=Number.isFinite(Number(s.dx))?Number(s.dx):DEPTH;state.depthY=Number.isFinite(Number(s.dy))?Number(s.dy):-DEPTH;state.zoom=Number.isFinite(Number(s.z))?Number(s.z):1;state.activeFixedView=s.fv||null;state.drawings=deepCloneLesson(s.d||[]);state.freePoints=deepCloneLesson(s.p||[]);state.sectionHighlight=deepCloneLesson(s.s||null);state.orthoPlaneSpec=s.op||'';state.orthoShowBehind=!(s.ob===0);state.orthoViewFlip=Boolean(s.os);state.anaglyph=Boolean(s.ag);orthoPlaneInput.value=state.orthoPlaneSpec;state.pending=[];state.selectedDrawings=[];state.selectedPointIndex=null;state.sectionMode=false;state.hover=null;state.hoverDirection=null;state.history=[];state.redoHistory=[];if(fixedViewSelect) fixedViewSelect.value=state.activeFixedView||'rightTop';updateSelectionUi();render();
     }
-    function updateLessonPlayer(){ const n=lessonState.playbackSteps.length,i=lessonState.playbackIndex;lessonCounter.textContent=(i+1)+' / '+n;lessonPrev.disabled=i<=0;lessonNext.disabled=i>=n-1; }
+    function updateLessonPlayer(){
+      const n=lessonState.playbackSteps.length,i=lessonState.playbackIndex;
+      lessonCounter.textContent=(i+1)+' / '+n;root.querySelector('#mobileLessonCounter').textContent=lessonCounter.textContent;
+      lessonPrev.disabled=i<=0;lessonNext.disabled=i>=n-1;
+      const first=root.querySelector('#lessonFirst'),last=root.querySelector('#lessonLast');
+      first.disabled=exerciseActive?root.querySelector('#taskPrev').disabled:i<=0;
+      last.disabled=exerciseActive?root.querySelector('#taskNext').disabled:i>=n-1;
+      first.title=first.getAttribute('aria-label');last.title=last.getAttribute('aria-label');
+      root.querySelectorAll('[data-replay-proxy]').forEach(b=>b.disabled=root.querySelector('#'+b.dataset.replayProxy).disabled);
+    }
     function showLessonStep(i){
       if(!lessonState.playbackSteps.length)return;
       const before=lessonState.playbackSteps[lessonState.playbackIndex],previousIndex=lessonState.playbackIndex;
-      exerciseAnimationToken++;
+      cancelInstrumentAnimation();
       lessonState.playbackIndex=Math.max(0,Math.min(lessonState.playbackSteps.length-1,i));
       const current=lessonState.playbackSteps[lessonState.playbackIndex];
       applyLessonSnapshot(current);updateLessonPlayer();refreshStepList();updateTaskCaption();
-      if(exerciseActive&&lessonState.playbackIndex===previousIndex+1)animateNewStep(before,current);
+      if(lessonState.playbackIndex===previousIndex+1)animateNewStep(before,current);
       status.textContent='Postup: krok '+(lessonState.playbackIndex+1)+' z '+lessonState.playbackSteps.length+'.';
     }
-    function enterLessonPlayback(steps){ lessonState.playback=true;lessonState.playbackSteps=steps;lessonState.playbackIndex=0;lessonState.recording=false;stopAutoRotation();state.mouseRotate=false;state.dragging=false;state.dragMoved=false;state.last=null;svg.dataset.orbit='false';svg.dataset.dragging='false';root.classList.add('lesson-playback');lessonPlayer.hidden=false;closeDrawer();showLessonStep(0); }
-    async function loadLessonFromHash(){ const m=location.hash.match(/^#(?:p|postup)=(.+)$/);if(!m)return;try{const data=JSON.parse(await decodeLesson(m[1]));let steps;if(Array.isArray(data)&&data[0]===2)steps=expandCompactLesson(data);else if(data?.v===1&&Array.isArray(data.steps))steps=data.steps;else throw new Error('bad');if(!steps.length)throw new Error('empty');enterLessonPlayback(steps);}catch(_){status.textContent='Sdílený postup se nepodařilo načíst.';} }
+    function enterLessonPlayback(steps){ lessonState.playback=true;lessonState.playbackSteps=steps;lessonState.playbackIndex=0;lessonState.recording=false;stopAutoRotation();state.mouseRotate=false;state.dragging=false;state.dragMoved=false;state.last=null;svg.dataset.orbit='false';svg.dataset.dragging='false';root.classList.add('lesson-playback');lessonPlayer.hidden=false;root.querySelector('#replayPanel').hidden=false;closeDrawer();showLessonStep(0);if(!compact.matches)openDrawer('steps'); }
+    async function loadLessonFromHash(){ const m=location.hash.match(/^#(p|postup|edit)=(.+)$/);if(!m)return;try{const data=JSON.parse(await decodeLesson(m[2]));let steps;if(Array.isArray(data)&&data[0]===2)steps=expandCompactLesson(data);else if(data?.v===1&&Array.isArray(data.steps))steps=data.steps;else throw new Error('bad');if(!steps.length)throw new Error('empty');if(m[1]==='edit'){applyLessonSnapshot(steps.at(-1));setTool(null);lessonState.recording=true;lessonState.steps=steps.map(deepCloneLesson);lessonState.lastSignature=JSON.stringify(makeLessonSnapshot());updateRecordUi();status.textContent='Upravitelná kopie výkresu. Můžeš pokračovat v rýsování.';}else enterLessonPlayback(steps);}catch(_){status.textContent='Sdílený postup se nepodařilo načíst.';} }
 
-    recordBtn.addEventListener('click',()=>lessonState.recording?stopLessonRecording():startLessonRecording());
-    copyLessonBtn.addEventListener('click',copyLessonLink);
+    root.querySelector('#shareTop').addEventListener('click',()=>{if(panel!=='steps'||drawer.hidden)openDrawer('steps');copyLessonLink();});
+    copyLessonBtn.addEventListener('click',()=>copyLessonLink(true));
     lessonLinkInput.addEventListener('click',()=>lessonLinkInput.select());
-    lessonPrev.addEventListener('click',()=>showLessonStep(lessonState.playbackIndex-1));
-    lessonNext.addEventListener('click',()=>showLessonStep(lessonState.playbackIndex+1));
-    root.addEventListener('click',()=>{if(lessonState.recording)setTimeout(recordLessonStep,0);},true);
-    shapeSel.addEventListener('change',()=>{if(lessonState.recording)setTimeout(recordLessonStep,0);});
-    svg.addEventListener('pointerup',()=>{if(lessonState.recording)setTimeout(recordLessonStep,0);});
-    svg.addEventListener('pointercancel',()=>{if(lessonState.recording)setTimeout(recordLessonStep,0);});
+    lessonPrev.addEventListener('click',()=>{stopExercisePlay();showLessonStep(lessonState.playbackIndex-1)});
+    lessonNext.addEventListener('click',()=>{stopExercisePlay();showLessonStep(lessonState.playbackIndex+1)});
+    root.addEventListener('click',()=>recordLessonStep());
+    root.addEventListener('change',()=>recordLessonStep());
+    root.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape')setTimeout(()=>recordLessonStep(),0);});
+    svg.addEventListener('pointerup',()=>recordLessonStep());
+    svg.addEventListener('pointercancel',()=>recordLessonStep());
+    root.querySelector('#lessonFirst').addEventListener('click',()=>exerciseActive?taskNavigator(-1):showLessonStep(0));
+    root.querySelector('#lessonLast').addEventListener('click',()=>exerciseActive?taskNavigator(1):showLessonStep(lessonState.playbackSteps.length-1));
+    root.querySelectorAll('[data-replay-proxy]').forEach(b=>b.addEventListener('click',()=>root.querySelector('#'+b.dataset.replayProxy).click()));
+    root.querySelector('#replayEdit').addEventListener('click',async()=>{
+      stopExercisePlay();
+      const tab=window.open('about:blank','_blank');
+      if(!tab){status.textContent='Povol otevření nového okna pro upravitelnou kopii.';return;}
+      tab.opener=null;
+      try{tab.location.href=await buildLessonLink(lessonState.playbackSteps.slice(),'edit')}catch(_){tab.close();status.textContent='Kopii výkresu se nepodařilo otevřít.';}
+    });
     // The test shell keeps the original construction model and lesson format.
     const drawer=root.querySelector('#drawer');
-    const panels={tools:'Rýsovací nástroje',body:'Tělesa',view:'Pohled a otáčení',section:'Řez tělesa',plane:'Pravoúhlý pohled rovinou',steps:'Postup konstrukce',colors:'Barva kreslení',menu:'Nabídka'};
+    const panels={tools:'Rýsovací nástroje',body:'Tělesa',view:'Zobrazení',rotation:'Otáčení tělesa',section:'Řez tělesa',plane:'Pravoúhlý pohled rovinou',steps:'Postup konstrukce',colors:'Barva kreslení',menu:'Nabídka'};
     let panel=null;
     const zoomControl=root.querySelector('#drawingZoom');
     let zoomManual=false;
@@ -4267,7 +4309,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function openDrawer(key){
       closeBodyPicker();
       if(panel===key&&!drawer.hidden){closeDrawer();return;}
-      if(exerciseActive&&exerciseMode==='reseni'&&key==='steps')root.setAttribute('data-steps-open','');else root.removeAttribute('data-steps-open');
+      if(lessonState.playback&&key==='steps')root.setAttribute('data-steps-open','');else root.removeAttribute('data-steps-open');
       if(lessonState.playback&&!['menu','steps','plane'].includes(key))return;
       panel=key;drawer.hidden=false;
       root.querySelector('#drawerTitle').textContent=panels[key];
@@ -4281,37 +4323,41 @@ button:disabled{opacity:.42;cursor:not-allowed}
       root.querySelectorAll('[data-panel]').forEach(x=>x.setAttribute('aria-expanded','false'));
     }
     function viewPage(page){
+      if(lessonState.playback)cancelInstrumentAnimation();
       if(page==='split'&&matchMedia('(max-width:760px)').matches)page='canvas';
       root.dataset.page=page;
       root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===page)));
-      closeDrawer();closePointRenameEditor();render();
+      if(!(lessonState.playback&&panel==='steps'&&!compact.matches))closeDrawer();closePointRenameEditor();render();
     }
     root.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>b.dataset.panel==='body'?openBodyPicker(b):openDrawer(b.dataset.panel)));
     root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>viewPage(b.dataset.view)));
     root.querySelector('#closeDrawer').addEventListener('click',closeDrawer);
     root.querySelector('#openPlaneView').addEventListener('click',()=>viewPage('ortho'));
     root.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>viewPage('canvas')));
-    shapeSel.addEventListener('change',()=>viewPage('canvas'));
+    shapeSel.addEventListener('change',()=>{viewPage('canvas');restartAutomaticRecording();});
     sectionBtn.addEventListener('click',()=>viewPage('canvas'));
+    clearSectionBtn.addEventListener('click',()=>viewPage('canvas'));
+    root.querySelector('#clear').addEventListener('click',restartAutomaticRecording);
     showOrthoPlaneBtn.addEventListener('click',()=>viewPage(matchMedia('(max-width:760px)').matches?'ortho':'split'));
     orthoPlaneInput.addEventListener('keydown',e=>{if(e.key==='Enter')viewPage(matchMedia('(max-width:760px)').matches?'ortho':'split');});
     root.querySelector('#menuSave').addEventListener('click',()=>saveImageBtn.click());
     root.querySelector('#menuHtml').addEventListener('click',()=>downloadHtmlBtn.click());
-    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!bodyPicker.contains(e.target)&&!e.target.closest('[data-panel]')&&!(exerciseMode==='reseni'&&panel==='steps'))closeDrawer();});
+    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!bodyPicker.contains(e.target)&&!e.target.closest('[data-panel]')&&!(lessonState.playback&&panel==='steps'))closeDrawer();});
     window.addEventListener('resize',()=>{if(root.dataset.page==='split'&&matchMedia('(max-width:760px)').matches)viewPage('canvas');});
     function refreshPreviewUi(){
       root.querySelector('#shapeCaption').textContent=shapeSel.options[shapeSel.selectedIndex]?.textContent||'Těleso';
       root.querySelector('#viewCaption').textContent=state.activeFixedView?fixedViewSelect.options[fixedViewSelect.selectedIndex]?.textContent||'Školní pohled':'Vlastní pohled';
       root.querySelector('#redo').disabled=!state.redoHistory.length;
       root.querySelector('#undo').disabled=!state.history.length;
+      root.querySelectorAll('[data-fixed-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fixedView===state.activeFixedView)));
     }
     // Only list actual recorded snapshots; no fabricated construction steps.
     function describeStep(s,prev){
       if(s.caption)return s.caption;
       if(!prev)return 'Výchozí těleso';
       if(s.sh!==prev.sh)return 'Změna tělesa';
-      if(s.p.length>prev.p.length)return 'Bod '+pointDisplayName(s.p[s.p.length-1],s.p.length-1);
       if(s.d.length>prev.d.length)return ({segment:'Úsečka',line:'Přímka',parallel:'Rovnoběžka',perpendicular:'Kolmice'})[s.d[s.d.length-1].type]||'Konstrukce';
+      if(s.p.length>prev.p.length)return 'Bod '+pointDisplayName(s.p[s.p.length-1],s.p.length-1);
       if(JSON.stringify(s.s)!==JSON.stringify(prev.s))return 'Řez';
       if(s.op!==prev.op||s.ob!==prev.ob||s.os!==prev.os)return 'Pravoúhlý pohled';
       if(s.d.length<prev.d.length||s.p.length<prev.p.length)return 'Zpět / smazání prvku';
@@ -4326,19 +4372,19 @@ button:disabled{opacity:.42;cursor:not-allowed}
         if(lessonState.playback){
           const button=document.createElement('button');
           button.type='button';formatMath(button,describeStep(s,steps[i-1]));
-          button.addEventListener('click',()=>showLessonStep(i));
+          button.classList.toggle('future',i>lessonState.playbackIndex);button.addEventListener('click',()=>{stopExercisePlay();showLessonStep(i)});
           li.append(button);
         }else li.textContent=describeStep(s,steps[i-1]);
         if(lessonState.playback&&i===lessonState.playbackIndex)li.className='current';
         return li;
       }));
-      root.querySelector('#quickCount').textContent=steps.length;
-      root.querySelector('#previewLesson').disabled=lessonState.recording||steps.length<2;
+      root.querySelector('#quickCount').textContent=lessonState.playback?steps.length:Math.max(0,steps.length-1);
+      root.querySelector('#previewLesson').disabled=lessonState.playback||steps.length<2;
       if(lessonState.playback&&panel==='steps')list.querySelector('.current')?.scrollIntoView({block:'nearest'});
     }
     root.querySelector('#previewLesson').addEventListener('click',async()=>{
-      if(lessonState.recording||lessonState.steps.length<2)return;
-      const link=lessonState.preparedLink||await buildLessonLink();
+      if(lessonState.playback||lessonState.steps.length<2)return;
+      recordLessonStep(true);const link=await buildLessonLink(lessonState.steps.slice());
       // Keep original draft intact: the recorded preview opens in a new tab.
       window.open(link,'_blank','noopener');
     });
@@ -4526,7 +4572,7 @@ function buildVppCatalog(shapes) {
     if(d.some(x=>!x))throw Error('Invalid given fraction');
     const startText=({cube:'Je dána krychle ABCDEFGH.',cuboid:'Je dán kvádr ABCDEFGH.',pyramid:'Je dán čtyřboký jehlan ABCDV.',irregularPrism:'Je dán nepravidelný čtyřboký hranol ABCDEFGH.'})[shape];
     let statement=startText+' '+d.map((x,i)=>i===0?x[0].toUpperCase()+x.slice(1):x).join('; ')+'. Sestrojte řez tělesa rovinou KLM.';
-    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.poly.length===3?'Základní':c.poly.length===4&&!c.ops.some(o=>o.type==='extend')?'Střední':'Pokročilá');
+    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.ops.some(o=>o.type==='extend')?'Pokročilá':c.ops.some(o=>o.type==='parallel')?'Střední':'Základní');
     const nativePoint=(i,given=false)=>{const p=c.poly[i];b.point(labels[i],p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t},given)};
     c.indices.forEach(i=>nativePoint(i,true));b.start('Zadané body K, L, M','Všechny tři body určují jedinou rovinu řezu.');
     for(const o of c.ops){
@@ -4555,6 +4601,33 @@ function buildVppCatalog(shapes) {
   for(const [shape,counts,wanted] of [['cube',[3,4,5,6],{3:2,4:3,5:2,6:2}],['cuboid',[3,4,5,6],{3:1,4:1,5:1,6:1}],['pyramid',[3,4],{3:2,4:1}],['irregularPrism',[3,4,5],{3:1,4:2,5:1}]]){
     const cuts=selectCuts(shape,counts,wanted);cuts.sort((a,b)=>a.poly.length-b.poly.length);
     cuts.forEach((c,i)=>sectionTask(shape,c,i+1));
+  }
+
+  // None of K,L,M lie in a common pair of faces. Construct the trace of the auxiliary
+  // vertical plane KL with the horizontal base before constructing the cut itself.
+  {
+    const b=builder('cut-cube-aux-plane','sections','Krychle – pomocná rovina','cube',
+      'Je dána krychle ABCDEFGH. Bod K je středem hrany EF, bod L leží na hraně CG a |CL| = 1/4 · |CG|, bod M je středem hrany AD. Sestrojte řez krychle rovinou KLM.','Pokročilá');
+    b.mid('K','E','F',true);b.mid('L','C','G',true,.25);b.mid('M','A','D',true);
+    b.start('Zadané body K, L, M','Žádné dva zadané body neleží v téže stěně. Použijeme pomocnou rovinu kolmou k podstavě.');
+    b.mid('K1','A','B');b.push('K1; K1 – střed úsečky AB','Pravoúhlý průmět bodu K do dolní podstavy.');
+    b.segment('K','K1',{aux:true});b.push('KK1; KK1 ⟂ (ABC)');
+    b.segment('K','L',{line:true,aux:true,mark:'p'});b.push('p; p = ↔KL');
+    b.segment('K1','C',{line:true,aux:true,mark:'q'});b.push('q; q = ↔K1C','Průsečnice pomocné roviny s podstavou; C je pravoúhlý průmět L.');
+    const X=lineLine(b.xyz('K'),b.xyz('L'),b.xyz('K1'),b.xyz('C'));b.point('X1',X);b.push('X1; X1 = p ∩ q','X1 leží v rovině řezu i v rovině podstavy.');
+    b.segment('M','X1',{line:true,aux:true,mark:'r'});b.push('r; r = ↔MX1','Stopa roviny řezu v dolní podstavě.');
+    const N=lineLine(b.xyz('M'),X,b.xyz('C'),b.xyz('D'));b.point('N',N);b.push('N; N = r ∩ ↔CD');
+    b.segment('M','N');b.push('MN');
+    const mn=sub(b.xyz('N'),b.xyz('M')),kp=add(b.xyz('K'),mn);
+    b.direction('K',kp,{mark:'s'});b.push('s; K ∈ s; s ∥ ↔MN','Horní a dolní podstava jsou rovnoběžné.');
+    const P=lineLine(b.xyz('K'),kp,b.xyz('F'),b.xyz('G'));b.point('P',P);b.push('P; P = s ∩ ↔FG');
+    b.segment('K','P');b.push('KP');b.segment('P','L');b.push('PL');b.segment('L','N');b.push('LN');
+    const pl=sub(b.xyz('L'),b.xyz('P')),mq=add(b.xyz('M'),pl);
+    b.direction('M',mq,{mark:'t'});b.push('t; M ∈ t; t ∥ ↔PL','Protilehlé boční stěny jsou rovnoběžné.');
+    const Q=lineLine(b.xyz('M'),mq,b.xyz('A'),b.xyz('E'));b.point('Q',Q);b.push('Q; Q = t ∩ ↔AE');
+    b.segment('M','Q');b.push('MQ');b.segment('Q','K');b.push('QK');
+    const boundary=['K','P','L','N','M','Q'];b.s.s={points:boundary.map(b.xyz),color:BLUE};b.s.op='K L M';b.s.ob=0;
+    b.end('Řez KPLNMQ','Hranicí řezu je šestiúhelník KPLNMQ.',boundary.map((n,i)=>[n,boundary[(i+1)%boundary.length]]));b.finish();
   }
 
   // Common points of two planes. Here the intersecting traces are shown explicitly.
@@ -4634,9 +4707,10 @@ function buildVppCatalog(shapes) {
 }
 
     const exerciseCatalog=buildVppCatalog(shapes);
+    const visibleCategories=exerciseCatalog.categories.filter(c=>['projection','sections','angles','distances'].includes(c.id));
     const taskDialog=root.querySelector('#exerciseDialog'), taskSelect=root.querySelector('#exerciseCategory'), taskList=root.querySelector('#exerciseList');
-    let chapter=exerciseCatalog.categories[0].id;
-    try{const saved=localStorage.getItem('bernio-vpp-test-chapter');if(exerciseCatalog.categories.some(c=>c.id===saved))chapter=saved}catch(_){}
+    let chapter=visibleCategories[0].id;
+    try{const saved=localStorage.getItem('bernio-vpp-test-chapter');if(visibleCategories.some(c=>c.id===saved))chapter=saved}catch(_){}
     function formatMath(target,value){
       target.replaceChildren();
       // Render subscripts as real small lower indices, never literal underscore.
@@ -4649,17 +4723,26 @@ function buildVppCatalog(shapes) {
     function exerciseUrl(task,mode){
       const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('uloha',task.id);u.searchParams.set('rezim',mode);return u.href;
     }
-    for(const c of exerciseCatalog.categories){
-      const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' ('+exerciseCatalog.tasks.filter(t=>t.cat===c.id).length+')';taskSelect.append(o)
+    for(const [i,c] of visibleCategories.entries()){
+      const o=document.createElement('option');o.value=c.id;o.textContent=c.title;taskSelect.append(o);
+      const button=document.createElement('button');button.type='button';button.dataset.chapter=c.id;button.textContent=(i+1)+'. '+c.title;button.setAttribute('aria-pressed','false');
+      button.addEventListener('click',()=>{taskSelect.value=c.id;populateExercises();taskDialog.scrollTop=0;});root.querySelector('#exerciseTabs').append(button);
     }
     taskSelect.value=chapter;
     function populateExercises(){
-      chapter=taskSelect.value;
+      chapter=visibleCategories.some(c=>c.id===taskSelect.value)?taskSelect.value:visibleCategories[0].id;taskSelect.value=chapter;
+      root.querySelectorAll('[data-chapter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.chapter===chapter)));
       try{localStorage.setItem('bernio-vpp-test-chapter',chapter)}catch(_){}
-      const cat=exerciseCatalog.categories.find(c=>c.id===chapter);
+      const cat=visibleCategories.find(c=>c.id===chapter);
       root.querySelector('#chapterHint').textContent=cat.sub;
       const tasks=exerciseCatalog.tasks.filter(t=>t.cat===chapter).sort((a,b)=>a.number-b.number);
-      taskList.replaceChildren(...tasks.map(t=>{
+      let previousLevel=null;const rows=[];
+      for(const t of tasks){
+        if(t.level!==previousLevel){
+          const h=document.createElement('h3');h.className='exercise-group-heading';h.textContent=({Základní:'Základní úlohy',Střední:'Středně obtížné úlohy',Pokročilá:'Pokročilé úlohy'})[t.level];
+          if(chapter==='sections'){const note=document.createElement('small');note.textContent=({Základní:'Spojení bodů ve společné stěně',Střední:'Rovnoběžné stopy řezu',Pokročilá:'Prodloužení stop a pomocná rovina'})[t.level];h.append(note)}
+          rows.push(h);previousLevel=t.level;
+        }
         const details=document.createElement('details');details.className='exercise-row';
         const summary=document.createElement('summary');const title=document.createElement('span');title.textContent=t.number+'. '+t.title;const level=document.createElement('small');level.textContent=t.level;
         summary.append(title,level);details.append(summary);
@@ -4668,8 +4751,8 @@ function buildVppCatalog(shapes) {
         for(const [mode,label] of [['sam','Zkusit vyřešit sám'],['reseni','Postup krok za krokem']]){
           const a=document.createElement('a');a.href=exerciseUrl(t,mode);a.target='_blank';a.rel='noopener';a.textContent=label;links.append(a)
         }
-        details.append(links);return details
-      }));
+        details.append(links);rows.push(details)
+      }taskList.replaceChildren(...rows);
     }
     function openExercises(){closeDrawer();populateExercises();if(!taskDialog.open)taskDialog.showModal()}
     taskSelect.addEventListener('change',populateExercises);
@@ -4741,6 +4824,13 @@ function buildVppCatalog(shapes) {
         layer.append(svgText(d.mark,q.x,q.y,{'font-style':'italic'}));
       }
       if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
+      if(exerciseActive.cat==='angles'&&exerciseFrame.angle){
+        const {a,v,c}=exerciseFrame.angle;
+        for(const [j,end] of [a,c].entries()){
+          const d={a:{kind:'free3d',local:v},b:{kind:'free3d',local:end},type:'segment'};
+          for(const part of drawingVisibleParts(d))layer.append(el('line',{x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,stroke:'#2563eb','stroke-width':2.8,'stroke-linecap':'round',...(part.occluded?{'stroke-dasharray':'6 5'}:{}),'vector-effect':'non-scaling-stroke','data-angle-arm':j}));
+        }
+      }
       drawAngleMark(layer,exerciseFrame.angle,false);drawAngleMark(layer,exerciseFrame.right,true);
     }
     function createSketch(task){
@@ -4760,15 +4850,23 @@ function buildVppCatalog(shapes) {
       for(const d of final.d.filter(d=>!d.aux&&!d.hidden&&d.type==='segment'))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#111827',hidden:false});
       for(let i=0;i<sh.labels.length;i++)rawLabels.push({p:pts[i],name:sh.labels[i],color:'#334155'});
       for(const p of final.p){
-        if(p.name.startsWith('X')&&!first.p.some(x=>x.name===p.name))continue;
+        if((p.name.startsWith('X')||task.id==='cut-cube-aux-plane'&&p.name==='K1')&&!first.p.some(x=>x.name===p.name))continue;
         rawLabels.push({p:P(L(task.shape,p)),name:p.name,color:first.exercise.givens.includes(p.name)?'#dc2626':'#111827',point:true})
       }
+      const sketchAngle=task.cat==='angles'?final.exercise.angle:null;
+      if(sketchAngle)for(const e of [sketchAngle.a,sketchAngle.c])parts.push({a:P(sketchAngle.v),b:P(e),hidden:false,color:'#2563eb'});
       const all=[...pts,...parts.flatMap(x=>[x.a,x.b]),...rawLabels.map(x=>x.p)];
       const minX=Math.min(...all.map(x=>x.x)),maxX=Math.max(...all.map(x=>x.x)),minY=Math.min(...all.map(x=>x.y)),maxY=Math.max(...all.map(x=>x.y));
       const scale=Math.min(210/(maxX-minX||1),116/(maxY-minY||1)),map=p=>({x:130+(p.x-(minX+maxX)/2)*scale,y:80+(p.y-(minY+maxY)/2)*scale});
       if(final.s?.points){const pp=final.s.points.map(v=>map(P(v)));pic.append(el('polygon',{points:pp.map(p=>p.x+','+p.y).join(' '),fill:'#dbeafe',stroke:'none'}))}
       const mapped=[];
       for(const l of parts){const a=map(l.a),b=map(l.b);mapped.push([a,b]);pic.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:l.color,'stroke-width':'1.2','stroke-dasharray':l.hidden?'4 3':''}))}
+      if(sketchAngle){
+        const {a,v,c}=sketchAngle,u=normalize3(sub(a,v)),w=normalize3(sub(c,v));
+        if(u&&w){const alpha=Math.acos(Math.max(-1,Math.min(1,dot(u,w)))),orth=normalize3(sub(w,scale3(u,dot(u,w))));
+          if(orth){const radius=Math.min(.35,len3(sub(a,v))*.28,len3(sub(c,v))*.28),curve=Array.from({length:25},(_,i)=>map(P(add3(v,scale3(add3(scale3(u,Math.cos(alpha*i/24)),scale3(orth,Math.sin(alpha*i/24))),radius)))));
+            pic.append(el('polyline',{points:curve.map(q=>q.x+','+q.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':1.4}));}}
+      }
       const used=[];
       for(const item of rawLabels){
         const q=map(item.p);
@@ -4798,7 +4896,7 @@ function buildVppCatalog(shapes) {
       for(const p of last.p){fixedPointLabels.set(p.name,labelPosition(project(L(task.shape,p)),lines,used,p.name))}
     }
     let exercisePlaying=null;
-    function stopExercisePlay(){clearInterval(exercisePlaying);exercisePlaying=null;root.querySelector('#exerciseAnimate').textContent='Přehrát animaci';}
+    function stopExercisePlay(){clearInterval(exercisePlaying);exercisePlaying=null;root.querySelector('#exerciseAnimate').textContent='Přehrát animaci';root.querySelector('[data-replay-proxy=exerciseAnimate]').textContent='▷';}
     function updateTaskCaption(){
       if(!exerciseActive)return;
       const t=exerciseActive,idx=lessonState.playbackIndex,s=t.steps[idx]||t.steps[0];
@@ -4823,33 +4921,166 @@ function buildVppCatalog(shapes) {
     root.querySelector('#taskNext').addEventListener('click',()=>taskNavigator(1));
     root.querySelector('#exerciseAnimate').addEventListener('click',()=>{
       if(exercisePlaying){stopExercisePlay();return}
-      if(lessonState.playbackIndex>=exerciseActive.steps.length-1)showLessonStep(0);
-      root.querySelector('#exerciseAnimate').textContent='Pozastavit animaci';
-      exercisePlaying=setInterval(()=>showLessonStep(lessonState.playbackIndex+1),1100);
+      if(lessonState.playbackIndex>=lessonState.playbackSteps.length-1)showLessonStep(0);
+      root.querySelector('#exerciseAnimate').textContent='Zastavit animaci';root.querySelector('[data-replay-proxy=exerciseAnimate]').textContent='■';
+      exercisePlaying=setInterval(()=>{if(lessonState.playbackIndex>=lessonState.playbackSteps.length-1){stopExercisePlay();return}showLessonStep(lessonState.playbackIndex+1);if(lessonState.playbackIndex>=lessonState.playbackSteps.length-1)stopExercisePlay()},1250);
     });
+    // Instruments are screen-space aids, not additional geometry. A perpendicular in
+    // three-dimensional space need not appear perpendicular in oblique projection.
+    const add2=(a,b)=>({x:a.x+b.x,y:a.y+b.y});
+    const sub2=(a,b)=>({x:a.x-b.x,y:a.y-b.y});
+    const mul2=(a,k)=>({x:a.x*k,y:a.y*k});
+    const dot2=(a,b)=>a.x*b.x+a.y*b.y;
+    const unit2=v=>{const n=Math.hypot(v.x,v.y);return n>1e-5?mul2(v,1/n):null};
+    const normal2=u=>({x:-u.y,y:u.x});
+    const mix2=(a,b,t)=>add2(a,mul2(sub2(b,a),t));
+    function rulerGroup(layer,a,u,attrs){
+      const g=el('g',{transform:'translate('+a.x+' '+a.y+') rotate('+Math.atan2(u.y,u.x)*180/Math.PI+')','pointer-events':'none',...attrs});layer.append(g);return g;
+    }
+    function straightRuler(layer,a,b,{pad=10,guide=false}={}){
+      const u=unit2(sub2(b,a));if(!u)return;
+      const length=Math.hypot(b.x-a.x,b.y-a.y),g=rulerGroup(layer,a,u,{'data-ruler':guide?'guide':'straight'});
+      g.append(el('rect',{x:-pad,y:0,width:length+2*pad,height:32,rx:3,fill:'#b5deec','fill-opacity':.38,stroke:'#66a5be','stroke-width':1}));
+      let ticks='';for(let i=0;i<=length;i+=8)ticks+='M'+i+' 0v'+(i%40===0?13:i%16===0?9:5);
+      g.append(el('path',{d:ticks,stroke:'#477587','stroke-width':.85,fill:'none'}));
+    }
+    function squareRuler(layer,corner,u,span,mode,flip=1){
+      const g=rulerGroup(layer,corner,u,{'data-set-square':mode});
+      if(flip<0){const t=g.getAttribute('transform');g.setAttribute('transform',t+' scale(1 -1)')}
+      const d=span,k=n=>n*d;
+      g.append(el('path',{d:'M0 0H'+d+'L0 '+d+'Z M'+k(.25)+' '+k(.12)+'L'+k(.61)+' '+k(.12)+'L'+k(.34)+' '+k(.36)+'Z M'+k(.12)+' '+k(.25)+'L'+k(.12)+' '+k(.61)+'L'+k(.36)+' '+k(.34)+'Z',fill:'#c0e0ed','fill-opacity':.42,'fill-rule':'evenodd',stroke:'#50788d','stroke-width':1.2,'stroke-linejoin':'round'}));
+      g.append(el('path',{d:'M0 0L'+k(.5)+' '+k(.5)+' M'+k(.1)+' 0V'+k(.1)+'H0',stroke:'#85455a','stroke-width':1.2,fill:'none'}));
+      let ticks='';for(let i=8;i<d;i+=8)ticks+='M'+i+' 0v'+(i%40===0?10:5);
+      g.append(el('path',{d:ticks,stroke:'#477587','stroke-width':.8,fill:'none'}));
+    }
+    function pencilAt(layer,a,u){
+      const g=rulerGroup(layer,a,u,{'data-pencil':'true'});
+      g.append(el('path',{d:'M0 0L-9 -4L-47 -27L-43 -34L-4 -9Z',fill:'#e5b55c',stroke:'#86682e','stroke-width':.8}));
+      g.append(el('path',{d:'M0 0L-6 -3L-3 -6Z',fill:'#253449'}));
+    }
+    function projectedGuide(g){return g&&{a:project(g.a),b:project(g.b)}}
+    function findReplayGuide(localA,localB,index,type,d){
+      if(d?.guide)return projectedGuide({a:d.guide[0],b:d.guide[1]});
+      if(type!=='parallel'&&type!=='perpendicular')return null;
+      const v=normalize3(sub(localB,localA));if(!v)return null;
+      const refs=[];
+      for(let j=0;j<index;j++)if(!state.drawings[j].hidden){const r=drawingGeometry3D(j);if(r)refs.push(r)}
+      for(let j=0;j<shapes[state.shape].edges.length;j++)if(!Array.isArray(exerciseFrame?.edges)||exerciseFrame.edges.includes(j)){const r=edgeGeometry3D(j);if(r)refs.push(r)}
+      const ap=project(localA),bp=project(localB),u=unit2(sub2(bp,ap));if(!u)return null;
+      const candidates=refs.filter(r=>{const w=normalize3(sub(r.b,r.a));return w&&(type==='parallel'?Math.abs(dot(v,w))>1-1e-6:Math.abs(dot(v,w))<1e-6)})
+        .map(r=>projectedGuide(r)).filter(r=>unit2(sub2(r.b,r.a)));
+      // Prefer a distinct nearby line in the same or a parallel face.
+      const distance=r=>Math.abs(dot2(sub2(r.a,ap),normal2(u)));
+      candidates.sort((r,t)=>distance(r)-distance(t));
+      return candidates.find(r=>type!=='parallel'||distance(r)>3)||candidates[0]||null;
+    }
+    function constructionInstruments(layer,a,b,type='segment',base=null,settle=1,anchor=a,pen=null){
+      if(!showInstruments.checked)return;
+      const u=unit2(sub2(b,a));if(!u)return;
+      const n=normal2(u),approach=mul2(n,22*(1-settle));
+      const baseU=base&&unit2(sub2(base.b,base.a));
+      if(type==='parallel'&&baseU&&Math.abs(dot2(u,baseU))>.999){
+        // A straight guide crosses the reference; the triangle slides along it.
+        const foot=add2(base.a,mul2(u,dot2(sub2(anchor,base.a),u)));
+        const target=mix2(foot,anchor,settle);
+        const off=dot2(sub2(anchor,foot),n),lo=Math.min(0,off)-12,hi=Math.max(0,off)+160;
+        straightRuler(layer,add2(foot,mul2(n,lo)),add2(foot,mul2(n,hi)),{guide:true,pad:5});
+        squareRuler(layer,target,u,Math.min(150,Math.max(92,Math.hypot(b.x-a.x,b.y-a.y)*.45)),'parallel');
+      }else if(type==='perpendicular'&&baseU&&Math.abs(dot2(u,baseU))<.015){
+        const foot=add2(base.a,mul2(baseU,dot2(sub2(anchor,base.a),baseU)));
+        const corner=add2(foot,mul2(baseU,22*(1-settle)));
+        const flip=dot2(normal2(u),baseU)>=0?1:-1;
+        squareRuler(layer,corner,u,Math.max(108,Math.min(200,Math.hypot(anchor.x-foot.x,anchor.y-foot.y)+35)),'perpendicular',flip);
+      }else{
+        // Never show a physically right-angled ruler as though it matched an oblique image.
+        straightRuler(layer,add2(a,approach),add2(b,approach));
+      }
+      if(pen)pencilAt(layer,pen,u);
+    }
+    let instrumentRun=0;
+    function cancelInstrumentAnimation(){instrumentRun++;exerciseAnimationToken++;instrumentLayer.replaceChildren()}
     function animateNewStep(prev,cur){
-      if(!exerciseActive||exerciseMode!=='reseni'||!prev||!cur||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      if(!prev||!cur||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
       const oldN=prev.d.length,newN=cur.d.length;
-      const oldEdges=new Set(prev.exercise.edges||[]),newEdges=new Set(cur.exercise.edges||[]);
-      const lines=[...gDraw.querySelectorAll('line')].filter(e=>Number(e.dataset.drawingIndex)>=oldN&&newN>oldN);
-      if(prev.exercise.edges!==null&&cur.exercise.edges!==null)lines.push(...[...gHidden.querySelectorAll('line'),...gVisible.querySelectorAll('line')].filter(e=>newEdges.has(+e.dataset.baseEdge)&&!oldEdges.has(+e.dataset.baseEdge)));
-      if(!lines.length)return;
-      const run=++exerciseAnimationToken,begin=performance.now(),m=lines.map(e=>({e,x0:+e.getAttribute('x1'),y0:+e.getAttribute('y1'),x1:+e.getAttribute('x2'),y1:+e.getAttribute('y2')}));
+      const groups=[];
+      for(let i=oldN;i<newN;i++){
+        const d=state.drawings[i],r=drawingGeometry3D(i);
+        if(!d||!r||d.hidden)continue;
+        const a=project(r.a),b=project(r.b),bounds=d.type==='segment'?[a,b]:lineToBounds(a,b);
+        if(!bounds)continue;
+        const lines=[...gDraw.querySelectorAll('line')].filter(e=>Number(e.dataset.drawingIndex)===i);
+        if(!lines.length)continue;
+        let type=d.type;
+        // The educational catalogue writes a perpendicular segment as an ordinary segment
+        // plus the explicit symbolic relation in its caption.
+        if(type==='segment'&&cur.caption?.includes('⟂'))type='perpendicular';
+        const base=findReplayGuide(r.a,r.b,i,type,d);
+        groups.push({a:bounds[0],b:bounds[1],anchor:a,base,type,lines});
+      }
+      const oldEdges=new Set(prev.exercise?.edges||[]),newEdges=new Set(cur.exercise?.edges||[]);
+      if(Array.isArray(prev.exercise?.edges)&&Array.isArray(cur.exercise?.edges)){
+        for(const i of newEdges)if(!oldEdges.has(i)){
+          const r=edgeGeometry3D(i),lines=[...gHidden.querySelectorAll('line'),...gVisible.querySelectorAll('line')].filter(e=>+e.dataset.baseEdge===i);
+          if(r&&lines.length)groups.push({a:project(r.a),b:project(r.b),anchor:project(r.a),type:'segment',base:null,lines});
+        }
+      }
+      if(!groups.length)return;
+      const run=++instrumentRun,begin=performance.now(),duration=1000;
+      for(const item of groups){
+        const {a,b}=item,dir=sub2(b,a),den=dot2(dir,dir);
+        if(den<1e-7)continue;
+        item.parts=item.lines.map(e=>{
+          const p={x:+e.getAttribute('x1'),y:+e.getAttribute('y1')},q={x:+e.getAttribute('x2'),y:+e.getAttribute('y2')};
+          const t0=dot2(sub2(p,a),dir)/den,t1=dot2(sub2(q,a),dir)/den;
+          return {e,p,q,t0,t1};
+        });
+        item.lines.forEach(e=>e.setAttribute('visibility','hidden'));
+      }
       const draw=now=>{
-        if(run!==exerciseAnimationToken)return;
-        const t=Math.min(1,(now-begin)/420);
-        for(const l of m){if(l.e.isConnected){l.e.setAttribute('x2',l.x0+(l.x1-l.x0)*t);l.e.setAttribute('y2',l.y0+(l.y1-l.y0)*t)}}
-        if(t<1)requestAnimationFrame(draw)
+        if(run!==instrumentRun)return;
+        instrumentLayer.replaceChildren();
+        const t=Math.min(1,(now-begin)/duration),settle=Math.min(1,t/.28),progress=Math.max(0,Math.min(1,(t-.28)/.62));
+        for(const item of groups){
+          const dir=sub2(item.b,item.a),den=dot2(dir,dir);
+          if(den<1e-7)continue;
+          const guided=item.type==='parallel'||item.type==='perpendicular';
+          const pivot=guided?Math.max(0,Math.min(1,dot2(sub2(item.anchor,item.a),dir)/den)):0;
+          // With a guided line, begin at the point it must pass through, then
+          // extend it in both directions. The drawing tip stays on the actual line.
+          const first=guided&&pivot>0?.56:1;
+          const left=progress<=first?pivot:pivot*(1-(progress-first)/(1-first));
+          const right=progress<=first?pivot+(1-pivot)*progress/first:1;
+          const low=progress===1?0:left,high=progress===1?1:right;
+          const tipT=progress<=first?right:low;
+          for(const part of item.parts||[]){
+            const {e,t0,t1}=part;if(!e.isConnected)continue;
+            const lo=Math.max(Math.min(t0,t1),low),hi=Math.min(Math.max(t0,t1),high);
+            if(hi-lo<1e-8){e.setAttribute('visibility','hidden');continue}
+            e.removeAttribute('visibility');
+            const start=mix2(item.a,item.b,lo),tip=mix2(item.a,item.b,hi);
+            e.setAttribute('x1',start.x);e.setAttribute('y1',start.y);e.setAttribute('x2',tip.x);e.setAttribute('y2',tip.y);
+          }
+          if(t<.97){
+            const pen=progress>0?mix2(item.a,item.b,tipT):null;
+            // After the set square establishes the direction, continue with the
+            // long ruler when extending beyond it, rather than a floating pencil.
+            const extended=guided&&pen&&(Math.abs(tipT-pivot)*Math.sqrt(den)>115||progress>first);
+            constructionInstruments(instrumentLayer,item.a,item.b,extended?'line':item.type,extended?null:item.base,settle,item.anchor,pen);
+          }
+        }
+        if(t<1)requestAnimationFrame(draw);else{
+          for(const item of groups)for(const {e,p,q} of item.parts||[]){e.removeAttribute('visibility');e.setAttribute('x1',p.x);e.setAttribute('y1',p.y);e.setAttribute('x2',q.x);e.setAttribute('y2',q.y)}
+          instrumentLayer.replaceChildren();
+        }
       };
-      draw(begin);requestAnimationFrame(draw)
+      draw(begin);requestAnimationFrame(draw);
     }
     function initExercise(){
       const query=new URLSearchParams(location.search),id=query.get('uloha');
       if(!id)return false;
       const task=exerciseCatalog.tasks.find(t=>t.id===id);if(!task)return false;
       exerciseActive=task;exerciseMode=query.get('rezim')==='sam'?'sam':'reseni';
-      taskSelect.value=task.cat;
-      try{localStorage.setItem('bernio-vpp-test-chapter',task.cat)}catch(_){}
+      if(visibleCategories.some(c=>c.id===task.cat)){taskSelect.value=task.cat;try{localStorage.setItem('bernio-vpp-test-chapter',task.cat)}catch(_){}}
       root.classList.add('exercise-active',exerciseMode==='reseni'?'exercise-solution':'exercise-practice');
       root.querySelector('#exerciseHeader').hidden=false;
       root.querySelector('#exerciseNavigation').hidden=false;
@@ -4859,6 +5090,7 @@ function buildVppCatalog(shapes) {
       root.querySelector('#exerciseSketchBox').hidden=exerciseMode!=='reseni';
       if(exerciseMode==='sam')root.querySelector('[data-drawer=steps]').insertAdjacentHTML('beforeend','<p class=practice-hint>Řešení otevřeš tlačítkem Podívat se na řešení. Tvůj výkres zůstane v této záložce.</p>');
       root.querySelector('#exerciseAnimate').hidden=exerciseMode!=='reseni';
+      if(exerciseMode==='reseni'){root.querySelector('#exerciseNavigation').hidden=true;root.querySelector('#lessonFirst').setAttribute('aria-label','Předchozí úloha');root.querySelector('#lessonLast').setAttribute('aria-label','Další úloha');}
       root.querySelector('#exerciseCompare').hidden=exerciseMode!=='sam'||task.cat!=='projection';
       const end=task.steps.at(-1),sh=shapes[task.shape],front=Math.min(...sh.verts.map(p=>p[1]));
       const local=[...sh.verts,...end.p.map(p=>exerciseCatalog.helpers.local(task.shape,p))];
@@ -4871,7 +5103,6 @@ function buildVppCatalog(shapes) {
         updateTaskCaption();status.textContent='Vyber nástroj a zkus úlohu vyřešit samostatně.';
       }else{
         enterLessonPlayback(task.steps);prepareFixedPointLabels(task);render();createSketch(task);updateTaskCaption();
-        if(!compact.matches)openDrawer('steps');
       }
       return true;
     }
@@ -4885,7 +5116,7 @@ function buildVppCatalog(shapes) {
     if(fixedViewSelect) fixedViewSelect.value='rightTop';
     root.querySelectorAll('.color-swatch').forEach(b=>b.dataset.active=String(b.dataset.color.toLowerCase()===state.currentColor.toLowerCase()));
     render();
-    if(!initExercise())loadLessonFromHash();
+    if(!initExercise()){restartAutomaticRecording();loadLessonFromHash();}else if(exerciseMode==='sam')restartAutomaticRecording();
   })();
   </script>
 </body>
