@@ -5272,10 +5272,23 @@ function buildVppCatalog(shapes) {
         if(idx===t.steps.length-1)stopExercisePlay();
       }
     }
+    // Protect actual independent-practice drafts, not untouched givens or view-only changes.
+    let practiceInitialKey=null,practiceSavedKey=null;
+    function practiceDraftKey(s=makeLessonSnapshot()){
+      return JSON.stringify([s.sh,s.p,s.d,s.s]);
+    }
+    function markPracticeSaved(s){
+      if(exerciseMode==='sam')practiceSavedKey=practiceDraftKey(s);
+    }
     function taskNavigator(delta){
       const list=exerciseCatalog.tasks.filter(t=>t.cat===exerciseActive.cat).sort((a,b)=>a.number-b.number);
       const next=list[list.findIndex(t=>t.id===exerciseActive.id)+delta];
-      if(next)location.href=exerciseUrl(next,exerciseMode)
+      if(!next)return;
+      if(exerciseMode==='sam'){
+        const current=practiceDraftKey();
+        if(current!==practiceInitialKey&&current!==practiceSavedKey&&!confirm('Výkres obsahuje neuložené změny. Opravdu přejít na jinou úlohu bez uložení?'))return;
+      }
+      location.href=exerciseUrl(next,exerciseMode)
     }
     root.querySelector('#taskPrev').addEventListener('click',()=>taskNavigator(-1));
     root.querySelector('#taskNext').addEventListener('click',()=>taskNavigator(1));
@@ -5521,7 +5534,7 @@ function buildVppCatalog(shapes) {
       const maxX=Math.max(...screen.map(p=>Math.abs(p.x-360))),maxY=Math.max(...screen.map(p=>Math.abs(p.y-260)));
       setDrawingZoom(Math.min(compact.matches?1.45:1,720/(2*maxX+60),520/(2*maxY+60)));
       if(exerciseMode==='sam'){
-        applyLessonSnapshot(task.steps[0]);setTool(null);
+        applyLessonSnapshot(task.steps[0]);setTool(null);practiceInitialKey=practiceDraftKey();practiceSavedKey=practiceInitialKey;
         root.querySelector('#exerciseCompare').addEventListener('change',e=>{exerciseFrame=e.target.checked?{...task.steps[0].exercise,edges:null}:task.steps[0].exercise;render()});
         updateTaskCaption();status.textContent='Vyber nástroj a zkus úlohu vyřešit samostatně.';
       }else{
@@ -5579,7 +5592,7 @@ function buildVppCatalog(shapes) {
         const d=pending.drawing;sessionStorage.removeItem(pendingSavedKey);setTool(null);applyLessonSnapshot(d.steps.at(-1));
         lessonState.recording=true;lessonState.steps=normalizeRecordedSteps(deepCloneLesson(d.steps));lessonState.lastSignature=JSON.stringify(makeLessonSnapshot());lessonState.preparedLink='';savedName.value=d.name;
         if(d.viewport){setDrawingZoom(d.viewport.zoom);viewPage(d.viewport.page==='split'&&compact.matches?'canvas':d.viewport.page)}
-        updateRecordUi();status.textContent='Úloha „'+d.name+'“ je otevřená a připravená k úpravám.';
+        markPracticeSaved(makeLessonSnapshot());updateRecordUi();status.textContent='Úloha „'+d.name+'“ je otevřená a připravená k úpravám.';
       }catch(e){status.textContent='Uloženou úlohu se nepodařilo otevřít.'}
       u.searchParams.delete('ulozena');history.replaceState(null,'',u.href);
     }
@@ -5594,11 +5607,11 @@ function buildVppCatalog(shapes) {
       }
     }
     function showSaved(mode){closeDrawer();savedMessage('');showSavedList();root.querySelector('#savedForm').hidden=mode!=='save';root.querySelector('#savedTitle').textContent=mode==='save'?'Uložit do prohlížeče':'Moje úlohy';if(mode==='save'&&!savedName.value)savedName.value=exerciseActive?.title||'';savedDialog.showModal();if(mode==='save')savedName.focus()}
-    root.querySelector('#savedForm').addEventListener('submit',e=>{e.preventDefault();const name=savedName.value.trim();if(!name)return;try{const d=captureSaved(name);if(!validSaved(d))throw Error('Výkres obsahuje neplatný prvek.');const items=browserSaved(),same=items.find(x=>x.drawing.name===name);if(same&&!confirm('Přepsat úlohu „'+name+'“?'))return;const id=same?.id||(String(Date.now())+'-'+Math.random().toString(36).slice(2));writeBrowserSaved([{id,drawing:d},...items.filter(x=>x.id!==id)]);showSavedList();savedDialog.close();status.textContent='Úloha „'+name+'“ byla uložena do prohlížeče.'}catch(err){savedMessage(err.message||'Nepodařilo se uložit úlohu.')}});
+    root.querySelector('#savedForm').addEventListener('submit',e=>{e.preventDefault();const name=savedName.value.trim();if(!name)return;try{const d=captureSaved(name);if(!validSaved(d))throw Error('Výkres obsahuje neplatný prvek.');const items=browserSaved(),same=items.find(x=>x.drawing.name===name);if(same&&!confirm('Přepsat úlohu „'+name+'“?'))return;const id=same?.id||(String(Date.now())+'-'+Math.random().toString(36).slice(2));writeBrowserSaved([{id,drawing:d},...items.filter(x=>x.id!==id)]);markPracticeSaved(d.steps.at(-1));showSavedList();savedDialog.close();status.textContent='Úloha „'+name+'“ byla uložena do prohlížeče.'}catch(err){savedMessage(err.message||'Nepodařilo se uložit úlohu.')}});
     root.querySelector('#savedClose').addEventListener('click',()=>savedDialog.close());
     root.querySelectorAll('[data-saved-list]').forEach(b=>b.addEventListener('click',()=>showSaved('list')));
     root.querySelectorAll('[data-saved-browser]').forEach(b=>b.addEventListener('click',()=>showSaved('save')));
-    root.querySelectorAll('[data-saved-pc]').forEach(b=>b.addEventListener('click',()=>{try{safeDownloadSaved(captureSaved(savedName.value||exerciseActive?.title||'Prostorový výkres'));status.textContent='Úloha byla stažena jako JSON.'}catch(e){savedMessage('JSON se nepodařilo uložit.')}}));
+    root.querySelectorAll('[data-saved-pc]').forEach(b=>b.addEventListener('click',()=>{try{const d=captureSaved(savedName.value||exerciseActive?.title||'Prostorový výkres');safeDownloadSaved(d);markPracticeSaved(d.steps.at(-1));status.textContent='Úloha byla stažena jako JSON.'}catch(e){savedMessage('JSON se nepodařilo uložit.')}}));
     root.querySelectorAll('[data-open-pc]').forEach(b=>b.addEventListener('click',()=>{savedFile.value='';savedFile.click()}));
     savedFile.addEventListener('change',async()=>{const f=savedFile.files?.[0];if(!f)return;try{if(f.size>4*1024*1024)throw Error('Soubor je příliš velký (nejvýše 4 MB).');openSavedDrawing(JSON.parse(await f.text()))}catch(e){savedMessage('Soubor se nepodařilo otevřít: '+(e.message||'neplatný JSON.'))}finally{savedFile.value=''}});
 
