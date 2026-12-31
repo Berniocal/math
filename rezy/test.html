@@ -667,6 +667,7 @@ body{overflow:hidden}
 .action-group.history{background:#e9eef6}.action-group.task{background:#e6f4f2}.action-group.files{background:#eaf0fb}.action-group.share{background:#f1eafb}
 .topbar button,.viewbar button{font:600 12px system-ui;min-height:34px;padding:6px 9px;white-space:nowrap;flex:none;border-color:#dbe5f1}
 .topbar .history button,.menu-btn{font-size:20px;line-height:1;width:36px;padding:0}
+@media (min-width:761px) and (max-width:1450px){.topbar{gap:7px}.topbar .actions{gap:4px;padding:2px}.topbar .action-group{gap:2px;padding:2px}.topbar button:not(.menu-btn):not(#undo):not(#redo){font-size:11px;padding:5px 6px}.topbar .history button,.topbar .menu-btn{width:32px}.topbar .title{gap:6px}.topbar .title strong{font-size:14px}}
 button:disabled{opacity:.42;cursor:not-allowed}
 .viewbar{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:8px;flex-shrink:0}
 .viewtabs{display:flex;gap:4px;min-width:0}
@@ -763,7 +764,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #exerciseCompare{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;padding:3px}
 #exerciseCompare input{accent-color:#426ee8}
 #exerciseDialog{width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #dbe5f1;border-radius:15px;box-shadow:0 18px 70px #17263e44;color:#17263e;overflow:auto;background:white}
-#exerciseDialog::backdrop{background:#17263e88}
+#exerciseDialog::backdrop,#savedDialog::backdrop{background:#17263e88}
+#savedDialog{box-sizing:border-box;width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid #dbe5f1;border-radius:15px;box-shadow:0 18px 70px #17263e44;color:#17263e;overflow:auto;background:white}
+#savedForm{padding:12px 16px;display:grid;gap:6px;border-bottom:1px solid #edf1f7}#savedForm label{font-size:13px;font-weight:600}#savedForm div{display:flex;gap:6px}#savedName{flex:1;min-width:0;padding:8px;border:1px solid #dbe5f1;border-radius:8px}#savedForm button{background:#e5edff;color:#2547ae}#savedError{color:#98512d;font-size:12px;margin:6px 16px}#savedList{padding:8px 14px 14px;display:grid;gap:7px}.saved-row{display:grid;gap:6px;padding:10px;border:1px solid #dfe7f3;border-radius:9px;background:#fbfcff}.saved-row strong{overflow-wrap:anywhere}.saved-row small{color:#657b98}.saved-row-actions{display:flex;flex-wrap:wrap;gap:5px}.saved-row-actions button{min-height:33px;padding:5px 9px;font-size:12px}
 .exercise-dialog-head{position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid #edf1f7;padding:15px 16px 10px}
 .exercise-dialog-title{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .exercise-dialog-title h2{margin:0;font:700 19px system-ui}
@@ -864,8 +867,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="title"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></span><div><strong>Prostorové rýsování</strong><small>Volné rovnoběžné promítání · TEST</small></div></div>
   <div class="actions">
     <div class="action-group history edit-only"><button id="undo" aria-label="Zpět" title="Zpět">↶</button><button id="redo" aria-label="Vpřed" title="Vpřed" disabled>↷</button></div>
-    <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button></div>
-    <div class="action-group files"><button id="saveImageBtn">Uložit obrázek</button><button id="downloadHtmlBtn">Stáhnout HTML</button></div>
+    <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button><button type="button" data-saved-list>Moje úlohy</button></div>
+    <div class="action-group files"><button class="edit-only" type="button" data-saved-browser>Uložit do prohlížeče</button><button class="edit-only" type="button" data-saved-pc>Uložit do PC</button><button class="edit-only" type="button" data-open-pc>Otevřít z PC</button><button id="saveImageBtn">Uložit obrázek</button><button id="downloadHtmlBtn">Stáhnout HTML</button></div>
     <div class="action-group share edit-only"><button id="shareTop" type="button">Sdílet odkaz</button></div>
     <button class="menu-btn" data-panel="menu" aria-label="Nabídka" aria-expanded="false">☰</button>
   </div>
@@ -997,12 +1000,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
             <button type="button" class="color-swatch" data-color="#2563eb" style="--swatch:#2563eb;background:#2563eb" aria-label="Modrá"></button>
             <button type="button" class="color-swatch" data-color="#7c3aed" style="--swatch:#7c3aed;background:#7c3aed" aria-label="Fialová"></button>
           </div><p class="vpp-help">Barva se použije pro novou konstrukci nebo vybranou čáru.</p></section>
-  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-exercises>Řešené úlohy</button><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Ostrá verze</a></div><p class="vpp-help">Testovací verze. K běžnému rýsování můžeš otevřít ostrou verzi.</p></section>
+  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-exercises>Řešené úlohy</button><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button class="edit-only" data-saved-list>Moje úlohy</button><button class="edit-only" data-saved-browser>Uložit do prohlížeče</button><button class="edit-only" data-saved-pc>Uložit do PC</button><button class="edit-only" data-open-pc>Otevřít z PC</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Ostrá verze</a></div><p class="vpp-help">Testovací verze. K běžnému rýsování můžeš otevřít ostrou verzi.</p></section>
 </aside>
 <nav class="mobile-nav" aria-label="Pohled rýsovací aplikace">
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
 </nav>
 <div id="bodyPicker" role="group" aria-label="Vyber těleso" hidden><button type="button" class="body-choice" data-shape-choice="cube" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8 38l11-8V8 M19 30h22" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M8 16h22v22H8z M8 16l11-8h22v22l-11 8 M30 16l11-8"/></svg><span>Krychle</span></button><button type="button" class="body-choice" data-shape-choice="cuboid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 38l10-8V12 M14 30h30" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M4 20h30v18H4z M4 20l10-8h30v18l-10 8 M34 20l10-8"/></svg><span>Kvádr</span></button><button type="button" class="body-choice" data-shape-choice="pyramid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 36l11-9h26 M16 27L24 6" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M5 36L31 36 42 27 24 6 5 36 M24 6l7 30"/></svg><span>Čtyřboký jehlan</span></button><button type="button" class="body-choice" data-shape-choice="irregularPrism" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M22 7v17L6 34 M22 24l21 5" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M6 17L29 21 43 12 22 7 6 17V34l23 4 14-9V12 M29 21v17"/></svg><span>Nepravidelný čtyřboký hranol</span></button></div>
+<input id="savedFile" type="file" accept=".json,application/json" hidden>
+<dialog id="savedDialog" aria-labelledby="savedTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="savedTitle">Moje úlohy</h2><button id="savedClose" type="button" aria-label="Zavřít">×</button></div></header><form id="savedForm"><label for="savedName">Název úlohy</label><div><input id="savedName" placeholder="Název výkresu" maxlength="160" required><button type="submit">Uložit</button></div></form><p id="savedError" role="status"></p><div id="savedList"></div></dialog>
 <dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><div id="exerciseTabs" role="group" aria-label="Kapitoly"></div><select id="exerciseCategory" aria-label="Kapitola" hidden></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>, <a href="https://mdg.vsb.cz/portal/dg/StudOpory/ZakladyGeometrie/Stereometrie/RovinneRezyTeles/RezKrychle/RezKrychle.pdf" target="_blank" rel="noopener">VŠB – Řez krychle</a> a <a href="https://maths.cz/cs/article/view/70-stereometrie-procvicovani-rezu-2-cast" target="_blank" rel="noopener">Maths.cz – složitější řezy</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
@@ -2164,6 +2169,19 @@ button:disabled{opacity:.42;cursor:not-allowed}
       return ref.source==='drawing' ? screenGeometryForDrawing(ref.index) : screenGeometryForEdge(ref.index);
     }
 
+    const obliquePerpendicularHint='K šikmé hraně v tomto pohledu nelze použít nástroj Kolmice. Sestroj rovnoběžku s vhodnou jinou hranou.';
+    function axialScreenGuide(g){
+      if(!g)return false;
+      const x=g.b.x-g.a.x,y=g.b.y-g.a.y,l=Math.hypot(x,y);
+      return l>1e-5&&Math.min(Math.abs(x),Math.abs(y))/l<.008;
+    }
+    function validPerpReference(ref){return axialScreenGuide(projectedGuide(ref))}
+    function validPerpTarget(ref,q){
+      if(!validPerpReference(ref)||!q)return false;
+      const d=perpendicularDirection(ref,q);if(!d)return false;
+      const base=projectedGuide(ref),u=unit2(sub2(base.b,base.a)),v=unit2(sub2(project(add3(q,d)),project(q)));
+      return !!(u&&v&&Math.abs(dot2(u,v))<.008);
+    }
     function perpendicularDirection(reference,q){
       const d=sub(reference.b,reference.a);
       const dd=dot(d,d);
@@ -2174,9 +2192,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(len3(v)<1e-7){
         // Bod leží na referenční přímce: zvolíme stabilní kolmý směr v prostoru.
         const axes=[[1,0,0],[0,1,0],[0,0,1]];
-        axes.sort((a,b)=>Math.abs(dot(a,d))-Math.abs(dot(b,d)));
-        v=cross(d,axes[0]);
-        if(len3(v)<1e-7) v=cross(d,axes[1]);
+        const base=projectedGuide(reference),u=unit2(sub2(base.b,base.a));
+        const choices=axes.map(a=>cross(d,a)).filter(v=>len3(v)>1e-7);
+        const score=v=>{const w=unit2(sub2(project(add3(q,v)),project(q)));return u&&w?Math.abs(dot2(u,w)):Infinity};
+        choices.sort((a,b)=>score(a)-score(b));v=choices[0]||[0,0,0];
       }
       const L=len3(v);
       if(L<1e-9) return null;
@@ -2623,7 +2642,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
         if(reference){
           const qLocal=pointLocal(state.hover);
           const dir=constructionDirection(reference,qLocal,state.tool);
-          if(qLocal&&dir){
+          if(qLocal&&dir&&(state.tool!=='perpendicular'||validPerpTarget(reference,qLocal))){
             const a=project(qLocal);
             const b=project(add3(qLocal,dir));
             const seg=lineToBounds(a,b);
@@ -2982,7 +3001,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(state.tool==='parallel'||state.tool==='perpendicular'){
         const name=state.tool==='parallel'?'Rovnoběžka':'Kolmice';
         if(n===0){
-          status.textContent=name+': klikni na existující úsečku/přímku/hranu jako směr, nebo vyber 1. bod směru.';
+          status.textContent=state.tool==='perpendicular'?'Kolmice: vyber vodorovnou nebo svislou hranu, úsečku či přímku.':name+': klikni na existující úsečku/přímku/hranu jako směr, nebo vyber 1. bod směru.';
         }else if(state.pending[0]?.kind==='directionRef'){
           status.textContent=name+': vyber bod, kterým má nová přímka procházet.';
         }else if(n===1){
@@ -2995,7 +3014,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
     function addLinearConstruction(reference,qPoint,tool){
       const q=pointLocal(qPoint);
-      if(!reference||!q) return false;
+      if(!reference||!q||(tool==='perpendicular'&&!validPerpTarget(reference,q))) return false;
       const dir=constructionDirection(reference,q,tool);
       if(!dir) return false;
       const p2={kind:'free3d',local:add3(q,dir),color:state.currentColor};
@@ -3618,7 +3637,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       clone.querySelector('#lessonLinkWrap').hidden=true;
       clone.querySelector('#pointRenameBox').hidden=true;
       const testRoot=clone.querySelector('#vpp-tool');testRoot.classList.remove('exercise-active','exercise-solution','exercise-practice');testRoot.removeAttribute('data-steps-open');
-      clone.querySelector('#exerciseHeader').hidden=true;clone.querySelector('#exerciseNavigation').hidden=true;clone.querySelector('#exerciseNote').hidden=true;clone.querySelector('#exerciseSketchBox').hidden=true;clone.querySelector('#exerciseDialog').removeAttribute('open');clone.querySelector('#exerciseCategory').replaceChildren();clone.querySelector('#exerciseTabs').replaceChildren();clone.querySelector('#exerciseList').replaceChildren();
+      clone.querySelector('#exerciseHeader').hidden=true;clone.querySelector('#exerciseNavigation').hidden=true;clone.querySelector('#exerciseNote').hidden=true;clone.querySelector('#exerciseSketchBox').hidden=true;clone.querySelector('#exerciseDialog').removeAttribute('open');clone.querySelector('#savedDialog').removeAttribute('open');clone.querySelector('#savedList').replaceChildren();clone.querySelector('#savedName').value='';clone.querySelector('#exerciseCategory').replaceChildren();clone.querySelector('#exerciseTabs').replaceChildren();clone.querySelector('#exerciseList').replaceChildren();
       const html='<!doctype html>\n'+clone.outerHTML;
       const blob=new Blob([html],{type:'text/html;charset=utf-8'});
       const url=URL.createObjectURL(blob);
@@ -3809,6 +3828,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if((state.tool==='parallel'||state.tool==='perpendicular') && state.pending.length===0){
         const ref=nearestDirectionReference(pt);
         if(ref){
+          if(state.tool==='perpendicular'&&!validPerpReference(directionReferenceGeometry3D(ref))){
+            state.hoverDirection=null;state.hover=null;renderOverlay();status.textContent=obliquePerpendicularHint;return;
+          }
           pushHistory();
           state.pending=[ref];
           state.hoverDirection=ref;
@@ -3819,13 +3841,23 @@ button:disabled{opacity:.42;cursor:not-allowed}
         }
       }
 
+      if(state.tool==='perpendicular'&&state.pending.length){
+        const candidate=nearestPoint(pt)||{kind:'free3d',local:screenToLocalPoint(pt)};
+        const q=pointLocal(candidate),first=state.pending[0];
+        const ref=first.kind==='directionRef'?directionReferenceGeometry3D(first):{a:pointLocal(first),b:state.pending.length===1?q:pointLocal(state.pending[1])};
+        const valid=ref&&ref.a&&ref.b&&(first.kind!=='directionRef'&&state.pending.length===1?validPerpReference(ref):validPerpTarget(ref,q));
+        if(!valid){status.textContent=obliquePerpendicularHint;state.hover=null;renderOverlay();return;}
+      }
       if(state.pending.length===0) pushHistory();
       const beforeCount=state.drawings.length;
       addConstruction(chosenPoint(pt));
       if(state.drawings.length>beforeCount&&showInstruments.checked){
         const d=state.drawings.at(-1),r=drawingGeometry3D(state.drawings.length-1);
         if(r){const a=project(r.a),b=project(r.b),bounds=d.type==='segment'?[a,b]:lineToBounds(a,b);
-          if(bounds){const run=++instrumentRun;constructionInstruments(instrumentLayer,bounds[0],bounds[1],d.type,findReplayGuide(r.a,r.b,state.drawings.length-1,d.type,d),1,a,b);setTimeout(()=>{if(run===instrumentRun)instrumentLayer.replaceChildren()},750);}
+          if(bounds){
+            if(d.type==='perpendicular'){animateNewStep({d:{length:beforeCount}},{d:{length:state.drawings.length}});}
+            else {const run=++instrumentRun;constructionInstruments(instrumentLayer,bounds[0],bounds[1],d.type,findReplayGuide(r.a,r.b,state.drawings.length-1,d.type,d),1,a,b);setTimeout(()=>{if(run===instrumentRun)instrumentLayer.replaceChildren()},750);}
+          }
         }
       }
     });
@@ -3866,6 +3898,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(!state.hover&&state.pending.length&&['segment','line','parallel','perpendicular'].includes(state.tool))state.hover={kind:'free3d',local:screenToLocalPoint(pt),color:state.currentColor};
       if((state.tool==='parallel'||state.tool==='perpendicular') && state.pending.length===0){
         state.hoverDirection=nearestDirectionReference(pt);
+        if(state.tool==='perpendicular'&&state.hoverDirection&&!validPerpReference(directionReferenceGeometry3D(state.hoverDirection))){
+          state.hoverDirection=null;state.hover=null;status.textContent=obliquePerpendicularHint;
+        }else if(state.tool==='perpendicular')setStatus();
       }else{
         state.hoverDirection=null;
       }
@@ -4590,7 +4625,7 @@ function buildVppCatalog(shapes) {
     function segment(a,b,opts={}){
       if(near(xyz(a),xyz(b)))throw Error(id+' degenerate '+a+b);
       if(!opts.line&&containingLine(a,b)){omittedSegment=a+b;return false}
-      s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||''});return true
+      s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||'',...(opts.guide?{guide:opts.guide.map(x=>xyz(x).slice())}:{})});return true
     }
     function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||'',...(opts.guide?{guide:opts.guide.map(x=>xyz(x).slice())}:{}),...(opts.displaySpan?{displaySpan:opts.displaySpan.slice()}:{}),...(opts.projection?{projection:opts.projection}:{})})}
     function start(text='Zadané těleso',note=''){push(text,note)}
@@ -4970,12 +5005,12 @@ function buildVppCatalog(shapes) {
   met('ang-line-plane','angles','Tělesová úhlopříčka a podstava','Je dána krychle ABCDEFGH. Určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{b.segment('A','G');b.push('AG');b.segment('A','C',{aux:true});b.push('AC; C ∈ (ABC); GC ⟂ (ABC)','AC je pravoúhlý průmět AG do podstavy; C je již zadaným vrcholem.');markAngle(b,'C','A','G','α = tg⁻¹(1/√2) ≐ 35,3°','V pravoúhlém trojúhelníku ACG je |CG| = a a |AC| = a√2.')});
   met('ang-planes','angles','Odchylka dvou rovin','Je dána krychle ABCDEFGH. Určete odchylku rovin ABC a ABG.',b=>{b.segment('B','G');b.push('BG');b.push('BC ⟂ AB','Přímka BC leží v dolní podstavě a je kolmá k průsečnici AB.');markAngle(b,'C','B','G','45°','BG ⟂ AB a BC ⟂ AB. Úhel CBG je hledaná odchylka.')});
   met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Určete ostrou odchylku přímek AG a BH.',b=>{b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');markAngle(b,'A','S','B','α = cos⁻¹(1/3) ≐ 70,5°','|SA| = |SB| = a√3/2, |AB| = a. Použij kosinovou větu v trojúhelníku ASB.')},'cube','Pokročilá');
-  function distEnd(b,p,h,base1,result,note){b.segment(p,h);b.meta.right={a:b.xyz(base1),v:b.xyz(h),c:b.xyz(p)};b.s.op=base1+' '+h+' '+p;b.s.ob=0;b.push(p+h+'; ↔'+p+h+' ⟂ ↔'+h+base1,note);b.end(result,note,[[p,h]])}
+  function distEnd(b,p,h,base1,result,note){b.segment(p,h,{guide:[base1,h]});b.meta.right={a:b.xyz(base1),v:b.xyz(h),c:b.xyz(p)};b.s.op=base1+' '+h+' '+p;b.s.ob=0;b.push(p+h+'; ↔'+p+h+' ⟂ ↔'+h+base1,note);b.end(result,note,[[p,h]])}
   met('dist-point-line','distances','Vzdálenost bodu od přímky','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost bodu B od přímky AC.',b=>{b.segment('A','C');b.push('AC');const H=foot(b.xyz('B'),b.xyz('A'),b.xyz('C'));b.point('B0',H);b.push('B0; B0 – pata kolmice z B na AC','Pata leží ve středu úhlopříčky AC.');distEnd(b,'B','B0','A','|B(↔AC)| = 2√2 cm ≐ 2,8 cm','V pravoúhlém trojúhelníku ABB0 má přepona AB délku 4 cm a úhel A má 45°.')});
   met('dist-point-plane','distances','Vzdálenost bodu od roviny','Je dána krychle ABCDEFGH s hranou délky 5 cm. Určete vzdálenost vrcholu G od roviny ABC.',b=>{b.push('C ∈ (ABC); CG ⟂ (ABC)','Pata kolmice je C.');b.end('|G(ABC)| = |GC| = 5 cm','Vzdálenost je délka kolmé úsečky GC.',[['G','C']])},'cube','Základní');
-  met('dist-parallel-lines','distances','Vzdálenost rovnoběžných přímek','Je dána krychle ABCDEFGH s hranou délky 6 cm. Určete vzdálenost přímek AB a GH.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('G','H',{line:true,mark:'q'});b.push('q; q = ↔GH');b.segment('A','H');b.meta.right={a:b.xyz('B'),v:b.xyz('A'),c:b.xyz('H')};b.push('AH; AH ⟂ p; AH ⟂ q');b.end('|pq| = |AH| = 6√2 cm ≐ 8,5 cm','AH je stěnová úhlopříčka a společná kolmice.',[['A','H']])});
+  met('dist-parallel-lines','distances','Vzdálenost rovnoběžných přímek','Je dána krychle ABCDEFGH s hranou délky 6 cm. Určete vzdálenost přímek AB a GH.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('G','H',{line:true,mark:'q'});b.push('q; q = ↔GH');b.segment('A','H',{guide:['A','B']});b.meta.right={a:b.xyz('B'),v:b.xyz('A'),c:b.xyz('H')};b.push('AH; AH ⟂ p; AH ⟂ q');b.end('|pq| = |AH| = 6√2 cm ≐ 8,5 cm','AH je stěnová úhlopříčka a společná kolmice.',[['A','H']])});
   met('dist-parallel-planes','distances','Vzdálenost rovnoběžných rovin','Je dána krychle ABCDEFGH s hranou délky 3 cm. Určete vzdálenost rovin ABC a EFG.',b=>{b.push('AE ⟂ (ABC)');b.push('AE ⟂ (EFG)');b.end('|(ABC)(EFG)| = |AE| = 3 cm','Roviny jsou rovnoběžné, AE je jejich společná kolmice.',[['A','E']])},'cube','Základní');
-  met('dist-skew','distances','Vzdálenost mimoběžek','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost mimoběžek AB a CG.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('C','G',{line:true,mark:'q'});b.push('q; q = ↔CG');b.segment('B','C');b.meta.right={a:b.xyz('A'),v:b.xyz('B'),c:b.xyz('C')};b.push('BC; BC ⟂ p; BC ⟂ q');b.end('|pq| = |BC| = 4 cm','BC je nejkratší spojnice obou přímek.',[['B','C']])},'cube','Pokročilá');
+  met('dist-skew','distances','Vzdálenost mimoběžek','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost mimoběžek AB a CG.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('C','G',{line:true,mark:'q'});b.push('q; q = ↔CG');b.segment('B','C',{guide:['A','B']});b.meta.right={a:b.xyz('A'),v:b.xyz('B'),c:b.xyz('C')};b.push('BC; BC ⟂ p; BC ⟂ q');b.end('|pq| = |BC| = 4 cm','BC je nejkratší spojnice obou přímek.',[['B','C']])},'cube','Pokročilá');
   const ranks={'Základní':0,'Střední':1,'Pokročilá':2};
   for(const cat of categories){
     const group=tasks.filter(t=>t.cat===cat.id);
@@ -5321,6 +5356,27 @@ function buildVppCatalog(shapes) {
       squareRuler(layer,corner,f.leg,f.span,'parallel');
       if(pen)pencilAt(layer,pen,f.leg);
     }
+    function perpendicularRulerGeometry(base,anchor,a,b){
+      if(!axialScreenGuide(base))return null;
+      const u=unit2(sub2(b,a)),baseU=unit2(sub2(base.b,base.a));
+      if(!u||!baseU||Math.abs(dot2(u,baseU))>=.008)return null;
+      const foot=add2(base.a,mul2(baseU,dot2(sub2(anchor,base.a),baseU)));
+      // Same school set square as the planar drawing: its red bisector aligns
+      // with the given line, while the hypotenuse is the drawing edge.
+      const axis=mul2(normal2(u),-1),leg={x:(axis.x+axis.y)/Math.SQRT2,y:(axis.y-axis.x)/Math.SQRT2};
+      const span=Math.max(126,Math.min(440,(Math.hypot(anchor.x-foot.x,anchor.y-foot.y)+14)*Math.SQRT2));
+      const half=span/Math.SQRT2;
+      const target=add2(foot,mul2(axis,-half));
+      const den=dot2(sub2(b,a),u),at=dot2(sub2(foot,a),u);
+      const low=Math.max(0,at-half+4),high=Math.min(den,at+half-4);
+      if(high<low)return null;
+      return {leg,axis,span,foot,target,u,penStart:add2(a,mul2(u,low)),penEnd:add2(a,mul2(u,high))};
+    }
+    function drawPerpendicularSquare(layer,f,settle=1,pen=null){
+      const corner=add2(f.target,mul2(f.axis,22*(1-settle)));
+      squareRuler(layer,corner,f.leg,f.span,'perpendicular');
+      if(pen)pencilAt(layer,pen,f.u);
+    }
     function constructionInstruments(layer,a,b,type='segment',base=null,settle=1,anchor=a,pen=null){
       if(!showInstruments.checked)return;
       const u=unit2(sub2(b,a));if(!u)return;
@@ -5330,11 +5386,10 @@ function buildVppCatalog(shapes) {
         const f=parallelRulerGeometry(base,anchor,a,b);
         if(f)drawParallelPair(layer,f,settle,pen);
         return;
-      }else if(type==='perpendicular'&&baseU&&Math.abs(dot2(u,baseU))<.015){
-        const foot=add2(base.a,mul2(baseU,dot2(sub2(anchor,base.a),baseU)));
-        const corner=add2(foot,mul2(baseU,22*(1-settle)));
-        const flip=dot2(normal2(u),baseU)>=0?1:-1;
-        squareRuler(layer,corner,u,Math.max(108,Math.min(200,Math.hypot(anchor.x-foot.x,anchor.y-foot.y)+35)),'perpendicular',flip);
+      }else if(type==='perpendicular'){
+        const f=perpendicularRulerGeometry(base,anchor,a,b);
+        if(f)drawPerpendicularSquare(layer,f,settle,pen&&Math.abs(dot2(sub2(pen,f.foot),f.u))<=f.span/Math.SQRT2?pen:null);
+        return;
       }else{
         // Never show a physically right-angled ruler as though it matched an oblique image.
         straightRuler(layer,add2(a,approach),add2(b,approach));
@@ -5357,9 +5412,18 @@ function buildVppCatalog(shapes) {
         let type=d.type;
         // The educational catalogue writes a perpendicular segment as an ordinary segment
         // plus the explicit symbolic relation in its caption.
-        if(type==='segment'&&cur.caption?.includes('⟂'))type='perpendicular';
-        const base=findReplayGuide(r.a,r.b,i,type,d);
-        groups.push({a:bounds[0],b:bounds[1],anchor:a,base,type,lines,pair:type==='parallel'&&base?parallelRulerGeometry(base,a,bounds[0],bounds[1]):null});
+        if(type==='segment'&&d.guide&&cur.caption?.includes('⟂'))type='perpendicular';
+        let base=findReplayGuide(r.a,r.b,i,type,d),perp=null;
+        if(type==='perpendicular'){
+          perp=perpendicularRulerGeometry(base,a,bounds[0],bounds[1]);
+          if(!perp){
+            // Oblique references never produce a perpendicular set-square animation.
+            // Use an already available spatially parallel direction, or join known endpoints.
+            base=findReplayGuide(r.a,r.b,i,'parallel',null);
+            type=base?'parallel':d.type==='segment'?'segment':'line';
+          }
+        }
+        groups.push({a:bounds[0],b:bounds[1],anchor:a,base,type,lines,perp,pair:type==='parallel'&&base?parallelRulerGeometry(base,a,bounds[0],bounds[1]):null});
       }
       const oldEdges=new Set(prev.exercise?.edges||[]),newEdges=new Set(cur.exercise?.edges||[]);
       if(Array.isArray(prev.exercise?.edges)&&Array.isArray(cur.exercise?.edges)){
@@ -5397,8 +5461,8 @@ function buildVppCatalog(shapes) {
           let low=progress===1?0:left,high=progress===1?1:right;
           const tipT=progress<=first?right:low;
           let pairPen=null,pairSlide=0;
-          if(item.pair&&showInstruments.checked){
-            const f=item.pair;
+          if((item.pair||item.perp)&&showInstruments.checked){
+            const f=item.pair||item.perp;
             pairSlide=Math.max(0,Math.min(1,(t-.13)/.32));
             const toT=p=>dot2(sub2(p,item.a),dir)/den;
             const start=toT(f.penStart),end=toT(f.penEnd);
@@ -5417,8 +5481,8 @@ function buildVppCatalog(shapes) {
             const start=mix2(item.a,item.b,lo),tip=mix2(item.a,item.b,hi);
             e.setAttribute('x1',start.x);e.setAttribute('y1',start.y);e.setAttribute('x2',tip.x);e.setAttribute('y2',tip.y);
           }
-          if(item.pair&&showInstruments.checked){
-            if(t<.84)drawParallelPair(instrumentLayer,item.pair,pairSlide,pairPen);
+          if((item.pair||item.perp)&&showInstruments.checked){
+            if(t<.84){if(item.perp)drawPerpendicularSquare(instrumentLayer,item.perp,pairSlide,pairPen);else drawParallelPair(instrumentLayer,item.pair,pairSlide,pairPen);}
           }else if(t<.97){
             const pen=progress>0?mix2(item.a,item.b,tipT):null;
             // After the set square establishes the direction, continue with the
@@ -5466,6 +5530,78 @@ function buildVppCatalog(shapes) {
       return true;
     }
 
+    // Named browser drawings and portable, editable JSON files. Separate from
+    // the planar Geometry storage; both spatial versions use the same schema.
+    const savedKey='bernio-vpp-saved-drawings-v1',pendingSavedKey='bernio-vpp-open-drawing-v1';
+    const savedDialog=root.querySelector('#savedDialog'),savedList=root.querySelector('#savedList'),savedName=root.querySelector('#savedName'),savedError=root.querySelector('#savedError'),savedFile=root.querySelector('#savedFile');
+    
+    function savedMessage(message){savedError.textContent=message||'';status.textContent=message||status.textContent}
+    function savedVector(v){return Array.isArray(v)&&v.length===3&&v.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<1e5)}
+    function validSavedSnapshot(s){
+      if(!s||!Object.hasOwn(shapes,s.sh)||!Array.isArray(s.d)||!Array.isArray(s.p)||s.d.length>2000||s.p.length>2000)return false;
+      const sh=shapes[s.sh],idx=(n,len)=>Number.isInteger(n)&&n>=0&&n<len,validColor=c=>c==null||typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+      if(!['crx','cry','crz','orx','ory','orz','dx','dy','z'].every(k=>typeof s[k]==='number'&&Number.isFinite(s[k]))||s.z<=0||s.z>20)return false;
+      const point=(p,limit)=>{if(!p||typeof p!=='object'||!validColor(p.color)||(p.name!=null&&(typeof p.name!=='string'||p.name.length>100)))return false;
+        switch(p.kind){
+          case 'vertex':return idx(p.index,sh.verts.length);
+          case 'edgeFraction':return idx(p.edgeIndex,sh.edges.length)&&Number.isFinite(p.t)&&Math.abs(p.t)<1e5;
+          case 'drawingFraction':return idx(p.drawingIndex,limit)&&Number.isFinite(p.t)&&Math.abs(p.t)<1e5;
+          case 'free3d':case 'intersection3d':return savedVector(p.local);
+          case 'intersectionDD':return idx(p.i,limit)&&idx(p.j,limit)&&p.i!==p.j;
+          case 'intersectionDE':return idx(p.drawingIndex,limit)&&idx(p.edgeIndex,sh.edges.length);
+          default:return false;
+        }};
+      if(!s.p.every(p=>point(p,s.d.length))||!s.d.every((d,i)=>d&&LESSON_TYPES.includes(d.type)&&validColor(d.color)&&point(d.a,i)&&point(d.b,i)&&(!d.guide||Array.isArray(d.guide)&&d.guide.length===2&&d.guide.every(savedVector))))return false;
+      if(s.s&&(!validColor(s.s.color)||!Array.isArray(s.s.points)||!s.s.points.every(savedVector)||s.s.points.length>1000))return false;
+      if(s.exercise&&(!Array.isArray(s.exercise.edges)&&s.exercise.edges!=null||Array.isArray(s.exercise.edges)&&!s.exercise.edges.every(i=>idx(i,sh.edges.length))))return false;
+      return true;
+    }
+    function validSaved(d){return d&&d.format==='bernio-vpp-drawing'&&d.version===1&&typeof d.name==='string'&&d.name.length<=160&&Array.isArray(d.steps)&&d.steps.length>0&&d.steps.length<=3000&&d.steps.every(validSavedSnapshot)&&(!d.exerciseId||typeof d.exerciseId==='string'&&exerciseCatalog.tasks.some(t=>t.id===d.exerciseId))&&(!d.viewport||Number.isFinite(d.viewport.zoom)&&['canvas','ortho','split'].includes(d.viewport.page))}
+    function captureSaved(name){
+      recordLessonStep(true);
+      return {format:'bernio-vpp-drawing',version:1,name:String(name||'Prostorový výkres').slice(0,160),updated:new Date().toISOString(),exerciseId:exerciseMode==='sam'?exerciseActive?.id:null,viewport:{zoom:Number(zoomControl.value)||1,page:root.dataset.page||'canvas'},steps:deepCloneLesson(lessonState.steps.length?lessonState.steps:[makeLessonSnapshot()])};
+    }
+    function browserSaved(){const raw=localStorage.getItem(savedKey);if(!raw)return [];const v=JSON.parse(raw);if(!Array.isArray(v))throw Error('Seznam úloh není čitelný.');return v.filter(x=>x&&typeof x.id==='string'&&validSaved(x.drawing))}
+    function writeBrowserSaved(items){localStorage.setItem(savedKey,JSON.stringify(items))}
+    function safeDownloadSaved(d){const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(d.name.replace(/[^\p{L}\p{N} _.-]/gu,'-').trim()||'prostorovy-vykres')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+    function openSavedDrawing(d){
+      if(!validSaved(d))throw Error('Soubor není platný JSON výkres prostorového rýsování.');
+      if(lessonState.recording&&(state.drawings.length||state.freePoints.length)&&!confirm('Otevřít uloženou úlohu místo aktuálního výkresu? Neuložené změny se ztratí.'))return;
+      const token=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+      sessionStorage.setItem(pendingSavedKey,JSON.stringify({token,drawing:d}));
+      const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('ulozena',token);if(d.exerciseId){u.searchParams.set('uloha',d.exerciseId);u.searchParams.set('rezim','sam')}
+      location.href=u.href;
+    }
+    function restoreSavedAtStartup(){
+      const u=new URL(location.href),token=u.searchParams.get('ulozena');if(!token)return;
+      try{
+        const pending=JSON.parse(sessionStorage.getItem(pendingSavedKey)||'null');if(pending?.token!==token||!validSaved(pending.drawing))throw Error('Uloženou úlohu se nepodařilo otevřít.');
+        const d=pending.drawing;sessionStorage.removeItem(pendingSavedKey);setTool(null);applyLessonSnapshot(d.steps.at(-1));
+        lessonState.recording=true;lessonState.steps=normalizeRecordedSteps(deepCloneLesson(d.steps));lessonState.lastSignature=JSON.stringify(makeLessonSnapshot());lessonState.preparedLink='';savedName.value=d.name;
+        if(d.viewport){setDrawingZoom(d.viewport.zoom);viewPage(d.viewport.page==='split'&&compact.matches?'canvas':d.viewport.page)}
+        updateRecordUi();status.textContent='Úloha „'+d.name+'“ je otevřená a připravená k úpravám.';
+      }catch(e){status.textContent='Uloženou úlohu se nepodařilo otevřít.'}
+      u.searchParams.delete('ulozena');history.replaceState(null,'',u.href);
+    }
+    function showSavedList(){
+      savedList.replaceChildren();let items;
+      try{items=browserSaved()}catch(e){savedMessage('Uložené úlohy se nepodařilo načíst.');return}
+      if(!items.length){const p=document.createElement('p');p.className='vpp-help';p.textContent='Zatím nemáš žádné uložené úlohy.';savedList.append(p);return}
+      const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{try{fn()}catch(e){savedMessage(e.message||'Operace se nepodařila.')}});return b};
+      for(const row of items){
+        const d=row.drawing,box=document.createElement('div'),heading=document.createElement('strong'),meta=document.createElement('small'),buttons=document.createElement('div');box.className='saved-row';heading.textContent=d.name;meta.textContent=(new Date(d.updated).toLocaleString('cs-CZ'))+' · '+Math.max(0,d.steps.length-1)+' kroků';
+        buttons.className='saved-row-actions';buttons.append(btn('Otevřít',()=>openSavedDrawing(d)),btn('Přejmenovat',()=>{const name=prompt('Nový název úlohy:',d.name)?.trim();if(!name)return;const all=browserSaved();all.find(x=>x.id===row.id).drawing.name=name.slice(0,160);writeBrowserSaved(all);showSavedList()}),btn('JSON',()=>safeDownloadSaved(d)),btn('Smazat',()=>{if(confirm('Smazat uloženou úlohu „'+d.name+'“?')){writeBrowserSaved(browserSaved().filter(x=>x.id!==row.id));showSavedList()}}));box.append(heading,meta,buttons);savedList.append(box);
+      }
+    }
+    function showSaved(mode){closeDrawer();savedMessage('');showSavedList();root.querySelector('#savedForm').hidden=mode!=='save';root.querySelector('#savedTitle').textContent=mode==='save'?'Uložit do prohlížeče':'Moje úlohy';if(mode==='save'&&!savedName.value)savedName.value=exerciseActive?.title||'';savedDialog.showModal();if(mode==='save')savedName.focus()}
+    root.querySelector('#savedForm').addEventListener('submit',e=>{e.preventDefault();const name=savedName.value.trim();if(!name)return;try{const d=captureSaved(name);if(!validSaved(d))throw Error('Výkres obsahuje neplatný prvek.');const items=browserSaved(),same=items.find(x=>x.drawing.name===name);if(same&&!confirm('Přepsat úlohu „'+name+'“?'))return;const id=same?.id||(String(Date.now())+'-'+Math.random().toString(36).slice(2));writeBrowserSaved([{id,drawing:d},...items.filter(x=>x.id!==id)]);showSavedList();savedDialog.close();status.textContent='Úloha „'+name+'“ byla uložena do prohlížeče.'}catch(err){savedMessage(err.message||'Nepodařilo se uložit úlohu.')}});
+    root.querySelector('#savedClose').addEventListener('click',()=>savedDialog.close());
+    root.querySelectorAll('[data-saved-list]').forEach(b=>b.addEventListener('click',()=>showSaved('list')));
+    root.querySelectorAll('[data-saved-browser]').forEach(b=>b.addEventListener('click',()=>showSaved('save')));
+    root.querySelectorAll('[data-saved-pc]').forEach(b=>b.addEventListener('click',()=>{try{safeDownloadSaved(captureSaved(savedName.value||exerciseActive?.title||'Prostorový výkres'));status.textContent='Úloha byla stažena jako JSON.'}catch(e){savedMessage('JSON se nepodařilo uložit.')}}));
+    root.querySelectorAll('[data-open-pc]').forEach(b=>b.addEventListener('click',()=>{savedFile.value='';savedFile.click()}));
+    savedFile.addEventListener('change',async()=>{const f=savedFile.files?.[0];if(!f)return;try{if(f.size>4*1024*1024)throw Error('Soubor je příliš velký (nejvýše 4 MB).');openSavedDrawing(JSON.parse(await f.text()))}catch(e){savedMessage('Soubor se nepodařilo otevřít: '+(e.message||'neplatný JSON.'))}finally{savedFile.value=''}});
+
     updateRecordUi();
 
     window.addEventListener('resize',positionPointRenameEditor);
@@ -5476,6 +5612,7 @@ function buildVppCatalog(shapes) {
     root.querySelectorAll('.color-swatch').forEach(b=>b.dataset.active=String(b.dataset.color.toLowerCase()===state.currentColor.toLowerCase()));
     render();
     if(!initExercise()){restartAutomaticRecording();loadLessonFromHash();}else if(exerciseMode==='sam')restartAutomaticRecording();
+    restoreSavedAtStartup();
   })();
   </script>
 </body>
