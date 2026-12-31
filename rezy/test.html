@@ -852,7 +852,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 #vpp-tool.lesson-playback[data-steps-open] #drawer{grid-column:2;grid-row:1;position:relative;inset:auto;width:auto;height:calc(100% - 16px);max-height:none;align-self:start;margin:8px 5px 8px 0;box-shadow:none}
 }
 @media(max-width:760px){.context{gap:4px;flex-shrink:1}.context span{overflow:hidden;text-overflow:ellipsis}.mobile-reset{display:block;font-size:10px!important;min-height:27px!important;padding:3px 5px!important}.context #viewCaption{display:none}#vpp-tool.lesson-playback #lessonPlayer:not([hidden]){display:flex;justify-content:center;align-items:center}#vpp-tool.lesson-playback[data-steps-open] #drawer{height:min(640px,calc(100dvh - 84px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}#vpp-tool.lesson-playback #stepList{max-height:40dvh}}
-</style></head>
+</style><style>.mobile-zoom{display:none!important}@media(max-width:760px){.mobile-zoom{display:block!important}}</style>
+</head>
 <body>
   
 <main id="vpp-tool" class="preview-app" data-page="canvas">
@@ -938,7 +939,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
           <option value="leftBottom">Levý podhled</option>
           <option value="rightBottom">Pravý podhled</option>
         </select><button type="button" class="wide" data-reset-view>↺ Výchozí pohled</button>
-      </section><div class="vpp-group"><label class="instrument-toggle"><input type="checkbox" id="showInstruments" checked> Pravítka a tužka</label></div><div class="vpp-group"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.75" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div></section><section data-drawer="rotation" class="drawer-section edit-only"><section class="vpp-group" id="rotationPanel">
+      </section><div class="vpp-group"><label class="instrument-toggle"><input type="checkbox" id="showInstruments" checked> Pravítka a tužka</label></div><div class="vpp-group mobile-zoom"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.75" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div></section><section data-drawer="rotation" class="drawer-section edit-only"><section class="vpp-group" id="rotationPanel">
           <div class="vpp-label">Otáčení tělesa</div>
 
           <div class="control-subtitle" style="margin-top:0">Vlevo / vpravo</div>
@@ -995,7 +996,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
             <button type="button" class="color-swatch" data-color="#2563eb" style="--swatch:#2563eb;background:#2563eb" aria-label="Modrá"></button>
             <button type="button" class="color-swatch" data-color="#7c3aed" style="--swatch:#7c3aed;background:#7c3aed" aria-label="Fialová"></button>
           </div><p class="vpp-help">Barva se použije pro novou konstrukci nebo vybranou čáru.</p></section>
-  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-exercises>Řešené úlohy</button><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Původní aplikace</a></div><p class="vpp-help">Testovací rozložení. Původní verze a odkazy zůstávají beze změny.</p></section>
+  <section data-drawer="menu" class="drawer-section"><div class="panel-links"><button data-exercises>Řešené úlohy</button><button data-panel="plane">Pravoúhlý pohled</button><button data-panel="steps">Postup a sdílení</button><button id="anaglyphBtn" aria-pressed="false">🥽 3D brýle</button><button id="fullscreenBtn">⛶ Celá obrazovka</button><button id="menuSave">Uložit obrázek</button><button id="menuHtml">Stáhnout HTML</button><a class="wide legacy-link" href="./">Ostrá verze</a></div><p class="vpp-help">Testovací verze. K běžnému rýsování můžeš otevřít ostrou verzi.</p></section>
 </aside>
 <nav class="mobile-nav" aria-label="Pohled rýsovací aplikace">
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
@@ -2940,7 +2941,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function chosenPoint(pt){
       const snapped=nearestPoint(pt);
 
-      if(snapped) return snapped;
+      if(snapped){
+        if(snapped.kind==='vertex'||state.freePoints.includes(snapped))return snapped;
+        const p=deepCloneLesson(snapped);p.color=state.currentColor;
+        state.freePoints.push(p);return p;
+      }
 
       const p={
         kind:'free3d',
@@ -3915,16 +3920,142 @@ button:disabled{opacity:.42;cursor:not-allowed}
     function makeLessonSnapshot(){
       return {sh:state.shape,crx:roundLesson(state.cameraRx),cry:roundLesson(state.cameraRy),crz:roundLesson(state.cameraRz),orx:roundLesson(state.objectRx),ory:roundLesson(state.objectRy),orz:roundLesson(state.objectRz),dx:roundLesson(state.depthX),dy:roundLesson(state.depthY),z:roundLesson(state.zoom),fv:state.activeFixedView||null,d:deepCloneLesson(state.drawings),p:deepCloneLesson(state.freePoints),s:deepCloneLesson(state.sectionHighlight),op:state.orthoPlaneSpec||'',ob:state.orthoShowBehind?1:0,os:state.orthoViewFlip?1:0,ag:state.anaglyph?1:0,...(exerciseFrame?{exercise:deepCloneLesson(exerciseFrame)}:{})};
     }
+    // The construction protocol records geometry, not camera moves, tool selections,
+    // undo, or appearance changes. The initial (given) scene remains in the link as
+    // an internal frame, but is never a numbered construction step.
+    function constructionPointKey(p){
+      if(!p)return null;
+      return [p.kind,p.index??null,p.edgeIndex??null,p.drawingIndex??null,p.i??null,p.j??null,p.t==null?null:roundLesson(p.t),p.local?.map(roundLesson)??null];
+    }
+    function constructionKey(s){
+      return JSON.stringify([s.sh,(s.p||[]).map(constructionPointKey),(s.d||[]).map(d=>[d.type,constructionPointKey(d.a),constructionPointKey(d.b)]),s.s?.points||null]);
+    }
+    function drawingName(drawings,i){
+      const d=drawings[i];if(d?.mark)return d.mark;
+      let order=0;for(let j=0;j<=i;j++)if(drawings[j]?.type!=='segment')order++;
+      const conventional=['p','q','r','s','t','u','v','w'];
+      return conventional[order-1]||'p'+order;
+    }
+    function snapshotLocal(s,p,depth=0){
+      if(!p||depth>30)return null;const sh=shapes[s.sh];if(!sh)return null;
+      if(p.kind==='vertex')return sh.verts[p.index]||null;
+      if(Array.isArray(p.local))return p.local;
+      if(p.kind==='edgeFraction'){const e=sh.edges[p.edgeIndex];if(!e)return null;return add3(sh.verts[e[0]],scale3(sub(sh.verts[e[1]],sh.verts[e[0]]),p.t));}
+      if(p.kind==='drawingFraction'){const d=s.d[p.drawingIndex],a=snapshotLocal(s,d?.a,depth+1),b=snapshotLocal(s,d?.b,depth+1);return a&&b?add3(a,scale3(sub(b,a),p.t)):null;}
+      if(p.kind==='intersectionDD'||p.kind==='intersectionDE'){
+        const d=s.d[p.i??p.drawingIndex],a=snapshotLocal(s,d?.a,depth+1),b=snapshotLocal(s,d?.b,depth+1);
+        const e=p.kind==='intersectionDD'?s.d[p.j]:null,ed=p.kind==='intersectionDE'?sh.edges[p.edgeIndex]:null;
+        const c=ed?sh.verts[ed[0]]:snapshotLocal(s,e?.a,depth+1),f=ed?sh.verts[ed[1]]:snapshotLocal(s,e?.b,depth+1);
+        if(!a||!b||!c||!f)return null;const u=sub(b,a),v=sub(f,c),n=cross(u,v),n2=dot(n,n);
+        return n2>1e-12?add3(a,scale3(u,dot(cross(sub(c,a),v),n)/n2)):null;
+      }
+      return null;
+    }
+    function sameLocal(a,b){return a&&b&&dist3(a,b)<.00025}
+    function snapshotPointName(s,p){
+      if(!p)return '';
+      if(p.kind==='vertex')return shapes[s.sh].labels[p.index]||'';
+      const key=JSON.stringify(constructionPointKey(p));
+      let i=s.p.findIndex(q=>JSON.stringify(constructionPointKey(q))===key);
+      if(i<0){const a=snapshotLocal(s,p);i=s.p.findIndex(q=>sameLocal(a,snapshotLocal(s,q)))}
+      if(i>=0)return pointDisplayName(s.p[i],i);
+      const q=snapshotLocal(s,p),j=shapes[s.sh].verts.findIndex(v=>sameLocal(v,q));
+      return j>=0?shapes[s.sh].labels[j]:(p.name||'');
+    }
+    function snapshotDrawName(s,i){
+      const d=s.d[i];if(!d)return '';
+      if(d.type!=='segment')return drawingName(s.d,i);
+      const a=snapshotPointName(s,d.a),b=snapshotPointName(s,d.b);return a&&b?a+b:'';
+    }
+    function ratioText(t){
+      for(let den=1;den<=60;den++){const num=Math.round(t*den);if(Math.abs(t-num/den)<.00008)return Math.abs(num)+' : '+Math.abs(den-num);}
+      return Math.abs(t).toFixed(3).replace('.',',')+' : '+Math.abs(1-t).toFixed(3).replace('.',',');
+    }
+    function pointProtocol(s,p,i){
+      const n=pointDisplayName(p,i),sh=shapes[s.sh];
+      if(p.kind==='edgeFraction'){
+        const e=sh.edges[p.edgeIndex];if(e){const a=sh.labels[e[0]],b=sh.labels[e[1]];return n+'; '+n+' ∈ '+(p.t<0||p.t>1?'↔':'')+a+b+'; |'+a+n+'| : |'+n+b+'| = '+ratioText(p.t);}
+      }
+      if(p.kind==='drawingFraction'){
+        const d=s.d[p.drawingIndex],a=snapshotPointName(s,d?.a),b=snapshotPointName(s,d?.b);
+        if(a&&b)return n+'; '+n+' ∈ '+snapshotDrawName(s,p.drawingIndex)+'; |'+a+n+'| : |'+n+b+'| = '+ratioText(p.t);
+      }
+      const source=p.source;
+      if(p.kind==='intersectionDD'||source?.type==='dd'){
+        const a=snapshotDrawName(s,p.i??source.i),b=snapshotDrawName(s,p.j??source.j);if(a&&b)return n+'; '+n+' = '+a+' ∩ '+b;
+      }
+      if(p.kind==='intersectionDE'||source?.type==='de'){
+        const a=snapshotDrawName(s,p.drawingIndex??source.drawingIndex),e=sh.edges[p.edgeIndex??source.edgeIndex];if(a&&e)return n+'; '+n+' = '+a+' ∩ '+e.map(i=>sh.labels[i]).join('');
+      }
+      // Old links did not keep the intersection source. Recover only genuine 3D
+      // incidences with the already constructed objects, not intersections in the drawing.
+      if(p.kind==='intersection3d'){
+        const q=snapshotLocal(s,p),references=[];
+        const add=(a,b,name,segment)=>{if(!a||!b||!q||!name)return;const d=sub(b,a),dd=dot(d,d);if(dd<1e-8)return;const t=dot(sub(q,a),d)/dd;if(segment&&(t<-.0002||t>1.0002))return;if(dist3(q,add3(a,scale3(d,t)))<.00025)references.push({name,d})};
+        s.d.forEach((d,j)=>add(snapshotLocal(s,d.a),snapshotLocal(s,d.b),snapshotDrawName(s,j),d.type==='segment'));
+        sh.edges.forEach(([a,b])=>add(sh.verts[a],sh.verts[b],sh.labels[a]+sh.labels[b],true));
+        const first=references[0],second=first&&references.find(r=>len3(cross(first.d,r.d))>.0001);
+        if(first&&second)return n+'; '+n+' = '+first.name+' ∩ '+second.name;
+      }
+      return n;
+    }
+    function guideProtocol(s,d,i){
+      if(!d.guide)return '';
+      const [a,b]=d.guide,sh=shapes[s.sh];
+      const same=(u,v)=>sameLocal(a,u)&&sameLocal(b,v)||sameLocal(a,v)&&sameLocal(b,u);
+      for(let j=0;j<i;j++){const k=s.d[j];if(same(snapshotLocal(s,k.a),snapshotLocal(s,k.b)))return k.type==='segment'?'↔'+snapshotDrawName(s,j):snapshotDrawName(s,j);}
+      for(const [u,v] of sh.edges)if(same(sh.verts[u],sh.verts[v]))return '↔'+sh.labels[u]+sh.labels[v];
+      const named=q=>snapshotPointName(s,{kind:'free3d',local:q}),A=named(a),B=named(b);
+      return A&&B?'↔'+A+B:'';
+    }
+    function drawingProtocol(s,d,i){
+      const a=snapshotPointName(s,d.a),b=snapshotPointName(s,d.b),n=drawingName(s.d,i);
+      if(d.type==='segment')return a&&b?a+b:'';
+      if(d.type==='parallel'||d.type==='perpendicular'){
+        const ref=guideProtocol(s,d,i);
+        return n+(a?'; '+a+' ∈ '+n:'')+(ref?'; '+n+(d.type==='parallel'?' ∥ ':' ⟂ ')+ref:'');
+      }
+      return n+(a&&b?'; '+n+' = ↔'+a+b:'');
+    }
+    function normalizeRecordedSteps(steps){
+      if(steps.some(s=>s.caption))return steps;
+      const out=[];
+      for(const s of steps){
+        const old=out.at(-1),key=constructionKey(s);
+        if(old&&constructionKey(old)===key){out[out.length-1]=s;continue}
+        const at=out.findLastIndex(x=>constructionKey(x)===key);
+        if(at>=0){out.splice(at+1);out[at]=s;continue}
+        out.push(s);
+      }
+      return out;
+    }
     function updateRecordUi(){
       recordCount.textContent='Kroky: '+Math.max(0,lessonState.steps.length-1);
       copyLessonBtn.disabled=lessonState.playback;
       refreshStepList();
     }
     function recordLessonStep(force=false){
-      if(!lessonState.recording||lessonState.playback||(!force&&(state.autoRotate||state.animating||state.dragging)))return;
-      const snap=makeLessonSnapshot(), sig=JSON.stringify(snap);
+      if(!lessonState.recording||lessonState.playback||state.pending.length||(!force&&(state.autoRotate||state.animating||state.dragging)))return;
+      const snap=makeLessonSnapshot(),sig=JSON.stringify(snap);
       if(sig===lessonState.lastSignature)return;
-      lessonState.steps.push(snap); lessonState.lastSignature=sig; lessonState.preparedLink='';
+      const old=lessonState.steps.at(-1),key=constructionKey(snap);
+      if(old&&constructionKey(old)===key){
+        // Keep real display preferences and any renamed points, but never turn
+        // them into a new construction step. Rename existing historical labels.
+        for(let i=0;i<snap.p.length;i++)if(pointDisplayName(old.p[i],i)!==pointDisplayName(snap.p[i],i)){
+          const pk=JSON.stringify(constructionPointKey(snap.p[i]));
+          for(const step of lessonState.steps)for(const point of step.p)if(JSON.stringify(constructionPointKey(point))===pk){
+            if(snap.p[i].name)point.name=snap.p[i].name;else delete point.name;
+          }
+        }
+        lessonState.steps[lessonState.steps.length-1]=snap;
+      }else{
+        const at=lessonState.steps.findLastIndex(x=>constructionKey(x)===key);
+        if(at>=0){lessonState.steps.splice(at+1);lessonState.steps[at]=snap;}
+        else if(old&&((snap.d.length<old.d.length||snap.p.length<old.p.length)||(!snap.s&&old.s)))lessonState.steps[lessonState.steps.length-1]=snap;
+        else lessonState.steps.push(snap);
+      }
+      lessonState.lastSignature=sig;lessonState.preparedLink='';
       lessonLinkInput.value='';lessonLinkWrap.hidden=true;
       updateRecordUi();
     }
@@ -3968,9 +4099,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
         case 'intersectionDE': out=[6,p.drawingIndex|0,p.edgeIndex|0]; break;
         default: return [9,p];
       }
-      if(p.name || p.hidden){
+      if(p.name||p.hidden||p.source){
         out.push(p.name||'');
-        if(p.hidden) out.push(1);
+        if(p.hidden||p.source)out.push(p.hidden?1:0);
+        if(p.source)out.push(p.source);
       }
       return out;
     }
@@ -3991,7 +4123,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       }
       if(metaIndex!==null){
         if(typeof a[metaIndex]==='string' && a[metaIndex]) p.name=a[metaIndex];
-        if(a[metaIndex+1]) p.hidden=true;
+        if(a[metaIndex+1]) p.hidden=true;if(a[metaIndex+2])p.source=a[metaIndex+2];
       }
       return p;
     }
@@ -4195,7 +4327,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
     function updateLessonPlayer(){
       const n=lessonState.playbackSteps.length,i=lessonState.playbackIndex;
-      lessonCounter.textContent=(i+1)+' / '+n;root.querySelector('#mobileLessonCounter').textContent=lessonCounter.textContent;
+      const rows=listedSteps(lessonState.playbackSteps);lessonCounter.textContent=rows.filter(r=>r.i<=i).length+' / '+rows.length;root.querySelector('#mobileLessonCounter').textContent=lessonCounter.textContent;
       lessonPrev.disabled=i<=0;lessonNext.disabled=i>=n-1;
       const first=root.querySelector('#lessonFirst'),last=root.querySelector('#lessonLast');
       first.disabled=exerciseActive?root.querySelector('#taskPrev').disabled:i<=0;
@@ -4211,10 +4343,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
       const current=lessonState.playbackSteps[lessonState.playbackIndex];
       applyLessonSnapshot(current);updateLessonPlayer();refreshStepList();updateTaskCaption();
       if(lessonState.playbackIndex===previousIndex+1)animateNewStep(before,current);
-      status.textContent='Postup: krok '+(lessonState.playbackIndex+1)+' z '+lessonState.playbackSteps.length+'.';
+      status.textContent='Postup: '+lessonCounter.textContent+'.';
     }
     function enterLessonPlayback(steps){ lessonState.playback=true;lessonState.playbackSteps=steps;lessonState.playbackIndex=0;lessonState.recording=false;stopAutoRotation();state.mouseRotate=false;state.dragging=false;state.dragMoved=false;state.last=null;svg.dataset.orbit='false';svg.dataset.dragging='false';root.classList.add('lesson-playback');lessonPlayer.hidden=false;root.querySelector('#replayPanel').hidden=false;closeDrawer();showLessonStep(0);if(!compact.matches)openDrawer('steps'); }
-    async function loadLessonFromHash(){ const m=location.hash.match(/^#(p|postup|edit)=(.+)$/);if(!m)return;try{const data=JSON.parse(await decodeLesson(m[2]));let steps;if(Array.isArray(data)&&data[0]===2)steps=expandCompactLesson(data);else if(data?.v===1&&Array.isArray(data.steps))steps=data.steps;else throw new Error('bad');if(!steps.length)throw new Error('empty');if(m[1]==='edit'){applyLessonSnapshot(steps.at(-1));setTool(null);lessonState.recording=true;lessonState.steps=steps.map(deepCloneLesson);lessonState.lastSignature=JSON.stringify(makeLessonSnapshot());updateRecordUi();status.textContent='Upravitelná kopie výkresu. Můžeš pokračovat v rýsování.';}else enterLessonPlayback(steps);}catch(_){status.textContent='Sdílený postup se nepodařilo načíst.';} }
+    async function loadLessonFromHash(){ const m=location.hash.match(/^#(p|postup|edit)=(.+)$/);if(!m)return;try{const data=JSON.parse(await decodeLesson(m[2]));let steps;if(Array.isArray(data)&&data[0]===2)steps=expandCompactLesson(data);else if(data?.v===1&&Array.isArray(data.steps))steps=data.steps;else throw new Error('bad');if(!steps.length)throw new Error('empty');steps=normalizeRecordedSteps(steps);if(m[1]==='edit'){applyLessonSnapshot(steps.at(-1));setTool(null);lessonState.recording=true;lessonState.steps=steps.map(deepCloneLesson);lessonState.lastSignature=JSON.stringify(makeLessonSnapshot());updateRecordUi();status.textContent='Upravitelná kopie výkresu. Můžeš pokračovat v rýsování.';}else enterLessonPlayback(steps);}catch(_){status.textContent='Sdílený postup se nepodařilo načíst.';} }
 
     root.querySelector('#shareTop').addEventListener('click',()=>{if(panel!=='steps'||drawer.hidden)openDrawer('steps');copyLessonLink();});
     copyLessonBtn.addEventListener('click',()=>copyLessonLink(true));
@@ -4359,32 +4491,34 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
     // Only list actual recorded snapshots; no fabricated construction steps.
     function describeStep(s,prev){
+      if(!prev)return '';
       if(s.caption)return s.caption;
-      if(!prev)return 'Výchozí těleso';
-      if(s.sh!==prev.sh)return 'Změna tělesa';
-      if(s.d.length>prev.d.length)return ({segment:'Úsečka',line:'Přímka',parallel:'Rovnoběžka',perpendicular:'Kolmice'})[s.d[s.d.length-1].type]||'Konstrukce';
-      if(s.p.length>prev.p.length)return 'Bod '+pointDisplayName(s.p[s.p.length-1],s.p.length-1);
-      if(JSON.stringify(s.s)!==JSON.stringify(prev.s))return 'Řez';
-      if(s.op!==prev.op||s.ob!==prev.ob||s.os!==prev.os)return 'Pravoúhlý pohled';
-      if(s.d.length<prev.d.length||s.p.length<prev.p.length)return 'Zpět / smazání prvku';
-      if(JSON.stringify(s.d)!==JSON.stringify(prev.d)||JSON.stringify(s.p)!==JSON.stringify(prev.p))return 'Úprava prvku';
-      return 'Změna pohledu';
+      if(s.sh!==prev.sh)return '';
+      if(s.d.length>prev.d.length){
+        const statements=s.d.slice(prev.d.length).map((d,j)=>drawingProtocol(s,d,prev.d.length+j)).filter(Boolean);
+        for(let j=prev.p.length;j<s.p.length;j++){const point=pointProtocol(s,s.p[j],j);if(point.includes(';'))statements.push(point);}
+        return statements.join('; ');
+      }
+      if(s.p.length>prev.p.length)return s.p.slice(prev.p.length).map((p,j)=>pointProtocol(s,p,prev.p.length+j)).join('; ');
+      if(s.s&&!prev.s)return 'Zvýraznění výsledku';
+      return '';
     }
+    function listedSteps(steps){return steps.map((s,i)=>({s,i,caption:describeStep(s,steps[i-1])})).filter(r=>r.caption)}
     function refreshStepList(){
       const steps=lessonState.playback?lessonState.playbackSteps:lessonState.steps;
-      const list=root.querySelector('#stepList');
-      list.replaceChildren(...steps.map((s,i)=>{
+      const list=root.querySelector('#stepList'),rows=listedSteps(steps);
+      list.replaceChildren(...rows.map(({s,i,caption})=>{
         const li=document.createElement('li');
         if(lessonState.playback){
-          const button=document.createElement('button');
-          button.type='button';formatMath(button,describeStep(s,steps[i-1]));
-          button.classList.toggle('future',i>lessonState.playbackIndex);button.addEventListener('click',()=>{stopExercisePlay();showLessonStep(i)});
-          li.append(button);
-        }else li.textContent=describeStep(s,steps[i-1]);
+          const button=document.createElement('button');button.type='button';formatMath(button,caption);
+          button.classList.toggle('future',i>lessonState.playbackIndex);
+          button.addEventListener('click',()=>{stopExercisePlay();showLessonStep(i)});li.append(button);
+        }else formatMath(li,caption);
         if(lessonState.playback&&i===lessonState.playbackIndex)li.className='current';
         return li;
       }));
-      root.querySelector('#quickCount').textContent=lessonState.playback?steps.length:Math.max(0,steps.length-1);
+      root.querySelector('#quickCount').textContent=rows.length;
+      recordCount.textContent='Kroky: '+rows.length;
       root.querySelector('#previewLesson').disabled=lessonState.playback||steps.length<2;
       if(lessonState.playback&&panel==='steps')list.querySelector('.current')?.scrollIntoView({block:'nearest'});
     }
@@ -4587,7 +4721,7 @@ function buildVppCatalog(shapes) {
     if(d.some(x=>!x))throw Error('Invalid given fraction');
     const startText=({cube:'Je dána krychle ABCDEFGH.',cuboid:'Je dán kvádr ABCDEFGH.',pyramid:'Je dán čtyřboký jehlan ABCDV.',irregularPrism:'Je dán nepravidelný čtyřboký hranol ABCDEFGH.'})[shape];
     let statement=startText+' '+d.map((x,i)=>i===0?x[0].toUpperCase()+x.slice(1):x).join('; ')+'. Sestrojte řez tělesa rovinou KLM.';
-    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.poly.length===3?'Základní':c.poly.length>=5&&c.ops.some(o=>o.type==='extend')?'Pokročilá':'Střední');
+    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.poly.length===3?'Základní':(shape==='pyramid'||c.poly.length>=5)&&c.ops.some(o=>o.type==='extend')?'Pokročilá':'Střední');
     const nativePoint=(i,given=false)=>{const p=c.poly[i];b.point(labels[i],p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t},given)};
     c.indices.forEach(i=>nativePoint(i,true));b.start('Zadané body K, L, M','Všechny tři body určují jedinou rovinu řezu.');
     for(const o of c.ops){
@@ -4939,7 +5073,6 @@ function buildVppCatalog(shapes) {
     }
     function renderExerciseMarks(){
       const layer=root.querySelector('#exerciseMarks');layer.replaceChildren();
-      if(!exerciseActive)return;
       const lines=exerciseLines(),used=[...gLab.querySelectorAll('text')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y')}));
       for(const t of gPts.querySelectorAll('text[data-point-index]')){
         const i=+t.dataset.pointIndex,p=state.freePoints[i];if(!p)continue;
@@ -4948,18 +5081,19 @@ function buildVppCatalog(shapes) {
         if(name.includes('_')||/[A-Z][0-9]/.test(name)){const repl=svgText(name,placement.x,placement.y);t.replaceChildren(...[...repl.childNodes]);}
         t.classList.add('exercise-point-label');if(exerciseMode==='reseni')used.push({x:placement.x+Math.max(12,name.length*8)/2,y:placement.y-5})
       }
-      if(!exerciseFrame||exerciseMode!=='reseni')return;
-      // Label only the auxiliary/constructed lines which the symbolic procedure names.
-      for(const d of state.drawings){
-        if(!d.mark||d.hidden)continue;
+      // Named straight lines are visible in manual and shared construction too.
+      for(const [i,d] of state.drawings.entries()){
+        const name=d.mark||(d.type!=='segment'?drawingName(state.drawings,i):'');
+        if(!name||d.hidden)continue;
         const parts=drawingVisibleParts(d);
         if(!parts.length)continue;
         const vb=svg.viewBox.baseVal;
         const all=parts.flatMap(p=>[p.a,p.b]);const p=all.sort((a,b)=>Math.max(Math.abs(a.x-360),Math.abs(a.y-260))-Math.max(Math.abs(b.x-360),Math.abs(b.y-260))).at(-1);
         const nearEdge={x:Math.min(vb.x+vb.width-36,Math.max(vb.x+14,p.x)),y:Math.min(vb.y+vb.height-16,Math.max(vb.y+18,p.y))};
-        const q=labelPosition(nearEdge,lines,used,d.mark,12,vb);
-        layer.append(svgText(d.mark,q.x,q.y,{'font-style':'italic'}));
+        const q=labelPosition(nearEdge,lines,used,name,12,vb);
+        layer.append(svgText(name,q.x,q.y,{'font-style':'italic'}));
       }
+      if(!exerciseFrame||exerciseMode!=='reseni')return;
       if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
       if(exerciseActive.cat==='angles'&&exerciseFrame.angle){
         const {a,v,c}=exerciseFrame.angle;
@@ -5040,7 +5174,7 @@ function buildVppCatalog(shapes) {
       const t=exerciseActive,idx=lessonState.playbackIndex,s=t.steps[idx]||t.steps[0];
       root.querySelector('#exerciseNumber').textContent=t.number+'. '+t.title;
       formatMath(root.querySelector('#exerciseStatement'),t.statement);
-      root.querySelector('#exerciseNote').hidden=exerciseMode!=='reseni';
+      root.querySelector('#exerciseNote').hidden=exerciseMode!=='reseni'||idx===0;
       if(exerciseMode==='reseni'){
         formatMath(root.querySelector('#exerciseStepTitle'),s.caption);
         formatMath(root.querySelector('#exerciseExplanation'),s.explanation||'');
