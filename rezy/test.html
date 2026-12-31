@@ -1001,7 +1001,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
 </nav>
 <div id="bodyPicker" role="group" aria-label="Vyber těleso" hidden><button type="button" class="body-choice" data-shape-choice="cube" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8 38l11-8V8 M19 30h22" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M8 16h22v22H8z M8 16l11-8h22v22l-11 8 M30 16l11-8"/></svg><span>Krychle</span></button><button type="button" class="body-choice" data-shape-choice="cuboid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 38l10-8V12 M14 30h30" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M4 20h30v18H4z M4 20l10-8h30v18l-10 8 M34 20l10-8"/></svg><span>Kvádr</span></button><button type="button" class="body-choice" data-shape-choice="pyramid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 36l11-9h26 M16 27L24 6" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M5 36L31 36 42 27 24 6 5 36 M24 6l7 30"/></svg><span>Čtyřboký jehlan</span></button><button type="button" class="body-choice" data-shape-choice="irregularPrism" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M22 7v17L6 34 M22 24l21 5" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M6 17L29 21 43 12 22 7 6 17V34l23 4 14-9V12 M29 21v17"/></svg><span>Nepravidelný čtyřboký hranol</span></button></div>
-<dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><div id="exerciseTabs" role="group" aria-label="Kapitoly"></div><select id="exerciseCategory" aria-label="Kapitola" hidden></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
+<dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><div id="exerciseTabs" role="group" aria-label="Kapitoly"></div><select id="exerciseCategory" aria-label="Kapitola" hidden></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>, <a href="https://mdg.vsb.cz/portal/dg/StudOpory/ZakladyGeometrie/Stereometrie/RovinneRezyTeles/RezKrychle/RezKrychle.pdf" target="_blank" rel="noopener">VŠB – Řez krychle</a> a <a href="https://maths.cz/cs/article/view/70-stereometrie-procvicovani-rezu-2-cast" target="_blank" rel="noopener">Maths.cz – složitější řezy</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
   <script>
@@ -2468,6 +2468,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
         t0=tForScreenPointOnDrawing(clipped[0],aScreen,bScreen);
         t1=tForScreenPointOnDrawing(clipped[1],aScreen,bScreen);
         if(t0>t1) [t0,t1]=[t1,t0];
+        if(Array.isArray(d.displaySpan)){t0=Math.max(t0,d.displaySpan[0]);t1=Math.min(t1,d.displaySpan[1]);if(t1<=t0)return [];}
       }
       const pointAt=t=>add3(aLocal,scale3(sub(bLocal,aLocal),t));
       const hiddenAt=t=>isLocalPointOccluded(pointAt(t));
@@ -2516,6 +2517,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
             x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,class:cls,'data-drawing-index':i,style:`stroke:${stroke}`
           }));
         }
+        for(const [a,b] of d.resultSegments||[]){
+          for(const part of drawingVisibleParts({a,b,type:'segment'})){
+            gDraw.append(el('line',{x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,class:'construction'+(part.occluded?' occluded':'')+' result','data-drawing-index':i,'data-result-highlight':'true',style:'stroke:#2563eb;stroke-width:2.5'}));
+          }
+        }
       }
 
       state.freePoints.forEach((p,i)=>{
@@ -2545,7 +2551,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       });
 
       // Jen skutečné 3D průsečíky; mimoběžky, které se kříží pouze v obraze, se nevykreslí.
-      for(const p of automaticIntersections()){
+      if(!(lessonState.playback&&exerciseFrame))for(const p of automaticIntersections()){
         const q=resolvePoint(p);
         appendCross(gPts,q,'intersection-point',4.3);
       }
@@ -4430,7 +4436,11 @@ function buildVppCatalog(shapes) {
     const meta={edges:null,angle:null,right:null,result:null,givens:[],highlightEdges:[],visibleVertices:[]};
     function xyz(n){const p=coords.get(n);if(!p)throw Error(id+' missing point '+n);return p}
     function ref(n){const p=refs.get(n);if(!p)throw Error(id+' unknown ref '+n);return clone(p)}
-    function push(text,note=''){steps.push({...clone(s),exercise:clone(meta),caption:text,explanation:note});notes.push(text)}
+    let omittedSegment=null;
+    function push(text,note=''){
+      if(omittedSegment){const skip=text===omittedSegment||text===omittedSegment.split('').reverse().join('');omittedSegment=null;if(skip)return}
+      steps.push({...clone(s),exercise:clone(meta),caption:text,explanation:note});notes.push(text)
+    }
     function point(n,q,reference=null,given=false){
       if(coords.has(n))throw Error(id+' duplicate point '+n);
       coords.set(n,q);const p=reference?{...reference,name:n,color:BLACK}:{kind:'free3d',local:q,name:n,color:BLACK};
@@ -4441,10 +4451,15 @@ function buildVppCatalog(shapes) {
       let r;try{r=edgeRef(shape,a,b,t)}catch(_){r=null}
       point(n,p,r,given)
     }
-    function segment(a,b,opts={}){if(near(xyz(a),xyz(b)))throw Error(id+' degenerate '+a+b);s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||''});}
-    function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||''})}
+    function containingLine(a,b){return s.d.find(d=>d.type!=='segment'&&!d.hidden&&norm(cross(sub(local(d.b),local(d.a)),sub(xyz(a),local(d.a))))<EPS&&norm(cross(sub(local(d.b),local(d.a)),sub(xyz(b),local(d.a))))<EPS)}
+    function segment(a,b,opts={}){
+      if(near(xyz(a),xyz(b)))throw Error(id+' degenerate '+a+b);
+      if(!opts.line&&containingLine(a,b)){omittedSegment=a+b;return false}
+      s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||''});return true
+    }
+    function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||'',...(opts.guide?{guide:opts.guide.map(x=>xyz(x).slice())}:{})})}
     function start(text='Zadané těleso',note=''){push(text,note)}
-    function end(text,note='',highlight=[]){meta.result=text;if(!highlight.length&&!meta.angle&&!meta.right&&!meta.highlightEdges.length){const last=s.p.at(-1);if(last&&!meta.givens.includes(last.name)&&text.startsWith(last.name))meta.resultPoint=last.name;else if(!s.s){for(const d of s.d.filter(d=>!d.aux&&!d.hidden))d.color=BLUE;}}for(const [a,b] of highlight){const d=s.d.find(d=>d.type==='segment'&&!d.aux&&((near(local(d.a),xyz(a))&&near(local(d.b),xyz(b)))||(near(local(d.a),xyz(b))&&near(local(d.b),xyz(a)))));if(d)d.color=BLUE;else segment(a,b,{color:BLUE})}push('Zvýraznění výsledku',note||text)}
+    function end(text,note='',highlight=[]){meta.result=text;if(!highlight.length&&!meta.angle&&!meta.right&&!meta.highlightEdges.length){const last=s.p.at(-1);if(last&&!meta.givens.includes(last.name)&&text.startsWith(last.name))meta.resultPoint=last.name;else if(!s.s){for(const d of s.d.filter(d=>!d.aux&&!d.hidden))d.color=BLUE;}}for(const [a,b] of highlight){const d=s.d.find(d=>d.type==='segment'&&!d.aux&&((near(local(d.a),xyz(a))&&near(local(d.b),xyz(b)))||(near(local(d.a),xyz(b))&&near(local(d.b),xyz(a)))));if(d)d.color=BLUE;else {const line=containingLine(a,b);if(line)(line.resultSegments||(line.resultSegments=[])).push([ref(a),ref(b)]);else segment(a,b,{color:BLUE})}}push('Zvýraznění výsledku',note||text)}
     function local(p){if(p.kind==='vertex')return sh.verts[p.index];if(p.kind==='edgeFraction'){const e=sh.edges[p.edgeIndex];return mix(sh.verts[e[0]],sh.verts[e[1]],p.t)}return p.local}
     function finish(){if(steps.length<2)throw Error('Missing steps '+id);const task={id,cat,title,shape,statement,level,steps};tasks.push(task);return task}
     return {id,sh,s,meta,xyz,ref,point,mid,segment,direction,push,start,end,finish,coords,steps,local}
@@ -4572,7 +4587,7 @@ function buildVppCatalog(shapes) {
     if(d.some(x=>!x))throw Error('Invalid given fraction');
     const startText=({cube:'Je dána krychle ABCDEFGH.',cuboid:'Je dán kvádr ABCDEFGH.',pyramid:'Je dán čtyřboký jehlan ABCDV.',irregularPrism:'Je dán nepravidelný čtyřboký hranol ABCDEFGH.'})[shape];
     let statement=startText+' '+d.map((x,i)=>i===0?x[0].toUpperCase()+x.slice(1):x).join('; ')+'. Sestrojte řez tělesa rovinou KLM.';
-    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.ops.some(o=>o.type==='extend')?'Pokročilá':c.ops.some(o=>o.type==='parallel')?'Střední':'Základní');
+    const b=builder('cut-'+shape+'-'+index,'sections',({cube:'Krychle',cuboid:'Kvádr',pyramid:'Jehlan',irregularPrism:'Hranol'})[shape]+' – '+(c.ops.some(o=>o.type==='extend')?'prodloužení stop':c.poly.length===3?'spojování bodů':'rovnoběžné stopy'),shape,statement,c.poly.length===3?'Základní':c.poly.length>=5&&c.ops.some(o=>o.type==='extend')?'Pokročilá':'Střední');
     const nativePoint=(i,given=false)=>{const p=c.poly[i];b.point(labels[i],p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t},given)};
     c.indices.forEach(i=>nativePoint(i,true));b.start('Zadané body K, L, M','Všechny tři body určují jedinou rovinu řezu.');
     for(const o of c.ops){
@@ -4588,7 +4603,7 @@ function buildVppCatalog(shapes) {
         b.segment(a,n);b.push(a+n);
       }else{
         const a=labels[o.a],n=labels[o.c],u=labels[o.u],v=labels[o.v],key='p'+(b.s.d.length+1);
-        b.direction(a,add(b.xyz(a),sub(b.xyz(v),b.xyz(u))),{mark:key});
+        b.direction(a,add(b.xyz(a),sub(b.xyz(v),b.xyz(u))),{mark:key,guide:[u,v]});
         b.push(key+'; '+a+' ∈ '+key+'; '+key+' ∥ ↔'+u+v,'Průsečnice roviny řezu s protilehlými rovnoběžnými stěnami jsou rovnoběžné.');
         nativePoint(o.c);b.push(n+'; '+n+' = '+key+' ∩ ↔'+edgeName(shape,c.poly[o.c].edge));
         b.segment(a,n);b.push(a+n);
@@ -4619,16 +4634,138 @@ function buildVppCatalog(shapes) {
     const N=lineLine(b.xyz('M'),X,b.xyz('C'),b.xyz('D'));b.point('N',N);b.push('N; N = r ∩ ↔CD');
     b.segment('M','N');b.push('MN');
     const mn=sub(b.xyz('N'),b.xyz('M')),kp=add(b.xyz('K'),mn);
-    b.direction('K',kp,{mark:'s'});b.push('s; K ∈ s; s ∥ ↔MN','Horní a dolní podstava jsou rovnoběžné.');
+    b.direction('K',kp,{mark:'s',guide:['M','N']});b.push('s; K ∈ s; s ∥ ↔MN','Horní a dolní podstava jsou rovnoběžné.');
     const P=lineLine(b.xyz('K'),kp,b.xyz('F'),b.xyz('G'));b.point('P',P);b.push('P; P = s ∩ ↔FG');
     b.segment('K','P');b.push('KP');b.segment('P','L');b.push('PL');b.segment('L','N');b.push('LN');
     const pl=sub(b.xyz('L'),b.xyz('P')),mq=add(b.xyz('M'),pl);
-    b.direction('M',mq,{mark:'t'});b.push('t; M ∈ t; t ∥ ↔PL','Protilehlé boční stěny jsou rovnoběžné.');
+    b.direction('M',mq,{mark:'t',guide:['P','L']});b.push('t; M ∈ t; t ∥ ↔PL','Protilehlé boční stěny jsou rovnoběžné.');
     const Q=lineLine(b.xyz('M'),mq,b.xyz('A'),b.xyz('E'));b.point('Q',Q);b.push('Q; Q = t ∩ ↔AE');
     b.segment('M','Q');b.push('MQ');b.segment('Q','K');b.push('QK');
     const boundary=['K','P','L','N','M','Q'];b.s.s={points:boundary.map(b.xyz),color:BLUE};b.s.op='K L M';b.s.ob=0;
     b.end('Řez KPLNMQ','Hranicí řezu je šestiúhelník KPLNMQ.',boundary.map((n,i)=>[n,boundary[(i+1)%boundary.length]]));b.finish();
   }
+
+  // Harder original exercises inspired by orthogonal projection / auxiliary plane
+  // methods used at VŠB, MFF UK and Maths.cz. The plane and all final edge
+  // intersections are independently computed, but each point is constructed by
+  // visibly intersecting already drawn traces.
+  function projectedCut(id,shape,title,givenSpecs){
+    const sh=shapes[shape],given=['K','L','M'],V=n=>sh.verts[sh.labels.indexOf(n)],z0=V('A')[2],floor=n=>sh.labels[sh.labels.indexOf(n)%4];
+    const specText=([a,b,t],i)=>{
+      const name=given[i],edge=sh.edges.some(([j,k])=>[sh.labels[j],sh.labels[k]].includes(a)&&[sh.labels[j],sh.labels[k]].includes(b));
+      const part=t===.25?'1/4':t===.75?'3/4':t===.5?'1/2':t===1.25?'5/4':'3/2';
+      if(t>1)return 'bod '+name+' leží na polopřímce '+a+b+' za bodem '+b+' a |'+a+name+'| = '+part+' · |'+a+b+'|';
+      if(t===.5)return 'bod '+name+' je středem '+(edge?'hrany ':'úhlopříčky ')+a+b;
+      return 'bod '+name+' leží na '+(edge?'hraně ':'úhlopříčce ')+a+b+' a |'+a+name+'| = '+part+' · |'+a+b+'|';
+    };
+    const texts=givenSpecs.map(specText);
+    const statement=(shape==='cube'?'Je dána krychle':'Je dán kvádr')+' ABCDEFGH. '+texts.map((t,i)=>i===0?t[0].toUpperCase()+t.slice(1):t).join('; ')+'. Sestrojte řez tělesa rovinou KLM.';
+    const b=builder(id,'sections',title,shape,statement,'Pokročilá');
+    const points=givenSpecs.map(([a,c,t])=>mix(V(a),V(c),t)),P=plane(...points),poly=cutVertices(shape,P);
+    if(!poly||poly.length<5)throw Error(id+' missing hard cut');
+    const names=poly.map(p=>{const i=points.findIndex(q=>near(q,p.q));return i>=0?given[i]:null});
+    let next=0;for(let i=0;i<names.length;i++)if(!names[i])names[i]=['N','P','Q','R','T','U'][next++];
+    const defined=new Set(),known=new Set();
+    function onEdgeRef(a,c,t){
+      const ei=sh.edges.findIndex(([i,j])=>sh.labels[i]===a&&sh.labels[j]===c||sh.labels[i]===c&&sh.labels[j]===a);
+      if(ei<0||t<0||t>1)return null;
+      return {kind:'edgeFraction',edgeIndex:ei,t:sh.labels[sh.edges[ei][0]]===a?t:1-t};
+    }
+    givenSpecs.forEach(([a,c,t],i)=>{
+      b.point(given[i],points[i],onEdgeRef(a,c,t),true);defined.add(given[i]);
+      const pi=poly.findIndex(p=>near(p.q,points[i]));if(pi>=0)known.add(pi);
+    });
+    // The lines defining the three given points are part of the given diagram,
+    // not additional artificial steps.
+    givenSpecs.forEach(([a,c,t],i)=>{
+      if(t>1)b.segment(a,given[i],{aux:true});
+      else if(!onEdgeRef(a,c,t))b.segment(a,c,{aux:true});
+    });
+    b.start('Zadané body K, L, M','Využijeme pravoúhlé průměty bodů do dolní podstavy a sestrojíme stopu roviny řezu.');
+    let lineNo=0;
+    function line(a,c,note=''){
+      const u=b.xyz(a),v=b.xyz(c);
+      const old=b.s.d.find(d=>d.type!=='segment'&&d.mark&&norm(cross(sub(b.local(d.b),b.local(d.a)),sub(u,b.local(d.a))))<EPS&&norm(cross(sub(b.local(d.b),b.local(d.a)),sub(v,b.local(d.a))))<EPS);
+      if(old)return old.mark;
+      const name='p'+(++lineNo);b.segment(a,c,{line:true,aux:true,mark:name});b.push(name+'; '+name+' = ↔'+a+c,note);return name;
+    }
+    function parallel(a,u,v,note=''){
+      const name='p'+(++lineNo);b.direction(a,add(b.xyz(a),sub(b.xyz(v),b.xyz(u))),{mark:name,guide:[u,v]});
+      b.push(name+'; '+a+' ∈ '+name+'; '+name+' ∥ ↔'+u+v,note);return name;
+    }
+    function nPoint(i,caption,note=''){
+      if(known.has(i))return;
+      const p=poly[i],name=names[i];b.point(name,p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t});defined.add(name);known.add(i);b.push(caption,note);
+    }
+    const projections=[];
+    givenSpecs.forEach(([a,c,t],i)=>{
+      const g=given[i],A=floor(a),C=floor(c),q=[points[i][0],points[i][1],z0];
+      let name=sh.labels.slice(0,4).find(n=>near(V(n),q));
+      if(!name){
+        name=projections.find(n=>near(b.xyz(n),q));
+        if(!name){
+          name=g+'1';
+          if(!onEdgeRef(A,C,t)&&A!==C){b.segment(A,C,{aux:true});b.push(A+C,'Průmět úhlopříčky do dolní podstavy.')}
+          b.point(name,q,onEdgeRef(A,C,t));
+          b.push(name+'; '+name+' – pravoúhlý průmět bodu '+g+' do (ABC)','Dělicí poměr na průmětu '+A+C+' se zachovává.');
+        }
+      }
+      projections.push(name);
+      if(!near(points[i],q)){
+        b.segment(g,name,{aux:true});
+        b.push(g+name+'; '+g+name+' ⟂ (ABC)');
+      }
+    });
+    const [K1,L1,M1]=projections;
+    const kL=line('K','L','Přímka v rovině řezu.'),kLp=line(K1,L1,'Pravoúhlý průmět přímky KL do podstavy.');
+    const X=lineLine(points[0],points[1],b.xyz(K1),b.xyz(L1));
+    b.point('X1',X);b.push('X1; X1 = '+kL+' ∩ '+kLp);
+    const kM=line('K','M','Druhá přímka v rovině řezu.'),kMp=line(K1,M1,'Pravoúhlý průmět přímky KM do podstavy.');
+    const Y=lineLine(points[0],points[2],b.xyz(K1),b.xyz(M1));
+    b.point('X2',Y);b.push('X2; X2 = '+kM+' ∩ '+kMp);
+    const bottom=line('X1','X2','Průsečnice roviny řezu s dolní podstavou.');
+    const base=poly.map((p,i)=>p.edge<4?i:-1).filter(i=>i>=0);
+    for(const i of base)nPoint(i,names[i]+'; '+names[i]+' = '+bottom+' ∩ ↔'+edgeName(shape,poly[i].edge));
+    const [a,c]=givenSpecs[0],f=sh.faces.findIndex((f,i)=>i>=2&&f.includes(sh.labels.indexOf(a))&&f.includes(sh.labels.indexOf(c)));
+    const face=poly.map((p,i)=>p.faces.includes(f)?i:-1).filter(i=>i>=0),baseEdge=sh.faces[f].filter(i=>i<4).map(i=>sh.labels[i]);
+    const Z=lineLine(X,Y,V(baseEdge[0]),V(baseEdge[1]));
+    let zn=['X1','X2',...base.map(i=>names[i])].find(n=>near(b.xyz(n),Z));
+    if(!zn){zn='X3';b.point(zn,Z);b.push(zn+'; '+zn+' = '+bottom+' ∩ ↔'+baseEdge.join(''),'Společný bod dolní podstavy a stěny obsahující K.')}
+    const trace=line('K',zn,'Stopa roviny řezu ve stěně obsahující K.');
+    for(const i of face)nPoint(i,names[i]+'; '+names[i]+' = '+trace+' ∩ ↔'+edgeName(shape,poly[i].edge));
+    const ops=cutPlan(shape,poly,[...known]);if(!ops)throw Error(id+' no construction plan');
+    for(const o of ops){
+      if(o.type==='join'){
+        const [u,v]=[names[o.i],names[o.j]];b.segment(u,v);b.push(u+v);
+      }else if(o.type==='extend'){
+        const [u,v,a,n]=[names[o.u],names[o.v],names[o.a],names[o.c]];
+        const p=line(u,v,'Prodloužíme stopu řezu.'),q=line(sh.labels[o.x],sh.labels[o.y],'Prodloužíme hranu společnou oběma stěnám.');
+        let Xn=[...b.coords].find(([name,q])=>near(q,o.X))?.[0];
+        if(!Xn){Xn='X'+(b.s.p.length+1);b.point(Xn,o.X);b.push(Xn+'; '+Xn+' = '+p+' ∩ '+q)}
+        const r=line(a,Xn,'Stopa řezu v sousední stěně.');
+        nPoint(o.c,n+'; '+n+' = '+r+' ∩ ↔'+edgeName(shape,poly[o.c].edge));
+      }else{
+        const [a,n,u,v]=[names[o.a],names[o.c],names[o.u],names[o.v]];
+        const r=parallel(a,u,v,'Stopy řezu v rovnoběžných stěnách jsou rovnoběžné.');
+        nPoint(o.c,n+'; '+n+' = '+r+' ∩ ↔'+edgeName(shape,poly[o.c].edge));
+      }
+    }
+    if(known.size!==poly.length)throw Error(id+' missing vertices');
+    b.s.s={points:poly.map(p=>p.q),color:BLUE};b.s.op='K L M';b.s.ob=0;
+    b.end('Řez '+names.join(''),'Hranicí řezu je '+(poly.length===5?'pětiúhelník ':'šestiúhelník ')+names.join('')+'.',names.map((n,i)=>[n,names[(i+1)%names.length]]));b.finish();
+    // Display long auxiliary traces only a little past all their actual named
+    // intersections. The objects remain full mathematical lines in 3D.
+    for(const step of b.steps)for(const d of step.d){
+      if(d.type==='segment'||!d.aux)continue;
+      const a=b.local(d.a),c=b.local(d.b),v=sub(c,a),n=norm(v);if(n<EPS)continue;
+      const ts=[...b.coords.values()].filter(q=>norm(cross(v,sub(q,a)))<EPS*n).map(q=>dot(sub(q,a),v)/(n*n));
+      if(ts.length<2)continue;
+      d.displaySpan=[Math.min(...ts)-.28/n,Math.max(...ts)+.28/n];
+    }
+  }
+  projectedCut('cut-cube-face-interior','cube','Krychle – body uvnitř stěn',[['A','H',.25],['G','H',.5],['D','G',.75]]);
+  projectedCut('cut-cuboid-external','cuboid','Kvádr – bod na prodloužení hrany',[['D','G',.75],['A','E',.25],['D','H',1.5]]);
+  projectedCut('cut-cube-body-interior','cube','Krychle – bod uvnitř tělesa',[['D','E',.75],['A','E',.25],['A','G',.5]]);
 
   // Common points of two planes. Here the intersecting traces are shown explicitly.
   function planeTask(id,title,st,fn,shape='cube',level='Střední'){const b=builder(id,'planes',title,shape,st,level);b.start();fn(b);b.finish()}
@@ -4740,7 +4877,7 @@ function buildVppCatalog(shapes) {
       for(const t of tasks){
         if(t.level!==previousLevel){
           const h=document.createElement('h3');h.className='exercise-group-heading';h.textContent=({Základní:'Základní úlohy',Střední:'Středně obtížné úlohy',Pokročilá:'Pokročilé úlohy'})[t.level];
-          if(chapter==='sections'){const note=document.createElement('small');note.textContent=({Základní:'Spojení bodů ve společné stěně',Střední:'Rovnoběžné stopy řezu',Pokročilá:'Prodloužení stop a pomocná rovina'})[t.level];h.append(note)}
+          if(chapter==='sections'){const note=document.createElement('small');note.textContent=({Základní:'Přímé spojení zadaných bodů',Střední:'Dopočet jednoho či více vrcholů, rovnoběžné stopy',Pokročilá:'Více nových vrcholů, pomocné roviny a body mimo hrany'})[t.level];h.append(note)}
           rows.push(h);previousLevel=t.level;
         }
         const details=document.createElement('details');details.className='exercise-row';
@@ -4769,11 +4906,11 @@ function buildVppCatalog(shapes) {
       const t=d?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0;
       return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
     }
-    function labelPosition(p,lines,used,name,offset=16){
+    function labelPosition(p,lines,used,name,offset=16,bounds={x:0,y:0,width:720,height:520}){
       const length=Math.max(12,String(name).length*8),candidates=[];
-      for(const r of [offset,offset+9,offset+18])for(let i=0;i<16;i++){
+      for(const r of [offset,offset+9,offset+18,offset+30])for(let i=0;i<16;i++){
         const a=i*Math.PI/8,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a);
-        if(x<12||x+length>708||y<12||y>508)continue;
+        if(x<bounds.x+12||x+length>bounds.x+bounds.width-12||y<bounds.y+12||y>bounds.y+bounds.height-12)continue;
         const center={x:x+length/2,y:y-5};
         const clearance=Math.min(35,...lines.map(([a,b])=>distanceToLine(center,a,b)));
         const gap=Math.min(35,...used.map(q=>Math.hypot(center.x-q.x,center.y-q.y)));
@@ -4809,7 +4946,7 @@ function buildVppCatalog(shapes) {
         const q=resolvePoint(p),name=pointDisplayName(p,i),placement=exerciseMode==='reseni'&&fixedPointLabels.get(name)||labelPosition(q,lines,used,name);
         t.setAttribute('x',placement.x);t.setAttribute('y',placement.y);
         if(name.includes('_')||/[A-Z][0-9]/.test(name)){const repl=svgText(name,placement.x,placement.y);t.replaceChildren(...[...repl.childNodes]);}
-        t.classList.add('exercise-point-label')
+        t.classList.add('exercise-point-label');if(exerciseMode==='reseni')used.push({x:placement.x+Math.max(12,name.length*8)/2,y:placement.y-5})
       }
       if(!exerciseFrame||exerciseMode!=='reseni')return;
       // Label only the auxiliary/constructed lines which the symbolic procedure names.
@@ -4820,7 +4957,7 @@ function buildVppCatalog(shapes) {
         const vb=svg.viewBox.baseVal;
         const all=parts.flatMap(p=>[p.a,p.b]);const p=all.sort((a,b)=>Math.max(Math.abs(a.x-360),Math.abs(a.y-260))-Math.max(Math.abs(b.x-360),Math.abs(b.y-260))).at(-1);
         const nearEdge={x:Math.min(vb.x+vb.width-36,Math.max(vb.x+14,p.x)),y:Math.min(vb.y+vb.height-16,Math.max(vb.y+18,p.y))};
-        const q=labelPosition(nearEdge,lines,used,d.mark,12);q.x=Math.max(vb.x+10,Math.min(vb.x+vb.width-30,q.x));q.y=Math.max(vb.y+16,Math.min(vb.y+vb.height-8,q.y));
+        const q=labelPosition(nearEdge,lines,used,d.mark,12,vb);
         layer.append(svgText(d.mark,q.x,q.y,{'font-style':'italic'}));
       }
       if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
@@ -4848,9 +4985,10 @@ function buildVppCatalog(shapes) {
       }
       const L=exerciseCatalog.helpers.local;
       for(const d of final.d.filter(d=>!d.aux&&!d.hidden&&d.type==='segment'))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#111827',hidden:false});
+      for(const d of final.d)for(const [a,b] of d.resultSegments||[])parts.push({a:P(L(task.shape,a)),b:P(L(task.shape,b)),color:'#111827',hidden:false});
       for(let i=0;i<sh.labels.length;i++)rawLabels.push({p:pts[i],name:sh.labels[i],color:'#334155'});
       for(const p of final.p){
-        if((p.name.startsWith('X')||task.id==='cut-cube-aux-plane'&&p.name==='K1')&&!first.p.some(x=>x.name===p.name))continue;
+        if((p.name.startsWith('X')||task.id==='cut-cube-aux-plane'&&p.name==='K1'||['cut-cube-face-interior','cut-cuboid-external','cut-cube-body-interior'].includes(task.id)&&/^[KLM]1$/.test(p.name))&&!first.p.some(x=>x.name===p.name))continue;
         rawLabels.push({p:P(L(task.shape,p)),name:p.name,color:first.exercise.givens.includes(p.name)?'#dc2626':'#111827',point:true})
       }
       const sketchAngle=task.cat==='angles'?final.exercise.angle:null;
@@ -4948,7 +5086,7 @@ function buildVppCatalog(shapes) {
       const g=rulerGroup(layer,corner,u,{'data-set-square':mode});
       if(flip<0){const t=g.getAttribute('transform');g.setAttribute('transform',t+' scale(1 -1)')}
       const d=span,k=n=>n*d;
-      g.append(el('path',{d:'M0 0H'+d+'L0 '+d+'Z M'+k(.25)+' '+k(.12)+'L'+k(.61)+' '+k(.12)+'L'+k(.34)+' '+k(.36)+'Z M'+k(.12)+' '+k(.25)+'L'+k(.12)+' '+k(.61)+'L'+k(.36)+' '+k(.34)+'Z',fill:'#c0e0ed','fill-opacity':.42,'fill-rule':'evenodd',stroke:'#50788d','stroke-width':1.2,'stroke-linejoin':'round'}));
+      g.append(el('path',{d:'M0 0H'+d+'L0 '+d+'Z M'+k(.25)+' '+k(.12)+'Q'+k(.41)+' '+k(.07)+' '+k(.61)+' '+k(.12)+'L'+k(.34)+' '+k(.36)+'Z M'+k(.12)+' '+k(.25)+'Q'+k(.07)+' '+k(.41)+' '+k(.12)+' '+k(.61)+'L'+k(.36)+' '+k(.34)+'Z',fill:'#c0e0ed','fill-opacity':.42,'fill-rule':'evenodd',stroke:'#50788d','stroke-width':1.2,'stroke-linejoin':'round'}));
       g.append(el('path',{d:'M0 0L'+k(.5)+' '+k(.5)+' M'+k(.1)+' 0V'+k(.1)+'H0',stroke:'#85455a','stroke-width':1.2,fill:'none'}));
       let ticks='';for(let i=8;i<d;i+=8)ticks+='M'+i+' 0v'+(i%40===0?10:5);
       g.append(el('path',{d:ticks,stroke:'#477587','stroke-width':.8,fill:'none'}));
@@ -4974,18 +5112,37 @@ function buildVppCatalog(shapes) {
       candidates.sort((r,t)=>distance(r)-distance(t));
       return candidates.find(r=>type!=='parallel'||distance(r)>3)||candidates[0]||null;
     }
+    function parallelRulerGeometry(base,anchor,a,b){
+      let leg=base&&unit2(sub2(base.b,base.a));if(!leg)return null;
+      const vb=svg.viewBox.baseVal,center={x:vb.x+vb.width/2,y:vb.y+vb.height/2};
+      if(dot2(sub2(center,anchor),leg)<0)leg=mul2(leg,-1);
+      const guide=normal2(leg),span=126;
+      // Anchor is inside the drawing edge, not at an endpoint, so it remains
+      // visible as the pencil crosses the given point. The triangle's 90° leg
+      // touches the stationary straightedge for the entire slide.
+      const target=add2(anchor,mul2(leg,-span*.24));
+      const origin=add2(base.a,mul2(leg,dot2(sub2(target,base.a),leg)));
+      const offset=dot2(sub2(target,origin),guide);
+      const extent=[{x:vb.x,y:vb.y},{x:vb.x+vb.width,y:vb.y},{x:vb.x,y:vb.y+vb.height},{x:vb.x+vb.width,y:vb.y+vb.height}].map(p=>dot2(sub2(p,origin),guide));
+      const lo=Math.min(...extent,0,offset)-5,hi=Math.max(...extent,0,offset+span)+5;
+      const penStart=add2(target,mul2(leg,4)),penEnd=add2(target,mul2(leg,span-4));
+      return {leg,guide,span,target,origin,offset,lo,hi,penStart,penEnd};
+    }
+    function drawParallelPair(layer,f,settle=1,pen=null){
+      straightRuler(layer,add2(f.origin,mul2(f.guide,f.lo)),add2(f.origin,mul2(f.guide,f.hi)),{guide:true,pad:5});
+      const corner=mix2(f.origin,f.target,settle);
+      squareRuler(layer,corner,f.leg,f.span,'parallel');
+      if(pen)pencilAt(layer,pen,f.leg);
+    }
     function constructionInstruments(layer,a,b,type='segment',base=null,settle=1,anchor=a,pen=null){
       if(!showInstruments.checked)return;
       const u=unit2(sub2(b,a));if(!u)return;
       const n=normal2(u),approach=mul2(n,22*(1-settle));
       const baseU=base&&unit2(sub2(base.b,base.a));
       if(type==='parallel'&&baseU&&Math.abs(dot2(u,baseU))>.999){
-        // A straight guide crosses the reference; the triangle slides along it.
-        const foot=add2(base.a,mul2(u,dot2(sub2(anchor,base.a),u)));
-        const target=mix2(foot,anchor,settle);
-        const off=dot2(sub2(anchor,foot),n),lo=Math.min(0,off)-12,hi=Math.max(0,off)+160;
-        straightRuler(layer,add2(foot,mul2(n,lo)),add2(foot,mul2(n,hi)),{guide:true,pad:5});
-        squareRuler(layer,target,u,Math.min(150,Math.max(92,Math.hypot(b.x-a.x,b.y-a.y)*.45)),'parallel');
+        const f=parallelRulerGeometry(base,anchor,a,b);
+        if(f)drawParallelPair(layer,f,settle,pen);
+        return;
       }else if(type==='perpendicular'&&baseU&&Math.abs(dot2(u,baseU))<.015){
         const foot=add2(base.a,mul2(baseU,dot2(sub2(anchor,base.a),baseU)));
         const corner=add2(foot,mul2(baseU,22*(1-settle)));
@@ -5006,7 +5163,7 @@ function buildVppCatalog(shapes) {
       for(let i=oldN;i<newN;i++){
         const d=state.drawings[i],r=drawingGeometry3D(i);
         if(!d||!r||d.hidden)continue;
-        const a=project(r.a),b=project(r.b),bounds=d.type==='segment'?[a,b]:lineToBounds(a,b);
+        const a=project(r.a),b=project(r.b),parts=Array.isArray(d.displaySpan)?drawingVisibleParts(d):null,bounds=parts?.length?[parts[0].a,parts.at(-1).b]:d.type==='segment'?[a,b]:lineToBounds(a,b);
         if(!bounds)continue;
         const lines=[...gDraw.querySelectorAll('line')].filter(e=>Number(e.dataset.drawingIndex)===i);
         if(!lines.length)continue;
@@ -5015,7 +5172,7 @@ function buildVppCatalog(shapes) {
         // plus the explicit symbolic relation in its caption.
         if(type==='segment'&&cur.caption?.includes('⟂'))type='perpendicular';
         const base=findReplayGuide(r.a,r.b,i,type,d);
-        groups.push({a:bounds[0],b:bounds[1],anchor:a,base,type,lines});
+        groups.push({a:bounds[0],b:bounds[1],anchor:a,base,type,lines,pair:type==='parallel'&&base?parallelRulerGeometry(base,a,bounds[0],bounds[1]):null});
       }
       const oldEdges=new Set(prev.exercise?.edges||[]),newEdges=new Set(cur.exercise?.edges||[]);
       if(Array.isArray(prev.exercise?.edges)&&Array.isArray(cur.exercise?.edges)){
@@ -5050,8 +5207,21 @@ function buildVppCatalog(shapes) {
           const first=guided&&pivot>0?.56:1;
           const left=progress<=first?pivot:pivot*(1-(progress-first)/(1-first));
           const right=progress<=first?pivot+(1-pivot)*progress/first:1;
-          const low=progress===1?0:left,high=progress===1?1:right;
+          let low=progress===1?0:left,high=progress===1?1:right;
           const tipT=progress<=first?right:low;
+          let pairPen=null,pairSlide=0;
+          if(item.pair&&showInstruments.checked){
+            const f=item.pair;
+            pairSlide=Math.max(0,Math.min(1,(t-.13)/.32));
+            const toT=p=>dot2(sub2(p,item.a),dir)/den;
+            const start=toT(f.penStart),end=toT(f.penEnd);
+            const ink=Math.max(0,Math.min(1,(t-.48)/.34));
+            const traceEnd=start+(end-start)*ink;
+            low=Math.max(0,Math.min(start,traceEnd));high=Math.min(1,Math.max(start,traceEnd));
+            if(t<.48)high=low;
+            if(t>=.82){const extension=Math.min(1,(t-.82)/.18);low*=1-extension;high+=(1-high)*extension}
+            if(t>=.48&&t<.82)pairPen=mix2(f.penStart,f.penEnd,ink);
+          }
           for(const part of item.parts||[]){
             const {e,t0,t1}=part;if(!e.isConnected)continue;
             const lo=Math.max(Math.min(t0,t1),low),hi=Math.min(Math.max(t0,t1),high);
@@ -5060,7 +5230,9 @@ function buildVppCatalog(shapes) {
             const start=mix2(item.a,item.b,lo),tip=mix2(item.a,item.b,hi);
             e.setAttribute('x1',start.x);e.setAttribute('y1',start.y);e.setAttribute('x2',tip.x);e.setAttribute('y2',tip.y);
           }
-          if(t<.97){
+          if(item.pair&&showInstruments.checked){
+            if(t<.84)drawParallelPair(instrumentLayer,item.pair,pairSlide,pairPen);
+          }else if(t<.97){
             const pen=progress>0?mix2(item.a,item.b,tipT):null;
             // After the set square establishes the direction, continue with the
             // long ruler when extending beyond it, rather than a floating pencil.
