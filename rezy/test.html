@@ -5033,7 +5033,7 @@ function buildVppCatalog(shapes) {
       target.innerHTML='<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" aria-label="'+String(value).replace(/[&"<>]/g,'')+'">'+f.m+'</math>';
       if(location.protocol==='file:'||navigator.onLine===false)return;
       loadResultMathJax().then(j=>j.tex2svgPromise(f.tex,{display:false})).then(node=>{
-        if(target.dataset.mathFormula===token&&!target.hidden){node.setAttribute('aria-label',String(value));target.replaceChildren(node)}
+        if(target.dataset.mathFormula===token&&!target.hidden){node.setAttribute('aria-label',String(value));const assist=node.querySelector('mjx-assistive-mml');if(assist){Object.assign(assist.style,{position:'absolute',width:'1px',height:'1px',padding:'0',margin:'-1px',overflow:'hidden',clip:'rect(0,0,0,0)',whiteSpace:'nowrap',border:'0'})}target.replaceChildren(node)}
       }).catch(()=>{});
     }
     function exerciseUrl(task,mode){
