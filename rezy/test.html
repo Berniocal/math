@@ -853,6 +853,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 }
 @media(max-width:760px){.context{gap:4px;flex-shrink:1}.context span{overflow:hidden;text-overflow:ellipsis}.mobile-reset{display:block;font-size:10px!important;min-height:27px!important;padding:3px 5px!important}.context #viewCaption{display:none}#vpp-tool.lesson-playback #lessonPlayer:not([hidden]){display:flex;justify-content:center;align-items:center}#vpp-tool.lesson-playback[data-steps-open] #drawer{height:min(640px,calc(100dvh - 84px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}#vpp-tool.lesson-playback #stepList{max-height:40dvh}}
 </style><style>.mobile-zoom{display:none!important}@media(max-width:760px){.mobile-zoom{display:block!important}}</style>
+<style>#exerciseAnswer:has(math),#exerciseAnswer:has(mjx-container){font-size:clamp(16px,2.4vw,20px);font-weight:500;min-height:40px;display:flex;align-items:center;overflow-x:auto;padding:8px 10px}#exerciseAnswer math{font-size:1em}#exerciseAnswer mjx-container{margin:0!important}</style>
 </head>
 <body>
   
@@ -3602,7 +3603,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
 
     function downloadCurrentHtml(){
-      const clone=document.documentElement.cloneNode(true);
+      const clone=document.documentElement.cloneNode(true);clone.querySelectorAll('[data-vpp-mathjax]').forEach(x=>x.remove());
 
       // Do stažené verze nechceme zachovat dočasné UI stavy.
       const lessonInput=clone.querySelector('#lessonLinkInput');
@@ -4591,7 +4592,7 @@ function buildVppCatalog(shapes) {
       if(!opts.line&&containingLine(a,b)){omittedSegment=a+b;return false}
       s.d.push({a:ref(a),b:ref(b),type:opts.line?'line':'segment',color:opts.color||BLACK,hidden:false,aux:!!opts.aux,mark:opts.mark||''});return true
     }
-    function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||'',...(opts.guide?{guide:opts.guide.map(x=>xyz(x).slice())}:{})})}
+    function direction(a,q,opts={}){if(near(xyz(a),q))throw Error(id+' degenerate direction');s.d.push({a:ref(a),b:{kind:'free3d',local:q},type:'parallel',color:BLACK,hidden:false,aux:true,mark:opts.mark||'',...(opts.guide?{guide:opts.guide.map(x=>xyz(x).slice())}:{}),...(opts.displaySpan?{displaySpan:opts.displaySpan.slice()}:{}),...(opts.projection?{projection:opts.projection}:{})})}
     function start(text='Zadané těleso',note=''){push(text,note)}
     function end(text,note='',highlight=[]){meta.result=text;if(!highlight.length&&!meta.angle&&!meta.right&&!meta.highlightEdges.length){const last=s.p.at(-1);if(last&&!meta.givens.includes(last.name)&&text.startsWith(last.name))meta.resultPoint=last.name;else if(!s.s){for(const d of s.d.filter(d=>!d.aux&&!d.hidden))d.color=BLUE;}}for(const [a,b] of highlight){const d=s.d.find(d=>d.type==='segment'&&!d.aux&&((near(local(d.a),xyz(a))&&near(local(d.b),xyz(b)))||(near(local(d.a),xyz(b))&&near(local(d.b),xyz(a)))));if(d)d.color=BLUE;else {const line=containingLine(a,b);if(line)(line.resultSegments||(line.resultSegments=[])).push([ref(a),ref(b)]);else segment(a,b,{color:BLUE})}}push('Zvýraznění výsledku',note||text)}
     function local(p){if(p.kind==='vertex')return sh.verts[p.index];if(p.kind==='edgeFraction'){const e=sh.edges[p.edgeIndex];return mix(sh.verts[e[0]],sh.verts[e[1]],p.t)}return p.local}
@@ -4759,8 +4760,10 @@ function buildVppCatalog(shapes) {
       'Je dána krychle ABCDEFGH. Bod K je středem hrany EF, bod L leží na hraně CG a |CL| = 1/4 · |CG|, bod M je středem hrany AD. Sestrojte řez krychle rovinou KLM.','Pokročilá');
     b.mid('K','E','F',true);b.mid('L','C','G',true,.25);b.mid('M','A','D',true);
     b.start('Zadané body K, L, M','Žádné dva zadané body neleží v téže stěně. Použijeme pomocnou rovinu kolmou k podstavě.');
-    b.mid('K1','A','B');b.push('K1; K1 – střed úsečky AB','Pravoúhlý průmět bodu K do dolní podstavy.');
-    b.segment('K','K1',{aux:true});b.push('KK1; KK1 ⟂ (ABC)');
+    const Kfoot=mix(b.xyz('A'),b.xyz('B'),.5);
+    b.direction('K',Kfoot,{mark:'k',guide:['A','E'],displaySpan:[-.12,1.12],projection:{point:'K',foot:'K1',plane:'ABC'}});
+    b.push('k; K ∈ k; k ⟂ (ABC)','Použijeme rovnoběžku s hranou AE, která je kolmá k podstavě.');
+    b.mid('K1','A','B');b.meta.right={a:b.xyz('A'),v:b.xyz('K1'),c:b.xyz('K')};b.push('K1; K1 = k ∩ AB','Průsečík kolmice s hranou AB je její průsečík s rovinou ABC.');b.meta.right=null;
     b.segment('K','L',{line:true,aux:true,mark:'p'});b.push('p; p = ↔KL');
     b.segment('K1','C',{line:true,aux:true,mark:'q'});b.push('q; q = ↔K1C','Průsečnice pomocné roviny s podstavou; C je pravoúhlý průmět L.');
     const X=lineLine(b.xyz('K'),b.xyz('L'),b.xyz('K1'),b.xyz('C'));b.point('X1',X);b.push('X1; X1 = p ∩ q','X1 leží v rovině řezu i v rovině podstavy.');
@@ -4832,23 +4835,28 @@ function buildVppCatalog(shapes) {
       const p=poly[i],name=names[i];b.point(name,p.q,{kind:'edgeFraction',edgeIndex:p.edge,t:p.t});defined.add(name);known.add(i);b.push(caption,note);
     }
     const projections=[];
+    const projectedSupports=new Set();
     givenSpecs.forEach(([a,c,t],i)=>{
       const g=given[i],A=floor(a),C=floor(c),q=[points[i][0],points[i][1],z0];
-      let name=sh.labels.slice(0,4).find(n=>near(V(n),q));
-      if(!name){
-        name=projections.find(n=>near(b.xyz(n),q));
-        if(!name){
-          name=g+'1';
-          if(!onEdgeRef(A,C,t)&&A!==C){b.segment(A,C,{aux:true});b.push(A+C,'Průmět úhlopříčky do dolní podstavy.')}
-          b.point(name,q,onEdgeRef(A,C,t));
-          b.push(name+'; '+name+' – pravoúhlý průmět bodu '+g+' do (ABC)','Dělicí poměr na průmětu '+A+C+' se zachovává.');
-        }
+      // If the given point lies on a vertical body edge, the foot is already
+      // its named base vertex. Do not construct it or draw the same edge again.
+      let footName=sh.labels.slice(0,4).find(n=>near(V(n),q));
+      if(!footName)footName=projections.find(n=>near(b.xyz(n),q));
+      if(footName){projections.push(footName);return}
+      footName=g+'1';
+      // First construct the support in the base when it is a diagonal.
+      const support=A+C,supportKey=[A,C].sort().join('');
+      if(!onEdgeRef(A,C,t)&&A!==C&&!projectedSupports.has(supportKey)){
+        b.segment(A,C,{aux:true});b.push(support,'Podstavová úhlopříčka obsahující patu kolmice.');projectedSupports.add(supportKey);
       }
-      projections.push(name);
-      if(!near(points[i],q)){
-        b.segment(g,name,{aux:true});
-        b.push(g+name+'; '+g+name+' ⟂ (ABC)');
-      }
+      const projector='p'+(++lineNo);
+      b.direction(g,q,{mark:projector,guide:['A','E'],displaySpan:[-.12,1.12],projection:{point:g,foot:footName,plane:'ABC'}});
+      b.push(projector+'; '+g+' ∈ '+projector+'; '+projector+' ⟂ (ABC)','Pomocí dvou pravítek sestrojíme rovnoběžku s kolmou hranou AE.');
+      // The named foot is introduced only after the actual projector exists.
+      b.point(footName,q,onEdgeRef(A,C,t));
+      const supportName=t<0||t>1?'↔'+support:support;
+      b.meta.right={a:V(A),v:q,c:points[i]};b.push(footName+'; '+footName+' = '+projector+' ∩ '+supportName,'Pata kolmice v rovině ABC.');b.meta.right=null;
+      projections.push(footName);
     });
     const [K1,L1,M1]=projections;
     const kL=line('K','L','Přímka v rovině řezu.'),kLp=line(K1,L1,'Pravoúhlý průmět přímky KL do podstavy.');
@@ -4959,9 +4967,9 @@ function buildVppCatalog(shapes) {
   function markAngle(b,a,v,c,result,note){const actual=angle(b.xyz(a),b.xyz(v),b.xyz(c));b.meta.angle={a:b.xyz(a),v:b.xyz(v),c:b.xyz(c),value:actual};b.s.op=a+' '+v+' '+c;b.s.ob=0;b.push('∡'+a+v+c,note);b.end(result)}
   met('ang-face','angles','Odchylka hrany a stěnové úhlopříčky','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku přímek AB a AC.',b=>{b.segment('A','C');b.push('AC');markAngle(b,'B','A','C','45°','Úhel leží ve čtverci ABCD; úhlopříčka půlí pravý úhel.')},'cube','Základní');
   met('ang-skew','angles','Odchylka mimoběžek','Je dána krychle ABCDEFGH. Určete odchylku mimoběžek AB a DH.',b=>{b.segment('D','H');b.push('DH');b.push('AE ∥ DH','Přímku DH nahradíme rovnoběžkou AE procházející A.');markAngle(b,'B','A','E','90°','AB ⟂ AE; odchylka mimoběžek je 90°.')},'cube','Základní');
-  met('ang-line-plane','angles','Tělesová úhlopříčka a podstava','Je dána krychle ABCDEFGH. Určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{b.segment('A','G');b.push('AG');b.segment('A','C',{aux:true});b.push('AC; AC – pravoúhlý průmět AG do (ABC)','GC je kolmá na rovinu podstavy.');markAngle(b,'C','A','G','α = arctg(1/√2) ≐ 35,3°','V pravoúhlém trojúhelníku ACG je |CG| = a a |AC| = a√2.')});
+  met('ang-line-plane','angles','Tělesová úhlopříčka a podstava','Je dána krychle ABCDEFGH. Určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{b.segment('A','G');b.push('AG');b.segment('A','C',{aux:true});b.push('AC; C ∈ (ABC); GC ⟂ (ABC)','AC je pravoúhlý průmět AG do podstavy; C je již zadaným vrcholem.');markAngle(b,'C','A','G','α = tg⁻¹(1/√2) ≐ 35,3°','V pravoúhlém trojúhelníku ACG je |CG| = a a |AC| = a√2.')});
   met('ang-planes','angles','Odchylka dvou rovin','Je dána krychle ABCDEFGH. Určete odchylku rovin ABC a ABG.',b=>{b.segment('B','G');b.push('BG');b.push('BC ⟂ AB','Přímka BC leží v dolní podstavě a je kolmá k průsečnici AB.');markAngle(b,'C','B','G','45°','BG ⟂ AB a BC ⟂ AB. Úhel CBG je hledaná odchylka.')});
-  met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Určete ostrou odchylku přímek AG a BH.',b=>{b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');markAngle(b,'A','S','B','α = arccos(1/3) ≐ 70,5°','|SA| = |SB| = a√3/2, |AB| = a. Použij kosinovou větu v trojúhelníku ASB.')},'cube','Pokročilá');
+  met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Určete ostrou odchylku přímek AG a BH.',b=>{b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');markAngle(b,'A','S','B','α = cos⁻¹(1/3) ≐ 70,5°','|SA| = |SB| = a√3/2, |AB| = a. Použij kosinovou větu v trojúhelníku ASB.')},'cube','Pokročilá');
   function distEnd(b,p,h,base1,result,note){b.segment(p,h);b.meta.right={a:b.xyz(base1),v:b.xyz(h),c:b.xyz(p)};b.s.op=base1+' '+h+' '+p;b.s.ob=0;b.push(p+h+'; ↔'+p+h+' ⟂ ↔'+h+base1,note);b.end(result,note,[[p,h]])}
   met('dist-point-line','distances','Vzdálenost bodu od přímky','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost bodu B od přímky AC.',b=>{b.segment('A','C');b.push('AC');const H=foot(b.xyz('B'),b.xyz('A'),b.xyz('C'));b.point('B0',H);b.push('B0; B0 – pata kolmice z B na AC','Pata leží ve středu úhlopříčky AC.');distEnd(b,'B','B0','A','|B(↔AC)| = 2√2 cm ≐ 2,8 cm','V pravoúhlém trojúhelníku ABB0 má přepona AB délku 4 cm a úhel A má 45°.')});
   met('dist-point-plane','distances','Vzdálenost bodu od roviny','Je dána krychle ABCDEFGH s hranou délky 5 cm. Určete vzdálenost vrcholu G od roviny ABC.',b=>{b.push('C ∈ (ABC); CG ⟂ (ABC)','Pata kolmice je C.');b.end('|G(ABC)| = |GC| = 5 cm','Vzdálenost je délka kolmé úsečky GC.',[['G','C']])},'cube','Základní');
@@ -4990,6 +4998,43 @@ function buildVppCatalog(shapes) {
         target.append(document.createTextNode(text.slice(at,match.index)+match[1]));const sub=document.createElement('sub');sub.textContent=match[2]||match[3];target.append(sub);at=match.index+match[0].length;
       }
       target.append(document.createTextNode(text.slice(at)));
+    }
+    // Native MathML keeps the standalone/offline drawing readable immediately.
+    // When connected, typeset the same expression with the existing MathJax
+    // renderer used by the Bernio equation app. Never insert raw TeX into UI.
+    const metricResults={
+      'ang-face':{tex:'\\alpha =45^\\circ',m:'<mi>α</mi><mo>=</mo><mn>45</mn><mo>°</mo>'},
+      'ang-skew':{tex:'\\alpha =90^\\circ',m:'<mi>α</mi><mo>=</mo><mn>90</mn><mo>°</mo>'},
+      'ang-planes':{tex:'\\alpha =45^\\circ',m:'<mi>α</mi><mo>=</mo><mn>45</mn><mo>°</mo>'},
+      'ang-diag':{tex:'\\alpha = \\cos^{-1}\\left(\\frac{1}{3}\\right) \\doteq 70{,}5^\\circ',m:'<mi>α</mi><mo>=</mo><msup><mi mathvariant="normal">cos</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mo>)</mo><mo>≐</mo><mn>70,5</mn><mo>°</mo>'},
+      'ang-line-plane':{tex:'\\alpha = \\operatorname{tg}^{-1}\\left(\\frac{1}{\\sqrt{2}}\\right) \\doteq 35{,}3^\\circ',m:'<mi>α</mi><mo>=</mo><msup><mi mathvariant="normal">tg</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac><mo>)</mo><mo>≐</mo><mn>35,3</mn><mo>°</mo>'},
+      'dist-point-line':{tex:'|B(\\overleftrightarrow{AC})|=2\\sqrt{2}\\,\\mathrm{cm}\\doteq 2{,}8\\,\\mathrm{cm}',m:'<mo>|</mo><mi>B</mi><mo>(</mo><mover><mrow><mi>A</mi><mi>C</mi></mrow><mo>↔</mo></mover><mo>)</mo><mo>|</mo><mo>=</mo><mn>2</mn><msqrt><mn>2</mn></msqrt><mspace width=".2em"/><mi mathvariant="normal">cm</mi><mo>≐</mo><mn>2,8</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
+      'dist-point-plane':{tex:'|G(ABC)|=|GC|=5\\,\\mathrm{cm}',m:'<mo>|</mo><mi>G</mi><mo>(</mo><mi>ABC</mi><mo>)</mo><mo>|</mo><mo>=</mo><mo>|</mo><mi>GC</mi><mo>|</mo><mo>=</mo><mn>5</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
+      'dist-parallel-lines':{tex:'|pq|=|AH|=6\\sqrt{2}\\,\\mathrm{cm}\\doteq 8{,}5\\,\\mathrm{cm}',m:'<mo>|</mo><mi>p</mi><mi>q</mi><mo>|</mo><mo>=</mo><mo>|</mo><mi>AH</mi><mo>|</mo><mo>=</mo><mn>6</mn><msqrt><mn>2</mn></msqrt><mspace width=".2em"/><mi mathvariant="normal">cm</mi><mo>≐</mo><mn>8,5</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
+      'dist-parallel-planes':{tex:'|(ABC)(EFG)|=|AE|=3\\,\\mathrm{cm}',m:'<mo>|</mo><mo>(</mo><mi>ABC</mi><mo>)</mo><mo>(</mo><mi>EFG</mi><mo>)</mo><mo>|</mo><mo>=</mo><mo>|</mo><mi>AE</mi><mo>|</mo><mo>=</mo><mn>3</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
+      'dist-skew':{tex:'|pq|=|BC|=4\\,\\mathrm{cm}',m:'<mo>|</mo><mi>p</mi><mi>q</mi><mo>|</mo><mo>=</mo><mo>|</mo><mi>BC</mi><mo>|</mo><mo>=</mo><mn>4</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'}
+    };
+    let mathJaxLoad=null;
+    function loadResultMathJax(){
+      if(window.MathJax?.tex2svgPromise)return Promise.resolve(window.MathJax);
+      if(!mathJaxLoad)mathJaxLoad=new Promise((resolve,reject)=>{
+        window.MathJax={startup:{typeset:false},svg:{fontCache:'none'}};
+        const script=document.createElement('script');script.async=true;script.dataset.vppMathjax='true';
+        script.src='https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js';
+        script.onload=()=>Promise.resolve(window.MathJax?.startup?.promise).then(()=>window.MathJax?.tex2svgPromise?resolve(window.MathJax):reject(Error('MathJax unavailable')),reject);
+        script.onerror=reject;document.head.append(script);
+      });
+      return mathJaxLoad;
+    }
+    function formatResult(target,value,taskId){
+      const f=metricResults[taskId];delete target.dataset.mathFormula;
+      if(!f){formatMath(target,value);return}
+      const token=taskId+':'+String(value);target.dataset.mathFormula=token;
+      target.innerHTML='<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" aria-label="'+String(value).replace(/[&"<>]/g,'')+'">'+f.m+'</math>';
+      if(location.protocol==='file:'||navigator.onLine===false)return;
+      loadResultMathJax().then(j=>j.tex2svgPromise(f.tex,{display:false})).then(node=>{
+        if(target.dataset.mathFormula===token&&!target.hidden){node.setAttribute('aria-label',String(value));target.replaceChildren(node)}
+      }).catch(()=>{});
     }
     function exerciseUrl(task,mode){
       const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('uloha',task.id);u.searchParams.set('rezim',mode);return u.href;
@@ -5059,17 +5104,24 @@ function buildVppCatalog(shapes) {
       if(index){const sub=el('tspan',{'baseline-shift':'sub','font-size':'10'});sub.textContent=index;t.append(sub)}
       return t
     }
-    function drawAngleMark(group,m,right=false){
-      if(!m)return;
+    function angleMarkGeometry(m,right=false,maxRadius=.29){
+      if(!m)return null;
       const {a,v,c}=m,u=normalize3(sub(a,v)),w=normalize3(sub(c,v));
-      if(!u||!w)return;
+      if(!u||!w)return null;
       const alpha=Math.acos(Math.max(-1,Math.min(1,dot(u,w))));
-      if(alpha<1e-5||alpha>Math.PI-1e-5)return;
-      const radius=Math.min(.29,len3(sub(a,v))*.28,len3(sub(c,v))*.28);
-      let list;
-      if(right)list=[add3(v,scale3(u,radius)),add3(v,scale3(add3(u,w),radius)),add3(v,scale3(w,radius))];
-      else {const orth=normalize3(sub(w,scale3(u,dot(u,w))));if(!orth)return;list=Array.from({length:25},(_,i)=>add3(v,scale3(add3(scale3(u,Math.cos(alpha*i/24)),scale3(orth,Math.sin(alpha*i/24))),radius)))}
-      const q=list.map(p=>project(p));group.append(el('polyline',{points:q.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':'1.5','vector-effect':'non-scaling-stroke'}))
+      if(alpha<1e-5||alpha>Math.PI-1e-5)return null;
+      const orth=normalize3(sub(w,scale3(u,dot(u,w))));if(!orth)return null;
+      const radius=Math.min(maxRadius,len3(sub(a,v))*.28,len3(sub(c,v))*.28);
+      const at=(theta,r)=>add3(v,scale3(add3(scale3(u,Math.cos(theta)),scale3(orth,Math.sin(theta))),r));
+      const curve=Array.from({length:25},(_,i)=>at(alpha*i/24,radius));
+      const dotPoint=right||Math.abs(alpha-Math.PI/2)<1e-5?at(alpha/2,radius*.62):null;
+      return {curve,dotPoint};
+    }
+    function drawAngleMark(group,m,right=false,projector=project,sketch=false){
+      const mark=angleMarkGeometry(m,right,sketch?.35:.29);if(!mark)return;
+      const q=mark.curve.map(projector);
+      group.append(el('polyline',{points:q.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':sketch?1.4:1.5,'data-angle-arc':'true','vector-effect':'non-scaling-stroke'}));
+      if(mark.dotPoint){const d=projector(mark.dotPoint);group.append(el('circle',{cx:d.x,cy:d.y,r:sketch?1.25:1.8,fill:'#2563eb','data-right-angle-dot':'true'}))}
     }
     function renderExerciseMarks(){
       const layer=root.querySelector('#exerciseMarks');layer.replaceChildren();
@@ -5127,18 +5179,15 @@ function buildVppCatalog(shapes) {
       }
       const sketchAngle=task.cat==='angles'?final.exercise.angle:null;
       if(sketchAngle)for(const e of [sketchAngle.a,sketchAngle.c])parts.push({a:P(sketchAngle.v),b:P(e),hidden:false,color:'#2563eb'});
+      if(final.exercise.right)for(const e of [final.exercise.right.a,final.exercise.right.c])parts.push({a:P(final.exercise.right.v),b:P(e),hidden:false,color:'#334155'});
       const all=[...pts,...parts.flatMap(x=>[x.a,x.b]),...rawLabels.map(x=>x.p)];
       const minX=Math.min(...all.map(x=>x.x)),maxX=Math.max(...all.map(x=>x.x)),minY=Math.min(...all.map(x=>x.y)),maxY=Math.max(...all.map(x=>x.y));
       const scale=Math.min(210/(maxX-minX||1),116/(maxY-minY||1)),map=p=>({x:130+(p.x-(minX+maxX)/2)*scale,y:80+(p.y-(minY+maxY)/2)*scale});
       if(final.s?.points){const pp=final.s.points.map(v=>map(P(v)));pic.append(el('polygon',{points:pp.map(p=>p.x+','+p.y).join(' '),fill:'#dbeafe',stroke:'none'}))}
       const mapped=[];
       for(const l of parts){const a=map(l.a),b=map(l.b);mapped.push([a,b]);pic.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:l.color,'stroke-width':'1.2','stroke-dasharray':l.hidden?'4 3':''}))}
-      if(sketchAngle){
-        const {a,v,c}=sketchAngle,u=normalize3(sub(a,v)),w=normalize3(sub(c,v));
-        if(u&&w){const alpha=Math.acos(Math.max(-1,Math.min(1,dot(u,w)))),orth=normalize3(sub(w,scale3(u,dot(u,w))));
-          if(orth){const radius=Math.min(.35,len3(sub(a,v))*.28,len3(sub(c,v))*.28),curve=Array.from({length:25},(_,i)=>map(P(add3(v,scale3(add3(scale3(u,Math.cos(alpha*i/24)),scale3(orth,Math.sin(alpha*i/24))),radius)))));
-            pic.append(el('polyline',{points:curve.map(q=>q.x+','+q.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':1.4}));}}
-      }
+      if(sketchAngle)drawAngleMark(pic,sketchAngle,false,q=>map(P(q)),true);
+      if(final.exercise.right)drawAngleMark(pic,final.exercise.right,true,q=>map(P(q)),true);
       const used=[];
       for(const item of rawLabels){
         const q=map(item.p);
@@ -5176,11 +5225,15 @@ function buildVppCatalog(shapes) {
       formatMath(root.querySelector('#exerciseStatement'),t.statement);
       root.querySelector('#exerciseNote').hidden=exerciseMode!=='reseni'||idx===0;
       if(exerciseMode==='reseni'){
-        formatMath(root.querySelector('#exerciseStepTitle'),s.caption);
-        formatMath(root.querySelector('#exerciseExplanation'),s.explanation||'');
-        const result=root.querySelector('#exerciseAnswer');
-        result.hidden=!s.exercise.result;
-        if(!result.hidden)formatMath(result,s.exercise.result);
+        const title=root.querySelector('#exerciseStepTitle'),explanation=root.querySelector('#exerciseExplanation'),result=root.querySelector('#exerciseAnswer');
+        const isResult=Boolean(s.exercise.result);
+        title.hidden=isResult;explanation.hidden=isResult;result.hidden=!isResult;
+        if(isResult){
+          title.replaceChildren();explanation.replaceChildren();formatResult(result,s.exercise.result,t.id);
+        }else{
+          delete result.dataset.mathFormula;result.replaceChildren();
+          formatMath(title,s.caption);formatMath(explanation,s.explanation||'');
+        }
         if(idx===t.steps.length-1)stopExercisePlay();
       }
     }
