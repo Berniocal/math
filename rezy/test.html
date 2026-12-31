@@ -735,6 +735,14 @@ button:disabled{opacity:.42;cursor:not-allowed}
  .drawer-section .tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .vpp-status{font-size:11px;min-height:32px}
 }
+
+#bodyPicker{position:absolute;z-index:30;width:min(254px,calc(100% - 12px));max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid #dbe5f1;border-radius:12px;padding:5px;display:grid;gap:3px;box-shadow:0 10px 24px #17263e2c}
+#bodyPicker .body-choice{display:flex;align-items:center;text-align:left;gap:9px;min-height:50px;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:8px;font:600 13px/1.3 system-ui;color:#243556;background:#fff}
+#bodyPicker .body-choice svg{width:44px;height:42px;flex:none;color:#405b8a}
+#bodyPicker .body-choice:hover,#bodyPicker .body-choice:focus-visible{background:#f0f4fc;border-color:#bacbed}
+#bodyPicker .body-choice[aria-pressed=true]{background:#e5edff;border-color:#7896ed;color:#2547ae}
+#vpp-tool.exercise-active #bodyPicker,#vpp-tool.lesson-playback #bodyPicker{display:none!important}
+
 .step-list button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:4px 5px;font:inherit;min-height:26px}
 .property-pill:has(#quickCount){font-weight:550}
 @media(max-width:360px){.topbar .action-group.share button{font-size:11px;padding:5px}.topbar .task button{font-size:11px;padding:5px}}
@@ -818,13 +826,13 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <body>
   
 <main id="vpp-tool" class="preview-app" data-page="canvas">
-<nav class="tool-dock" aria-label="Rýsovací nástroje"><button class="dock-btn edit-only" data-tool="none" aria-label="Výběr" title="Výběr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button><button class="dock-btn edit-only" data-tool="point" aria-label="Bod" title="Bod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8 8 8m0-8-8 8"/></svg></button><button class="dock-btn edit-only" data-tool="segment" aria-label="Úsečka" title="Úsečka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button><button class="dock-btn edit-only" data-tool="line" aria-label="Přímka" title="Přímka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l17-17"/></svg></button><button class="dock-btn edit-only" data-tool="parallel" aria-label="Rovnoběžka" title="Rovnoběžka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v16m6-16v16"/></svg></button><button class="dock-btn edit-only" data-tool="perpendicular" aria-label="Kolmice" title="Kolmice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M4 19h16"/></svg></button><button class="dock-btn" data-panel="body" aria-label="Tělesa" title="Tělesa" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></button><button class="dock-btn" data-panel="view" aria-label="Pohled a otáčení" title="Pohled a otáčení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg></button><button class="dock-btn" data-panel="section" aria-label="Řez" title="Řez" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 13l9-5 9 5-9 5z"/></svg></button><button class="dock-btn" data-panel="plane" aria-label="Pravoúhlý pohled" title="Pravoúhlý pohled" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 12-3 4 13-12 3zM4 7l16 10M16 4 8 20"/></svg></button><button class="dock-btn" data-panel="steps" aria-label="Postup konstrukce" title="Postup konstrukce" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="2" fill="white"/><circle cx="12" cy="12" r="2" fill="white"/><circle cx="17" cy="19" r="2" fill="white"/></svg></button></nav>
+<nav class="tool-dock" aria-label="Rýsovací nástroje"><button class="dock-btn edit-only" data-tool="none" aria-label="Výběr" title="Výběr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v16l4-3.8 2.8 5.2 2.3-1.2-2.7-5.2H17z" fill="currentColor" stroke="none"/></svg></button><button class="dock-btn edit-only" data-tool="point" aria-label="Bod" title="Bod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8 8 8m0-8-8 8"/></svg></button><button class="dock-btn edit-only" data-tool="segment" aria-label="Úsečka" title="Úsečka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 18 12-12M3.7 15.7l4.6 4.6m7.4-16.6 4.6 4.6"/></svg></button><button class="dock-btn edit-only" data-tool="line" aria-label="Přímka" title="Přímka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l17-17"/></svg></button><button class="dock-btn edit-only" data-tool="parallel" aria-label="Rovnoběžka" title="Rovnoběžka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v16m6-16v16"/></svg></button><button class="dock-btn edit-only" data-tool="perpendicular" aria-label="Kolmice" title="Kolmice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M4 19h16"/></svg></button><button class="dock-btn" data-panel="body" aria-label="Tělesa" title="Tělesa" aria-expanded="false" aria-controls="bodyPicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></button><button class="dock-btn" data-panel="view" aria-label="Pohled a otáčení" title="Pohled a otáčení" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/></svg></button><button class="dock-btn" data-panel="section" aria-label="Řez" title="Řez" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 13l9-5 9 5-9 5z"/></svg></button><button class="dock-btn" data-panel="plane" aria-label="Pravoúhlý pohled" title="Pravoúhlý pohled" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 12-3 4 13-12 3zM4 7l16 10M16 4 8 20"/></svg></button><button class="dock-btn" data-panel="steps" aria-label="Postup konstrukce" title="Postup konstrukce" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="2" fill="white"/><circle cx="12" cy="12" r="2" fill="white"/><circle cx="17" cy="19" r="2" fill="white"/></svg></button></nav>
 <div class="workspace">
 <header class="topbar">
   <div class="title"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9"/></svg></span><div><strong>Prostorové rýsování</strong><small>Volné rovnoběžné promítání · TEST</small></div></div>
   <div class="actions">
     <div class="action-group history edit-only"><button id="undo" aria-label="Zpět" title="Zpět">↶</button><button id="redo" aria-label="Vpřed" title="Vpřed" disabled>↷</button></div>
-    <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button><button data-panel="body" aria-expanded="false">Tělesa</button></div>
+    <button id="exerciseCatalogButton" data-exercises>Řešené úlohy</button><div class="action-group task edit-only"><button id="clear" title="Smazat vlastní konstrukci, těleso zůstane">Nová úloha</button></div>
     <div class="action-group files"><button id="saveImageBtn">Uložit obrázek</button><button id="downloadHtmlBtn">Stáhnout HTML</button></div>
     <div class="action-group share edit-only"><button data-panel="steps" aria-expanded="false">Sdílet odkaz</button></div>
     <button class="menu-btn" data-panel="menu" aria-label="Nabídka" aria-expanded="false">☰</button>
@@ -886,8 +894,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
             <button type="button" data-tool="line" aria-label="Přímka"><span class="tool-icon">↔</span><span class="tool-name">Přímka</span></button>
             <button type="button" data-tool="parallel" aria-label="Rovnoběžka"><span class="tool-icon">∥</span><span class="tool-name">Rovnoběžka</span></button>
             <button type="button" data-tool="perpendicular" aria-label="Kolmice"><span class="tool-icon">⊥</span><span class="tool-name">Kolmice</span></button>
-          </div><div class="panel-links"><button data-panel="body">Tělesa</button><button data-panel="view">Pohled a otáčení</button><button data-panel="section">Řezy těles</button><button data-panel="colors">Barvy</button></div></section>
-  <section data-drawer="body" class="drawer-section edit-only"><section class="vpp-group">
+          </div><div class="panel-links"><button data-panel="body" aria-expanded="false" aria-controls="bodyPicker">Tělesa</button><button data-panel="view">Pohled a otáčení</button><button data-panel="section">Řezy těles</button><button data-panel="colors">Barvy</button></div></section>
+  <section data-drawer="body" class="drawer-section edit-only" hidden><section class="vpp-group">
         <div class="vpp-label">Těleso</div>
         <select id="shape" aria-label="Volba tělesa">
           <option value="cube">Krychle</option>
@@ -970,6 +978,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <nav class="mobile-nav" aria-label="Pohled rýsovací aplikace">
 <button data-view="canvas" aria-pressed="true"><span>▱</span>Výkres</button><button data-view="ortho" aria-pressed="false"><span>◫</span>Rovina</button><button data-panel="steps" aria-expanded="false"><span>☷</span>Postup</button><button data-panel="tools" aria-expanded="false"><span>∡</span>Nástroje</button><button data-panel="menu" aria-expanded="false"><span>⋯</span>Nabídka</button>
 </nav>
+<div id="bodyPicker" role="group" aria-label="Vyber těleso" hidden><button type="button" class="body-choice" data-shape-choice="cube" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M8 38l11-8V8 M19 30h22" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M8 16h22v22H8z M8 16l11-8h22v22l-11 8 M30 16l11-8"/></svg><span>Krychle</span></button><button type="button" class="body-choice" data-shape-choice="cuboid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 38l10-8V12 M14 30h30" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M4 20h30v18H4z M4 20l10-8h30v18l-10 8 M34 20l10-8"/></svg><span>Kvádr</span></button><button type="button" class="body-choice" data-shape-choice="pyramid" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 36l11-9h26 M16 27L24 6" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M5 36L31 36 42 27 24 6 5 36 M24 6l7 30"/></svg><span>Čtyřboký jehlan</span></button><button type="button" class="body-choice" data-shape-choice="irregularPrism" aria-pressed="false"><svg viewBox="0 0 48 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M22 7v17L6 34 M22 24l21 5" stroke-dasharray="2.5 2.5" opacity=".65"/><path d="M6 17L29 21 43 12 22 7 6 17V34l23 4 14-9V12 M29 21v17"/></svg><span>Nepravidelný čtyřboký hranol</span></button></div>
 <dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><select id="exerciseCategory" aria-label="Kapitola"></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
@@ -3558,6 +3567,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(lessonInput) lessonInput.value='';
 
       clone.querySelector('#drawer').hidden=true;
+      clone.querySelector('#bodyPicker').hidden=true;
+      clone.querySelectorAll('[data-panel=body]').forEach(x=>x.setAttribute('aria-expanded','false'));
       clone.querySelector('#vpp-tool').classList.remove('lesson-playback');
       clone.querySelector('#vpp-tool').dataset.page='canvas';
       clone.querySelector('#lessonPlayer').hidden=true;
@@ -4200,7 +4211,61 @@ button:disabled{opacity:.42;cursor:not-allowed}
     },{passive:false});
     compact.addEventListener('change',()=>{if(!zoomManual)setDrawingZoom(compact.matches?1.45:1);});
 
+    const bodyPicker=root.querySelector('#bodyPicker');
+    let bodyAnchor=null;
+    function closeBodyPicker(restoreFocus=false){
+      if(bodyPicker.hidden)return;
+      bodyPicker.hidden=true;
+      const anchor=bodyAnchor;bodyAnchor=null;
+      root.querySelectorAll('[data-panel=body]').forEach(x=>x.setAttribute('aria-expanded','false'));
+      if(restoreFocus&&anchor?.getClientRects().length)anchor.focus({preventScroll:true});
+    }
+    function positionBodyPicker(){
+      if(bodyPicker.hidden||!bodyAnchor)return;
+      if(!bodyAnchor.getClientRects().length){closeBodyPicker();return;}
+      const a=bodyAnchor.getBoundingClientRect(),r=root.getBoundingClientRect();
+      const w=bodyPicker.offsetWidth,h=bodyPicker.offsetHeight,gap=6;
+      let left=a.right-r.left+gap,top=a.top-r.top;
+      if(left+w>r.width-gap){
+        left=Math.min(r.width-w-gap,Math.max(gap,a.left-r.left));
+        top=a.top-r.top-h-gap;
+        if(top<gap)top=a.bottom-r.top+gap;
+      }
+      bodyPicker.style.left=Math.max(gap,Math.min(left,r.width-w-gap))+'px';
+      bodyPicker.style.top=Math.max(gap,Math.min(top,r.height-h-gap))+'px';
+    }
+    function openBodyPicker(anchor){
+      if(lessonState.playback||exerciseActive)return;
+      if(!bodyPicker.hidden&&bodyAnchor===anchor){closeBodyPicker(true);return;}
+      closeBodyPicker();
+      // Desktop: close any unrelated side panel, but leave the mobile tools drawer
+      // in place behind the anchored choices until a body is selected.
+      if(anchor.closest('.tool-dock'))closeDrawer();
+      bodyAnchor=anchor;
+      bodyPicker.querySelectorAll('[data-shape-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shapeChoice===state.shape)));
+      bodyPicker.hidden=false;anchor.setAttribute('aria-expanded','true');
+      positionBodyPicker();
+    }
+    bodyPicker.addEventListener('click',e=>{
+      const choice=e.target.closest('[data-shape-choice]');
+      if(!choice||lessonState.playback||exerciseActive)return;
+      const value=choice.dataset.shapeChoice;
+      if(!shapes[value])return;
+      closeBodyPicker(true);
+      if(shapeSel.value!==value){
+        shapeSel.value=value;
+        shapeSel.dispatchEvent(new Event('change',{bubbles:true}));
+      }else viewPage('canvas');
+    });
+    root.addEventListener('pointerdown',e=>{
+      if(!bodyPicker.hidden&&!bodyPicker.contains(e.target)&&!e.target.closest('[data-panel=body]'))closeBodyPicker();
+    },true);
+    root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bodyPicker.hidden){e.preventDefault();closeBodyPicker(true);}});
+    window.addEventListener('resize',positionBodyPicker);
+    root.querySelector('.tool-dock').addEventListener('scroll',positionBodyPicker,{passive:true});
+    drawer.addEventListener('scroll',positionBodyPicker,{passive:true});
     function openDrawer(key){
+      closeBodyPicker();
       if(panel===key&&!drawer.hidden){closeDrawer();return;}
       if(exerciseActive&&exerciseMode==='reseni'&&key==='steps')root.setAttribute('data-steps-open','');else root.removeAttribute('data-steps-open');
       if(lessonState.playback&&!['menu','steps','plane'].includes(key))return;
@@ -4211,6 +4276,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       drawer.scrollTop=0;
     }
     function closeDrawer(){
+      closeBodyPicker();
       drawer.hidden=true;panel=null;root.removeAttribute('data-steps-open');
       root.querySelectorAll('[data-panel]').forEach(x=>x.setAttribute('aria-expanded','false'));
     }
@@ -4220,7 +4286,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       root.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===page)));
       closeDrawer();closePointRenameEditor();render();
     }
-    root.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openDrawer(b.dataset.panel)));
+    root.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>b.dataset.panel==='body'?openBodyPicker(b):openDrawer(b.dataset.panel)));
     root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>viewPage(b.dataset.view)));
     root.querySelector('#closeDrawer').addEventListener('click',closeDrawer);
     root.querySelector('#openPlaneView').addEventListener('click',()=>viewPage('ortho'));
@@ -4231,7 +4297,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     orthoPlaneInput.addEventListener('keydown',e=>{if(e.key==='Enter')viewPage(matchMedia('(max-width:760px)').matches?'ortho':'split');});
     root.querySelector('#menuSave').addEventListener('click',()=>saveImageBtn.click());
     root.querySelector('#menuHtml').addEventListener('click',()=>downloadHtmlBtn.click());
-    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!e.target.closest('[data-panel]')&&!(exerciseMode==='reseni'&&panel==='steps'))closeDrawer();});
+    root.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!drawer.contains(e.target)&&!bodyPicker.contains(e.target)&&!e.target.closest('[data-panel]')&&!(exerciseMode==='reseni'&&panel==='steps'))closeDrawer();});
     window.addEventListener('resize',()=>{if(root.dataset.page==='split'&&matchMedia('(max-width:760px)').matches)viewPage('canvas');});
     function refreshPreviewUi(){
       root.querySelector('#shapeCaption').textContent=shapeSel.options[shapeSel.selectedIndex]?.textContent||'Těleso';
