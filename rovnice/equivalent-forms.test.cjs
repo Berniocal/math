@@ -4,7 +4,7 @@ function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;retu
 const close=(a,b)=>Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(a),Math.abs(b));
 function rows(raw){return raw.split(/[\n;]/).filter(Boolean).map(s=>ind.parse(s.replace(/<=|>=|<|>/,'=')).expr);}
 function verify(original,result,points){const before=rows(original),after=rows(result.calc);assert.equal(before.length,after.length);assert.notEqual(original,result.calc);assert.ok(result.scale!==0);
- for(let r=0;r<before.length;r++)for(const env of points){const a=ind.value(before[r],env,{}),b=ind.value(after[r],env,{});assert.equal(Number.isFinite(a),Number.isFinite(b),original+' -> '+result.calc+' domain '+JSON.stringify(env));if(Number.isFinite(a))assert(close(b,a*(r===result.row?result.scale:1)),original+' -> '+result.calc+' '+a+' '+b+' '+result.scale);}}
+ for(let r=0;r<before.length;r++)for(const env of points){const a=ind.value(before[r],env,{}),b=ind.value(after[r],env,{});assert.equal(Number.isFinite(a),Number.isFinite(b),original+' -> '+result.calc+' domain '+JSON.stringify(env));if(Number.isFinite(a))assert(close(b,a*(result.rowScales?.[r]??(r===result.row?result.scale:1))),original+' -> '+result.calc+' '+a+' '+b+' '+result.scale);}}
 const points=[-5,-3,-2,-1,0,1,2,3,5].flatMap(x=>[-2,0,2].map(y=>({x,y,z:2-x})));
 const modes=['simpler','same','harder'];
 function independentBounds(raw,min,max){
@@ -150,7 +150,7 @@ test('repeated denominators become genuinely different reduced fractions, not co
  const before=first+'\n'+raw;
  for(const mode of ['same','harder']){
   let cur=before;
-  for(let n=0;n<(mode==='same'?2:1);n++){const out=eq.transform(cur,mode,rng(7821+n*11),{min:1,max:20});assert(out);verify(cur,out,points);const changed=out.calc.split('\n')[out.row],ds=denominators(changed);assert(ds.length>=2&&new Set(ds).size===ds.length,changed);cur=out.calc;}
+  for(let n=0;n<(mode==='same'?2:1);n++){const out=eq.transform(cur,mode,rng(7821+n*11),{min:1,max:20});assert(out);verify(cur,out,points);const changed=out.calc.split('\n')[mode==='same'?1:out.row],ds=denominators(changed);assert(ds.length>=2&&new Set(ds).size===ds.length,changed);cur=out.calc;}
   if(mode==='same')for(const row of cur.split('\n')){const ds=denominators(row);assert.equal(new Set(ds).size,ds.length,row);}
  }
 });
