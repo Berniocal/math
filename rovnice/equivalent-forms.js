@@ -821,17 +821,95 @@
    }
   }return out;
  }
- function transform(raw,mode='same',rng=Math.random,limits={},recent=[]){
+ // The random form of a system is the conjunction of independently equivalent
+ // rows. Never combine equations with each other, which could change the set
+ // of solutions, and never make an entire system depend on one winning row.
+ function exactSystemScale(before,after){
+  if(!before.L.p||!before.R.p||!after.L.p||!after.R.p)return null;
+  const a=combine(before.L.p,before.R.p,-1),b=combine(after.L.p,after.R.p,-1);
+  if(!a.size)return b.size?null:one;
+  const [key,c]=a.entries().next().value;if(!b.get(key)?.n)return null;
+  const k=divide(b.get(key),c);
+  if(!k.n||!equalResidual(before,after,k))return null;
+  if(after.op!==(k.n<Z?inverseRelation(before.op):before.op))return null;
+  return k;
+ }
+ function chainSameOptions(raw,limits){
+  const c=chainParts(raw),info=linearInequalityInfo(raw);
+  // Only actual systems with at least two variable-dependent comparisons.
+  // Preserve the chain and all its relations, including strict endpoints.
+  if(!c||c.ops.length<2||!info||info.rows.filter(r=>r.boundary).length<2)return [];
+  const out=[],old=comparisonLines(raw).map(splitRow);
+  for(const n of [1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){
+   try{
+    const exprs=c.exprs.map(e=>shiftConstant(e,q(BigInt(n))));
+    const calc=exprs.map((e,i)=>(i?c.ops[i-1]:'')+e).join('');
+    const after=comparisonLines(calc).map(splitRow);
+    if(calc===raw||!respectsLimits(calc,limits)||!hasNaturalDenominators(calc)||after.some((r,i)=>!naturalLooking(r)||!equalResidual(old[i],r,one)||r.op!==old[i].op||Math.abs(score(r)-score(old[i]))>3.5))continue;
+    out.push({calc,label:`${n>0?'Přičteme':'Odečteme'} ${Math.abs(n)} ${n>0?'ke všem výrazům':'od všech výrazů'} řetězce.`,kind:'chainShift',scale:1,delta:0,priority:0});
+   }catch{}
+  }
+  return out;
+ }
+ function transformSystemSame(rows,rng,limits,recent){
+  const pools=rows.map(raw=>{
+   const chain=chainParts(raw);let candidates=[];
+   if(chain?.ops.length>1)candidates=chainSameOptions(raw,limits);
+   else{
+    // Reject malformed rows, not just the transformation of that row.
+    const row=splitRow(raw);
+    if(row.L.seen.size||row.R.seen.size){
+     for(let attempt=0;attempt<3&&!candidates.length;attempt++)candidates=transform(raw,'same',rng,limits,[],true)||[];
+    }
+   }
+   if(!candidates.length){
+    if(!respectsLimits(raw,limits)||!hasNaturalDenominators(raw))return null;
+    return [{calc:raw,scale:1,delta:0,kind:'unchanged',priority:0}];
+   }
+   // Keep the original ranking within each row, and rotate the best options
+   // randomly instead of repeatedly selecting the same final equation.
+   const unique=[...new Map(candidates.map(v=>[v.calc,v])).values()].sort((a,b)=>b.priority-a.priority);
+   const top=unique.filter(v=>v.priority>=unique[0].priority-1.6).slice(0,28),offset=chooseIndex(rng,top.length);
+   return top.slice(offset).concat(top.slice(0,offset),unique.filter(v=>!top.includes(v)));
+  });
+  if(pools.some(p=>!p))return null;
+  // Enumerate distinct full-system combinations. We cannot get stuck in a
+  // repeat merely because one individual row has very few valid forms.
+  const cursor=pools.map(()=>0),seen=new Set(recent.map(s=>String(s).trim().replace(/;/g,'\n'))),max=Math.min(pools.reduce((n,p)=>n*p.length,1),seen.size+2);
+  for(let attempt=0;attempt<max;attempt++){
+   const pick=pools.map((p,i)=>p[cursor[i]]),calc=pick.map(v=>v.calc).join('\n'),changed=pick.map((p,i)=>p.kind==='unchanged'?-1:i).filter(i=>i>=0);
+   if(changed.length&&calc.length<=3000&&!seen.has(calc)&&calc!==rows.join('\n')&&respectsLimits(calc,limits)&&hasNaturalDenominators(calc)){
+    const label=changed.length===rows.length?(rows.length===1?'Upravíme všechny výrazy řetězce.':'Upravíme všechny řádky soustavy.'):`Upravíme ${changed.length} z ${rows.length} řádků; ostatní nemají vhodnou úpravu v nastavených mezích.`;
+    return {calc,label,kind:'systemSame',rows:changed,rowScales:pick.map(v=>v.scale),rowChanges:pick.map(v=>v.kind),scale:1,delta:Math.max(...pick.map(v=>Math.abs(v.delta)))};
+   }
+   for(let j=cursor.length-1;j>=0;j--){if(++cursor[j]<pools[j].length)break;cursor[j]=0;}
+  }
+  return null;
+ }
+ function transform(raw,mode='same',rng=Math.random,limits={},recent=[],systemRow=false){
   if(typeof mode==='function'){rng=mode;mode='same';}
   try{
    raw=String(raw??'').trim();if(!raw||raw.length>3000||typeof rng!=='function'||!['simpler','same','harder'].includes(mode))return null;
    limits=getLimits(limits);
    const rows=raw.split(/[\n;]/).filter(s=>s.trim());if(!rows.length||rows.length>3)return null;
+   if(mode==='same'&&!systemRow&&(rows.length>1||chainParts(rows[0])?.ops.length>1)){
+    if(rows.length===1&&(!linearInequalityInfo(raw)||linearInequalityInfo(raw).rows.filter(r=>r.boundary).length<2))return null;
+    return transformSystemSame(rows,rng,limits,recent);
+   }
    const parsed=rows.map(splitRow);const options=[];
    for(let i=0;i<parsed.length;i++){
     const row=parsed[i];if(parsed.some((r,j)=>j!==i&&(!withinRow(r,limits)||!naturalDenominatorRow(r))))continue;
     const originalStats=rowStats(row),originalScore=score(row),oldFractions=fractionProfile(row);
     const baseline=variants(row,rng);
+    if(systemRow){
+     // A narrow interval can make a randomly sampled shift impossible even
+     // when an obvious one exists. Try small deterministic additive shifts.
+     for(const n of [...new Set([1,2,3,4,5,6,limits.min,limits.max])].filter(n=>n>0))for(const sign of [1,-1]){
+      try{const c=q(BigInt(sign*n)),calc=shiftConstant(row.l,c)+row.op+shiftConstant(row.r,c);
+       if(calc!==row.raw&&!baseline.some(v=>v.calc===calc))baseline.push({calc,label:`${sign>0?'Přičteme':'Odečteme'} ${n} ${sign>0?'k oběma stranám':'od obou stran'}.`,kind:sign>0?'add':'subtract',scale:1,force:null});
+      }catch{}
+     }
+    }
     if(!naturalDenominatorRow(row)){
      const calc=writeNode(cleanDenominators(row.L.node))+row.op+writeNode(cleanDenominators(row.R.node));
      if(calc!==row.raw)baseline.push({calc,label:'Odstraníme dělení jedničkou a upravíme znaménko zlomku.',kind:'cleanDenominator',scale:1,force:'cleanDenominator'});
@@ -842,7 +920,15 @@
     const valid=[];
     for(const v of all){
      if(!v.calc||v.calc===row.raw)continue;
+     if(systemRow&&['multiply','divide','swap'].includes(v.kind))continue;
      const r=splitRow(v.calc);if(!withinRow(r,limits)||!naturalLooking(r))continue;
+     if(systemRow&&row.L.p&&row.R.p){
+      try{const k=exactSystemScale(row,r);if(!k)continue;
+       // A disguised pure rescaling is not a new school exercise either.
+       if(k.n!==k.d&&samePoly(scale(row.L.p,k),r.L.p)&&samePoly(scale(row.R.p,k),r.R.p))continue;
+       v.scale=Number(k.n)/Number(k.d);
+      }catch{continue;}
+     }
      const m=rowStats(r),newFractions=m.fractions>=2?fractionProfile(r):null;
      const diverse=oldFractions.duplicate&&!!newFractions&&newFractions.count>=2&&!newFractions.duplicate&&!newFractions.reducible;
      const difficultyBonus=diverse?1.8:0,delta=score(r)-originalScore+(mode==='harder'?difficultyBonus:0);
@@ -892,7 +978,7 @@
       valid.push({...v,delta,calc:updated,row:i,label:rows.length===1?v.label:`${i+1}. rovnice: ${v.label}`,priority:-Math.abs(delta+3)-3});
      }
     }
-    if(mode==='same'&&!valid.length&&row.l!==row.r){
+    if(mode==='same'&&!systemRow&&!valid.length&&row.l!==row.r){
      const inverse={'<':'>','>':'<','<=':'>=','>=':'<='}[row.op]||'=',calc=row.r+inverse+row.l;
      const r=splitRow(calc),updated=parsed.map((p,j)=>j===i?calc:p.raw).join('\n');
      if(naturalLooking(r)&&respectsLimits(updated,limits)&&!recent.includes(updated))valid.push({calc:updated,label:rows.length===1?'Prohodíme obě strany.':`${i+1}. rovnice: Prohodíme obě strany.`,kind:'swap',scale:-1,delta:0,row:i,priority:-10});
@@ -921,6 +1007,11 @@
    if(mode==='same'&&!diversified.length){const mixed=options.filter(v=>v.kind==='mixed');if(mixed.length&&rng()<.35)pool=mixed;}
    pool.sort((a,b)=>b.priority-a.priority);
    const top=pool.filter(v=>v.priority>=pool[0].priority-1.6).slice(0,28);
+   if(systemRow){
+    // Return every valid candidate, favoring the same high-quality families
+    // as a stand-alone row, without discarding alternatives needed by history.
+    const preferred=new Set(pool);return options.map(v=>({...v,priority:v.priority+(preferred.has(v)?6:0)}));
+   }
    const {priority,...result}=top[chooseIndex(rng,top.length)];return result;
   }catch{return null;}
  }
