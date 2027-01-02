@@ -882,7 +882,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="vpp-stage vpp-stage-main"><div class="drawing-area"><svg id="vpp-svg" viewBox="0 0 720 520" role="img" aria-label="Interaktivní prostorové těleso a rýsovací plocha">
           <g id="grid"></g>
           <g id="object-hidden"></g>
-          <g id="section-fill"></g>
+          <g id="section-fill"></g><g id="exerciseAnglePlanes" pointer-events="none"></g>
           <g id="object-visible"></g>
           <g id="drawings"></g>
           <g id="points"></g>
@@ -1721,6 +1721,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
 
     function renderOrthoView(){
+      orthoSvg.setAttribute('viewBox','0 0 720 360');
       const spec=(state.orthoPlaneSpec||'').trim();
       if(!spec){
         renderOrthoMessage('Zadej tři body roviny, například A B E nebo A, P1, F.');
@@ -1746,6 +1747,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
       orthoSideBtn.dataset.active=String(state.orthoViewFlip);
       orthoSideBtn.textContent=state.orthoViewFlip ? '↔ Výchozí strana' : '↔ Druhá strana';
 
+      const angleInfo=exerciseActive?.cat==='angles'&&exerciseMode==='reseni'?exerciseFrame?.angle:null;
+      const isAnglePlane=angleInfo&&[angleInfo.a,angleInfo.v,angleInfo.c].every(q=>orthoPointOnPlane(q,parsed));
+      if(isAnglePlane&&!state.orthoShowBehind){renderTrueAngle(parsed,angleInfo);return}
       const view=orthoViewportFromPlane(parsed);
 
       // Těleso
@@ -1867,11 +1871,37 @@ button:disabled{opacity:.42;cursor:not-allowed}
         gOrthoLab.append(t);
       });
 
+      if(isAnglePlane){
+        const P=q=>orthoToScreen(orthoProjectLocal(q,parsed),view);
+        const v=P(angleInfo.v);
+        for(const [j,end] of [angleInfo.a,angleInfo.c].entries()){const e=P(end);gOrthoOver.append(el('line',{x1:v.x,y1:v.y,x2:e.x,y2:e.y,stroke:'#2563eb','stroke-width':3,'data-true-angle-arm':j}))}
+        drawAngleMark(gOrthoOver,angleInfo,false,P);
+      }
       // Tři zadané body roviny jsou vždy přesně v řezu, proto zůstanou zvýrazněné.
       for(const e of parsed.entries){
         const q=orthoToScreen(orthoProjectLocal(e.local,parsed),view);
         gOrthoOver.append(el('circle',{cx:q.x,cy:q.y,r:8,class:'ortho-plane-pick'}));
       }
+    }
+
+
+    function renderTrueAngle(parsed,m){
+      const points=[m.a,m.v,m.c],pp=points.map(q=>orthoProjectLocal(q,parsed));
+      const minX=Math.min(...pp.map(p=>p.x)),maxX=Math.max(...pp.map(p=>p.x)),minY=Math.min(...pp.map(p=>p.y)),maxY=Math.max(...pp.map(p=>p.y));
+      const W=compact.matches?420:720,H=360;orthoSvg.setAttribute('viewBox','0 0 '+W+' '+H);
+      const view={W,H,midX:(minX+maxX)/2,midY:(minY+maxY)/2,scale:Math.min((W-94)/Math.max(.2,maxX-minX),230/Math.max(.2,maxY-minY))};
+      const P=q=>orthoToScreen(orthoProjectLocal(q,parsed),view),p=points.map(P);
+      orthoModeInfo.textContent='Skutečná velikost úhlu';
+      if(m.triangle)gOrthoDraw.append(el('line',{x1:p[0].x,y1:p[0].y,x2:p[2].x,y2:p[2].y,stroke:'#334155','stroke-width':2.1,'data-true-angle-third':'true'}));
+      for(const [j,k] of [0,2].entries())gOrthoOver.append(el('line',{x1:p[1].x,y1:p[1].y,x2:p[k].x,y2:p[k].y,stroke:'#2563eb','stroke-width':3.3,'stroke-linecap':'round','data-true-angle-arm':j}));
+      const center={x:p.reduce((s,q)=>s+q.x,0)/3,y:p.reduce((s,q)=>s+q.y,0)/3};
+      const label=(n,q,offset=19)=>{const dir=unit2(sub2(q,center))||{x:0,y:-1};const z=add2(q,mul2(dir,offset));const attrs={'font-size':'16','text-anchor':'middle','dominant-baseline':'central',fill:'#17263e','paint-order':'stroke',stroke:'white','stroke-width':3};
+        if(n.includes('/')){const [num,den]=n.split('/'),group=el('g',{'aria-label':n,'data-length-fraction':'true'}),w=Math.max(num.length,den.length)*9+4;group.append(svgText(num,z.x,z.y-10,attrs),el('line',{x1:z.x-w/2,y1:z.y,x2:z.x+w/2,y2:z.y,stroke:'#17263e','stroke-width':1}),svgText(den,z.x,z.y+10,attrs));gOrthoLab.append(group)}
+        else gOrthoLab.append(svgText(n,z.x,z.y,attrs))};
+      for(let i=0;i<3;i++){gOrthoPts.append(el('circle',{cx:p[i].x,cy:p[i].y,r:3,fill:'#17263e'}));label(m.names?.[i]||parsed.tokens[i],p[i],23)}
+      if(m.triangle&&m.lengths?.length===3){for(const [i,[u,v]] of [[0,1],[1,2],[0,2]].entries()){const mid=mix2(p[u],p[v],.5);label(m.lengths[i],mid,m.lengths[i].includes('/')?30:20)}}
+      drawAngleMark(gOrthoOver,m,false,P);
+      if(exerciseFrame.right&&[exerciseFrame.right.a,exerciseFrame.right.v,exerciseFrame.right.c].every(q=>orthoPointOnPlane(q,parsed)))drawAngleMark(gOrthoOver,exerciseFrame.right,true,P);
     }
 
     function drawingGeometry3D(index){
@@ -5165,12 +5195,82 @@ function buildVppCatalog(shapes) {
   // Metric diagrams use actual local lengths/angles. Projection angle is NEVER used
   // as the true spatial angle; the arc is sampled in the plane of the two directions.
   function met(id,cat,title,st,fn,shape='cube',level='Střední'){const b=builder(id,cat,title,shape,st,level);b.start();fn(b);b.finish()}
-  function markAngle(b,a,v,c,result,note){const actual=angle(b.xyz(a),b.xyz(v),b.xyz(c));b.meta.angle={a:b.xyz(a),v:b.xyz(v),c:b.xyz(c),value:actual};b.s.op=a+' '+v+' '+c;b.s.ob=0;b.push('∡'+a+v+c,note);b.end(result)}
-  met('ang-face','angles','Odchylka hrany a stěnové úhlopříčky','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku přímek AB a AC.',b=>{b.segment('A','C');b.push('AC');markAngle(b,'B','A','C','45°','Úhel leží ve čtverci ABCD; úhlopříčka půlí pravý úhel.')},'cube','Základní');
-  met('ang-skew','angles','Odchylka mimoběžek','Je dána krychle ABCDEFGH. Určete odchylku mimoběžek AB a DH.',b=>{b.segment('D','H');b.push('DH');b.push('AE ∥ DH','Přímku DH nahradíme rovnoběžkou AE procházející A.');markAngle(b,'B','A','E','90°','AB ⟂ AE; odchylka mimoběžek je 90°.')},'cube','Základní');
-  met('ang-line-plane','angles','Tělesová úhlopříčka a podstava','Je dána krychle ABCDEFGH. Určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{b.segment('A','G');b.push('AG');b.segment('A','C',{aux:true});b.push('AC; C ∈ (ABC); GC ⟂ (ABC)','AC je pravoúhlý průmět AG do podstavy; C je již zadaným vrcholem.');markAngle(b,'C','A','G','α = tg⁻¹(1/√2) ≐ 35,3°','V pravoúhlém trojúhelníku ACG je |CG| = a a |AC| = a√2.')});
-  met('ang-planes','angles','Odchylka dvou rovin','Je dána krychle ABCDEFGH. Určete odchylku rovin ABC a ABG.',b=>{b.segment('B','G');b.push('BG');b.push('BC ⟂ AB','Přímka BC leží v dolní podstavě a je kolmá k průsečnici AB.');markAngle(b,'C','B','G','45°','BG ⟂ AB a BC ⟂ AB. Úhel CBG je hledaná odchylka.')});
-  met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Určete ostrou odchylku přímek AG a BH.',b=>{b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');markAngle(b,'A','S','B','α = cos⁻¹(1/3) ≐ 70,5°','|SA| = |SB| = a√3/2, |AB| = a. Použij kosinovou větu v trojúhelníku ASB.')},'cube','Pokročilá');
+  // In each task the angle is represented by two genuine coplanar rays.
+  // Never read a spatial angle from the shortened oblique image.
+  function markAngle(b,a,v,c,result,note,opts={}){
+    const value=angle(b.xyz(a),b.xyz(v),b.xyz(c));
+    if(!Number.isFinite(value)||value>90+1e-6)throw Error(b.id+' angle is not the true acute deviation');
+    b.meta.angle={a:b.xyz(a),v:b.xyz(v),c:b.xyz(c),value,names:[a,v,c],triangle:!!opts.triangle,lengths:opts.lengths||[]};
+    b.s.op=a+' '+v+' '+c;b.s.ob=0;
+    b.push(opts.caption||('∡'+a+v+c),note);
+    b.end(result);
+  }
+  function angleRight(b,a,v,c){if(Math.abs(angle(b.xyz(a),b.xyz(v),b.xyz(c))-90)>1e-6)throw Error(b.id+' invalid right angle');b.meta.right={a:b.xyz(a),v:b.xyz(v),c:b.xyz(c)}}
+  const anglePlanes=(b,...faces)=>{b.meta.anglePlanes=faces.map(names=>names.split('').map(b.xyz))};
+  const angleGuide=(b,a,c,guide)=>{b.segment(a,c,{guide});};
+  met('ang-face','angles','Odchylka protínajících se přímek','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku přímek AB a AC.',b=>{
+    b.segment('A','C');angleRight(b,'A','B','C');b.push('AC');
+    markAngle(b,'B','A','C','45°','Trojúhelník ABC je pravoúhlý a rovnoramenný.',{triangle:true,lengths:['a','a√2','a']});
+  },'cube','Základní');
+  met('ang-skew','angles','Odchylka mimoběžných hran','Je dána krychle ABCDEFGH. Určete odchylku mimoběžek AB a DH.',b=>{
+    b.meta.angleReferences=[['D','H'].map(b.xyz)];
+    markAngle(b,'B','A','E','90°','Hrana AE je již narýsovaná a rovnoběžná s DH. Není třeba ji kreslit znovu.',{caption:'∡BAE; ↔AE ∥ ↔DH'});
+  },'cube','Základní');
+  met('ang-skew-transfer','angles','Odchylka mimoběžných úhlopříček','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku přímek AF a BG.',b=>{
+    b.segment('A','F');b.push('AF');b.segment('B','G');b.push('BG');
+    angleGuide(b,'A','H',['B','G']);b.push('AH; ↔AH ∥ ↔BG','Přeneseme směr BG do bodu A pomocí dvou pravítek.');
+    b.segment('F','H',{aux:true});b.push('FH');
+    markAngle(b,'F','A','H','60°','Všechny tři strany trojúhelníku AFH jsou stěnové úhlopříčky.',{triangle:true,lengths:['a√2','a√2','a√2']});
+  },'cube','Střední');
+  met('ang-line-plane','angles','Odchylka tělesové úhlopříčky od podstavy','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku tělesové úhlopříčky AG od podstavy ABCD.',b=>{
+    anglePlanes(b,'ABCD');b.segment('A','G');b.push('AG');
+    b.segment('A','C',{aux:true});angleRight(b,'A','C','G');b.push('AC','GC ⟂ (ABC), proto je AC pravoúhlým průmětem AG do podstavy. Obojí je sestrojeno pomocí známých vrcholů.');
+    markAngle(b,'C','A','G','α = tg⁻¹(1/√2) ≐ 35,3°','Odchylka je úhel mezi AG a jeho pravoúhlým průmětem AC.',{triangle:true,lengths:['a√2','a√3','a']});
+  },'cube','Střední');
+  met('ang-planes','angles','Odchylka rovin se společnou hranou','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku rovin ABC a ABG.',b=>{
+    anglePlanes(b,'ABCD','ABGH');b.meta.angleReferences=[['A','B'].map(b.xyz)];
+    b.segment('B','G');angleRight(b,'B','C','G');b.push('BG','Společná přímka rovin je AB. V jedné rovině leží BC, ve druhé BG.');
+    markAngle(b,'C','B','G','45°','Obě ramena jsou kolmá ke společné přímce AB; trojúhelník BCG je pravoúhlý a rovnoramenný.',{caption:'∡CBG; ↔BC ⟂ ↔AB; ↔BG ⟂ ↔AB',triangle:true,lengths:['a','a√2','a']});
+  },'cube','Střední');
+  met('ang-planes-diagonal','angles','Odchylka rovin se společnou úhlopříčkou','Je dána krychle ABCDEFGH. Sestrojte a určete odchylku rovin ABC a ACF.',b=>{
+    anglePlanes(b,'ABCD','ACF');
+    b.segment('A','C');b.push('AC','Průsečnice rovin je AC.');
+    b.segment('B','D',{aux:true});b.push('BD','Úhlopříčky čtverce ABCD jsou na sebe kolmé.');
+    b.point('S',lineLine(b.xyz('A'),b.xyz('C'),b.xyz('B'),b.xyz('D')));angleRight(b,'A','S','B');b.push('S; S = AC ∩ BD');
+    b.segment('S','F');angleRight(b,'S','B','F');b.push('SF','SF je kolmá k AC: její pravoúhlý průmět SB je kolmý k AC a BF ⟂ (ABC).');
+    markAngle(b,'B','S','F','α = tg⁻¹(√2) ≐ 54,7°','Obě ramena SB a SF leží v rovině kolmé k průsečnici AC.',{caption:'∡BSF; ↔SB ⟂ ↔AC; ↔SF ⟂ ↔AC',triangle:true,lengths:['a/√2','a√6/2','a']});
+  },'cube','Pokročilá');
+  met('ang-diag','angles','Odchylka tělesových úhlopříček','Je dána krychle ABCDEFGH. Sestrojte a určete ostrou odchylku přímek AG a BH.',b=>{
+    b.segment('A','G');b.push('AG');b.segment('B','H');b.push('BH');
+    b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('H')));b.push('S; S = AG ∩ BH');
+    markAngle(b,'A','S','B','α = cos⁻¹(1/3) ≐ 70,5°','V trojúhelníku ASB známe všechny tři strany. Použijeme kosinovou větu.',{triangle:true,lengths:['a√3/2','a√3/2','a']});
+  },'cube','Pokročilá');
+  met('ang-line-plane-interior','angles','Odchylka šikmé přímky mimo podstavu','Je dána krychle ABCDEFGH. Bod X je středem EH, bod Y leží na BF a |BY| : |YF| = 1 : 3. Sestrojte a určete odchylku přímky XY od roviny ABC.',b=>{
+    // The points are given, unlike a constructed intersection. Replace the
+    // initial empty snapshot with these same givens, with no fabricated steps.
+    b.steps.length=0;b.mid('X','E','H',true);b.mid('Y','B','F',true,.25);anglePlanes(b,'ABCD');b.start('Zadané body X, Y');
+    b.segment('X','Y');b.push('XY');
+    const X1=mix(b.xyz('A'),b.xyz('D'),.5);
+    b.direction('X',X1,{mark:'p',guide:['A','E'],displaySpan:[-.1,1.1]});b.push('p; X ∈ p; p ∥ ↔AE','Rovnoběžka s AE je v prostoru kolmá k podstavě.');
+    b.mid('X1','A','D');b.push('X1; X1 = p ∩ ↔AD');
+    b.segment('X1','B',{aux:true});b.push('X1B','Pravoúhlý průmět přímky XY do podstavy.');
+    const T=[X1[0],X1[1],b.xyz('Y')[2]];
+    b.direction('Y',T,{mark:'q',guide:['B','X1'],displaySpan:[-.12,1.12]});b.push('q; Y ∈ q; q ∥ ↔X1B');
+    b.point('T',lineLine(b.xyz('Y'),T,b.xyz('X'),X1));angleRight(b,'X','T','Y');b.push('T; T = p ∩ q');
+    markAngle(b,'T','Y','X','α = tg⁻¹(3/(2√5)) ≐ 33,9°','V pravoúhlém trojúhelníku YTX je |XT| = 3a/4 a |YT| = a√5/2.',{triangle:true,lengths:['a√5/2','a√29/4','3a/4']});
+  },'cube','Pokročilá');
+  met('ang-planes-oblique','angles','Odchylka dvou rovin se společnou tělesovou úhlopříčkou','Je dána krychle ABCDEFGH. Sestrojte a určete ostrou odchylku rovin ABG a ADG.',b=>{
+    anglePlanes(b,'ABGH','ADGF');b.segment('A','G');b.push('AG','Společná přímka rovin.');
+    b.segment('B','D',{aux:true});b.push('BD');b.segment('B','E',{aux:true});b.push('BE');
+    b.segment('D','E',{aux:true});b.push('DE');
+    b.mid('M','D','E');b.push('M; |DM| = |ME|; M ∈ DE');
+    b.segment('B','M',{aux:true});b.push('BM','Rovina BDE je kolmá k AG, protože BD i BE jsou kolmé k AG.');
+    b.point('S',lineLine(b.xyz('A'),b.xyz('G'),b.xyz('B'),b.xyz('M')));angleRight(b,'G','S','B');b.push('S; S = AG ∩ BM');
+    // BM has already drawn the ray SB. Draw only the continuation of DS, not SB again.
+    b.segment('D','S',{line:true,aux:true,mark:'p'});b.push('p; p = ↔DS','Přímka DS určuje druhé rameno; pokračuje za S, protože ∡BSD je tupý.');
+    const T=add(b.xyz('S'),sub(b.xyz('S'),b.xyz('D')));b.point('T',T);b.push('T; T ∈ →DS; S ∈ DT; |ST| = |SD|');
+    markAngle(b,'B','S','T','60°','BDE je rovnostranný trojúhelník, S je jeho střed. ∡BSD = 120°; ostrá odchylka je jeho vedlejší úhel.',{caption:'∡BST; ↔SB ⟂ ↔AG; ↔ST ⟂ ↔AG'});
+  },'cube','Pokročilá');
   function distEnd(b,p,h,base1,result,note){b.segment(p,h,{guide:[base1,h]});b.meta.right={a:b.xyz(base1),v:b.xyz(h),c:b.xyz(p)};b.s.op=base1+' '+h+' '+p;b.s.ob=0;b.push(p+h+'; ↔'+p+h+' ⟂ ↔'+h+base1,note);b.end(result,note,[[p,h]])}
   met('dist-point-line','distances','Vzdálenost bodu od přímky','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost bodu B od přímky AC.',b=>{b.segment('A','C');b.push('AC');const H=foot(b.xyz('B'),b.xyz('A'),b.xyz('C'));b.point('B0',H);b.push('B0; B0 – pata kolmice z B na AC','Pata leží ve středu úhlopříčky AC.');distEnd(b,'B','B0','A','|B(↔AC)| = 2√2 cm ≐ 2,8 cm','V pravoúhlém trojúhelníku ABB0 má přepona AB délku 4 cm a úhel A má 45°.')});
   met('dist-point-plane','distances','Vzdálenost bodu od roviny','Je dána krychle ABCDEFGH s hranou délky 5 cm. Určete vzdálenost vrcholu G od roviny ABC.',b=>{b.push('C ∈ (ABC); CG ⟂ (ABC)','Pata kolmice je C.');b.end('|G(ABC)| = |GC| = 5 cm','Vzdálenost je délka kolmé úsečky GC.',[['G','C']])},'cube','Základní');
@@ -5204,11 +5304,15 @@ function buildVppCatalog(shapes) {
     // When connected, typeset the same expression with the existing MathJax
     // renderer used by the Bernio equation app. Never insert raw TeX into UI.
     const metricResults={
+      'ang-line-plane-interior':{tex:"\\begin{aligned}\\operatorname{tg}\\alpha&=\\frac{3a}{2a\\sqrt5}=\\frac3{2\\sqrt5}\\\\\\alpha&=\\operatorname{tg}^{-1}\\left(\\frac3{2\\sqrt5}\\right)\\doteq33{,}9^\\circ\\end{aligned}",m:"<mtable columnalign=\"left\"><mtr><mtd><mi mathvariant=\"normal\">tg</mi><mi>α</mi><mo>=</mo><mfrac><mrow><mn>3</mn><mi>a</mi></mrow><mrow><mn>2</mn><mi>a</mi><msqrt><mn>5</mn></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>3</mn></mrow><mrow><mn>2</mn><msqrt><mn>5</mn></msqrt></mrow></mfrac></mtd></mtr><mtr><mtd><mi>α</mi><mo>=</mo><msup><mi mathvariant=\"normal\">tg</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mrow><mn>3</mn></mrow><mrow><mn>2</mn><msqrt><mn>5</mn></msqrt></mrow></mfrac><mo>)</mo><mo>≐</mo><mn>33,9</mn><mo>°</mo></mtd></mtr></mtable>"},
+      'ang-planes-diagonal':{tex:"\\begin{aligned}\\operatorname{tg}\\alpha&=\\frac{2a}{a\\sqrt2}=\\sqrt2\\\\\\alpha&=\\operatorname{tg}^{-1}(\\sqrt2)\\doteq54{,}7^\\circ\\end{aligned}",m:"<mtable columnalign=\"left\"><mtr><mtd><mi mathvariant=\"normal\">tg</mi><mi>α</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>a</mi></mrow><mrow><mi>a</mi><msqrt><mn>2</mn></msqrt></mrow></mfrac><mo>=</mo><msqrt><mn>2</mn></msqrt></mtd></mtr><mtr><mtd><mi>α</mi><mo>=</mo><msup><mi mathvariant=\"normal\">tg</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><msqrt><mn>2</mn></msqrt><mo>)</mo><mo>≐</mo><mn>54,7</mn><mo>°</mo></mtd></mtr></mtable>"},
+      'ang-skew-transfer':{tex:'\\alpha =60^\\circ',m:'<mi>α</mi><mo>=</mo><mn>60</mn><mo>°</mo>'},
+      'ang-planes-oblique':{tex:'\\alpha=180^\\circ-120^\\circ=60^\\circ',m:'<mi>α</mi><mo>=</mo><mn>180</mn><mo>°</mo><mo>−</mo><mn>120</mn><mo>°</mo><mo>=</mo><mn>60</mn><mo>°</mo>'},
       'ang-face':{tex:'\\alpha =45^\\circ',m:'<mi>α</mi><mo>=</mo><mn>45</mn><mo>°</mo>'},
       'ang-skew':{tex:'\\alpha =90^\\circ',m:'<mi>α</mi><mo>=</mo><mn>90</mn><mo>°</mo>'},
       'ang-planes':{tex:'\\alpha =45^\\circ',m:'<mi>α</mi><mo>=</mo><mn>45</mn><mo>°</mo>'},
-      'ang-diag':{tex:'\\alpha = \\cos^{-1}\\left(\\frac{1}{3}\\right) \\doteq 70{,}5^\\circ',m:'<mi>α</mi><mo>=</mo><msup><mi mathvariant="normal">cos</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mo>)</mo><mo>≐</mo><mn>70,5</mn><mo>°</mo>'},
-      'ang-line-plane':{tex:'\\alpha = \\operatorname{tg}^{-1}\\left(\\frac{1}{\\sqrt{2}}\\right) \\doteq 35{,}3^\\circ',m:'<mi>α</mi><mo>=</mo><msup><mi mathvariant="normal">tg</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac><mo>)</mo><mo>≐</mo><mn>35,3</mn><mo>°</mo>'},
+      'ang-diag':{tex:"\\begin{aligned}\\cos\\alpha&=\\frac{|SA|^2+|SB|^2-|AB|^2}{2|SA|\\,|SB|}=\\frac13\\\\\\alpha&=\\cos^{-1}\\left(\\frac13\\right)\\doteq70{,}5^\\circ\\end{aligned}",m:"<mtable columnalign=\"left\"><mtr><mtd><mi mathvariant=\"normal\">cos</mi><mi>α</mi><mo>=</mo><mfrac><mrow><msup><mrow><mo>|</mo><mi>SA</mi><mo>|</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>|</mo><mi>SB</mi><mo>|</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mo>|</mo><mi>AB</mi><mo>|</mo></mrow><mn>2</mn></msup></mrow><mrow><mn>2</mn><mo>|</mo><mi>SA</mi><mo>|</mo><mo>|</mo><mi>SB</mi><mo>|</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>3</mn></mrow></mfrac></mtd></mtr><mtr><mtd><mi>α</mi><mo>=</mo><msup><mi mathvariant=\"normal\">cos</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>3</mn></mrow></mfrac><mo>)</mo><mo>≐</mo><mn>70,5</mn><mo>°</mo></mtd></mtr></mtable>"},
+      'ang-line-plane':{tex:"\\begin{aligned}\\operatorname{tg}\\alpha&=\\frac{a}{a\\sqrt2}=\\frac1{\\sqrt2}\\\\\\alpha&=\\operatorname{tg}^{-1}\\left(\\frac1{\\sqrt2}\\right)\\doteq35{,}3^\\circ\\end{aligned}",m:"<mtable columnalign=\"left\"><mtr><mtd><mi mathvariant=\"normal\">tg</mi><mi>α</mi><mo>=</mo><mfrac><mrow><mi>a</mi></mrow><mrow><mi>a</mi><msqrt><mn>2</mn></msqrt></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msqrt><mn>2</mn></msqrt></mrow></mfrac></mtd></mtr><mtr><mtd><mi>α</mi><mo>=</mo><msup><mi mathvariant=\"normal\">tg</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>(</mo><mfrac><mrow><mn>1</mn></mrow><mrow><msqrt><mn>2</mn></msqrt></mrow></mfrac><mo>)</mo><mo>≐</mo><mn>35,3</mn><mo>°</mo></mtd></mtr></mtable>"},
       'dist-point-line':{tex:'|B(\\overleftrightarrow{AC})|=2\\sqrt{2}\\,\\mathrm{cm}\\doteq 2{,}8\\,\\mathrm{cm}',m:'<mo>|</mo><mi>B</mi><mo>(</mo><mover><mrow><mi>A</mi><mi>C</mi></mrow><mo>↔</mo></mover><mo>)</mo><mo>|</mo><mo>=</mo><mn>2</mn><msqrt><mn>2</mn></msqrt><mspace width=".2em"/><mi mathvariant="normal">cm</mi><mo>≐</mo><mn>2,8</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
       'dist-point-plane':{tex:'|G(ABC)|=|GC|=5\\,\\mathrm{cm}',m:'<mo>|</mo><mi>G</mi><mo>(</mo><mi>ABC</mi><mo>)</mo><mo>|</mo><mo>=</mo><mo>|</mo><mi>GC</mi><mo>|</mo><mo>=</mo><mn>5</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
       'dist-parallel-lines':{tex:'|pq|=|AH|=6\\sqrt{2}\\,\\mathrm{cm}\\doteq 8{,}5\\,\\mathrm{cm}',m:'<mo>|</mo><mi>p</mi><mi>q</mi><mo>|</mo><mo>=</mo><mo>|</mo><mi>AH</mi><mo>|</mo><mo>=</mo><mn>6</mn><msqrt><mn>2</mn></msqrt><mspace width=".2em"/><mi mathvariant="normal">cm</mi><mo>≐</mo><mn>8,5</mn><mspace width=".2em"/><mi mathvariant="normal">cm</mi>'},
@@ -5323,9 +5427,14 @@ function buildVppCatalog(shapes) {
       const q=mark.curve.map(projector);
       group.append(el('polyline',{points:q.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#2563eb','stroke-width':sketch?1.4:1.5,'data-angle-arc':'true','vector-effect':'non-scaling-stroke'}));
       if(mark.dotPoint){const d=projector(mark.dotPoint);group.append(el('circle',{cx:d.x,cy:d.y,r:sketch?1.25:1.8,fill:'#2563eb','data-right-angle-dot':'true'}))}
+      if(!right&&m.names){
+        const center=mark.curve[Math.floor(mark.curve.length/2)],pos=projector(add3(m.v,scale3(sub(center,m.v),1.75)));
+        const t=el('text',{x:pos.x,y:pos.y,'font-size':sketch?11:15,fill:'#2563eb','font-family':'Cambria,Georgia,serif','font-style':'italic','text-anchor':'middle','dominant-baseline':'central','paint-order':'stroke',stroke:'white','stroke-width':3});t.textContent='α';group.append(t);
+      }
     }
     function renderExerciseMarks(){
       const layer=root.querySelector('#exerciseMarks');layer.replaceChildren();
+      const planeLayer=root.querySelector('#exerciseAnglePlanes');planeLayer.replaceChildren();
       const lines=exerciseLines(),used=[...gLab.querySelectorAll('text')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y')}));
       for(const t of gPts.querySelectorAll('text[data-point-index]')){
         const i=+t.dataset.pointIndex,p=state.freePoints[i];if(!p)continue;
@@ -5348,7 +5457,11 @@ function buildVppCatalog(shapes) {
       }
       if(!exerciseFrame||exerciseMode!=='reseni')return;
       if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
-      if(exerciseActive.cat==='angles'&&exerciseFrame.angle){
+      if(exerciseActive?.cat==='angles'){
+        for(const [i,poly] of (exerciseFrame.anglePlanes||[]).entries())planeLayer.append(el('polygon',{points:poly.map(project).map(q=>q.x+','+q.y).join(' '),fill:i?'#f5c69c':'#d7e8f9','fill-opacity':'.27',stroke:'none','data-angle-plane':i}));
+        for(const [a,b] of exerciseFrame.angleReferences||[]){const d={a:{kind:'free3d',local:a},b:{kind:'free3d',local:b},type:'segment'};for(const part of drawingVisibleParts(d))layer.append(el('line',{x1:part.a.x,y1:part.a.y,x2:part.b.x,y2:part.b.y,stroke:'#64748b','stroke-width':2,'stroke-dasharray':'5 4','vector-effect':'non-scaling-stroke'}))}
+      }
+      if(exerciseActive?.cat==='angles'&&exerciseFrame.angle){
         const {a,v,c}=exerciseFrame.angle;
         for(const [j,end] of [a,c].entries()){
           const d={a:{kind:'free3d',local:v},b:{kind:'free3d',local:end},type:'segment'};
@@ -5427,6 +5540,11 @@ function buildVppCatalog(shapes) {
       root.querySelector('#exerciseNumber').textContent=t.number+'. '+t.title;
       formatMath(root.querySelector('#exerciseStatement'),t.statement);
       root.querySelector('#exerciseNote').hidden=exerciseMode!=='reseni'||idx===0;
+      const showTrue=t.cat==='angles'&&Boolean(s.exercise.angle)&&exerciseMode==='reseni';
+      const desktop=root.querySelector('.viewtabs [data-view=ortho]');desktop.textContent=showTrue?'Skutečná velikost úhlu':'Pravoúhlý pohled rovinou';
+      const mobile=root.querySelector('.mobile-nav [data-view=ortho]')||[...root.querySelectorAll('[data-view=ortho]')].find(x=>x!==desktop);
+      if(mobile){const icon=mobile.querySelector('span');if(icon)mobile.replaceChildren(icon,document.createTextNode(showTrue?'Úhel':'Rovina'))}
+
       if(exerciseMode==='reseni'){
         const title=root.querySelector('#exerciseStepTitle'),explanation=root.querySelector('#exerciseExplanation'),result=root.querySelector('#exerciseAnswer');
         const isResult=Boolean(s.exercise.result);
@@ -5594,6 +5712,7 @@ function buildVppCatalog(shapes) {
         // The educational catalogue writes a perpendicular segment as an ordinary segment
         // plus the explicit symbolic relation in its caption.
         if(type==='segment'&&d.guide&&cur.caption?.includes('⟂'))type='perpendicular';
+        if(exerciseActive?.cat==='angles'&&type==='segment'&&d.guide&&cur.caption?.includes('∥'))type='parallel';
         let base=findReplayGuide(r.a,r.b,i,type,d),perp=null;
         if(type==='perpendicular'){
           perp=perpendicularRulerGeometry(base,a,bounds[0],bounds[1]);

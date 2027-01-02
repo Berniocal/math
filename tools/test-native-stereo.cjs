@@ -7,7 +7,7 @@ const catalog=Function(sh+'\n'+cat+'\nreturn {shapes,catalog:buildVppCatalog(sha
 const all=catalog.catalog.tasks, tasks=all.filter(t=>t.id.startsWith('cut-stereo-'));
 const H=catalog.catalog.helpers;
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],near=(a,b)=>Math.hypot(...sub(a,b))<1e-6;
-const counts={projection:8,sections:31,angles:5,distances:5};
+const counts={projection:8,sections:31,angles:all.filter(t=>t.cat==="angles").length,distances:5};
 for(const t of tasks){
  const shape=catalog.shapes[t.shape],final=t.steps.at(-1),cut=final.s.points,plane=H.plane(...cut.slice(0,3));
  assert(cut.every(p=>H.on(plane,p)));
@@ -23,7 +23,7 @@ for(const t of tasks){
  const base='file://'+root+'/rezy/test.html';
  await p.goto(base);await p.locator('#exerciseCatalogButton').click();
  const got={};for(const cat of ['projection','sections','angles','distances']){await p.locator('[data-chapter='+cat+']').click();got[cat]=await p.locator('#exerciseList details').count();assert.equal(await p.locator('#exerciseList a[href*="uloha=stereo-"]').count(),0)}
- console.log('catalog',got);assert.equal(got.sections,31);assert.equal(Object.values(got).reduce((a,c)=>a+c,0),49);
+ console.log('catalog',got);assert.deepEqual(got,counts);
  let steps=0;
  for(const t of tasks){await p.goto(base+'?uloha='+t.id+'&rezim=reseni');await p.waitForSelector('#exerciseHeader:not([hidden])');assert.equal(await p.locator('#stereoArchiveViewer').count(),0);assert.equal(await p.locator('#shape').inputValue(),t.shape);assert(await p.locator('#exerciseSketch polygon').count()>0);for(let i=1;i<t.steps.length;i++){await p.locator('#lessonNext').click();steps++;assert.equal((await p.locator('#lessonCounter').textContent()).trim(),i+' / '+(t.steps.length-1));}assert(await p.locator('#exerciseAnswer').isVisible());assert(await p.locator('#section-fill polygon').count()>0);if(t.id==='cut-stereo-243a')await p.screenshot({path:root+'/native-desktop.png'});}
  await p.goto(base+'?uloha=cut-stereo-243a&rezim=sam');await p.waitForSelector('#exerciseHeader:not([hidden])');assert.equal(await p.locator('#shape').inputValue(),'sectionTrianglePrism');assert.equal(await p.locator('#section-fill polygon').count(),0);assert(await p.locator('#exerciseShowSolution').isVisible());
