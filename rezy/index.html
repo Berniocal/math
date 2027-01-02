@@ -933,6 +933,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
           <option value="cuboid">Kvádr</option>
           <option value="pyramid">Čtyřboký jehlan</option>
           <option value="irregularPrism">Nepravidelný čtyřboký hranol</option>
+          <option value="sectionTrianglePrism" hidden>Trojboký hranol</option><option value="sectionTetrahedron" hidden>Čtyřstěn</option><option value="sectionTrapezoidPrism" hidden>Lichoběžníkový hranol</option><option value="sectionSquarePyramid" hidden>Pravidelný čtyřboký jehlan</option><option value="sectionSkewPyramid" hidden>Nepravidelný čtyřboký jehlan</option>
         </select>
       </section><p class="vpp-help">Volbou jiného tělesa zahájíš novou konstrukci.</p></section>
   <section data-drawer="view" class="drawer-section edit-only"><section class="vpp-group">
@@ -1122,6 +1123,28 @@ button:disabled{opacity:.42;cursor:not-allowed}
     };
 
     const shapes={
+      sectionTrianglePrism:{
+        verts:[[-1.2,-.8,-1],[1.1,-.8,-1],[-.15,1.25,-1],[-1.2,-.8,1],[1.1,-.8,1],[-.15,1.25,1]],
+        labels:['A','B','C','D','E','F'],edges:[[0,1],[1,2],[2,0],[3,4],[4,5],[5,3],[0,3],[1,4],[2,5]],
+        faces:[[0,2,1],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]]
+      },
+      sectionTetrahedron:{
+        verts:[[-1.15,.82,-1],[-.65,-1.1,-1],[1.2,.65,-1],[.0,.03,1.35]],
+        labels:['A','B','C','D'],edges:[[0,1],[1,2],[2,0],[0,3],[1,3],[2,3]],faces:[[0,2,1],[0,1,3],[1,2,3],[2,0,3]]
+      },
+      sectionTrapezoidPrism:{
+        verts:[[-1.25,.95,-1],[-.75,-.95,-1],[.75,-.95,-1],[1.25,.95,-1],[-1.25,.95,1],[-.75,-.95,1],[.75,-.95,1],[1.25,.95,1]],
+        labels:['A','B','C','D','E','F','G','H'],edges:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],faces:[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]
+      },
+      sectionSkewPyramid:{
+        verts:[[-1.3,-1,-1],[.6,-1,-1],[1.2,1,-1],[.1,1.15,-1],[-.15,.0,1.35]],
+        labels:['A','B','C','D','V'],edges:[[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]],faces:[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]
+      },
+      sectionSquarePyramid:{
+        verts:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[0,0,1.35]],
+        labels:['A','B','C','D','V'],edges:[[0,1],[1,2],[2,3],[3,0],[0,4],[1,4],[2,4],[3,4]],faces:[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]
+      },
+
       cube:{
         verts:[
           [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
@@ -4944,6 +4967,149 @@ function buildVppCatalog(shapes) {
   projectedCut('cut-cuboid-external','cuboid','Kvádr – bod na prodloužení hrany',[['D','G',.75],['A','E',.25],['D','H',1.5]]);
   projectedCut('cut-cube-body-interior','cube','Krychle – bod uvnitř tělesa',[['D','E',.75],['A','E',.25],['A','G',.5]]);
 
+  // New independently constructed cuts inspired by stereometrie exercises 2.41a,
+  // 2.43a–d and 2.72–73. No source artwork, no imported projected coordinates.
+  // The trace propagation derives each point from real incidence in 3D.
+  function nativeStereoCut(id,shape,title,statement,level,givenSetup,seedSetup){
+    const b=builder(id,'sections',title,shape,statement,level),sh=b.sh;
+    const V=n=>b.xyz(n),F=sh.faces.map(f=>plane(...f.slice(0,3).map(i=>sh.verts[i])));
+    const ed=i=>sh.edges[i].map(j=>sh.labels[j]);
+    const given=givenSetup(b),P=plane(...given.plane),poly=cutVertices(shape,P);
+    if(!poly)throw Error(id+' invalid cutting plane');
+    const traces=new Map(),known=new Map();let seq=0,aux=0,next=0;
+    for(const [name,q] of b.coords)if(on(P,q))known.set(name,q);
+    function existing(q){return [...b.coords].find(([n,r])=>near(q,r))?.[0]}
+    function sameLine(d,a,c){const u=sub(b.local(d.b),b.local(d.a));return d.type!=='segment'&&!d.hidden&&norm(cross(u,sub(V(a),b.local(d.a))))<EPS*norm(u)&&norm(cross(u,sub(V(c),b.local(d.a))))<EPS*norm(u)}
+    function line(a,c,note=''){
+      const old=b.s.d.find(d=>sameLine(d,a,c));if(old?.mark)return old.mark;
+      const name='p'+(++seq);b.segment(a,c,{line:true,aux:true,mark:name});b.push(name+'; '+name+' = ↔'+a+c,note);return name;
+    }
+    function parallel(a,u,v,note=''){
+      const name='p'+(++seq);b.direction(a,add(V(a),sub(V(v),V(u))),{guide:[u,v],mark:name});
+      b.push(name+'; '+a+' ∈ '+name+'; '+name+' ∥ ↔'+u+v,note);return name;
+    }
+    function point(q,caption,prefer=null){
+      if(!q||!q.every(Number.isFinite))throw Error(id+' invalid intersection');
+      const old=existing(q);if(old){if(on(P,q))known.set(old,q);return old}
+      const ei=poly.findIndex(p=>near(p.q,q));
+      const n=prefer||(ei>=0?['R','S','T','U','W','Q','K','L','O'][next++]:'X'+(++aux));
+      if(b.coords.has(n))throw Error(id+' reused '+n);
+      const ref=ei>=0?{kind:'edgeFraction',edgeIndex:poly[ei].edge,t:poly[ei].t}:null;
+      b.point(n,q,ref);if(on(P,q))known.set(n,q);
+      b.push(n+'; '+n+' = '+caption);return n;
+    }
+    function trace(f,a,c,mark){if(!on(F[f],V(a))||!on(F[f],V(c))||!on(P,V(a))||!on(P,V(c)))throw Error(id+' trace outside plane');traces.set(f,{a,c,mark:mark||line(a,c,'Stopa roviny řezu v příslušné stěně.')})}
+    function traceParallel(f,a,u,v,note='Stopy v rovnoběžných stěnách jsou rovnoběžné.'){const m=parallel(a,u,v,note);const q=add(V(a),sub(V(v),V(u)));const d=b.s.d.at(-1);let hit=null;
+      for(const p of poly.filter(p=>p.faces.includes(f)))if(!near(p.q,V(a))&&norm(cross(sub(q,V(a)),sub(p.q,V(a))))<EPS){
+        const e=ed(p.edge);hit=point(p.q,m+' ∩ ↔'+e.join(''));break
+      }
+      if(!hit)throw Error(id+' parallel trace missed edge');trace(f,a,hit,m)
+    }
+    function markKnown(n){known.set(n,V(n))}
+    b.start('Zadané útvary');
+    const api={b,V,F,P,poly,line,parallel,point,trace,traceParallel,markKnown,existing,given};
+    seedSetup?.(api);
+    for(let pass=0;pass<sh.faces.length*5;pass++){
+      if(poly.every(p=>existing(p.q)))break;
+      let changed=false;
+      for(let f=0;f<F.length;f++){
+        if(traces.has(f))continue;
+        const names=[...known.keys()].filter(n=>on(F[f],V(n)));
+        if(names.length>=2){trace(f,names[0],names[1]);changed=true;continue}
+        if(!names.length)continue;
+        const a=names[0];
+        // Use a parallel face when possible, and otherwise find a common point
+        // on the actual extended edge shared with an already constructed face.
+        const par=poly.some(p=>p.faces.includes(f))&&[...traces.entries()].find(([g])=>norm(cross(F[f].n,F[g].n))<EPS*norm(F[f].n)*norm(F[g].n));
+        if(par){traceParallel(f,a,par[1].a,par[1].c);changed=true;continue}
+        for(const [g,t] of traces){
+          const common=sh.faces[f].filter(i=>sh.faces[g].includes(i));if(common.length!==2)continue;
+          const [u,v]=common.map(i=>sh.labels[i]),q=lineLine(V(t.a),V(t.c),V(u),V(v));
+          if(!q||near(q,V(a))||!on(P,q)||norm(q)>7)continue;
+          const uv=sub(V(v),V(u)), frac=dot(sub(q,V(u)),uv)/dot(uv,uv);
+          const eLine=frac>=-EPS&&frac<=1+EPS?'↔'+u+v:line(u,v,'Prodloužíme společnou hranu obou stěn.');
+          const x=point(q,t.mark+' ∩ '+eLine);trace(f,a,x);changed=true;break
+        }
+      }
+      for(const [f,t] of traces){
+        for(const p of poly.filter(p=>p.faces.includes(f))){
+          if(existing(p.q))continue;
+          const [u,v]=ed(p.edge),q=lineLine(V(t.a),V(t.c),V(u),V(v));
+          if(!q||!near(q,p.q))throw Error(id+' invalid edge intersection');
+          point(q,t.mark+' ∩ ↔'+u+v);changed=true
+        }
+      }
+      if(!changed)break;
+    }
+    const boundary=poly.map(p=>existing(p.q));
+    if(boundary.some(n=>!n)||new Set(boundary).size!==poly.length)throw Error(id+' incomplete section');
+    for(let i=0;i<boundary.length;i++){
+      const a=boundary[i],c=boundary[(i+1)%boundary.length];
+      if(b.s.d.some(d=>sameLine(d,a,c)||d.type==='segment'&&((near(b.local(d.a),V(a))&&near(b.local(d.b),V(c)))||(near(b.local(d.b),V(a))&&near(b.local(d.a),V(c))))))continue;
+      b.segment(a,c);b.push(a+c);
+    }
+    b.s.s={points:poly.map(p=>p.q),color:BLUE};b.s.op=boundary.slice(0,3).join(' ');b.s.ob=0;
+    b.end('Řez '+boundary.join(''),'Hranicí řezu je '+boundary.join('')+'.',boundary.map((n,i)=>[n,boundary[(i+1)%boundary.length]]));b.finish();
+    // A trace which is only a final side need not be prolonged at all.
+    // Replace unused full lines by their actual boundary segment (no redraw).
+    for(const [i,step] of b.steps.entries()){
+      const match=step.caption.match(/^(p[0-9]+); \1 = ↔(.+)$/);
+      if(!match)continue;
+      const mark=match[1],d=step.d.find(x=>x.mark===mark);
+      if(!d||d.type!=='line'||b.steps.slice(i+1).some(s=>s.caption.match(new RegExp('(^|[^a-zA-Z0-9])'+mark+'(?![0-9])'))))continue;
+      const A=existing(b.local(d.a)),C=existing(b.local(d.b));
+      if(!boundary.includes(A)||!boundary.includes(C))continue;
+      const j=boundary.indexOf(A),k=boundary.indexOf(C);if((j+1)%boundary.length!==k&&(k+1)%boundary.length!==j)continue;
+      step.caption=A+C;
+      for(const s of b.steps.slice(i))for(const e of s.d.filter(x=>x.mark===mark)){
+        e.type='segment';e.aux=false;e.mark='';if(s===b.steps.at(-1))e.color=BLUE;delete e.resultSegments;
+      }
+    }
+    for(const step of b.steps)for(const d of step.d){
+      if(d.type==='segment'||!d.aux)continue;
+      const a=b.local(d.a),c=b.local(d.b),v=sub(c,a),n=norm(v);if(n<EPS)continue;
+      const ts=[...b.coords.values()].filter(q=>norm(cross(v,sub(q,a)))<EPS*n).map(q=>dot(sub(q,a),v)/(n*n));if(ts.length<2)continue;
+      d.displaySpan=[Math.min(...ts)-.22/n,Math.max(...ts)+.22/n];
+    }
+    return {b,poly,boundary};
+  }
+  nativeStereoCut('cut-stereo-241a','sectionSquarePyramid','Jehlan – dva body mimo podstavu',
+    'Je dán pravidelný čtyřboký jehlan ABCDV. Bod X leží na polopřímce BA za bodem A, |BX| = 3/2 · |AB|. Bod Y leží na polopřímce DA za bodem A, |DY| = 2 · |AD|. Bod Z je středem hrany BV. Sestrojte řez jehlanu rovinou XYZ.','Pokročilá',
+    b=>{b.point('X',mix(b.xyz('B'),b.xyz('A'),1.5),null,true);b.point('Y',mix(b.xyz('D'),b.xyz('A'),2),null,true);b.mid('Z','B','V',true);b.segment('A','X',{aux:true});b.segment('A','Y',{aux:true});return {plane:['X','Y','Z'].map(b.xyz)}});
+  nativeStereoCut('cut-stereo-243a','sectionTrianglePrism','Trojboký hranol – pomocná stopa',
+    'Je dán kolmý trojboký hranol ABCDEF s podstavami ABC a DEF. Bod M leží na AB a |AM| = 2/5 · |AB|, bod P leží na FD a |DP| = 1/3 · |DF|. Na stěně BCEF leží N v polovině výšky nad bodem dělícím BC v poměru 2 : 1 (od B k C). Sestrojte řez rovinou MNP.','Pokročilá',
+    b=>{b.mid('M','A','B',true,.4);b.mid('P','D','F',true,1/3);const n1=mix(b.xyz('B'),b.xyz('C'),2/3),n2=mix(b.xyz('E'),b.xyz('F'),2/3);b.point('N',mix(n1,n2,.5),null,true);return {plane:['M','N','P'].map(b.xyz),n1}},
+    ({b,V,line,parallel,point,trace,given})=>{
+      const pn=parallel('N','A','D','Pravoúhlý průmět N do dolní podstavy.');const N1=point(given.n1,pn+' ∩ ↔BC','N1');
+      const pp=parallel('P','A','D','Pravoúhlý průmět P do dolní podstavy.');const P1=point(mix(V('A'),V('C'),1/3),pp+' ∩ ↔AC','P1');
+      const p=line('P','N'),q=line(P1,N1),X=point(lineLine(V('P'),V('N'),V(P1),V(N1)),p+' ∩ '+q);
+      trace(0,'M',X);
+      const base=line('M',X),S=point(lineLine(V('M'),V(X),V('B'),V('C')),base+' ∩ ↔BC');
+      const side=line('N',S),R=point(lineLine(V('N'),V(S),V('E'),V('F')),side+' ∩ ↔EF');
+      const top=parallel('P','M',S,'Podstavy jsou rovnoběžné.');
+      const e=line('D','E','Prodloužíme hranu horní podstavy.'),X2=point(lineLine(V('P'),V(R),V('D'),V('E')),top+' ∩ '+e);
+      const face=line('M',X2),T=point(lineLine(V('M'),V(X2),V('A'),V('D')),face+' ∩ ↔AD');
+    });
+  nativeStereoCut('cut-stereo-243b','sectionTrapezoidPrism','Hranol s lichoběžníkovou podstavou',
+    'Je dán kolmý hranol ABCDEFGH s lichoběžníkovými podstavami; AD ∥ BC. Bod N je středem AE, bod P leží na EH a |EP| = 3/8 · |EH|. Bod M leží na BC a |BM| = 3/4 · |BC|. Sestrojte řez rovinou MNP.','Pokročilá',
+    b=>{b.mid('N','A','E',true);b.mid('P','E','H',true,3/8);b.mid('M','B','C',true,.75);return {plane:['M','N','P'].map(b.xyz)}});
+  nativeStereoCut('cut-stereo-243c','sectionTetrahedron','Čtyřstěn – řez přes tři hrany',
+    'Je dán čtyřstěn ABCD. Bod M je středem AB, bod N leží na AD a bod P na DC; |AN| = 2/5 · |AD|, |DP| = 1/4 · |DC|. Sestrojte řez rovinou MNP.','Střední',
+    b=>{b.mid('M','A','B',true);b.mid('N','A','D',true,.4);b.mid('P','D','C',true,.25);return {plane:['M','N','P'].map(b.xyz)}});
+  nativeStereoCut('cut-stereo-243d','sectionSkewPyramid','Jehlan – přímka a bod určují rovinu',
+    'Je dán čtyřboký jehlan ABCDV. Přímka p leží v rovině podstavy, je rovnoběžná s BC a protíná polopřímku AB za bodem B v bodě X, |AX| = 5/4 · |AB|. Bod M leží na AV a |AM| = 3/4 · |AV|. Sestrojte řez rovinou určenou přímkou p a bodem M.','Pokročilá',
+    b=>{b.point('X',mix(b.xyz('A'),b.xyz('B'),1.25),null,true);b.mid('M','A','V',true,.75);const q=add(b.xyz('X'),sub(b.xyz('C'),b.xyz('B')));b.direction('X',q,{mark:'p',guide:['B','C']});return {plane:[b.xyz('X'),q,b.xyz('M')]}},
+    ({V,line,point,trace,traceParallel,given})=>{
+      const q=given.plane[1],r=line('D','C','Prodloužíme hranu podstavy.');const Y=point(lineLine(V('X'),q,V('D'),V('C')),'p ∩ '+r,'Y');trace(0,'X',Y,'p');trace(1,'X','M');
+    });
+  nativeStereoCut('cut-stereo-272','cube','Krychle – řez třemi středy hran',
+    'Je dána krychle ABCDEFGH. Body M, N a P jsou postupně středy hran AB, BC a CG. Sestrojte řez krychle rovinou MNP.','Střední',
+    b=>{b.mid('M','A','B',true);b.mid('N','B','C',true);b.mid('P','C','G',true);return {plane:['M','N','P'].map(b.xyz)}});
+  nativeStereoCut('cut-stereo-273','sectionSquarePyramid','Jehlan – řez rovnoběžný s hranou',
+    'Je dán pravidelný čtyřboký jehlan ABCDV. Body M a N jsou středy hran AB a BC. Sestrojte řez rovinou procházející úsečkou MN, která je rovnoběžná s boční hranou BV.','Střední',
+    b=>{b.mid('M','A','B',true);b.mid('N','B','C',true);return {plane:[b.xyz('M'),b.xyz('N'),add(b.xyz('M'),sub(b.xyz('V'),b.xyz('B')))]}},
+    ({trace,traceParallel})=>{trace(0,'M','N');traceParallel(1,'M','B','V','Rovina řezu je rovnoběžná s BV.');traceParallel(2,'N','B','V','Rovina řezu je rovnoběžná s BV.')});
+
   // Common points of two planes. Here the intersecting traces are shown explicitly.
   function planeTask(id,title,st,fn,shape='cube',level='Střední'){const b=builder(id,'planes',title,shape,st,level);b.start();fn(b);b.finish()}
   planeTask('plane-common-edge','Společná hrana','Je dána krychle ABCDEFGH. Sestrojte průsečnici rovin ABF a BCG.',b=>{b.push('B ∈ (ABF) ∩ (BCG)');b.push('F ∈ (ABF) ∩ (BCG)');b.segment('B','F',{line:true,mark:'p'});b.push('p; p = ↔BF');b.end('p = (ABF) ∩ (BCG)','Obě roviny mají společné body B a F.')});
@@ -5205,10 +5371,12 @@ function buildVppCatalog(shapes) {
         parts.push({a:pts[a],b:pts[b],hidden,color:'#334155'})
       }
       const L=exerciseCatalog.helpers.local;
+      if(task.id.startsWith('cut-stereo-'))for(const d of first.d.filter(d=>d.aux&&!d.hidden))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#64748b',hidden:false});
       for(const d of final.d.filter(d=>!d.aux&&!d.hidden&&d.type==='segment'))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#111827',hidden:false});
       for(const d of final.d)for(const [a,b] of d.resultSegments||[])parts.push({a:P(L(task.shape,a)),b:P(L(task.shape,b)),color:'#111827',hidden:false});
       for(let i=0;i<sh.labels.length;i++)rawLabels.push({p:pts[i],name:sh.labels[i],color:'#334155'});
       for(const p of final.p){
+        if(task.id.startsWith('cut-stereo-')&&!first.p.some(x=>x.name===p.name)&&!final.s?.points?.some(q=>Math.hypot(...q.map((v,i)=>v-L(task.shape,p)[i]))<1e-6))continue;
         if((p.name.startsWith('X')||task.id==='cut-cube-aux-plane'&&p.name==='K1'||['cut-cube-face-interior','cut-cuboid-external','cut-cube-body-interior'].includes(task.id)&&/^[KLM]1$/.test(p.name))&&!first.p.some(x=>x.name===p.name))continue;
         rawLabels.push({p:P(L(task.shape,p)),name:p.name,color:first.exercise.givens.includes(p.name)?'#dc2626':'#111827',point:true})
       }

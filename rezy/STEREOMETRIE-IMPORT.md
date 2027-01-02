@@ -1,6 +1,6 @@
-# Nové řezy ze stereometrie – testovací verze
+# Nové řezy ze stereometrie – nativní konstrukce
 Pouze nové konstrukce, které v původním katalogu 24 řezů nebyly. Úlohy jsou
-nezávisle vytvořeny v nativním 3D konstrukčním jádře `test.html`: nevkládají
+nezávisle vytvořeny v nativním 3D konstrukčním jádře `index.html` a `test.html`: nevkládají
 obrázky, průměty ani záznamy GeoGebry. Z původních zadání jsou odvozeny
 konkrétní poměry a incidence; názvy těles a bodů odpovídají našemu zápisu.
 
@@ -25,4 +25,4 @@ Každý průsečík se zkonstruuje z již narýsované přímky, průniku se sku
 hranou či rovnoběžkou. Výsledný řez je kontrolován nezávislým průnikem
 roviny se všemi hranami tělesa. Geometrie, kroky, náčrtek, režim Sam,
 přechody a responsivita jsou testovány skriptem
-`tools/test-native-stereo.cjs`. Produkce `rezy/index.html` se nemění.
+`tools/test-native-stereo.cjs`. Dne 2. 1. 2027 byly po schválení přeneseny pouze tyto řezy do produkce. Ostatní testovací změny zůstávají oddělené.
