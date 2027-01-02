@@ -1,9 +1,9 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'), html=fs.readFileSync(root+'/rezy/test.html','utf8');
+const root=path.resolve(__dirname,'..'), production=process.env.NATIVE_LINES_TARGET==='production',file=production?'index.html':'test.html',html=fs.readFileSync(root+'/rezy/'+file,'utf8');
 const read=s=>Function(s.slice(s.indexOf('const shapes='),s.indexOf('const viewPresets='))+s.slice(s.indexOf('function buildVppCatalog'),s.indexOf('const exerciseCatalog=buildVppCatalog'))+';return {shapes,catalog:buildVppCatalog(shapes)}')();
 const {shapes,catalog}=read(html);
-assert.equal(require('crypto').createHash('sha256').update(JSON.stringify(catalog.tasks)).digest('hex'),'f53805212b3e14d55c759c67fa4d9ae78d7220982d2ea7979efec9f3f35ae0cf','No mathematical task or coordinates changed');
+assert.equal(require('crypto').createHash('sha256').update(JSON.stringify(catalog.tasks)).digest('hex'),production?'72934abf74003d9b7da495d85b05c2872cc19d3b8cdf8f73c0bde004a4f56391':'f53805212b3e14d55c759c67fa4d9ae78d7220982d2ea7979efec9f3f35ae0cf','No mathematical task or coordinates changed');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=Math.hypot;
 const incidence=(q,a,b)=>norm(...cross(sub(q,a),sub(b,a)))/norm(...sub(b,a));
 let checkedCaptions=0;
@@ -83,7 +83,7 @@ for(const t of catalog.tasks)for(const step of t.steps){
    return {stats,fail:fail.slice(0,20),failureCount:fail.length};
   });
   assert.equal(audit.failureCount,0,JSON.stringify(audit));console.log({catalog:audit.stats,explicitIntersectionCaptions:checkedCaptions});
-  const base='file://'+root+'/rezy/test.html';await p.goto(base+'?uloha=cut-stereo-243d&rezim=reseni');await p.waitForSelector('#exerciseHeader:not([hidden])');
+  const base='file://'+root+'/rezy/'+file;await p.goto(base+'?uloha=cut-stereo-243d&rezim=reseni');await p.waitForSelector('#exerciseHeader:not([hidden])');
   for(let i=1;i<catalog.tasks.find(t=>t.id==='cut-stereo-243d').steps.length;i++)await p.locator('#lessonNext').click();
   await p.waitForTimeout(1200);
   // Compare rendered DOM directly against the physical SVG paper boundary.

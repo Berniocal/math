@@ -1,4 +1,4 @@
-# Přímky na celé ploše – testovací oprava
+# Přímky na celé ploše – společný renderer
 
 Délka přímky je matematicky neomezená. Rovnoběžky ani kolmice se proto
 nezkracují na vzdálenost mezi použitými body či na pomocný rozsah
@@ -24,5 +24,8 @@ interních úloh: matematické souřadnice, zapsané průsečíky, ořez skuteč
 přímek na okraje, návaznost čárkovaných částí, incidence bod–přímka,
 projekce, zoom, rotace, obě anaglyfické projekce, náčrtek, export JPG
 a PC/mobilní vykreslení. Nezměněný katalog je kontrolován otiskem.
-Oprava je zatím jen v `test.html`; testovací odchylky se automaticky
-nepřenášejí do produkce.
+Po ověření testu a požadavku na opravu celé aplikace byla stejná
+oprava rendereru přenesena do `index.html`. Testovací odchylky a
+neschválené testové změny zůstávají výhradně v `test.html`.
+Produkční variantu auditujeme pomocí `NATIVE_LINES_TARGET=production
+node tools/test-native-lines.cjs`.
