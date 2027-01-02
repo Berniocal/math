@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'), production=process.env.NATIVE_LINES_TARGET==='production',file=production?'index.html':'test.html',html=fs.readFileSync(root+'/rezy/'+file,'utf8');
 const read=s=>Function(s.slice(s.indexOf('const shapes='),s.indexOf('const viewPresets='))+s.slice(s.indexOf('function buildVppCatalog'),s.indexOf('const exerciseCatalog=buildVppCatalog'))+';return {shapes,catalog:buildVppCatalog(shapes)}')();
 const {shapes,catalog}=read(html);
-assert.equal(require('crypto').createHash('sha256').update(JSON.stringify(catalog.tasks)).digest('hex'),production?'72934abf74003d9b7da495d85b05c2872cc19d3b8cdf8f73c0bde004a4f56391':'f53805212b3e14d55c759c67fa4d9ae78d7220982d2ea7979efec9f3f35ae0cf','No mathematical task or coordinates changed');
+assert.equal(require('crypto').createHash('sha256').update(JSON.stringify(catalog.tasks)).digest('hex'),production?'72934abf74003d9b7da495d85b05c2872cc19d3b8cdf8f73c0bde004a4f56391':'6fa5977048dd166e1d0ccb234a9f946b46b37fa79746c8a58afced42a481971d','No mathematical task or coordinates changed');
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=Math.hypot;
 const incidence=(q,a,b)=>norm(...cross(sub(q,a),sub(b,a)))/norm(...sub(b,a));
 let checkedCaptions=0;

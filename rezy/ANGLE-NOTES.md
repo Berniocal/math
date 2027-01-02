@@ -25,3 +25,15 @@ společnou stěnovou i tělesovou úhlopříčkou.
 pravítek, MathML a desktop/mobil. Všechny ostatní úlohy jsou porovnány
 s produkcí včetně schválených sedmi nových řezů. Ostrá verze odchylek
 zůstává beze změny do výslovného schválení.
+
+## Doplnění zdrojových odchylek, 2. 1. 2027
+
+Přidáno deset konstrukcí podle původních zadání `/math/stereometrie/`: 3.33,
+3.35c, 3.37, 3.3c, 3.3d, 3.5f a 3.6a–d. Zadání 3.35a je již ve
+vlastní úloze `ang-line-plane-interior` (X, Y od roviny ABC); neduplikujeme.
+U 3.33 je výkres pro výšku 4 cm, výpočet obsahuje i variantu výšky 7 cm.
+Trojboký hranol používá názvy vrcholů ABCDEF místo ABCA′B′C′, se stejnou
+incidencí a rozměry. Všechny nově potřebné varianty těles jsou skutečné
+3D modely, dostupné uvnitř úloh; základní nabídka těles zůstala stejná.
+Obrázky a přehrávání původního zdroje nejsou použity. Celkem devatenáct
+odchylkových úloh v testu. Ostrá verze je beze změny.
