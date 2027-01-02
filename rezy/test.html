@@ -944,7 +944,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
           <option value="leftBottom">Levý podhled</option>
           <option value="rightBottom">Pravý podhled</option>
         </select><button type="button" class="wide" data-reset-view>↺ Výchozí pohled</button>
-      </section><div class="vpp-group"><label class="instrument-toggle"><input type="checkbox" id="showInstruments" checked> Pravítka a tužka</label></div><div class="vpp-group mobile-zoom"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.75" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div></section><section data-drawer="rotation" class="drawer-section edit-only"><section class="vpp-group" id="rotationPanel">
+      </section><div class="vpp-group"><label class="instrument-toggle"><input type="checkbox" id="showInstruments" checked> Pravítka a tužka</label></div><div class="vpp-group mobile-zoom"><div class="vpp-label">Přiblížení výkresu</div><label class="speed-box"><output id="zoomReadout">100 %</output><input type="range" id="drawingZoom" min="0.2" max="2.25" step="0.05" value="1" aria-label="Přiblížení výkresu"></label></div></section><section data-drawer="rotation" class="drawer-section edit-only"><section class="vpp-group" id="rotationPanel">
           <div class="vpp-label">Otáčení tělesa</div>
 
           <div class="control-subtitle" style="margin-top:0">Vlevo / vpravo</div>
@@ -1626,20 +1626,33 @@ button:disabled{opacity:.42;cursor:not-allowed}
       return {kind:'ray',origin,dir:slope>0?dir:scale3(dir,-1)};
     }
 
-    function lineToRectGeneric(a,b,w,h){
-      const dx=b.x-a.x, dy=b.y-a.y;
-      if(Math.hypot(dx,dy)<1e-9) return null;
-      const ts=[];
-      if(Math.abs(dx)>1e-9) ts.push((0-a.x)/dx,(w-a.x)/dx);
-      if(Math.abs(dy)>1e-9) ts.push((0-a.y)/dy,(h-a.y)/dy);
-      const pts=ts.map(t=>({x:a.x+t*dx,y:a.y+t*dy})).filter(p=>p.x>=-1&&p.x<=w+1&&p.y>=-1&&p.y<=h+1);
-      if(pts.length<2) return null;
-      let best=[pts[0],pts[1]], bestD=-1;
-      for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
-        const d=(pts[i].x-pts[j].x)**2+(pts[i].y-pts[j].y)**2;
-        if(d>bestD){ bestD=d; best=[pts[i],pts[j]]; }
+    function paperRectFor(paper){
+      const vb=paper.viewBox.baseVal,fallback={x:vb.x,y:vb.y,width:vb.width,height:vb.height};
+      const r=paper.getBoundingClientRect(),m=paper.getScreenCTM();
+      if(!m||r.width<=0||r.height<=0)return fallback;
+      try{
+        const inv=m.inverse(),points=[[r.left,r.top],[r.right,r.top],[r.right,r.bottom],[r.left,r.bottom]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(inv));
+        const x=Math.min(...points.map(p=>p.x)),y=Math.min(...points.map(p=>p.y));
+        const width=Math.max(...points.map(p=>p.x))-x,height=Math.max(...points.map(p=>p.y))-y;
+        return [x,y,width,height].every(Number.isFinite)&&width>0&&height>0?{x,y,width,height}:fallback;
+      }catch(_){return fallback}
+    }
+    function paperUnitPixels(paper=svg){const m=paper.getScreenCTM(),r=paper.getBoundingClientRect();return m&&r.width>0&&r.height>0&&Number.isFinite(m.a)?Math.max(.001,Math.hypot(m.a,m.b)):1}
+    function paperLabelScale(size=15){return Math.max(1,10/(size*paperUnitPixels(svg)))}
+    function clipParametricLine(a,b,rect,t0=-Infinity,t1=Infinity){
+      const dx=b.x-a.x,dy=b.y-a.y;if(![a.x,a.y,b.x,b.y].every(Number.isFinite)||Math.hypot(dx,dy)<1e-10)return null;
+      for(const [p,d,lo,hi] of [[a.x,dx,rect.x,rect.x+rect.width],[a.y,dy,rect.y,rect.y+rect.height]]){
+        if(Math.abs(d)<1e-12){if(p<lo-1e-8||p>hi+1e-8)return null;continue}
+        const u=(lo-p)/d,v=(hi-p)/d;t0=Math.max(t0,Math.min(u,v));t1=Math.min(t1,Math.max(u,v));
+        if(t1<=t0)return null;
       }
-      return best;
+      return Number.isFinite(t0)&&Number.isFinite(t1)?[t0,t1]:null;
+    }
+    function clippedLinePoints(a,b,rect,t0=-Infinity,t1=Infinity){
+      const t=clipParametricLine(a,b,rect,t0,t1);return t?.map(k=>({x:a.x+k*(b.x-a.x),y:a.y+k*(b.y-a.y)}))||null;
+    }
+    function lineToRectGeneric(a,b,w,h){
+      return clippedLinePoints(a,b,{x:0,y:0,width:w,height:h});
     }
 
     function orthoViewportFromPlane(plane){
@@ -1819,28 +1832,19 @@ button:disabled{opacity:.42;cursor:not-allowed}
           if(clipped.kind==='line'){
             const a=orthoToScreen(orthoProjectLocal(aLocal,parsed),view);
             const b=orthoToScreen(orthoProjectLocal(bLocal,parsed),view);
-            const seg=lineToRectGeneric(a,b,720,360);
+            const seg=clippedLinePoints(a,b,paperRectFor(orthoSvg));
             if(seg) gOrthoDraw.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:cls,style}));
           }else{
             const p0=orthoToScreen(orthoProjectLocal(clipped.origin,parsed),view);
             const p1=orthoToScreen(orthoProjectLocal(add3(clipped.origin,clipped.dir),parsed),view);
-            const dx=p1.x-p0.x,dy=p1.y-p0.y,dd=dx*dx+dy*dy;
-            if(dd<1e-9) continue;
-            const full=lineToRectGeneric(p0,p1,720,360);
-            if(!full) continue;
-            const t0=((full[0].x-p0.x)*dx+(full[0].y-p0.y)*dy)/dd;
-            const t1=((full[1].x-p0.x)*dx+(full[1].y-p0.y)*dy)/dd;
-            const candidates=[[t0,full[0]],[t1,full[1]]].filter(([t])=>t>=-1e-9).sort((a,b)=>b[0]-a[0]);
-            if(candidates.length){
-              const end=candidates[0][1];
-              gOrthoDraw.append(el('line',{x1:p0.x,y1:p0.y,x2:end.x,y2:end.y,class:cls,style}));
-            }
+            const ray=clippedLinePoints(p0,p1,paperRectFor(orthoSvg),0,Infinity);
+            if(ray)gOrthoDraw.append(el('line',{x1:ray[0].x,y1:ray[0].y,x2:ray[1].x,y2:ray[1].y,class:cls,style}));
           }
         }else{
           if(!(orthoPointOnPlane(aLocal,parsed) && orthoPointOnPlane(bLocal,parsed))) continue;
           const a=orthoToScreen(orthoProjectLocal(aLocal,parsed),view);
           const b=orthoToScreen(orthoProjectLocal(bLocal,parsed),view);
-          const seg=lineToRectGeneric(a,b,720,360);
+          const seg=clippedLinePoints(a,b,paperRectFor(orthoSvg));
           if(seg) gOrthoDraw.append(el('line',{x1:seg[0].x,y1:seg[0].y,x2:seg[1].x,y2:seg[1].y,class:cls,style}));
         }
       }
@@ -1866,8 +1870,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
         }else{
           gOrthoPts.append(el('circle',{cx:q.x,cy:q.y,r:4.3,class:'ortho-point',style:`stroke:${p.color||state.currentColor}`}));
         }
-        const t=el('text',{x:q.x+7,y:q.y-7,class:'ortho-label'});
-        t.textContent=pointDisplayName(p,i);
+        const t=svgText(pointDisplayName(p,i),q.x+7,q.y-7,{class:'ortho-label'});
         gOrthoLab.append(t);
       });
 
@@ -1944,7 +1947,6 @@ button:disabled{opacity:.42;cursor:not-allowed}
       if(dist3(q1,q2)>2e-5) return null;
       const local=scale3(add3(q1,q2),.5);
       const screen=project(local);
-      if(screen.x<-2||screen.x>722||screen.y<-2||screen.y>522) return null;
       return {local,x:screen.x,y:screen.y};
     }
 
@@ -2264,39 +2266,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
     }
 
     function lineToBounds(a,b){
-      const dx=b.x-a.x;
-      const dy=b.y-a.y;
-      if(Math.hypot(dx,dy)<1) return null;
-
-      const ts=[];
-
-      if(Math.abs(dx)>1e-9){
-        ts.push((0-a.x)/dx,(720-a.x)/dx);
-      }
-
-      if(Math.abs(dy)>1e-9){
-        ts.push((0-a.y)/dy,(520-a.y)/dy);
-      }
-
-      const pts=ts
-        .map(t=>({x:a.x+t*dx,y:a.y+t*dy}))
-        .filter(p=>p.x>=-1&&p.x<=721&&p.y>=-1&&p.y<=521);
-
-      if(pts.length<2) return null;
-
-      let best=[pts[0],pts[1]];
-      let maxDist=0;
-
-      for(let i=0;i<pts.length;i++){
-        for(let j=i+1;j<pts.length;j++){
-          const d=(pts[i].x-pts[j].x)**2+(pts[i].y-pts[j].y)**2;
-          if(d>maxDist){
-            maxDist=d;
-            best=[pts[i],pts[j]];
-          }
-        }
-      }
-      return best;
+      return clippedLinePoints(a,b,paperRectFor(svg));
     }
 
     function faceIsFront(face){
@@ -2377,32 +2347,34 @@ button:disabled{opacity:.42;cursor:not-allowed}
         const u=Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/dd));
         return Math.hypot(q.x-(a.x+u*dx),q.y-(a.y+u*dy));
       }
+      const sheet=paperRectFor(svg),labelScale=paperLabelScale();
       pv.forEach((p,i)=>{
-        if(!SHOW_LABELS) return;
+        if(!SHOW_LABELS||p.x<sheet.x||p.x>sheet.x+sheet.width||p.y<sheet.y||p.y>sheet.y+sheet.height)return;
         if(Array.isArray(exerciseFrame?.edges)&&!exerciseFrame.edges.some(e=>data.edges[e].includes(i))&&!exerciseFrame.visibleVertices?.includes(i))return;
         let ox=p.x-center.x, oy=p.y-center.y;
         const OL=Math.hypot(ox,oy)||1;
         ox/=OL; oy/=OL;
         const dirs=[[ox,oy],[1,0],[-1,0],[0,1],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
         const label=data.labels[i];
-        const baseOff=(label==='D'||label==='F')?24:19;
+        const baseOff=((label==='D'||label==='F')?24:19)*labelScale;
         let best=null;
         for(const [dx,dy] of dirs){
-          const tx=Math.max(10,Math.min(710,p.x+dx*baseOff));
-          const ty=Math.max(13,Math.min(507,p.y+dy*baseOff));
+          const tx=Math.max(sheet.x+10*labelScale,Math.min(sheet.x+sheet.width-10*labelScale,p.x+dx*baseOff));
+          const ty=Math.max(sheet.y+13*labelScale,Math.min(sheet.y+sheet.height-13*labelScale,p.y+dy*baseOff));
           let clearance=Infinity;
           for(const seg of edgeSegments) clearance=Math.min(clearance,pointSegmentDistance({x:tx,y:ty},seg.a,seg.b));
           const outward=dx*ox+dy*oy;
           const score=clearance+5*outward;
           if(!best||score>best.score) best={tx,ty,dx,score};
         }
-        const t=el('text',{x:best.tx,y:best.ty,class:'vertex-label','text-anchor':best.dx < -0.18 ? 'end' : best.dx > 0.18 ? 'start' : 'middle','dominant-baseline':'middle'});
+        const t=el('text',{x:best.tx,y:best.ty,class:'vertex-label',style:'font-size:'+15*labelScale+'px','text-anchor':best.dx < -0.18 ? 'end' : best.dx > 0.18 ? 'start' : 'middle','dominant-baseline':'middle'});
         t.textContent=label;
         gLab.append(t);
       });
     }
 
     function appendCross(group,q,className='cross-point',size=4.5){
+      size=Math.max(size,2.6/paperUnitPixels(svg));
       group.append(el('line',{x1:q.x-size,y1:q.y-size,x2:q.x+size,y2:q.y+size,class:className}));
       group.append(el('line',{x1:q.x-size,y1:q.y+size,x2:q.x+size,y2:q.y-size,class:className}));
     }
@@ -2531,50 +2503,61 @@ button:disabled{opacity:.42;cursor:not-allowed}
       return 0;
     }
 
-    function drawingVisibleParts(d){
-      const aLocal=pointLocal(d.a), bLocal=pointLocal(d.b);
-      if(!aLocal||!bLocal||dist3(aLocal,bLocal)<1e-9) return [];
-      const aScreen=project(aLocal), bScreen=project(bLocal);
-      let t0=0, t1=1;
-      if(d.type!=='segment'){
-        const clipped=lineToBounds(aScreen,bScreen);
-        if(!clipped) return [];
-        t0=tForScreenPointOnDrawing(clipped[0],aScreen,bScreen);
-        t1=tForScreenPointOnDrawing(clipped[1],aScreen,bScreen);
-        if(t0>t1) [t0,t1]=[t1,t0];
-        if(Array.isArray(d.displaySpan)){t0=Math.max(t0,d.displaySpan[0]);t1=Math.min(t1,d.displaySpan[1]);if(t1<=t0)return [];}
-      }
-      const pointAt=t=>add3(aLocal,scale3(sub(bLocal,aLocal),t));
-      const hiddenAt=t=>isLocalPointOccluded(pointAt(t));
-      const samples=120;
-      const transitions=[];
-      let prevT=t0, prevHidden=hiddenAt(t0+(t1-t0)*1e-7);
-      for(let k=1;k<=samples;k++){
-        const t=t0+(t1-t0)*k/samples;
-        const h=hiddenAt(t-(t1-t0)*1e-7);
-        if(h!==prevHidden){
-          let lo=prevT, hi=t, hlo=prevHidden;
-          for(let j=0;j<18;j++){
-            const mid=(lo+hi)/2;
-            const hm=hiddenAt(mid);
-            if(hm===hlo) lo=mid; else hi=mid;
-          }
-          transitions.push((lo+hi)/2);
-          prevHidden=h;
+    function splitProjectedGeometry(aLocal,bLocal,type,rect,projector,geometry,viewTransform,rayDirection){
+      if(!aLocal||!bLocal||dist3(aLocal,bLocal)<1e-10)return [];
+      const aScreen=projector(aLocal),bScreen=projector(bLocal),dx=bScreen.x-aScreen.x,dy=bScreen.y-aScreen.y;
+      // A line viewed along its own direction is a point in the projection,
+      // not a fabricated line. Segments alone have finite endpoint limits.
+      const bounds=clipParametricLine(aScreen,bScreen,rect,type==='segment'?0:-Infinity,type==='segment'?1:Infinity);
+      if(!bounds)return [];
+      const [t0,t1]=bounds,localDir=sub(bLocal,aLocal),A=viewTransform(aLocal),D=sub(viewTransform(bLocal),A);
+      const vertices=geometry.verts.map(viewTransform),screenVertices=geometry.verts.map(projector);
+      const planes=geometry.faces.map(f=>{const points=f.map(i=>vertices[i]),normal=cross(sub(points[1],points[0]),sub(points[2],points[0]));return {points,normal}});
+      const cuts=[t0,t1],addCut=t=>{if(Number.isFinite(t)&&t>t0+1e-9&&t<t1-1e-9)cuts.push(t)};
+      // Projected face/edge crossings determine which body face is in front.
+      const determinant=(ax,ay,bx,by)=>ax*by-ay*bx;
+      for(const [i,j] of geometry.edges){
+        const p=screenVertices[i],q=screenVertices[j],ex=q.x-p.x,ey=q.y-p.y,rx=p.x-aScreen.x,ry=p.y-aScreen.y,det=determinant(dx,dy,ex,ey);
+        if(Math.abs(det)>1e-10*Math.max(1,Math.hypot(dx,dy)*Math.hypot(ex,ey))){
+          const t=determinant(rx,ry,ex,ey)/det,u=determinant(rx,ry,dx,dy)/det;
+          if(u>=-1e-8&&u<=1+1e-8)addCut(t);
+        }else if(Math.abs(determinant(rx,ry,dx,dy))<1e-7*Math.max(1,Math.hypot(dx,dy))){
+          addCut(tForScreenPointOnDrawing(p,aScreen,bScreen));addCut(tForScreenPointOnDrawing(q,aScreen,bScreen));
         }
-        prevT=t;
       }
-      const cuts=[t0,...transitions,t1];
+      // Depth ordering can change only when the spatial straight line meets a face plane.
+      for(const f of planes){const den=dot(f.normal,D);if(Math.abs(den)>1e-11)addCut(dot(f.normal,sub(f.points[0],A))/den)}
+      cuts.sort((a,b)=>a-b);
+      const localAt=t=>add3(aLocal,scale3(localDir,t)),hiddenAt=t=>{
+        const local=add3(A,scale3(D,t));
+        // A ray in the viewing direction from the point. A genuine face
+        // encountered in front (negative parameter) occludes that point.
+        for(const f of planes){
+          const den=dot(f.normal,rayDirection);if(Math.abs(den)<1e-11)continue;
+          const s=dot(f.normal,sub(f.points[0],local))/den;
+          if(s>=-1e-5)continue;
+          const surface=add3(local,scale3(rayDirection,s));
+          if(pointInFace3D(surface,f.points,f.normal))return true;
+        }
+        return false;
+      };
       const parts=[];
       for(let i=0;i<cuts.length-1;i++){
-        const u=cuts[i],v=cuts[i+1];
-        if(Math.abs(v-u)<1e-7) continue;
-        const mid=(u+v)/2;
-        const localA=pointAt(u), localB=pointAt(v);
-        const p1=project(localA), p2=project(localB);
-        parts.push({a:p1,b:p2,localA,localB,occluded:hiddenAt(mid)});
+        const u=cuts[i],v=cuts[i+1];if(v-u<1e-9)continue;
+        const occluded=hiddenAt((u+v)/2),localA=localAt(u),localB=localAt(v),a=projector(localA),b=projector(localB);
+        if(Math.hypot(a.x-b.x,a.y-b.y)<1e-7)continue;
+        const prev=parts.at(-1);
+        if(prev&&prev.occluded===occluded){prev.b=b;prev.localB=localB;prev.t1=v}
+        else parts.push({a,b,localA,localB,occluded,t0:u,t1:v});
       }
       return parts;
+    }
+
+    function drawingVisibleParts(d,eye=0,rect=paperRectFor(svg)){
+      const a=pointLocal(d.a),b=pointLocal(d.b),projector=eye?local=>projectStereo(local,eye):project;
+      // The stereo x-offset is linear in depth, hence its own affine
+      // projection and associated viewing ray are exact as well.
+      return splitProjectedGeometry(a,b,d.type,rect,projector,shapes[state.shape],worldToView,[-state.depthX-eye*5.8/95,1,state.depthY]);
     }
 
     function renderDrawings(){
@@ -2608,7 +2591,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
             const crosses=[...gPts.querySelectorAll('.cross-point')];
             crosses.slice(-2).forEach(n=>n.setAttribute('style',`stroke:${p.color||state.currentColor}`));
           }
-          else gPts.append(el('circle',{cx:q.x,cy:q.y,r:4.3,class:'point',style:`stroke:${p.color||state.currentColor}`}));
+          else gPts.append(el('circle',{cx:q.x,cy:q.y,r:Math.max(4.3,2.6/paperUnitPixels(svg)),class:'point',style:`stroke:${p.color||state.currentColor}`}));
 
           if(state.selectedPointIndex===i){
             gPts.append(el('circle',{cx:q.x,cy:q.y,r:9,class:'point-selection'}));
@@ -2868,10 +2851,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
       for(let i=0;i<state.drawings.length;i++){
         const d=state.drawings[i];
         if(d.hidden) continue;
-        for(const part of drawingVisibleParts(d)){
-          if(!part.localA || !part.localB) continue;
-          const a=projectStereo(part.localA,eye);
-          const b=projectStereo(part.localB,eye);
+        for(const part of drawingVisibleParts(d,eye)){
+          const a=part.a,b=part.b;
           eyeGroup.append(el('line',{
             x1:a.x,y1:a.y,x2:b.x,y2:b.y,
             class:`anaglyph-line ${colorClass}${part.occluded?' anaglyph-hidden':''}`
@@ -2949,6 +2930,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       renderAnaglyphLabels();
     }
 
+    var lastPaperRender='';
     function render(){
       cancelInstrumentAnimation();
       renderGrid();
@@ -2961,6 +2943,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       renderExerciseMarks();
       positionPointRenameEditor();
       refreshPreviewUi();
+      lastPaperRender=paperSignature();
     }
 
     function coords(evt){
@@ -3576,12 +3559,12 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
     function saveCanvasAsJpg(){
       const clone=svg.cloneNode(true);
-      clone.setAttribute('viewBox','0 0 720 520');
+      const paper=paperRectFor(svg);clone.setAttribute('viewBox',[paper.x,paper.y,paper.width,paper.height].join(' '));
       const overlay=clone.querySelector('#overlay');clone.querySelector('#instrumentLayer')?.remove();
       if(overlay) overlay.replaceChildren();
       clone.setAttribute('xmlns',NS);
-      clone.setAttribute('width','720');
-      clone.setAttribute('height','520');
+      const imageScale=1440/Math.max(paper.width,paper.height),imageW=Math.max(1,Math.round(paper.width*imageScale)),imageH=Math.max(1,Math.round(paper.height*imageScale));
+      clone.setAttribute('width',String(imageW));clone.setAttribute('height',String(imageH));
       const style=document.createElementNS(NS,'style');
       style.textContent=`
         text{font-family:Arial,Helvetica,sans-serif}
@@ -3626,7 +3609,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       const img=new Image();
       img.onload=()=>{
         const canvas=document.createElement('canvas');
-        canvas.width=1440; canvas.height=1040;
+        canvas.width=imageW; canvas.height=imageH;
         const ctx=canvas.getContext('2d');
         ctx.fillStyle='#ffffff';
         ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -4430,7 +4413,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
       cancelInstrumentAnimation();
       lessonState.playbackIndex=Math.max(0,Math.min(lessonState.playbackSteps.length-1,i));
       const current=lessonState.playbackSteps[lessonState.playbackIndex];
-      applyLessonSnapshot(current);updateLessonPlayer();refreshStepList();updateTaskCaption();
+      updateTaskCaption();applyLessonSnapshot(current);updateLessonPlayer();refreshStepList();
       if(lessonState.playbackIndex===previousIndex+1)animateNewStep(before,current);
       status.textContent='Postup: '+lessonCounter.textContent+'.';
     }
@@ -4463,14 +4446,22 @@ button:disabled{opacity:.42;cursor:not-allowed}
     let panel=null;
     const zoomControl=root.querySelector('#drawingZoom');
     let zoomManual=false;
+    let drawingViewCenter={x:360,y:260},paperReady=false,paperRefreshFrame=0;
+    function paperSignature(){
+      return [svg,orthoSvg,root.querySelector('#exerciseSketch')].map(e=>{const r=paperRectFor(e);return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*1000)/1000).join(',')}).join(';')
+    }
+    function schedulePaperRefresh(){
+      if(!paperReady||paperRefreshFrame)return;
+      paperRefreshFrame=requestAnimationFrame(()=>{paperRefreshFrame=0;if(paperSignature()===lastPaperRender)return;render();if(exerciseActive&&exerciseMode==='reseni'){prepareFixedPointLabels(exerciseActive);renderExerciseMarks();createSketch(exerciseActive)}});
+    }
     const compact=matchMedia('(max-width:760px)');
     function setDrawingZoom(value,manual=false){
-      const z=Math.max(.75,Math.min(2.25,Number(value)||1));
+      const z=Math.max(.2,Math.min(2.25,Number(value)||1));
       zoomManual=zoomManual||manual;
       zoomControl.value=String(z);
       root.querySelector('#zoomReadout').textContent=Math.round(z*100)+' %';
-      svg.setAttribute('viewBox',[(720-720/z)/2,(520-520/z)/2,720/z,520/z].join(' '));
-      positionPointRenameEditor();
+      svg.setAttribute('viewBox',[drawingViewCenter.x-360/z,drawingViewCenter.y-260/z,720/z,520/z].join(' '));
+      positionPointRenameEditor();schedulePaperRefresh();
     }
     setDrawingZoom(compact.matches?1.45:1);
     zoomControl.addEventListener('input',()=>setDrawingZoom(zoomControl.value,true));
@@ -5390,9 +5381,9 @@ function buildVppCatalog(shapes) {
       const t=d?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/d)):0;
       return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
     }
-    function labelPosition(p,lines,used,name,offset=16,bounds={x:0,y:0,width:720,height:520}){
-      const length=Math.max(12,String(name).length*8),candidates=[];
-      for(const r of [offset,offset+9,offset+18,offset+30])for(let i=0;i<16;i++){
+    function labelPosition(p,lines,used,name,offset=16,bounds=paperRectFor(svg)){
+      const scale=paperLabelScale(),length=Math.max(12,String(name).length*8)*scale,candidates=[];offset*=scale;
+      for(const r of [offset,offset+9*scale,offset+18*scale,offset+30*scale])for(let i=0;i<16;i++){
         const a=i*Math.PI/8,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a);
         if(x<bounds.x+12||x+length>bounds.x+bounds.width-12||y<bounds.y+12||y>bounds.y+bounds.height-12)continue;
         const center={x:x+length/2,y:y-5};
@@ -5406,7 +5397,7 @@ function buildVppCatalog(shapes) {
     function svgText(name,x,y,attrs={}){
       const t=el('text',{x,y,class:'exercise-label',...attrs});
       const match=String(name).match(/^([A-Za-z])(?:_([A-Z]{1,3})|([0-9]{1,2}))$/);const base=match?match[1]:name,index=match&&(match[2]||match[3]);t.textContent=base;
-      if(index){const sub=el('tspan',{'baseline-shift':'sub','font-size':'10'});sub.textContent=index;t.append(sub)}
+      if(index){const sub=el('tspan',{'baseline-shift':'sub','font-size':'70%'});sub.textContent=index;t.append(sub)}
       return t
     }
     function angleMarkGeometry(m,right=false,maxRadius=.29){
@@ -5439,7 +5430,7 @@ function buildVppCatalog(shapes) {
       for(const t of gPts.querySelectorAll('text[data-point-index]')){
         const i=+t.dataset.pointIndex,p=state.freePoints[i];if(!p)continue;
         const q=resolvePoint(p),name=pointDisplayName(p,i),placement=exerciseMode==='reseni'&&fixedPointLabels.get(name)||labelPosition(q,lines,used,name);
-        t.setAttribute('x',placement.x);t.setAttribute('y',placement.y);
+        t.setAttribute('x',placement.x);t.setAttribute('y',placement.y);t.style.fontSize=15*paperLabelScale()+'px';
         if(name.includes('_')||/[A-Z][0-9]/.test(name)){const repl=svgText(name,placement.x,placement.y);t.replaceChildren(...[...repl.childNodes]);}
         t.classList.add('exercise-point-label');if(exerciseMode==='reseni')used.push({x:placement.x+Math.max(12,name.length*8)/2,y:placement.y-5})
       }
@@ -5449,11 +5440,11 @@ function buildVppCatalog(shapes) {
         if(!name||d.hidden)continue;
         const parts=drawingVisibleParts(d);
         if(!parts.length)continue;
-        const vb=svg.viewBox.baseVal;
-        const all=parts.flatMap(p=>[p.a,p.b]);const p=all.sort((a,b)=>Math.max(Math.abs(a.x-360),Math.abs(a.y-260))-Math.max(Math.abs(b.x-360),Math.abs(b.y-260))).at(-1);
-        const nearEdge={x:Math.min(vb.x+vb.width-36,Math.max(vb.x+14,p.x)),y:Math.min(vb.y+vb.height-16,Math.max(vb.y+18,p.y))};
+        const vb=paperRectFor(svg);
+        const all=parts.flatMap(p=>[p.a,p.b]);const p=all.sort((a,b)=>Math.max(Math.abs(a.x-(vb.x+vb.width/2)),Math.abs(a.y-(vb.y+vb.height/2)))-Math.max(Math.abs(b.x-(vb.x+vb.width/2)),Math.abs(b.y-(vb.y+vb.height/2)))).at(-1);
+        const f=paperLabelScale(13),nearEdge={x:Math.min(vb.x+vb.width-36*f,Math.max(vb.x+14*f,p.x)),y:Math.min(vb.y+vb.height-16*f,Math.max(vb.y+18*f,p.y))};
         const q=labelPosition(nearEdge,lines,used,name,12,vb);
-        layer.append(svgText(name,q.x,q.y,{'font-style':'italic'}));
+        layer.append(svgText(name,q.x,q.y,{'font-style':'italic',style:'font-size:'+13*paperLabelScale(13)+'px'}));
       }
       if(!exerciseFrame||exerciseMode!=='reseni')return;
       if(exerciseFrame.resultPoint){const p=state.freePoints.find(x=>x.name===exerciseFrame.resultPoint);if(p){const q=resolvePoint(p);layer.append(el('circle',{cx:q.x,cy:q.y,r:9,fill:'none',stroke:'#2563eb','stroke-width':'2','vector-effect':'non-scaling-stroke'}))}}
@@ -5478,14 +5469,15 @@ function buildVppCatalog(shapes) {
       const center=scale3(sh.verts.reduce((s,p)=>add3(s,p),[0,0,0]),1/sh.verts.length);
       const cam=[final.dx,-1,-final.dy];
       const visible=sh.faces.map(f=>{let n=cross(sub(sh.verts[f[1]],sh.verts[f[0]]),sub(sh.verts[f[2]],sh.verts[f[0]]));if(dot(n,sub(center,sh.verts[f[0]]))>0)n=scale3(n,-1);return dot(n,cam)>0});
-      const parts=[],rawLabels=[];
+      const parts=[],rawLabels=[],sketchDrawings=[];
       for(const [a,b] of sh.edges){
         const hidden=!sh.faces.some((f,i)=>f.includes(a)&&f.includes(b)&&visible[i]);
         parts.push({a:pts[a],b:pts[b],hidden,color:'#334155'})
       }
       const L=exerciseCatalog.helpers.local;
-      if(task.id.startsWith('cut-stereo-'))for(const d of first.d.filter(d=>d.aux&&!d.hidden))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#64748b',hidden:false});
-      for(const d of final.d.filter(d=>!d.aux&&!d.hidden&&d.type==='segment'))parts.push({a:P(L(task.shape,d.a)),b:P(L(task.shape,d.b)),color:'#111827',hidden:false});
+      const addSketchDrawing=(d,color)=>{const a=L(task.shape,d.a),b=L(task.shape,d.b);sketchDrawings.push({a,b,type:d.type,color,mark:d.mark||''});if(d.type==='segment')parts.push({a:P(a),b:P(b),color,fitOnly:true})};
+      if(task.id.startsWith('cut-stereo-'))for(const d of first.d.filter(d=>d.aux&&!d.hidden))addSketchDrawing(d,'#64748b');
+      for(const d of final.d.filter(d=>!d.aux&&!d.hidden))addSketchDrawing(d,'#111827');
       for(const d of final.d)for(const [a,b] of d.resultSegments||[])parts.push({a:P(L(task.shape,a)),b:P(L(task.shape,b)),color:'#111827',hidden:false});
       for(let i=0;i<sh.labels.length;i++)rawLabels.push({p:pts[i],name:sh.labels[i],color:'#334155'});
       for(const p of final.p){
@@ -5501,7 +5493,13 @@ function buildVppCatalog(shapes) {
       const scale=Math.min(210/(maxX-minX||1),116/(maxY-minY||1)),map=p=>({x:130+(p.x-(minX+maxX)/2)*scale,y:80+(p.y-(minY+maxY)/2)*scale});
       if(final.s?.points){const pp=final.s.points.map(v=>map(P(v)));pic.append(el('polygon',{points:pp.map(p=>p.x+','+p.y).join(' '),fill:'#dbeafe',stroke:'none'}))}
       const mapped=[];
-      for(const l of parts){const a=map(l.a),b=map(l.b);mapped.push([a,b]);pic.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:l.color,'stroke-width':'1.2','stroke-dasharray':l.hidden?'4 3':''}))}
+      for(const l of parts){if(l.fitOnly)continue;const a=map(l.a),b=map(l.b);mapped.push([a,b]);pic.append(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:l.color,'stroke-width':'1.2','stroke-dasharray':l.hidden?'4 3':''}))}
+      const sketchRect=paperRectFor(pic),sketchProject=q=>map(P(q));
+      for(const d of sketchDrawings){
+        const groups=splitProjectedGeometry(d.a,d.b,d.type,sketchRect,sketchProject,sh,q=>q,[-final.dx,1,final.dy]);
+        for(const g of groups){mapped.push([g.a,g.b]);pic.append(el('line',{x1:g.a.x,y1:g.a.y,x2:g.b.x,y2:g.b.y,stroke:d.color,'stroke-width':'1.2','stroke-dasharray':g.occluded?'4 3':'','data-sketch-line-type':d.type}))}
+        if(d.mark&&d.type!=='segment'&&groups.length){const e=groups.at(-1).b,x=Math.max(sketchRect.x+10,Math.min(sketchRect.x+sketchRect.width-14,e.x)),y=Math.max(sketchRect.y+12,Math.min(sketchRect.y+sketchRect.height-8,e.y-5));pic.append(svgText(d.mark,x,y,{'font-style':'italic',fill:d.color,'font-size':'10','paint-order':'stroke',stroke:'#fbfcff','stroke-width':'2'}))}
+      }
       if(sketchAngle)drawAngleMark(pic,sketchAngle,false,q=>map(P(q)),true);
       if(final.exercise.right)drawAngleMark(pic,final.exercise.right,true,q=>map(P(q)),true);
       const used=[];
@@ -5526,7 +5524,7 @@ function buildVppCatalog(shapes) {
       const lines=sh.edges.map(([a,b])=>[project(sh.verts[a]),project(sh.verts[b])]);
       for(const d of last.d){
         let a=project(L(task.shape,d.a)),b=project(L(task.shape,d.b));
-        if(d.type!=='segment'){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;a={x:a.x-1000*dx/len,y:a.y-1000*dy/len};b={x:b.x+1000*dx/len,y:b.y+1000*dy/len}}
+        if(d.type!=='segment'){const clipped=lineToBounds(a,b);if(!clipped)continue;[a,b]=clipped}
         lines.push([a,b])
       }
       const used=[...gLab.querySelectorAll('text')].map(e=>({x:+e.getAttribute('x'),y:+e.getAttribute('y')}));
@@ -5704,7 +5702,7 @@ function buildVppCatalog(shapes) {
       for(let i=oldN;i<newN;i++){
         const d=state.drawings[i],r=drawingGeometry3D(i);
         if(!d||!r||d.hidden)continue;
-        const a=project(r.a),b=project(r.b),parts=Array.isArray(d.displaySpan)?drawingVisibleParts(d):null,bounds=parts?.length?[parts[0].a,parts.at(-1).b]:d.type==='segment'?[a,b]:lineToBounds(a,b);
+        const a=project(r.a),b=project(r.b),bounds=d.type==='segment'?[a,b]:lineToBounds(a,b);
         if(!bounds)continue;
         const lines=[...gDraw.querySelectorAll('line')].filter(e=>Number(e.dataset.drawingIndex)===i);
         if(!lines.length)continue;
@@ -5819,7 +5817,13 @@ function buildVppCatalog(shapes) {
       const local=[...sh.verts,...end.p.map(p=>exerciseCatalog.helpers.local(task.shape,p))];
       const screen=local.map(([x,y,z])=>({x:345+95*(x+end.dx*(y-front)),y:285+95*(-z+end.dy*(y-front))}));
       const maxX=Math.max(...screen.map(p=>Math.abs(p.x-360))),maxY=Math.max(...screen.map(p=>Math.abs(p.y-260)));
-      setDrawingZoom(Math.min(compact.matches?1.45:1,720/(2*maxX+60),520/(2*maxY+60)));
+      let fit=Math.min(compact.matches?1.45:1,720/(2*maxX+60),520/(2*maxY+60));
+      if(fit<.75){
+        const xs=screen.map(p=>p.x),ys=screen.map(p=>p.y),minX=Math.min(...xs),maxXX=Math.max(...xs),minY=Math.min(...ys),maxYY=Math.max(...ys);
+        drawingViewCenter={x:(minX+maxXX)/2,y:(minY+maxYY)/2};
+        fit=Math.min(compact.matches?1.45:1,720/(maxXX-minX+100),520/(maxYY-minY+100));
+      }
+      setDrawingZoom(fit);
       if(exerciseMode==='sam'){
         applyLessonSnapshot(task.steps[0]);setTool(null);practiceInitialKey=practiceDraftKey();practiceSavedKey=practiceInitialKey;
         root.querySelector('#exerciseCompare').addEventListener('change',e=>{exerciseFrame=e.target.checked?{...task.steps[0].exercise,edges:null}:task.steps[0].exercise;render()});
@@ -5913,6 +5917,12 @@ function buildVppCatalog(shapes) {
     render();
     if(!initExercise()){restartAutomaticRecording();loadLessonFromHash();}else if(exerciseMode==='sam')restartAutomaticRecording();
     restoreSavedAtStartup();
+    paperReady=true;
+    if(typeof ResizeObserver==='function'){
+      const observer=new ResizeObserver(schedulePaperRefresh);observer.observe(svg);observer.observe(orthoSvg);observer.observe(root.querySelector('#exerciseSketch'));
+    }
+    window.addEventListener('resize',schedulePaperRefresh);
+    schedulePaperRefresh();
   })();
   </script>
 </body>
