@@ -857,6 +857,24 @@ button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:760px){.context{gap:4px;flex-shrink:1}.context span{overflow:hidden;text-overflow:ellipsis}.mobile-reset{display:block;font-size:10px!important;min-height:27px!important;padding:3px 5px!important}.context #viewCaption{display:none}#vpp-tool.lesson-playback #lessonPlayer:not([hidden]){display:flex;justify-content:center;align-items:center}#vpp-tool.lesson-playback[data-steps-open] #drawer{height:min(640px,calc(100dvh - 84px - env(safe-area-inset-bottom)));max-height:calc(100dvh - 84px - env(safe-area-inset-bottom))}#vpp-tool.lesson-playback #stepList{max-height:40dvh}}
 </style><style>.mobile-zoom{display:none!important}@media(max-width:760px){.mobile-zoom{display:block!important}}</style>
 <style>#exerciseAnswer:has(math),#exerciseAnswer:has(mjx-container){font-size:clamp(16px,2.4vw,20px);font-weight:500;min-height:40px;display:flex;align-items:center;overflow-x:auto;padding:8px 10px}#exerciseAnswer math{font-size:1em}#exerciseAnswer mjx-container{margin:0!important}</style>
+<style data-stereo-style>
+#stereoArchiveViewer{position:fixed;inset:0;z-index:90;background:#f5f6f8;color:#17263e;display:flex;flex-direction:column;gap:7px;padding:8px;overflow:auto;box-sizing:border-box;font:14px system-ui,sans-serif}
+#stereoArchiveViewer button,#stereoArchiveViewer a{font:600 12px system-ui,sans-serif;cursor:pointer;color:#2d4161;background:white;border:1px solid #dfe7f3;border-radius:8px;padding:7px 10px;text-decoration:none;min-height:32px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+#stereoArchiveViewer button:disabled{opacity:.42;cursor:default}
+#stereoArchiveViewer button[aria-pressed=true],#stereoArchiveViewer .selected{background:#e5edff;border-color:#7896ed;color:#2547ae}
+.stereo-header{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e0e7f2;border-radius:11px;padding:7px 10px}
+.stereo-title{display:flex;flex-direction:column;min-width:108px;line-height:1.3}.stereo-title strong{font-size:15px}.stereo-title small{color:#64748b;font-size:11px}
+.stereo-actions,.stereo-controls,.stereo-paper-footer,.stereo-practice-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stereo-task{background:white;border:1px solid #dfe7f3;border-radius:11px;padding:9px 12px;max-height:28dvh;overflow:auto;flex-shrink:0}.stereo-task-title{font-size:15px;font-weight:700;color:#1f3a5d}.stereo-statement{margin:5px 0;line-height:1.45;white-space:pre-line}.stereo-source{color:#64748b;font-size:11px}.stereo-givens{display:flex;gap:12px;flex-wrap:wrap;margin-top:3px}.stereo-controls{justify-content:center;flex-shrink:0}.stereo-counter{font-variant-numeric:tabular-nums;padding:0 12px;font-weight:700}.stereo-work{display:grid;grid-template-columns:minmax(0,1fr) min(320px,34%);gap:8px;min-height:0;flex:1}
+.stereo-paper{display:flex;flex-direction:column;background:#fff;border:1px solid #dfe7f3;border-radius:11px;min-width:0;min-height:0;overflow:hidden;padding:7px}.stereo-canvas{display:flex;flex:1;min-height:180px;align-items:center;justify-content:center;overflow:hidden}.stereo-canvas svg{width:100%;height:100%;max-height:100%;display:block;touch-action:pan-y; background:white}
+.stereo-paper-footer{justify-content:flex-end;flex-shrink:0}
+.stereo-sidebar{background:white;border:1px solid #dfe7f3;border-radius:11px;padding:10px;overflow:auto;min-width:0}.stereo-sidebar h3{margin:0 0 7px;font-size:15px}.stereo-step-list{display:flex;flex-direction:column;gap:4px;max-height:39%;overflow:auto}.stereo-step-list button{text-align:left;justify-content:flex-start!important;white-space:normal;display:block!important;line-height:1.3}.stereo-details{border-top:1px solid #e2e8f0;margin-top:9px;padding-top:9px}.stereo-current-title{font-weight:700;padding-bottom:5px}.stereo-current-protocol{line-height:1.45;overflow-wrap:anywhere;color:#274c83}.stereo-math{margin:4px 0;overflow:auto;max-width:100%;font-size:14px}.stereo-prose{margin:4px 0;line-height:1.4;white-space:pre-line}.stereo-help{font-size:11px;color:#64748b;margin:10px 0 0;line-height:1.4}.stereo-givens .stereo-math{margin:2px 0}.stereo-math mjx-container{font-size:100%!important}
+@media(max-width:760px){#stereoArchiveViewer{padding:5px;gap:5px;overflow-y:auto}.stereo-header{padding:5px;align-items:flex-start}.stereo-title strong{font-size:13px}.stereo-title small{font-size:10px}.stereo-actions{justify-content:flex-end;gap:3px}.stereo-actions button,.stereo-actions a{font-size:10px!important;padding:5px!important}.stereo-task{max-height:28dvh;padding:7px 8px}.stereo-controls{gap:3px}.stereo-controls button{font-size:11px!important;padding:5px 7px!important}.stereo-work{display:flex;flex-direction:column;flex:1;min-height:0}.stereo-paper{min-height:210px;flex:1}.stereo-canvas{min-height:180px}.stereo-sidebar{max-height:36dvh;flex-shrink:0}.stereo-step-list{max-height:114px}.stereo-paper-footer a,.stereo-paper-footer button{font-size:10px!important;min-height:28px!important;padding:4px 6px!important}.stereo-statement{font-size:12px}.stereo-counter{padding:0 4px}}
+#stereoArchiveViewer .stereo-controls button{flex:none!important;min-width:36px;font-variant-emoji:text}
+#stereoArchiveViewer .stereo-step-list button{height:auto;min-height:32px;max-height:none;flex:none;white-space:normal;overflow-wrap:anywhere}
+#stereoArchiveViewer .stereo-current-notes .stereo-math{font-size:17px}
+#stereoArchiveViewer .stereo-current-protocol{font-size:14px}
+</style>
 </head>
 <body>
   
@@ -1011,6 +1029,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 <dialog id="exerciseDialog" aria-labelledby="exerciseDialogTitle"><header class="exercise-dialog-head"><div class="exercise-dialog-title"><h2 id="exerciseDialogTitle">Řešené úlohy</h2><button id="exerciseClose" aria-label="Zavřít seznam úloh">×</button></div><div id="exerciseTabs" role="group" aria-label="Kapitoly"></div><select id="exerciseCategory" aria-label="Kapitola" hidden></select><p id="chapterHint"></p></header><div id="exerciseList"></div><p class="exercise-sources">Vlastní zadání inspirovaná členěním a konstrukčními metodami <a href="https://www.realisticky.cz/dil.php?id=18" target="_blank" rel="noopener">Realisticky.cz – Stereometrie</a> a <a href="https://www.karlin.mff.cuni.cz/~jole/deskriptiva/DG1-Stereometrie.html" target="_blank" rel="noopener">MFF UK – Stereometrie</a>, <a href="https://mdg.vsb.cz/portal/dg/StudOpory/ZakladyGeometrie/Stereometrie/RovinneRezyTeles/RezKrychle/RezKrychle.pdf" target="_blank" rel="noopener">VŠB – Řez krychle</a> a <a href="https://maths.cz/cs/article/view/70-stereometrie-procvicovani-rezu-2-cast" target="_blank" rel="noopener">Maths.cz – složitější řezy</a>. Výsledky i pomocné konstrukce jsou počítány v prostorovém modelu.</p></dialog>
 </main>
 
+  <script src="stereometrie-data.js"></script>
+  <script src="stereometrie-viewer.js"></script>
   <script>
   (()=> {
     const root=document.getElementById('vpp-tool');
@@ -3623,6 +3643,11 @@ button:disabled{opacity:.42;cursor:not-allowed}
 
     function downloadCurrentHtml(){
       const clone=document.documentElement.cloneNode(true);clone.querySelectorAll('[data-vpp-mathjax]').forEach(x=>x.remove());
+      clone.querySelector('#stereoArchiveViewer')?.remove();
+      const localData=clone.querySelector('script[src="stereometrie-data.js"]');
+      if(localData&&window.STEREO_ARCHIVE){localData.removeAttribute('src');localData.textContent='window.STEREO_ARCHIVE='+JSON.stringify(window.STEREO_ARCHIVE).replace(/</g,'\\u003c')+';'}
+      const localViewer=clone.querySelector('script[src="stereometrie-viewer.js"]');
+      if(localViewer&&window.createStereoArchiveViewer){localViewer.removeAttribute('src');localViewer.textContent='window.createStereoArchiveViewer='+window.createStereoArchiveViewer.toString()+';'}
 
       // Do stažené verze nechceme zachovat dočasné UI stavy.
       const lessonInput=clone.querySelector('#lessonLinkInput');
@@ -5011,10 +5036,11 @@ function buildVppCatalog(shapes) {
   met('dist-parallel-lines','distances','Vzdálenost rovnoběžných přímek','Je dána krychle ABCDEFGH s hranou délky 6 cm. Určete vzdálenost přímek AB a GH.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('G','H',{line:true,mark:'q'});b.push('q; q = ↔GH');b.segment('A','H',{guide:['A','B']});b.meta.right={a:b.xyz('B'),v:b.xyz('A'),c:b.xyz('H')};b.push('AH; AH ⟂ p; AH ⟂ q');b.end('|pq| = |AH| = 6√2 cm ≐ 8,5 cm','AH je stěnová úhlopříčka a společná kolmice.',[['A','H']])});
   met('dist-parallel-planes','distances','Vzdálenost rovnoběžných rovin','Je dána krychle ABCDEFGH s hranou délky 3 cm. Určete vzdálenost rovin ABC a EFG.',b=>{b.push('AE ⟂ (ABC)');b.push('AE ⟂ (EFG)');b.end('|(ABC)(EFG)| = |AE| = 3 cm','Roviny jsou rovnoběžné, AE je jejich společná kolmice.',[['A','E']])},'cube','Základní');
   met('dist-skew','distances','Vzdálenost mimoběžek','Je dána krychle ABCDEFGH s hranou délky 4 cm. Určete vzdálenost mimoběžek AB a CG.',b=>{b.segment('A','B',{line:true,mark:'p'});b.push('p; p = ↔AB');b.segment('C','G',{line:true,mark:'q'});b.push('q; q = ↔CG');b.segment('B','C',{guide:['A','B']});b.meta.right={a:b.xyz('A'),v:b.xyz('B'),c:b.xyz('C')};b.push('BC; BC ⟂ p; BC ⟂ q');b.end('|pq| = |BC| = 4 cm','BC je nejkratší spojnice obou přímek.',[['B','C']])},'cube','Pokročilá');
+  for(const t of window.STEREO_ARCHIVE||[])tasks.push({...t,archive:true});
   const ranks={'Základní':0,'Střední':1,'Pokročilá':2};
   for(const cat of categories){
     const group=tasks.filter(t=>t.cat===cat.id);
-    group.sort((a,b)=>ranks[a.level]-ranks[b.level]);
+    group.sort((a,b)=>Number(!!a.archive)-Number(!!b.archive)||ranks[a.level]-ranks[b.level]);
     group.forEach((t,i)=>t.number=i+1);
   }
   return {categories,tasks,helpers:{plane,lineLine,linePlane,side,on,angle,near,cutVertices,cutPlan,local:(shape,p)=>p.kind==='vertex'?shapes[shape].verts[p.index]:p.kind==='edgeFraction'?mix(...shapes[shape].edges[p.edgeIndex].map(i=>shapes[shape].verts[i]),p.t):p.local}};
@@ -5087,8 +5113,9 @@ function buildVppCatalog(shapes) {
       const cat=visibleCategories.find(c=>c.id===chapter);
       root.querySelector('#chapterHint').textContent=cat.sub;
       const tasks=exerciseCatalog.tasks.filter(t=>t.cat===chapter).sort((a,b)=>a.number-b.number);
-      let previousLevel=null;const rows=[];
+      let previousLevel=null,previousArchive=false;const rows=[];
       for(const t of tasks){
+        if(t.archive&&!previousArchive){const h=document.createElement('h3');h.className='exercise-group-heading';h.textContent='Úlohy ze stereometrie';const note=document.createElement('small');note.textContent='Původní GeoGebra výkresy včetně všech kroků';h.append(note);rows.push(h);previousArchive=true;previousLevel=null;}
         if(t.level!==previousLevel){
           const h=document.createElement('h3');h.className='exercise-group-heading';h.textContent=({Základní:'Základní úlohy',Střední:'Středně obtížné úlohy',Pokročilá:'Pokročilé úlohy'})[t.level];
           if(chapter==='sections'){const note=document.createElement('small');note.textContent=({Základní:'Přímé spojení zadaných bodů',Střední:'Dopočet jednoho či více vrcholů, rovnoběžné stopy',Pokročilá:'Více nových vrcholů, pomocné roviny a body mimo hrany'})[t.level];h.append(note)}
@@ -5097,9 +5124,10 @@ function buildVppCatalog(shapes) {
         const details=document.createElement('details');details.className='exercise-row';
         const summary=document.createElement('summary');const title=document.createElement('span');title.textContent=t.number+'. '+t.title;const level=document.createElement('small');level.textContent=t.level;
         summary.append(title,level);details.append(summary);
-        const desc=document.createElement('p');formatMath(desc,t.statement);details.append(desc);
+        const desc=document.createElement('p');formatMath(desc,t.statement);details.append(desc);if(t.archive){const note=document.createElement('small');note.textContent='Stereometrie: '+t.source+' · '+(t.frames.length===1?'předloha':t.frames.length+' původních výkresů');details.append(note);}
         const links=document.createElement('div');links.className='exercise-modes';
-        for(const [mode,label] of [['sam','Zkusit vyřešit sám'],['reseni','Postup krok za krokem']]){
+        const modes=t.archive&&t.frames.length===1?[['reseni','Zobrazit předlohu']]:[['sam','Zkusit vyřešit sám'],['reseni','Postup krok za krokem']];
+        for(const [mode,label] of modes){
           const a=document.createElement('a');a.href=exerciseUrl(t,mode);a.target='_blank';a.rel='noopener';a.textContent=label;links.append(a)
         }
         details.append(links);rows.push(details)
@@ -5515,6 +5543,7 @@ function buildVppCatalog(shapes) {
       const query=new URLSearchParams(location.search),id=query.get('uloha');
       if(!id)return false;
       const task=exerciseCatalog.tasks.find(t=>t.id===id);if(!task)return false;
+      if(task.archive&&typeof window.createStereoArchiveViewer==='function'){taskSelect.value=task.cat;try{localStorage.setItem('bernio-vpp-test-chapter',task.cat)}catch(_){};window.createStereoArchiveViewer({root,task,mode:query.get('rezim')==='sam'?'sam':'reseni',catalog:exerciseCatalog,url:exerciseUrl,openExercises,formatMath,loadMathJax:loadResultMathJax});return true;}
       exerciseActive=task;exerciseMode=query.get('rezim')==='sam'?'sam':'reseni';
       if(visibleCategories.some(c=>c.id===task.cat)){taskSelect.value=task.cat;try{localStorage.setItem('bernio-vpp-test-chapter',task.cat)}catch(_){}}
       root.classList.add('exercise-active',exerciseMode==='reseni'?'exercise-solution':'exercise-practice');
